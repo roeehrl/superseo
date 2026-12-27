@@ -337,6 +337,7 @@ describe('the files of a form', () => {
       itemOf(
         ctx,
         await prepareWrite(ctx, { ...thePost(id), files: [{ field: 'Picture', asset_id: front.id }] }),
+        null,
       ),
     );
     expect(JSON.stringify(item)).toContain(sha256);
@@ -376,10 +377,9 @@ describe('a sign-in by a person', () => {
       is_same_page: true,
     }));
     for (const _ of [1, 2]) {
-      expect(await giveBack(handoff_id)).toMatchObject({
-        reason: 'state',
-        message: expect.stringContaining('The page still asks for a code.'),
-      });
+      const refused = await giveBack(handoff_id);
+      expect(refused).toMatchObject({ reason: 'state' });
+      expect(JSON.stringify(refused)).toContain('The page still asks for a code.');
     }
     expect(await session(id)).toMatchObject({ state: 'handoff' });
     expect(await profile()).toMatchObject({ state: 'signing_in', signed_in_at: null });

@@ -3,6 +3,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import { type FileStore, type MachinePort, orgFileKey, type PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import type { WriteContext } from '../context.ts';
+import { checkRoom } from '../domain/controls/limits.ts';
 import { addressSeconds } from './kept.ts';
 import { managed } from './store.ts';
 
@@ -66,6 +67,7 @@ export async function startUpload(
       .executeTakeFirst();
     if (product === undefined) throw refuse.notFound('product');
   }
+  await checkRoom(ctx, 'files_kept', file.size_bytes);
   const id = ctx.ids.next();
   const key = orgFileKey(ctx.orgId, 'upload', id);
   await ctx.trx

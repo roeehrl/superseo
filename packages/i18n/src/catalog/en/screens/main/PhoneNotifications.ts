@@ -24,7 +24,10 @@ export default screenWords('PhoneNotifications', {
   'push.not_asked': 'This device was not asked yet. It asks for its own permission first.',
   'push.refused':
     'This device refuses push. To allow it, open its settings, find SuperSEO and turn notifications on. A stop still comes by email.',
-  'push.impossible': 'This browser takes no push. The phone app does, and a stop comes by email in any case.',
+  'push.impossible':
+    'This browser takes no push here. The phone app does, and a stop comes by email in any case.',
+  'push.failed':
+    'The push service of this device gave no address, so nothing was turned on. Try again. A stop still comes by email.',
   'push.stop': 'A stop is pushed at once, also in quiet hours.',
   'push.needs_you': 'What needs you is pushed at once, outside quiet hours.',
   'push.fyi': 'What is for your information is never pushed.',

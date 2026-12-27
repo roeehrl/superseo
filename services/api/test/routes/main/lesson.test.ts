@@ -875,6 +875,7 @@ describe('lesson.shared_get', () => {
       reference: null,
       left_at: null,
       platform_decision: null,
+      platform_reason: null,
     });
     for (const word of [name, 'r/quill', codonic.name]) expect(JSON.stringify(shown)).not.toContain(word);
   });
@@ -908,6 +909,7 @@ describe('lesson.shared_get', () => {
       shared_ref,
       state: 'rejected',
       decided_at: at,
+      decision_reason: 'One vendor alone says so',
     });
     expect(await app.as.viewer.ok('lesson.shared_get', { lesson_id: row.id })).toMatchObject({
       status: 'left',
@@ -916,6 +918,7 @@ describe('lesson.shared_get', () => {
       reference: shared_ref,
       left_at: at.toISOString(),
       platform_decision: 'rejected',
+      platform_reason: 'One vendor alone says so',
     });
   });
 

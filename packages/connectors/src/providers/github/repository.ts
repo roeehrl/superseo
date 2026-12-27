@@ -5,11 +5,11 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import {
+  addressCursor,
   bearer,
   get,
   graphql,
   inAddress,
-  nextPage,
   onRepository,
   orNull,
   ownerAndName,
@@ -37,10 +37,10 @@ const listedSchema = z.object({
   stargazerCount: z.int(),
 });
 const repositories = read({
-  args: z.strictObject({ page: nextPage }),
+  args: z.strictObject({ cursor: addressCursor }),
   capability: 'repositories.read',
-  async run(context, { page }) {
-    const { items, next } = await repositoriesOf(context, await signIn(context), page);
+  async run(context, { cursor }) {
+    const { items, next } = await repositoriesOf(context, await signIn(context), cursor);
     const found: z.infer<typeof listedSchema>[] = [];
     // Which ones there are is told by REST alone, in an answer that is not kept. What is said of them is.
     for (let from = 0; from < items.length; from += 100) {
@@ -61,7 +61,7 @@ const repositories = read({
         is_fork: one.isFork,
         stars: one.stargazerCount,
       })),
-      next,
+      next_cursor: next,
     };
   },
 });
@@ -351,8 +351,8 @@ type Week = z.infer<typeof weekSchema>;
 /** How many stars came on each day. Who gave them is never read (chapter 12 section 10). */
 const starHistory = onRepository(
   'repositories.read',
-  ofRepository.extend({ since: z.iso.date().optional(), page: nextPage }),
-  async (context, { repository, since, page }) => {
+  ofRepository.extend({ since: z.iso.date().optional(), cursor: addressCursor }),
+  async (context, { repository, since, cursor }) => {
     const dayOf = (week: number, day: number) =>
       new Date((week + day * 86_400) * 1000).toISOString().slice(0, 10);
     const { items, next } = await readList<Week[], Week>(context, {
@@ -360,7 +360,7 @@ const starHistory = onRepository(
       query: { per_page: 30 },
       answer: z.array(weekSchema),
       items: (weeks) => weeks,
-      from: page,
+      from: cursor,
       most_pages: 20,
       ...(since === undefined
         ? {}
@@ -375,7 +375,7 @@ const starHistory = onRepository(
       days: days
         .filter(({ day }) => day <= today && (since === undefined || day >= since))
         .sort((one, other) => (one.day < other.day ? -1 : 1)),
-      next,
+      next_cursor: next,
     };
   },
 );
@@ -418,19 +418,19 @@ const releaseOf = (found: z.infer<typeof releaseSchema>) => ({
   })),
 });
 
-export const releasesOf = (context: ConnectorContext, repository: string, page: string | null = null) =>
+export const releasesOf = (context: ConnectorContext, repository: string, cursor: string | null = null) =>
   readList(context, {
     url: `${repos(repository)}/releases`,
     answer: z.array(releaseSchema),
     items: (found) => found,
-    from: page,
+    from: cursor,
   });
 const releases = onRepository(
   'repositories.read',
-  ofRepository.extend({ page: nextPage }),
-  async (context, { repository, page }) => {
-    const { items, next } = await releasesOf(context, repository, page);
-    return { releases: items.map(releaseOf), next };
+  ofRepository.extend({ cursor: addressCursor }),
+  async (context, { repository, cursor }) => {
+    const { items, next } = await releasesOf(context, repository, cursor);
+    return { releases: items.map(releaseOf), next_cursor: next };
   },
 );
 
@@ -460,13 +460,13 @@ export async function defaultBranchOf(context: ConnectorContext, repository: str
 
 export const repositoryReads = {
   repositories,
-  'repository.get': facts,
-  'repository.tree': tree,
-  'repository.file': file,
-  'repository.readme': readme,
-  'repository.community_profile': community,
-  'repository.traffic': traffic,
-  'repository.star_history': starHistory,
-  'repository.releases': releases,
-  'repository.release': release,
+  repository: facts,
+  repository_tree: tree,
+  repository_file: file,
+  repository_readme: readme,
+  repository_community_profile: community,
+  repository_traffic: traffic,
+  repository_star_history: starHistory,
+  repository_releases: releases,
+  repository_release: release,
 };

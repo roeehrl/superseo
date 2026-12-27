@@ -151,6 +151,7 @@ async function findRecord(context: ConnectorContext, text: string, write: { key:
   const from = write.since.getTime() - slack;
   const recordAt = (uri: string) => readRecordKey(uri.slice(uri.lastIndexOf('/') + 1));
   const { items } = await readPages<{ uri: string; value: { text: string } | null }, string>({
+    provider: 'bluesky',
     most_pages: 20,
     async page(cursor) {
       const { body } = await context.http.send({

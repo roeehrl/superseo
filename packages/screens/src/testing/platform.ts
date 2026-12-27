@@ -29,7 +29,8 @@ export interface FakePlatform extends Platform {
   /** Whether the tab would ask before it closes. */
   wouldAskBeforeLeaving(): boolean;
   setUnlock(answer: Unlocked): void;
-  setPush(permission: PushPermission, registration?: PushRegistration | null): void;
+  /** What the device says, and the address it gives. An error is what the push service answers instead. */
+  setPush(permission: PushPermission, registration?: PushRegistration | Error | null): void;
   pressNotice(link: string): void;
 }
 
@@ -68,7 +69,7 @@ export function createFakePlatform({
   let online: boolean | null = phone ? null : true;
   let unlocked: Unlocked = 'yes';
   let permission: PushPermission = 'not_asked';
-  let registration: PushRegistration | null = null;
+  let registration: PushRegistration | Error | null = null;
   const listen =
     <Listener>(set: Set<Listener>) =>
     (one: Listener) => {
@@ -133,6 +134,7 @@ export function createFakePlatform({
       permission: async () => permission,
       async register() {
         if (registration !== null) permission = 'yes';
+        if (registration instanceof Error) throw registration;
         return registration;
       },
       onOpened: listen(pressed),

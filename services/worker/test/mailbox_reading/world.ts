@@ -91,7 +91,10 @@ export async function writtenTo(
     headers: { To: one.email, 'Message-ID': mail_id },
     labels: ['SENT'],
   });
-  await query(app, sql`update mailboxes set sync_history_id = ${gmail.point()} where id = ${world.mailbox.id}`);
+  await query(
+    app,
+    sql`update mailboxes set sync_history_id = ${gmail.point()} where id = ${world.mailbox.id}`,
+  );
   return { ...one, gmail_thread_id, mail_id };
 }
 export type To = Written & { readonly gmail_thread_id: string; readonly mail_id: string };
@@ -101,14 +104,25 @@ export const answers = (gmail: FakeGmail, to: To, given: Parameters<FakeGmail['p
   gmail.put({ threadId: to.gmail_thread_id, from: `Ada Holm <${to.email}>`, answers: to.mail_id, ...given });
 
 export const messagesOf = (app: TestApp, thread_id: string) =>
-  query(app, sql<Row>`select * from mail_messages where thread_id = ${thread_id} order by happened_at, created_at`);
+  query(
+    app,
+    sql<Row>`select * from mail_messages where thread_id = ${thread_id} order by happened_at, created_at`,
+  );
 
 export const eventsOf = async (app: TestApp, id: string) =>
   (await app.events()).filter(({ record_id }) => record_id === id).map(({ name }) => name);
 
-export const sync = async (worker: TestWorker, world: World, kind: 'mail.sync' | 'mail.full_check' = 'mail.sync') => {
+export const sync = async (
+  worker: TestWorker,
+  world: World,
+  kind: 'mail.sync' | 'mail.full_check' = 'mail.sync',
+) => {
   const mailbox_id = world.mailbox.id;
-  await worker.add(kind, { org_id, mailbox_id }, { key: `${kind}:${mailbox_id}`, queue: `mailbox:${mailbox_id}` });
+  await worker.add(
+    kind,
+    { org_id, mailbox_id },
+    { key: `${kind}:${mailbox_id}`, queue: `mailbox:${mailbox_id}` },
+  );
   return (await worker.work()).filter((end) => end.kind === kind);
 };
 

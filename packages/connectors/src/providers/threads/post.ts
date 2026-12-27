@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
+import { cursor, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { api } from './connect.ts';
 
@@ -63,6 +64,10 @@ const listSchema = z.object({
   paging: z.object({ cursors: z.object({ after: z.string().optional() }).optional() }).optional(),
 });
 
+/** The page after the last one is empty: Threads gives a cursor on the last one too. */
+const nextOf = ({ data, paging }: z.infer<typeof listSchema>): string | null =>
+  data.length === 0 ? null : (paging?.cursors?.after ?? null);
+
 /** Threads began on this day, and refuses to be asked about any earlier one. */
 const begin = 1_688_540_400;
 const seconds = (moment: string | Date) => Math.max(begin, Math.floor(new Date(moment).getTime() / 1000));
@@ -80,17 +85,20 @@ interface ListRequest {
   readonly since?: string | Date | null | undefined;
   readonly until?: string | Date | null | undefined;
   readonly most: number;
-  readonly next?: string | null | undefined;
+  readonly cursor?: string | null;
 }
 
 const pageSize = 100;
 
 /** The member's own posts, or their answers, the newest first. */
-export async function readOwn(context: ConnectorContext, { list, since, until, most, next }: ListRequest) {
+export async function readOwn(
+  context: ConnectorContext,
+  { list, since, until, most, cursor: from = null }: ListRequest,
+) {
   const limit = Math.min(pageSize, most);
-  const { items, next: rest } = await readPages<RawPost, string>({
-    from: next ?? null,
-    // The page after the last one is empty: Threads gives a cursor on the last one too.
+  const { items, next } = await readPages<RawPost, string>({
+    provider: 'threads',
+    from,
     most_pages: Math.ceil(most / limit),
     page: async (after) => {
       const { body } = await context.http.send({
@@ -104,18 +112,15 @@ export async function readOwn(context: ConnectorContext, { list, since, until, m
         },
         answer: listSchema,
       });
-      return {
-        items: body.data,
-        next: body.data.length === 0 ? null : (body.paging?.cursors?.after ?? null),
-      };
+      return { items: body.data, next: nextOf(body) };
     },
   });
-  return { posts: items.map(toPost), next: rest };
+  return { posts: items.map(toPost), next_cursor: next };
 }
 
-const dateSchema = z.iso.datetime({ offset: true }).nullish();
+const dateSchema = moment.nullish();
 
-export const search = read({
+export const search_posts = read({
   args: z.strictObject({
     query: z.string().trim().min(1),
     /** `tag`: posts under this topic, and not posts with this word. */
@@ -157,13 +162,13 @@ export const account_posts = read({
     until: dateSchema,
     /** In whole pages of up to 100. */
     most: z.int().min(1).max(1_000).default(100),
-    next: z.string().min(1).nullish(),
+    cursor,
   }),
   capability: 'posts.read',
   run: (context, given) => readOwn(context, { list: 'threads', ...given }),
 });
 
-export const read_post = read({
+export const post = read({
   args: z.strictObject({ post_id: idSchema }),
   capability: 'posts.read',
   async run(context, { post_id }) {
@@ -186,43 +191,42 @@ export const read_post = read({
  * Threads gives the answers at every depth, and under an answer it gives those right below it.
  * https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/replies-and-conversations
  */
-export const replies = read({
+export const thread = read({
   args: z.strictObject({
     post_id: idSchema,
     since: dateSchema,
     /** In whole pages, whose size Threads chooses, so there can be some more. */
     most: z.int().min(1).max(1_000).default(100),
-    next: z.string().min(1).nullish(),
+    cursor,
   }),
   capability: 'replies.read',
-  async run(context, { post_id, since, most, next }) {
+  async run(context, { post_id, since, most, cursor: from }) {
     const { body: post } = await context.http.send({
       url: `${api}/${post_id}`,
       query: { fields: 'id,is_reply' },
       answer: z.object({ id: idSchema, is_reply: z.boolean().optional() }),
     });
-    const from = since == null ? Number.NEGATIVE_INFINITY : Date.parse(since);
-    const isOld = ({ timestamp }: RawPost) => Date.parse(timestamp) < from;
-    const items: RawPost[] = [];
-    let after = next ?? null;
-    do {
-      const { body } = await context.http.send({
-        url: `${api}/${post_id}/${post.is_reply === true ? 'replies' : 'conversation'}`,
-        query: { fields: `${replyFields},is_reply_owned_by_me`, reverse: true, after },
-        answer: listSchema,
-      });
-      items.push(...body.data);
-      const more = body.paging?.cursors?.after ?? null;
-      if (more !== null && more === after) {
-        throw new ConnectorError('unexpected_answer', 'Threads gave the same page again', {
-          provider: 'threads',
+    const start = since == null ? Number.NEGATIVE_INFINITY : Date.parse(since);
+    const isOld = ({ timestamp }: RawPost) => Date.parse(timestamp) < start;
+    let left = most;
+    const { items, next } = await readPages<RawPost, string>({
+      provider: 'threads',
+      from,
+      most_pages: most,
+      // The newest come first.
+      enough: (found) => found.some(isOld),
+      page: async (after) => {
+        const { body } = await context.http.send({
+          url: `${api}/${post_id}/${post.is_reply === true ? 'replies' : 'conversation'}`,
+          query: { fields: `${replyFields},is_reply_owned_by_me`, reverse: true, after },
+          answer: listSchema,
         });
-      }
-      // The newest come first, and the page after the last one is empty.
-      after = body.data.length === 0 || body.data.some(isOld) ? null : more;
-    } while (after !== null && items.length < most);
+        left -= body.data.length;
+        return { items: body.data, next: nextOf(body), pause: left <= 0 };
+      },
+    });
     const others = items.filter((item) => !isOld(item) && item.is_reply_owned_by_me !== true);
-    return { posts: others.map(toPost), next: after };
+    return { posts: others.map(toPost), next_cursor: next };
   },
 });
 

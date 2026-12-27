@@ -20,7 +20,12 @@ const specsSchema = z.object({
   images: z.array(spec),
   videos: z.array(spec),
   groups: z.array(
-    z.object({ type: z.string(), group: z.string().nullable(), platform: z.string().nullable(), specs: z.array(z.string()) }),
+    z.object({
+      type: z.string(),
+      group: z.string().nullable(),
+      platform: z.string().nullable(),
+      specs: z.array(z.string()),
+    }),
   ),
 });
 type Specs = z.output<typeof specsSchema>;
@@ -44,13 +49,19 @@ function groupOf({ images, videos, groups }: Specs, picture: Picture): string {
       fits.some(({ id }) => specs.includes(id)),
   );
   if (found?.group == null) {
-    throw cannot(provider, `The App Store takes no picture of the size of ${name} (${width ?? '?'} by ${height ?? '?'})`);
+    throw cannot(
+      provider,
+      `The App Store takes no picture of the size of ${name} (${width ?? '?'} by ${height ?? '?'})`,
+    );
   }
   return found.group;
 }
 
 /** The bytes of a file in the pieces that Apple asked for, which follow each other. */
-async function* piecesOf(body: AsyncIterable<Uint8Array>, parts: readonly { offset: number; length: number }[]) {
+async function* piecesOf(
+  body: AsyncIterable<Uint8Array>,
+  parts: readonly { offset: number; length: number }[],
+) {
   const inOrder = [...parts].sort((a, b) => a.offset - b.offset);
   let held = Buffer.alloc(0);
   let start = 0;
@@ -84,7 +95,10 @@ async function upload(
   if (file === null) throw cannot(provider, `The file of ${picture.name || 'a picture'} is not there`);
   if (file.size_bytes <= wholeMost) {
     const content = (await bytesOf(files, picture, provider)).toString('base64');
-    const made = await write({ connection_id, method: 'upload_asset', args: { ...about, content } }, `asset:${own}`);
+    const made = await write(
+      { connection_id, method: 'upload_asset', args: { ...about, content } },
+      `asset:${own}`,
+    );
     return z.object({ asset_id: z.string() }).parse(made).asset_id;
   }
   const { asset_id, parts } = z
@@ -123,12 +137,17 @@ export interface PagePictures {
  * Sets the rows of a page. A `Later`: Apple is still reading a file. Every step has a key of its own, so the job
  * goes on where it stopped.
  */
-export async function setPictures(ctx: JobContext, sending: Sending, page: PagePictures): Promise<Later | null> {
+export async function setPictures(
+  ctx: JobContext,
+  sending: Sending,
+  page: PagePictures,
+): Promise<Later | null> {
   const { connection_id, app_id, place, localization_id, pictures } = page;
   if (pictures.length === 0) return null;
   const { org_id } = sending.row;
   const ask = async (method: string, args: unknown) =>
-    (await ctx.ports.connectors.host.read(org_id, { provider, connection_id, method, args, keep_raw: false })).answer;
+    (await ctx.ports.connectors.host.read(org_id, { provider, connection_id, method, args, keep_raw: false }))
+      .answer;
   const specs = specsSchema.parse(await ask('asset_specs', {}));
   const rows = new Map<string, { type: string; group: string; kind: string; asset_ids: string[] }>();
   const placed: { id: string; kind: string; name: string }[] = [];
@@ -155,7 +174,11 @@ export async function setPictures(ctx: JobContext, sending: Sending, page: PageP
   }
   for (const { type, group, kind, asset_ids } of rows.values()) {
     await sending.write(
-      { connection_id, method: 'place_assets', args: { place, localization_id, kind, type, group, asset_ids } },
+      {
+        connection_id,
+        method: 'place_assets',
+        args: { place, localization_id, kind, type, group, asset_ids },
+      },
       `place:${type}:${group}`,
     );
   }

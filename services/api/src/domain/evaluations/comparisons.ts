@@ -11,7 +11,7 @@ import type {
   comparisonRefSchema,
   comparisonSideSchema,
 } from '@superseo/api-contract/ops/admin/evaluation';
-import type { CaseResult } from '@superseo/llm';
+import { type CaseResult, passHoldsMs } from '@superseo/llm';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
@@ -19,9 +19,6 @@ import type { ReadContext } from '../../context.ts';
 export type ComparisonRef = Wire<z.output<typeof comparisonRefSchema>>;
 export type ComparisonGate = Wire<z.output<typeof comparisonGateSchema>>;
 type Side = z.output<typeof comparisonSideSchema>;
-
-/** A won comparison, and a passing run, opens the gate for so long (16 section 11.2, 26 section 7.4). */
-export const passHoldsMs = 7 * 86_400_000;
 
 /** One side as `startEvaluation` of packages/llm keeps it, with the version of a playbook beside it. */
 const storedSideSchema = z.object({
@@ -51,22 +48,11 @@ export function runRows(ctx: ReadContext) {
 }
 type StoredRun = Awaited<ReturnType<ReturnType<typeof runRows>['execute']>>[number];
 
-/**
- * What a case left. `answer` is the text of one graded answer of a side, which the runner keeps for the case to be
- * read as both versions answered it. Runs from before it was kept have none, and a case that is graded by its end
- * state has none.
- */
-type KeptSide = CaseResult['candidate'] & { answer?: string | null };
-export type KeptResult = Omit<CaseResult, 'candidate' | 'baseline'> & {
-  candidate: KeptSide;
-  baseline: KeptSide | null;
-};
-
 export interface RunRow extends Omit<StoredRun, 'task' | 'candidate' | 'baseline' | 'case_results'> {
   task: ModelTaskKey;
   candidate: StoredSide;
   baseline: StoredSide | null;
-  case_results: KeptResult[];
+  case_results: CaseResult[];
 }
 
 /** A run of a task that left the code is left out. */
@@ -79,7 +65,7 @@ export function readRuns(rows: readonly StoredRun[]): RunRow[] {
             task: row.task,
             candidate: storedSideSchema.parse(row.candidate),
             baseline: row.baseline === null ? null : storedSideSchema.parse(row.baseline),
-            case_results: row.case_results as unknown as KeptResult[],
+            case_results: row.case_results as unknown as CaseResult[],
           },
         ]
       : [],
@@ -285,7 +271,7 @@ type RunAnswer = OutputOf<
 type SideNumbers = RunAnswer['numbers']['candidate'];
 
 /** What one side did over all of its cases. */
-export function numbersOf(results: readonly KeptResult[], side: 'candidate' | 'baseline'): SideNumbers {
+export function numbersOf(results: readonly CaseResult[], side: 'candidate' | 'baseline'): SideNumbers {
   const sides = results.flatMap((one) => one[side] ?? []);
   const tries = sides.flatMap((one) => one.tries);
   const times = tries.flatMap(({ ms }) => (ms === null ? [] : [ms])).sort((a, b) => a - b);

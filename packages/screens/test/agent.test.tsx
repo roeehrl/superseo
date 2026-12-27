@@ -4,7 +4,7 @@ import { fixedId } from '@superseo/testing/ids';
 import { act, fireEvent, screen as page, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Rendered } from '../src/testing/index.ts';
-import { ok } from '../src/testing/index.ts';
+import { ok, refused } from '../src/testing/index.ts';
 import { admin, adminAnswers, hidden, main, mainAnswers, mrfix, viewId, viewOf } from './frames.tsx';
 
 const link = {
@@ -55,8 +55,13 @@ async function intent(drawn: Rendered<never>, kind: string, body: object = {}, w
   if (!waits) await waitFor(() => expect(words(drawn).length).toBe(before + 1));
   await drawn.settle();
 }
-const open = async (name: 'Main' | 'ProductPlan' = 'Main', answers = linked) =>
+const open = async (
+  name: 'Main' | 'ProductPlan' = 'Main',
+  answers = linked,
+  more: { tab?: Map<string, string> } = {},
+) =>
   (await main.renderScreen(name as 'Main', {
+    ...more,
     framed: true,
     answers,
     ...(name === 'Main' ? {} : { params: { product: 'mrfix' } as never }),
@@ -89,6 +94,58 @@ describe('the view of a tab', () => {
     drawn.api.stream.send('view_gone', {});
     await drawn.settle();
     expect(drawn.api.callsOf('gui.view_register' as never).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('is the same one after a reload, so that the link goes on', async () => {
+    const tab = new Map<string, string>();
+    const first = await open('Main', linked, { tab });
+    fireEvent(window, new Event('pagehide'));
+    first.unmount();
+    first.engine.stop();
+    const again = await open('Main', linked, { tab });
+    expect(again.api.callsOf('gui.view_register' as never)).toEqual([]);
+    expect(again.api.callsOf('gui.view_state_put' as never)[0]).toMatchObject({ input: { view_id: viewId } });
+    expect(again.api.stream.openings.at(-1)?.get('view')).toBe(viewId);
+    expect(page.getByTestId('agent-bar')).not.toBeNull();
+    await intent(again, 'show', { screen: 'Leads', params: {} });
+    expect(again.address()).toBe('/leads');
+  });
+
+  it('is a new one where the server has forgotten that of the document before', async () => {
+    const tab = new Map<string, string>();
+    const first = await open('Main', linked, { tab });
+    fireEvent(window, new Event('pagehide'));
+    first.unmount();
+    first.engine.stop();
+    const again = await open(
+      'Main',
+      { ...linked, 'gui.view_state_put': refused('not_found', 'This view is gone.') } as typeof linked,
+      { tab },
+    );
+    expect(again.api.callsOf('gui.view_register' as never)).toHaveLength(1);
+  });
+
+  it('is never shared by a tab that was made from this one while it is open', async () => {
+    const tab = new Map<string, string>();
+    await open('Main', linked, { tab });
+    expect([...tab.keys()].filter((key) => key.includes('view'))).toEqual([]);
+  });
+
+  it('stays through a window that is narrow for a while, and takes no part meanwhile', async () => {
+    const drawn = await open();
+    await drawn.resize('phone');
+    expect(page.queryByTestId('agent-bar')).toBeNull();
+    expect(drawn.api.callsOf('gui.link_remove' as never)).toEqual([]);
+    expect(drawn.api.callsOf('gui.view_state_put' as never).at(-1)).toMatchObject({
+      input: { view_id: viewId, focused: false },
+    });
+    await intent(drawn, 'show', { screen: 'Leads', params: {} });
+    expect(words(drawn).at(-1)).toMatchObject({ answer: 'unsupported' });
+    expect(drawn.address()).toBe('/today');
+    await drawn.resize('wide');
+    expect(drawn.api.callsOf('gui.view_register' as never)).toHaveLength(1);
+    await intent(drawn, 'show', { screen: 'Leads', params: {} });
+    expect(drawn.address()).toBe('/leads');
   });
 
   it('has no bar without a link, and one that names the agent with it', async () => {
@@ -227,6 +284,55 @@ describe('marks', () => {
     await act(async () => drawn.engine.go('/leads'));
     await drawn.settle();
     expect(page.queryByText(said)).toBeNull();
+  });
+
+  it('are not drawn while one of the four holds the page still, and Go now draws them', async () => {
+    const drawn = await open();
+    const said = 'Outlines Confirm the fact';
+    const field = document.createElement('input');
+    document.body.append(field);
+    const reveal = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const reasons = {
+      typing: () => {
+        fireEvent.input(field, { target: { value: 'a' } });
+        return () => {};
+      },
+      dialog: () => drawn.engine.holds.hold('dialog'),
+      dirty: () => drawn.engine.holds.hold('dirty'),
+      session: () => drawn.engine.holds.hold('session'),
+    };
+    for (const reason of ['dialog', 'dirty', 'session', 'typing'] as const) {
+      const release = reasons[reason]();
+      await intent(drawn, 'mark', { marks: [outline('confirm')] });
+      expect(words(drawn).at(-1), reason).toMatchObject({ answer: 'held' });
+      expect(page.queryByText(said), reason).toBeNull();
+      expect(reveal, reason).not.toHaveBeenCalled();
+      await drawn.press('Go now');
+      expect(await page.findByText(said), reason).not.toBeNull();
+      release();
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      await drawn.settle();
+      reveal.mockClear();
+      await drawn.pass(6000);
+    }
+    field.remove();
+  });
+
+  it('wait too for whoever begins to type while the answer is on its way', async () => {
+    const field = document.createElement('input');
+    document.body.append(field);
+    const drawn = await open('Main', {
+      ...linked,
+      'gui.view_result_post': () => {
+        fireEvent.input(field, { target: { value: 'a' } });
+        return ok({ taken: true });
+      },
+    } as typeof linked);
+    await intent(drawn, 'mark', { marks: [outline('confirm')] });
+    expect(page.queryByText('Outlines Confirm the fact')).toBeNull();
+    await drawn.press('Go now');
+    expect(await page.findByText('Outlines Confirm the fact')).not.toBeNull();
+    field.remove();
   });
 
   it('stop with Esc twice', async () => {

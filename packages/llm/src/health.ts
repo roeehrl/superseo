@@ -19,11 +19,11 @@ interface PairName {
 export interface Health {
   isDown(pair: PairName): boolean;
   failed(pair: PairName, kind: ProviderErrorKind): void;
-  /** The provider passed its check: all its pairs serve again. */
-  bringBack(provider: string): void;
+  /** The provider passed its check: all its pairs serve again. What failed after `at` stands. */
+  bringBack(provider: string, at?: Date): void;
 }
 
-/** One for each process: a process that sees no failure goes on calling. */
+/** One for each process: a process that sees no failure goes on calling. A check that passed counts for all. */
 export function createHealth(clock: Pick<Clock, 'now'>): Health {
   const failures = new Map<string, number[]>();
   const pairsDown = new Map<string, number>();
@@ -45,12 +45,15 @@ export function createHealth(clock: Pick<Clock, 'now'>): Health {
       failures.delete(key);
       pairsDown.set(key, now() + downMs);
     },
-    bringBack(provider) {
-      providersDown.delete(provider);
+    bringBack(provider, checked) {
+      const at = checked?.getTime() ?? now();
+      if ((providersDown.get(provider) ?? 0) - downMs <= at) providersDown.delete(provider);
       for (const key of [...pairsDown.keys(), ...failures.keys()]) {
         if (!key.startsWith(`${provider}/`)) continue;
-        pairsDown.delete(key);
-        failures.delete(key);
+        if ((pairsDown.get(key) ?? 0) - downMs <= at) pairsDown.delete(key);
+        const later = (failures.get(key) ?? []).filter((failed) => failed > at);
+        if (later.length === 0) failures.delete(key);
+        else failures.set(key, later);
       }
     },
   };

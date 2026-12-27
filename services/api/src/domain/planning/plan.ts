@@ -107,7 +107,8 @@ export async function showPlan(ctx: ReadContext, input: InputOf<Operation>): Pro
         ? null
         : { id: plan.id, ...showVersion(version, named(makerOf(version))) },
     no_plan: plan === undefined ? whyNoPlan(state, run) : null,
-    is_paused: await decisionsPaused(ctx.port, product.id, ctx.hard),
+    // An archived product is no paused one: its state says it.
+    is_paused: state !== 'archived' && (await decisionsPaused(ctx.port, product.id, ctx.hard)),
     planner_run: run,
     items: shown.filter(isAsked),
     earlier_items: await showItems(ctx, earlier.filter(isAsked).slice(0, mostEarlier)),

@@ -245,7 +245,10 @@ describeConnector(
             { messages: [{ id: '18f0b2', threadId: '18f0a1' }], resultSizeEstimate: 1 },
           ),
         ),
-        answer: { messages: [{ id: '18f0b2', thread_id: '18f0a1', direction: 'inbound' }], next: null },
+        answer: {
+          messages: [{ id: '18f0b2', thread_id: '18f0a1', direction: 'inbound' }],
+          next_cursor: null,
+        },
         needs: ['messages.0.id', 'messages.0.threadId', 'resultSizeEstimate'],
       },
       headers: {

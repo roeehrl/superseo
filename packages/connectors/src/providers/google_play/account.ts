@@ -23,18 +23,16 @@ import {
 } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
-import { signJwt } from '../../core/jwt.ts';
 import { readOAuthError } from '../../core/oauth.ts';
-import { readGoogleError } from '../google_search_console/google.ts';
+import { readGoogleError } from '../google/errors.ts';
+import { readKeyFile, serviceAccountSchema, tokenOfServiceAccount } from '../google/sign-in.ts';
 
 export const provider = 'google_play';
 export const publisherHost = 'androidpublisher.googleapis.com';
 export const reportingHost = 'playdeveloperreporting.googleapis.com';
 export const storageHost = 'storage.googleapis.com';
-export const tokenHost = 'oauth2.googleapis.com';
 
 export const applications = `https://${publisherHost}/androidpublisher/v3/applications`;
-const tokenUrl = `https://${tokenHost}/token`;
 
 /** Listings and reviews, the vitals, and the monthly files. Each is the narrowest scope of its API. */
 export const scopes = ['androidpublisher', 'playdeveloperreporting', 'devstorage.read_only'].map(
@@ -44,53 +42,12 @@ export const scopes = ['androidpublisher', 'playdeveloperreporting', 'devstorage
 /** `com.example.app`. It is a part of every address, so nothing else is let through. */
 export const packageName = z.string().regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)+$/, 'This is no package name');
 
-const keyFileSchema = z.object({
-  client_email: z.string().min(1),
-  private_key: z.string().min(1),
-  private_key_id: z.string().optional(),
-});
-const accountSchema = keyFileSchema.extend({ reports_bucket: z.string().nullable() });
-type Account = z.infer<typeof keyFileSchema>;
+const accountSchema = serviceAccountSchema.extend({ reports_bucket: z.string().nullable() });
 
 export const publicFields = ['client_email', 'private_key_id', 'reports_bucket'] as const;
 
-/** A token of an hour, for which the account signs that it asks. */
-async function askForToken(context: ConnectorContext, account: Account) {
-  const now = context.clock.now().getTime();
-  const issued = Math.floor(now / 1000);
-  let assertion: string;
-  try {
-    assertion = signJwt({
-      algorithm: 'RS256',
-      private_key: account.private_key,
-      ...(account.private_key_id === undefined ? {} : { key_id: account.private_key_id }),
-      claims: {
-        iss: account.client_email,
-        scope: scopes.join(' '),
-        aud: tokenUrl,
-        iat: issued,
-        exp: issued + 3600,
-      },
-    });
-  } catch {
-    throw new ConnectorError('credential_refused', 'The private key in the file cannot be read', {
-      provider,
-    });
-  }
-  const { body } = await context.http.send({
-    method: 'POST',
-    url: tokenUrl,
-    form: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion },
-    authorize: false,
-    // It only asks: a second token takes nothing from the first.
-    repeat: 'safe',
-    answer: z.object({ access_token: z.string().min(1), expires_in: z.coerce.number().positive() }),
-  });
-  return { value: body.access_token, expires_at: new Date(now + body.expires_in * 1000) };
-}
-
-const tokenOf = (context: ConnectorContext, account: Account) =>
-  context.mint('access_token', () => askForToken(context, account));
+const tokenOf = (context: ConnectorContext, account: z.infer<typeof serviceAccountSchema>) =>
+  tokenOfServiceAccount(context, account, { provider, scopes });
 
 export async function authorize(context: ConnectorContext, { headers }: OutgoingRequest): Promise<void> {
   const token = await tokenOf(context, accountSchema.parse(context.credential));
@@ -168,20 +125,12 @@ export const createConnect = (readApps: ReadApps): KeyConnect => ({
   ],
   async accept(context, { values, can_write }): Promise<Grant> {
     const invalid = (message: string) => new ConnectorError('invalid', message, { provider });
-    let file: unknown;
-    try {
-      file = JSON.parse(values.key_file ?? '');
-    } catch {
-      file = null;
-    }
-    const parsed = keyFileSchema.safeParse(file);
-    if (!parsed.success) throw invalid('This is not the key file of a Google service account');
+    const account = readKeyFile(provider, values.key_file);
     const typed = values.reports_bucket?.trim() ?? '';
     const reports_bucket = typed === '' ? null : readBucket(typed);
     if (typed !== '' && reports_bucket === null) {
       throw invalid('The Cloud Storage URI begins with gs://pubsite_prod_ and is copied in Play Console');
     }
-    const account = parsed.data;
     const resources = await readApps(context, await tokenOf(context, account));
     const [first] = resources;
     if (first === undefined) {

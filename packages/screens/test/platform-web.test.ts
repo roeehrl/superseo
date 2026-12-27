@@ -6,7 +6,7 @@ import { files } from '../src/platform/web/files.ts';
 import { life } from '../src/platform/web/life.ts';
 import { outside } from '../src/platform/web/outside.ts';
 import { push } from '../src/platform/web/push.ts';
-import { keptStore, secretStore, tabStore, tabs } from '../src/platform/web/storage.ts';
+import { deviceStore, keptStore, secretStore, tabStore, tabs } from '../src/platform/web/storage.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -29,13 +29,24 @@ describe('the configuration', () => {
 });
 
 describe('storage', () => {
-  it('lasts as long as the tab, and nothing longer is kept', () => {
+  it('lasts as long as the tab, and is not in the store of the device', () => {
     tabStore.set('one', '1');
     expect(tabStore.get('one')).toBe('1');
     expect(localStorage.length).toBe(0);
     tabStore.remove('one');
     expect(tabStore.get('one')).toBeNull();
     expect([keptStore, secretStore]).toEqual([null, null]);
+  });
+  it('of the device is there for the next tab, and goes at once with the person', () => {
+    localStorage.setItem('of another', '1');
+    deviceStore?.set('recent', '[]');
+    deviceStore?.set('second', '2');
+    expect(localStorage.getItem('superseo.device.recent')).toBe('[]');
+    expect(sessionStorage.length).toBe(0);
+    deviceStore?.clear();
+    expect(deviceStore?.get('recent')).toBeNull();
+    expect(Object.keys(localStorage)).toEqual(['of another']);
+    localStorage.clear();
   });
   it('tells the other tabs of the browser that the session changed, and hears of it from them', async () => {
     const other = new BroadcastChannel('superseo.session');
@@ -143,20 +154,20 @@ describe('push', () => {
     }));
     const unsubscribe = vi.fn(async () => true);
     const pushManager = { subscribe, getSubscription: async () => ({ unsubscribe }) };
+    const register = vi.fn(async (): Promise<object> => ({ pushManager, active: {}, installing: null }));
     vi.stubGlobal('PushManager', class {});
     vi.stubGlobal('Notification', { permission, requestPermission: async () => permission });
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
       value: {
-        register: vi.fn(async () => ({})),
-        ready: Promise.resolve({ pushManager }),
+        register,
         getRegistration: async () => ({ pushManager }),
         addEventListener: (_: string, listen: (event: { data: unknown }) => void) => listeners.add(listen),
         removeEventListener: (_: string, listen: (event: { data: unknown }) => void) =>
           listeners.delete(listen),
       },
     });
-    return { subscribe, unsubscribe, listeners };
+    return { subscribe, unsubscribe, listeners, register };
   };
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'serviceWorker');
@@ -165,13 +176,13 @@ describe('push', () => {
   const words = { stop: 'Stops', needs_you: 'Needs you' };
 
   it('is impossible where the browser has none', async () => {
-    expect(await push.permission()).toBe('impossible');
+    expect(await push.permission(config)).toBe('impossible');
     expect(await push.register(config, words)).toBeNull();
     await push.forget();
   });
   it('gives the address of this browser once the person said yes', async () => {
     const { subscribe, unsubscribe } = browser('granted');
-    expect(await push.permission()).toBe('yes');
+    expect(await push.permission(config)).toBe('yes');
     expect(await push.register({ ...config, webPushKey: null }, words)).toBeNull();
     expect(await push.register(config, words)).toMatchObject({
       kind: 'web',
@@ -185,9 +196,31 @@ describe('push', () => {
     await push.forget();
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
+  it('is impossible where the installation has no key', async () => {
+    browser('default');
+    expect(await push.permission({ ...config, webPushKey: null })).toBe('impossible');
+    expect(await push.permission(config)).toBe('not_asked');
+  });
+  it('fails when the build has no service worker, or the worker is thrown out', async () => {
+    const { register, subscribe } = browser('granted');
+    register.mockRejectedValueOnce(new TypeError('The script has an unsupported MIME type'));
+    await expect(push.register(config, words)).rejects.toThrow('MIME type');
+    const told: (() => void)[] = [];
+    const installing = {
+      state: 'installing',
+      addEventListener: (_: string, tell: () => void) => told.push(tell),
+    };
+    register.mockResolvedValueOnce({ active: null, installing });
+    const asked = push.register(config, words);
+    await vi.waitFor(() => expect(told).toHaveLength(1));
+    installing.state = 'redundant';
+    told[0]?.();
+    await expect(asked).rejects.toThrow('was not installed');
+    expect(subscribe).not.toHaveBeenCalled();
+  });
   it('takes a no', async () => {
     browser('denied');
-    expect(await push.permission()).toBe('no');
+    expect(await push.permission(config)).toBe('no');
     expect(await push.register(config, words)).toBeNull();
   });
   it('opens the link of a pressed notice, and nothing of another shape', () => {

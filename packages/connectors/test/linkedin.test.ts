@@ -108,7 +108,7 @@ describeConnector(connector, {
   },
   reads: {},
   writes: {
-    post: {
+    send_post: {
       args: { text: 'Pad 1.4 is out (finally). #buildinpublic' },
       recording: recording(
         'a post',
@@ -116,7 +116,7 @@ describeConnector(connector, {
       ),
       answer: { id: share, url: `https://www.linkedin.com/feed/update/${share}/` },
     },
-    reply: {
+    send_reply: {
       args: {
         post_url:
           'https://www.linkedin.com/posts/jane-bloggs_notes-activity-7284102959012345856-Ab3d?utm_source=share',
@@ -290,7 +290,7 @@ describe('the quota of LinkedIn', () => {
     }
     const { context, run } = at([posted(postBody('Hi'))], { rates, id: connected(1) });
     expect(
-      await run(connector.writes.post.run(context, { text: 'Hi' }, { key: 'placement-1' })),
+      await run(connector.writes.send_post.run(context, { text: 'Hi' }, { key: 'placement-1' })),
     ).toMatchObject({ id: share });
   });
 
@@ -307,7 +307,7 @@ describe('the quota of LinkedIn', () => {
 });
 
 test('a text that LinkedIn does not take is refused before it is approved', () => {
-  const { post, reply } = connector.writes;
+  const { send_post: post, send_reply: reply } = connector.writes;
   const post_url = `https://www.linkedin.com/feed/update/${activity}/`;
   expect(post.args.safeParse({ text: 'a'.repeat(3_000) }).success).toBe(true);
   expect(post.args.safeParse({ text: 'a'.repeat(3_001) }).success).toBe(false);
@@ -320,7 +320,7 @@ describe('what LinkedIn refuses', () => {
     const { context, refused } = at([
       { ...posted(postBody('Hi')), response: { status, headers: { ...json, ...headers }, json: body } },
     ]);
-    return refused(connector.writes.post.run(context, { text: 'Hi' }, { key: 'placement-1' }));
+    return refused(connector.writes.send_post.run(context, { text: 'Hi' }, { key: 'placement-1' }));
   };
 
   test.each([
@@ -368,8 +368,8 @@ describe('the posts of LinkedIn', () => {
         }),
       ),
     ]);
-    const args = connector.writes.post.args.parse({ text: 'It is out', article });
-    expect(await run(connector.writes.post.run(context, args, { key: 'placement-1' }))).toMatchObject({
+    const args = connector.writes.send_post.args.parse({ text: 'It is out', article });
+    expect(await run(connector.writes.send_post.run(context, args, { key: 'placement-1' }))).toMatchObject({
       id: share,
     });
     const [headers] = played.asked.map((asked) => asked.headers);
@@ -380,7 +380,9 @@ describe('the posts of LinkedIn', () => {
 
   test('are not taken for lost when LinkedIn does not name one', async () => {
     const { context, refused } = at([posted(postBody('Hi'), {})]);
-    const error = await refused(connector.writes.post.run(context, { text: 'Hi' }, { key: 'placement-1' }));
+    const error = await refused(
+      connector.writes.send_post.run(context, { text: 'Hi' }, { key: 'placement-1' }),
+    );
     expect(error).toMatchObject({ kind: 'unexpected_answer', happened: 'unknown' });
     expect(String(error)).toContain('x-restli-id');
   });
@@ -430,19 +432,21 @@ describe('an address of LinkedIn', () => {
         parentComment: comment,
       }),
     ]);
-    const args = connector.writes.reply.args.parse({
+    const args = connector.writes.send_reply.args.parse({
       post_url: `https://www.linkedin.com/feed/update/${activity}?commentUrn=${encodeURIComponent(comment)}`,
       text: ' Yes ',
     });
-    expect(await run(connector.writes.reply.run(context, args, { key: 'placement-1' }))).toMatchObject({
+    expect(await run(connector.writes.send_reply.run(context, args, { key: 'placement-1' }))).toMatchObject({
       id: `urn:li:comment:(${activity},7284110000000000001)`,
     });
   });
 
   test('of something else is refused before anything is sent', () => {
     expect(
-      connector.writes.reply.args.safeParse({ post_url: 'https://www.linkedin.com/in/jane/', text: 'Hi' })
-        .success,
+      connector.writes.send_reply.args.safeParse({
+        post_url: 'https://www.linkedin.com/in/jane/',
+        text: 'Hi',
+      }).success,
     ).toBe(false);
   });
 });

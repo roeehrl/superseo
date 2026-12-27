@@ -5,15 +5,16 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { cursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import {
+  addressCursor,
   api,
   bearer,
   get,
   graphql,
   issueNumber,
   moment,
-  nextPage,
   onRepository,
   orNull,
   ownerAndName,
@@ -35,7 +36,6 @@ import {
   discussionOf,
   discussionSchema,
   issueSchema,
-  nextCursor,
   pageInfo,
   pullOf,
   pullSchema,
@@ -65,9 +65,9 @@ const issues = onRepository(
     since: moment.optional(),
     state: z.enum(['open', 'closed', 'all']).default('all'),
     labels: z.array(z.string().min(1)).max(20).default([]),
-    page: nextPage,
+    cursor: addressCursor,
   }),
-  async (context, { repository, since, state, labels, page }) => {
+  async (context, { repository, since, state, labels, cursor }) => {
     const { items, next } = await readList(context, {
       url: `${repos(repository)}/issues`,
       query: {
@@ -79,23 +79,23 @@ const issues = onRepository(
       },
       answer: z.array(issueSchema),
       items: (found) => found,
-      from: page,
+      from: cursor,
     });
-    return { threads: items.map(threadOf), next };
+    return { threads: items.map(threadOf), next_cursor: next };
   },
 );
 
 /** The comments on all of them that are new or were changed since a moment. */
 const comments = onRepository(
   'issues.read',
-  ofRepository.extend({ since: moment.optional(), page: nextPage }),
-  async (context, { repository, since, page }) => {
+  ofRepository.extend({ since: moment.optional(), cursor: addressCursor }),
+  async (context, { repository, since, cursor }) => {
     const { items, next } = await readList(context, {
       url: `${repos(repository)}/issues/comments`,
       query: { sort: 'updated', direction: 'asc', since },
       answer: z.array(commentSchema.extend({ issue_url: z.string() })),
       items: (found) => found,
-      from: page,
+      from: cursor,
     });
     return {
       comments: items.map((found) => ({
@@ -103,7 +103,7 @@ const comments = onRepository(
         number: Number(found.issue_url.split('/').at(-1)),
         ...commentOf(found),
       })),
-      next,
+      next_cursor: next,
     };
   },
 );
@@ -115,12 +115,13 @@ const discussionsData = z.object({
 /** REST has no discussions. GraphQL has no `since` for them, so they come newest first until one is older. */
 const discussions = onRepository(
   'discussions.read',
-  ofRepository.extend({ since: moment.optional(), page: nextCursor }),
-  async (context, { repository, since, page }) => {
+  ofRepository.extend({ since: moment.optional(), cursor }),
+  async (context, { repository, since, cursor }) => {
     const from = since === undefined ? null : Date.parse(since);
     const isOlder = ({ updated_at }: Thread) => from !== null && Date.parse(updated_at) < from;
     const { items, next } = await readPages<Thread, string>({
-      from: page,
+      provider: 'github',
+      from: cursor,
       most_pages: 10,
       enough: (found) => found.some(isOlder),
       async page(after) {
@@ -133,7 +134,7 @@ const discussions = onRepository(
         return { items: nodes.map(discussionOf), next: cursorAfter(at) };
       },
     });
-    return { threads: items.filter((thread) => !isOlder(thread)), next };
+    return { threads: items.filter((thread) => !isOlder(thread)), next_cursor: next };
   },
 );
 
@@ -230,6 +231,7 @@ async function talkOf(
 ): Promise<Talk> {
   const { replies } = found;
   const { items, next } = await readPages<z.infer<typeof repliesSchema>['nodes'][number], string>({
+    provider: 'github',
     from: cursorAfter(replies.pageInfo),
     // Without a second page nothing is asked.
     most_pages: replies.pageInfo.hasNextPage ? 10 : 0,
@@ -264,6 +266,7 @@ async function talksOf(
   let thread: Thread | null = null;
   const found = await orNull(
     readPages<Talk, string>({
+      provider: 'github',
       most_pages,
       ...(isIt === undefined ? {} : { enough: (talks) => talks.some(({ comments }) => comments.some(isIt)) }),
       async page(before) {
@@ -369,6 +372,7 @@ const merged = onRepository(
     const from = Date.parse(since);
     const to = until === undefined ? Number.POSITIVE_INFINITY : Date.parse(until);
     const { items, next } = await readPages<z.infer<typeof pullSchema>, string>({
+      provider: 'github',
       most_pages: 10,
       // What was not touched since then was not merged since then either.
       enough: (found) => found.some(({ updatedAt }) => Date.parse(updatedAt) < from),
@@ -421,9 +425,14 @@ const noSearchLeft = (retry_at: Date | null) =>
  * search.
  */
 const searchIssues = read({
-  args: z.strictObject({ query, kind: z.enum(['issue', 'pull_request']), created_since, page: nextPage }),
+  args: z.strictObject({
+    query,
+    kind: z.enum(['issue', 'pull_request']),
+    created_since,
+    cursor: addressCursor,
+  }),
   capability: 'public.read',
-  async run(context, { query: words, kind, created_since: since, page }) {
+  async run(context, { query: words, kind, created_since: since, cursor }) {
     await signIn(context);
     const { search } = (await get(context, '/rate_limit', searchesLeft)).resources;
     const again = new Date(search.reset * 1000);
@@ -445,12 +454,12 @@ const searchIssues = read({
         about = { total: total_count, is_whole: !incomplete_results };
         return items;
       },
-      from: page,
+      from: cursor,
       most_pages: 1,
     });
     try {
       const { items, next } = await found;
-      return { ...about, threads: items.map(threadOf), next };
+      return { ...about, threads: items.map(threadOf), next_cursor: next };
     } catch (error) {
       // Another search came between the question and this one.
       if (isConnectorError(error, 'rate_limited') && error.code === searchLimit) {
@@ -462,13 +471,13 @@ const searchIssues = read({
 });
 
 const searchDiscussions = read({
-  args: z.strictObject({ query, created_since, page: nextCursor }),
+  args: z.strictObject({ query, created_since, cursor }),
   capability: 'public.read',
-  async run(context, { query: words, created_since: since, page }) {
+  async run(context, { query: words, created_since: since, cursor }) {
     await signIn(context);
     const { search } = await graphql(context, {
       query: searchQuery,
-      variables: { query: asked(words, since, 'sort:created-desc'), after: page },
+      variables: { query: asked(words, since, 'sort:created-desc'), after: cursor },
       data: z.object({
         search: z.object({ discussionCount: z.int(), nodes: z.array(discussionSchema), pageInfo }),
       }),
@@ -476,7 +485,7 @@ const searchDiscussions = read({
     return {
       total: search.discussionCount,
       threads: search.nodes.map(discussionOf),
-      next: cursorAfter(search.pageInfo),
+      next_cursor: cursorAfter(search.pageInfo),
     };
   },
 });
@@ -777,16 +786,16 @@ const activity = read({
 });
 
 export const threadReads = {
-  'repository.issues': issues,
-  'repository.comments': comments,
-  'repository.discussions': discussions,
-  'issue.get': issue,
-  'discussion.get': discussion,
-  'pull_request.get': pullRequest,
-  'pull_requests.by_author': pullRequestsBy,
-  'pull_requests.merged': merged,
-  'search.issues': searchIssues,
-  'search.discussions': searchDiscussions,
-  'post.get': post,
-  'account.activity': activity,
+  repository_issues: issues,
+  repository_comments: comments,
+  repository_discussions: discussions,
+  issue: issue,
+  discussion: discussion,
+  pull_request: pullRequest,
+  pull_requests_by_author: pullRequestsBy,
+  pull_requests_merged: merged,
+  search_issues: searchIssues,
+  search_discussions: searchDiscussions,
+  post: post,
+  account_activity: activity,
 };

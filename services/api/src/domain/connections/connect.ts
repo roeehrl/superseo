@@ -17,6 +17,7 @@ import { type Connector, ConnectorError, type ConnectorHost, refusalOf } from '@
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
+import { checkRoom } from '../controls/limits.ts';
 import { actOf } from '../release/desk.ts';
 import { adapters } from './adapters.ts';
 import { platformApps } from './apps.ts';
@@ -254,6 +255,7 @@ async function followMailbox(ctx: Following, row: ConnectionRow): Promise<void> 
       as: 'connection.disconnect',
     });
   }
+  await checkRoom({ trx: ctx.trx, orgId: ctx.orgId, now: ctx.port.clock.now() }, 'mailboxes');
   const domain = address.slice(address.lastIndexOf('@') + 1);
   const id = ctx.ids.next();
   await ctx.trx

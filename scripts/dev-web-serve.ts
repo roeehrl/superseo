@@ -1,6 +1,6 @@
 /**
  * Serves an exported web build as production does: the same headers, the page for every address of the app,
- * and /config.json, which tells the build where its API is. `scripts/dev-web.sh <app> --serve` starts it, and a
+ * and /config.json, which tells the build where its API is and the key of web push. `scripts/dev-web.sh <app> --serve` starts it, and a
  * test of the built app imports createWebServer.
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -13,6 +13,8 @@ export interface WebBuild {
   readonly folder: string;
   /** The origin of the API that the app calls. */
   readonly api: string;
+  /** The public half of the key of web push. Without it no browser can turn its notices on. */
+  readonly webPushKey?: string | undefined;
   /** Where files are shown from. Chapter 24 section 3: images come from the app and from this host only. */
   readonly files?: string | undefined;
   /** Where a page puts a file that a person uploads. */
@@ -20,7 +22,11 @@ export interface WebBuild {
 }
 
 /** Everything the page may load. No script that is written inline runs. */
-export function contentSecurityPolicy({ api, files, uploads }: Omit<WebBuild, 'folder'>): string {
+export function contentSecurityPolicy({
+  api,
+  files,
+  uploads,
+}: Omit<WebBuild, 'folder' | 'webPushKey'>): string {
   const list = (...sources: (string | undefined)[]) => sources.filter((one) => one !== undefined).join(' ');
   return [
     "default-src 'none'",
@@ -64,6 +70,7 @@ const types: Readonly<Record<string, string>> = {
 
 export function createWebServer(build: WebBuild): Server {
   const headers = webHeaders(build);
+  const config = { api_origin: build.api, web_push_key: build.webPushKey ?? '' };
   const page = join(build.folder, 'index.html');
   if (!existsSync(page)) throw new Error(`There is no build in ${build.folder}`);
 
@@ -75,7 +82,7 @@ export function createWebServer(build: WebBuild): Server {
 
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (url.pathname === '/config.json') {
-      return answer(200, 'application/json; charset=utf-8', JSON.stringify({ api_origin: build.api }));
+      return answer(200, 'application/json; charset=utf-8', JSON.stringify(config));
     }
     let path: string;
     try {
@@ -86,7 +93,7 @@ export function createWebServer(build: WebBuild): Server {
     const inside = path.startsWith(build.folder + sep);
     const found = inside && statSync(path, { throwIfNoEntry: false })?.isFile() === true;
     // A file that is missing is missing: with the page in its place, a script would fail in a way nobody reads.
-    if (!found && /^\/(?:_expo|assets|fonts)\//.test(url.pathname))
+    if (!found && /^\/(?:(?:_expo|assets|fonts)\/|sw\.js$)/.test(url.pathname))
       return answer(404, 'text/plain', 'No such file');
     const file = found ? path : page;
     response.writeHead(200, {
@@ -105,7 +112,11 @@ export function createWebServer(build: WebBuild): Server {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [which = 'app', port = '8081', api = 'http://localhost:8080'] = process.argv.slice(2);
   const folder = fileURLToPath(new URL(`../apps/${which}/dist/web`, import.meta.url));
-  createWebServer({ folder, api }).listen(Number(port), '127.0.0.1', () => {
-    process.stdout.write(`${folder}\nat http://localhost:${port}, calling ${api}\n`);
-  });
+  createWebServer({ folder, api, webPushKey: process.env.WEBPUSH_PUBLIC_KEY }).listen(
+    Number(port),
+    '127.0.0.1',
+    () => {
+      process.stdout.write(`${folder}\nat http://localhost:${port}, calling ${api}\n`);
+    },
+  );
 }

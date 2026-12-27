@@ -13,9 +13,11 @@
 import { z } from 'zod';
 import type { ConnectorContext, ConsentConnect } from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind, isConnectorError } from '../../core/errors.ts';
+import { moment } from '../../core/fields.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { createOAuth } from '../../core/oauth.ts';
-import { nextPacificMidnight, readGoogleError, withToken } from '../google_search_console/google.ts';
+import { nextPacificMidnight, readGoogleError } from '../google/errors.ts';
+import { withToken } from '../google/sign-in.ts';
 
 export const provider = 'youtube';
 export const api = 'https://youtube.googleapis.com/youtube/v3';
@@ -45,7 +47,6 @@ export const renew = oauth.renew;
 
 // ------------------------------------------------------------------------------------------------- channel
 
-const moment = z.iso.datetime({ offset: true });
 /** YouTube writes its numbers as text. */
 export const numberText = z
   .string()

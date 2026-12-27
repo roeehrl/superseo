@@ -27,6 +27,7 @@ const known: KnownModels = new Map(
       model: model.id,
       tier: model.tier,
       providerEnabled: true,
+      checkedAt: null,
       capabilities: model.capabilities,
       prices: seedPrices.filter((price) => price.model === model.id),
     },

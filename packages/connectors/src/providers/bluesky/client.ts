@@ -64,14 +64,6 @@ export function readError({ status, headers, body }: FailedAnswer): ReadError | 
   return { code: error, message, ...(kind === undefined ? {} : { kind }), ...until };
 }
 
-/** How much of the five minutes is used, from 0 to 1. */
-export function quotaUsed(headers: Headers): number | null {
-  const limit = Number(headers.get('ratelimit-limit') ?? Number.NaN);
-  const remaining = Number(headers.get('ratelimit-remaining') ?? Number.NaN);
-  if (!(limit > 0) || !Number.isFinite(remaining)) return null;
-  return Math.min(1, Math.max(0, 1 - remaining / limit));
-}
-
 // -------------------------------------------------------------------------------------------------- sign-in
 
 const credentialSchema = z.object({

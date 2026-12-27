@@ -12,7 +12,9 @@ alter table ai_providers
   add column output_tokens_per_minute bigint
     constraint ai_providers_output_tokens_per_minute_check check (output_tokens_per_minute > 0),
   -- The platform's own ceilings there for a day and for a month, which hold at once: the smaller remainder is
-  -- what is left. budget_period and budget_micros of 0160 can say only one of the two.
+  -- what is left. budget_period and budget_micros of 0160 can say only one of the two, and go.
+  drop column budget_period,
+  drop column budget_micros,
   add column day_budget_micros bigint
     constraint ai_providers_day_budget_micros_check check (day_budget_micros >= 0),
   add column month_budget_micros bigint

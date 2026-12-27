@@ -533,6 +533,7 @@ describe('connector.quota_set', () => {
     expect(first).toHaveLength(2);
     expect(first).toEqual(expect.arrayContaining([rowOf(codonic.id), rowOf(tidewater.id)]));
     // Tidewater's share ends, and Codonic's stays as it is.
+    app.clock.advance(1000);
     await set(both.slice(0, 1), 'linkedin');
     expect((await logged()).slice(2)).toEqual([rowOf(tidewater.id)]);
     await set(both.slice(0, 1), 'linkedin');

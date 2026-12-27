@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { CapabilityState, CheckResult, ConnectorContext, GrantedResource } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
-import { tried, withToken } from '../google_search_console/google.ts';
+import { tried, withToken } from '../google/sign-in.ts';
 import { applications, readSignedIn, reportingHost, signIn } from './account.ts';
 import { tryReports } from './reports.ts';
 import { aboutReviews, reviewQuota } from './reviews.ts';
@@ -18,6 +18,7 @@ const appsSchema = z.object({
 /** https://developers.google.com/play/developer/reporting/reference/rest/v1beta1/apps/search */
 export async function readApps(context: ConnectorContext, token: string | null): Promise<GrantedResource[]> {
   const { items } = await readPages<z.infer<typeof appsSchema>['apps'][number], string>({
+    provider: 'google_play',
     most_pages: 20,
     async page(from) {
       const { body } = await context.http.send({

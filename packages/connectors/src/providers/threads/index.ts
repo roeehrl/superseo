@@ -21,9 +21,9 @@ import {
   threadsConnect,
 } from './connect.ts';
 import { readThreadsError } from './errors.ts';
-import { account_posts, find_post, read_post, replies, search } from './post.ts';
+import { account_posts, find_post, post, search_posts, thread } from './post.ts';
 import { readUse } from './quota.ts';
-import { post, reply } from './write.ts';
+import { send_post, send_reply } from './write.ts';
 
 const day = 24 * 3_600_000;
 
@@ -40,7 +40,7 @@ const works: CapabilityState = { state: 'works' };
  * https://developers.facebook.com/documentation/threads/keyword-search#permissions
  */
 async function searchesAll(context: ConnectorContext, username: string): Promise<boolean> {
-  const { posts } = await search.run(context, search.args.parse({ query: 'today', most: 10 }));
+  const { posts } = await search_posts.run(context, search_posts.args.parse({ query: 'today', most: 10 }));
   return posts.some(({ author }) => author !== null && author !== username);
 }
 
@@ -113,6 +113,6 @@ export default defineConnector({
     };
   },
 
-  reads: { search, account_posts, read_post, find_post, replies },
-  writes: { post, reply },
+  reads: { search_posts, post, find_post, thread, account_posts },
+  writes: { send_post, send_reply },
 });

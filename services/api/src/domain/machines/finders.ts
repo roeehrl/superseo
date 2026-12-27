@@ -20,7 +20,7 @@ import {
   orgFileKey,
   type PortCall,
 } from '@superseo/api-contract/ports';
-import { json, type Trx } from '@superseo/db';
+import { json, planLimit, type Trx } from '@superseo/db';
 import { type RawBuilder, sql } from 'kysely';
 import { deliveryKey } from '../../hub/webhooks/schedule.ts';
 import { firstRunnerPolicy, runnerPolicyKey } from '../fleet/policy.ts';
@@ -243,7 +243,8 @@ async function stepRamp(row: Found, { call, machines, when }: Acting): Promise<u
     await write(call.trx, 'mailboxes', row.id, week);
     return;
   }
-  const ceiling = Number(row.cap_ceiling);
+  const ofPlan = await planLimit(call.trx, when.orgId, 'emails_a_day');
+  const ceiling = Math.min(Number(row.cap_ceiling), ofPlan ?? Infinity);
   const cap = Number(row.cap_today);
   if (cap >= ceiling) {
     const clean_weeks_at_ceiling = Number(row.clean_weeks_at_ceiling) + 1;

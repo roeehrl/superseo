@@ -37,7 +37,7 @@ const postText = textOf(3_000, 'post');
 /** LinkedIn's API names no number for a comment. This is where its own page stops, as many report. */
 const commentText = textOf(1_250, 'comment');
 
-export const post = write({
+export const send_post = write({
   args: z.strictObject({
     text: postText,
     /** A page with a preview. LinkedIn reads nothing from the page, so its title has to be given. */
@@ -91,7 +91,7 @@ export const post = write({
   },
 });
 
-export const reply = write({
+export const send_reply = write({
   args: z.strictObject({
     /** The address of a post or of a comment, as LinkedIn's "Copy link" gives it. */
     post_url: z.string().refine((address) => readTarget(address) !== null, {

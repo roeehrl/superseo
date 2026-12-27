@@ -1,0 +1,60 @@
+# What runs each month (chapter 26 section 16): the whole of every suite, and a rehearsal of a deploy, a backup and a
+# restore on stand-ins. The restore drill on the real backup is the owner's, on the owner's own machine, because the key
+# of the backups is nowhere else: infra/restore-drill.sh. The grading by hand is in the admin app.
+name: Monthly
+
+on:
+  schedule:
+    - cron: '23 3 1 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monthly
+
+jobs:
+  evaluations:
+    name: Every case of every suite
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 330
+    environment: nightly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - name: Run the suites
+        env:
+          MICROS: ${{ vars.MONTHLY_EVALUATION_MICROS || '50000000' }}
+          EVALUATION_MINUTES: '300'
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/ci/evaluate/side.ts . side.json all --micros "$MICROS"
+      - name: What came of them
+        run: node scripts/ci/evaluate/gate.ts --nightly side.json
+
+  recovery:
+    name: Deploy, backup and restore, rehearsed
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./scripts/ci/setup
+      - run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet --no-install-recommends age rsync jq
+      - env:
+          REGISTRY: ghcr.io/${{ github.repository }}
+        run: bash scripts/ci/images.sh prepare
+      - name: Test deploying and recovering
+        env:
+          WITH_LOCK_LIMIT: '5000'
+        run: bash scripts/with-lock.sh bash infra/test/trial.sh

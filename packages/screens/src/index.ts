@@ -5,6 +5,7 @@
  *   @superseo/screens/data       useRole, useReaches, useOffline, and the types of a reading and an act
  *   @superseo/screens/answer     ActButton, ActAnswer, Reading, ListReading, RefusalNote, LevelPlaceholder
  *   @superseo/screens/form       ChangedNote, and the types of a form
+ *   @superseo/screens/walk       WalkEnd and useWalk, for a page whose address has `walk`
  *   @superseo/screens/session    usePerson, useSignIn, useSignOut, useSwitchOrganization, usePreferences, usePush
  *   @superseo/screens/live       useLive, useNotLive
  *   @superseo/screens/platform   the clipboard, and the types of the edges

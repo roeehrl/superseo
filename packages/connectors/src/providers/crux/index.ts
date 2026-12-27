@@ -11,7 +11,8 @@ import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import { authorizeWithKey, readGoogleError } from '../pagespeed_insights/google.ts';
+import { readKeyError } from '../google/errors.ts';
+import { authorizeWithKey } from '../google/key.ts';
 
 const provider = 'crux';
 const endpoint = 'https://chromeuxreport.googleapis.com/v1/records';
@@ -230,7 +231,7 @@ export default defineConnector({
   credential_place: 'none',
   connect: { kind: 'none' },
   authorize: (context, request) => authorizeWithKey(provider, context, request),
-  readError: readGoogleError,
+  readError: readKeyError,
   /** An origin with no record answers 404, which shows as well that the key is taken. */
   async check(context) {
     await record(context, { target: { origin: 'https://example.com' } });

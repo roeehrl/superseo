@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * The outside edges, and the file of each one's fake. Chapter 26 section 2, "The fakes", with the two edges
- * that the chapter names in its text and not in its table: the heartbeat's checker and a webhook's address.
+ * The outside edges, and the file of each one's fake. Chapter 26 section 2, "The fakes", with the edges that
+ * the chapter names in its text and not in its table: the heartbeat's checker, a webhook's address and the broker.
  *
  * One file for one edge: src/fakes/<key>.ts, imported as @superseo/testing/fakes/<key>. It exports a
  * factory, createFake<Edge>(...), that returns the same interface the real adapter implements, together
@@ -21,6 +21,7 @@ export const fakeEdges = [
   { key: 'web-search', stands_for: 'The search adapter' },
   { key: 'test-site', stands_for: 'The open web of 26 section 9. Its pages are in packages/testing/site' },
   { key: 'runner', stands_for: "A runner on a customer's machine, over packages/browser-protocol" },
+  { key: 'browser-broker', stands_for: 'The broker of the cloud browsers, over packages/browser-protocol' },
   { key: 'push', stands_for: "Expo's push service and web push" },
   { key: 'platform-mail', stands_for: "The platform's own mail service: sign-in links and notices" },
   { key: 'heartbeat-checker', stands_for: 'The outside checker that the worker reports to (25 section 9)' },

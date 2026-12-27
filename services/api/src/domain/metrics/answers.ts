@@ -6,6 +6,8 @@ import { answerEngines, answerSampling } from '@superseo/api-contract/manifest/m
 import type { Days } from '@superseo/api-contract/ops/main/metric';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
+import { citesOwnPage } from '../samples/own-pages.ts';
+import { namesAreRead } from '../samples/window.ts';
 import { drawAgain, type Range, wilson } from './chance.ts';
 import { groupBy } from './groups.ts';
 
@@ -38,17 +40,10 @@ export interface AnswerRow {
   readonly last_at: Date;
 }
 
-/** Whether the answer `s` of `samples` cites one of the product's own pages. */
-export const citesOwn = sql<boolean>`exists (select from answer_citations c
-    where c.org_id = s.org_id and c.sample_id = s.id and c.sampled_at = s.sampled_at
-      and (exists (select from cited_sources o where o.org_id = s.org_id and o.product_id = s.product_id
-          and o.url = c.url and o.kind = 'own_page')
-        or exists (select from product_sources w where w.org_id = s.org_id and w.product_id = s.product_id
-          and w.kind = 'site' and w.removed_at is null
-          and regexp_replace(lower(split_part(split_part(w.url, '://', 2), '/', 1)), '^www\\.', '')
-            = regexp_replace(lower(c.host), '^www\\.', ''))))`;
-
-/** The good answers that the headline counts: scheduled ones, to prompts that do not name the product. */
+/**
+ * The good answers that the headline counts: scheduled ones, to prompts that do not name the product. One whose
+ * names nobody has read yet is no answer that leaves the product out, so it waits.
+ */
 export async function answerRows(
   trx: Trx,
   asked: { orgId: string; timeZone: string; days: Days; productIds: readonly string[] },
@@ -60,10 +55,11 @@ export async function answerRows(
       select s.id, s.sampled_at, s.product_id, s.engine, s.prompt_id as prompt, p.need,
         coalesce(s.setting ->> 'country', '') as country, (s.sampled_at at time zone ${timeZone})::date as day,
         s.named, s.named_first, s.searched,
-        ${citesOwn} as cited
+        ${citesOwnPage} as cited
       from samples s join prompts p on p.org_id = s.org_id and p.id = s.prompt_id
       where s.org_id = ${orgId} and s.product_id = any(${[...productIds]}::uuid[]) and s.kind = 'ai_answer'
         and s.state = 'ok' and s.in_headline and s.interface = 'consumer' and p.kind <> 'brand'
+        and ${namesAreRead}
         and (s.sampled_at at time zone ${timeZone})::date between ${days.from}::date and ${days.to}::date)
     , cells as (
       select product_id, engine, prompt, need, country, day, count(*)::integer as answers,

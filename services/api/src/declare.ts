@@ -39,7 +39,10 @@ interface SaysWhatItActsOn<Input> {
 }
 
 export interface ReadHandler<Input = never, Data = unknown> {
-  /** It leaves a row in `access_log`, such as `file.get`. Nothing else may be written by a READ. */
+  /**
+   * It leaves a mark of the reading itself: a row in `access_log`, such as `file.get`, or in `audit_log` where the
+   * design names it, as an intent at the page. Nothing else may be written by a READ.
+   */
   readonly leaves_log?: true;
   run(ctx: ReadContext, input: Input): Awaitable<Data>;
 }

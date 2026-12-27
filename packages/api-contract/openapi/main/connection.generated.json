@@ -1536,7 +1536,8 @@
                       "values": {
                         "type": "object",
                         "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
-                        "additionalProperties": { "type": "string", "maxLength": 20000 }
+                        "additionalProperties": { "type": "string", "maxLength": 20000 },
+                        "writeOnly": true
                       }
                     },
                     "required": ["provider"],
@@ -1985,7 +1986,8 @@
                       "values": {
                         "type": "object",
                         "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100 },
-                        "additionalProperties": { "type": "string", "maxLength": 20000 }
+                        "additionalProperties": { "type": "string", "maxLength": 20000 },
+                        "writeOnly": true
                       }
                     },
                     "required": ["connection_id"],

@@ -1,8 +1,9 @@
 /** What the routes of an approved item share. Chapter 19 sections 7 and 8, chapter 21 sections 4, 8 and 9. */
-import { launchesNotMade, releaseFollowers } from '@superseo/api/domain/tasks_drafts/let-go';
+
 import { actOf, follow } from '@superseo/api/domain/release/desk';
-import { replyDays } from '@superseo/api/placements';
+import { launchesNotMade, releaseFollowers } from '@superseo/api/domain/tasks_drafts/let-go';
 import { raiseTask } from '@superseo/api/machines';
+import { replyDays } from '@superseo/api/placements';
 import type { ApprovalRow } from '@superseo/api/release';
 import type { TextPayload } from '@superseo/api/releases';
 import type { FileStore } from '@superseo/api-contract/ports';
@@ -98,7 +99,8 @@ export async function picturesOf(ctx: WriteContext, ids: readonly string[]): Pro
 
 export async function openFile(files: FileStore, { file, name }: Picture, provider: string) {
   const found = file === null ? null : await files.get(file.key);
-  if (file === null || found === null) throw cannot(provider, `The file of ${name || 'a picture'} is not there`);
+  if (file === null || found === null)
+    throw cannot(provider, `The file of ${name || 'a picture'} is not there`);
   return { ...file, body: found.body };
 }
 

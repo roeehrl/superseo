@@ -2,7 +2,7 @@
 import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, resultOf } from '../../define.ts';
-import { factsFor, type Row, read, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
+import { factsFor, type Row, read, referenceOf, rowsOf, textOf } from '../shared.ts';
 
 const reviewSchema = z
   .strictObject({

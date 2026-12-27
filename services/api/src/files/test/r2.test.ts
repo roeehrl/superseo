@@ -81,6 +81,22 @@ describe('R2', () => {
     expect(sent.map(({ method }) => method)).toEqual(['GET', 'POST', 'GET']);
   });
 
+  test('removes what is old in one area, over the pages of its list', async () => {
+    const file = (key: string, at: string) =>
+      `<Contents><Key>org/${org}/read/${key}</Key><LastModified>${at}</LastModified></Contents>`;
+    const { sent, files } = store(({ method, query }) => {
+      if (method !== 'GET') return { status: 200, body: '<DeleteResult/>' };
+      expect(query.prefix).toBe(`org/${org}/read/`);
+      const first = query['continuation-token'] === undefined;
+      const list = first
+        ? `<IsTruncated>true</IsTruncated><NextContinuationToken>next</NextContinuationToken>${file('a', '2027-01-10T00:00:00.000Z')}${file('b', '2027-01-12T08:00:00.000Z')}`
+        : file('c', '2027-01-09T00:00:00.000Z');
+      return { status: 200, body: `<ListBucketResult>${list}</ListBucketResult>` };
+    });
+    expect(await files.removeArea(org, 'read', new Date('2027-01-11T09:00:00Z'))).toBe(2);
+    expect(sent.map(({ method }) => method)).toEqual(['GET', 'POST', 'GET', 'POST']);
+  });
+
   test('refuses to remove by anything that is not one organization', async () => {
     const { sent, files } = store(() => ({ status: 200 }));
     await expect(files.removeOrganization('')).rejects.toThrow('Not an organization');

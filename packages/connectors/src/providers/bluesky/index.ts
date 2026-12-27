@@ -5,6 +5,7 @@
  * It is connected with an app password, which reaches the posts and no private message. An account whose
  * data is on a server outside Bluesky's own signs in there and not here.
  */
+
 import { z } from 'zod';
 import {
   type CapabilityState,
@@ -13,13 +14,13 @@ import {
   defineConnector,
 } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { quotaUsed } from '../../core/pace.ts';
 import {
   authorize,
   connect,
   provider,
   publicFields,
   publicHost,
-  quotaUsed,
   readError,
   renew,
   revoke,
@@ -55,7 +56,7 @@ async function check(context: ConnectorContext): Promise<CheckResult> {
         ? { state: 'refused', reason: `The account is ${body.status ?? 'not active'} at Bluesky` }
         : { state: 'works' };
   }
-  return { capabilities, quota_used: quotaUsed(headers) };
+  return { capabilities, quota_used: quotaUsed(headers, 'ratelimit') };
 }
 
 export default defineConnector({

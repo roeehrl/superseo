@@ -451,10 +451,10 @@ export const collectors = [
     providers: ['security_scorecard'],
     what: 'A repository’s public security scorecard',
     schedule: 'Weekly',
-    stores: numbers(['collector_runs']),
+    stores: numbers(['audit_findings']),
     chapter: '12',
     source: '12 §4.2',
-    note: 'The chapter names no table for the value',
+    note: 'The chapter names no table for the value. It is kept as the check `scorecard` of the repository',
   },
   {
     ...plain,

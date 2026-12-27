@@ -185,6 +185,10 @@ export default mainPart(contracts, {
         select decision from app.decisions_on_shared_lessons() where lesson_id = ${lesson.id}::uuid`.execute(
         ctx.trx,
       );
+      const { rows: reasons } = await sql<{ reason: string | null }>`
+        select reason from app.reasons_on_shared_lessons() where lesson_id = ${lesson.id}::uuid`.execute(
+        ctx.trx,
+      );
       const stored = storedSharedRecord(lesson);
       return {
         lesson_id: lesson.id,
@@ -196,6 +200,7 @@ export default mainPart(contracts, {
         left_at: lesson.shared_at,
         platform_decision:
           rows[0]?.decision ?? (lesson.platform_decision as 'applied' | 'rejected' | 'rolled_back' | null),
+        platform_reason: reasons[0]?.reason ?? null,
       };
     },
   },

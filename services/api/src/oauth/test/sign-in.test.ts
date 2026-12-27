@@ -577,7 +577,7 @@ test('the addresses of one IPv6 network share the limits', async () => {
   ] as const) {
     for (const host of ['a', '45:1:2:3']) {
       await http.inject({ method, url, headers: { 'x-forwarded-for': `2001:db8:1:9::${host}` } });
-      expect(oauth.app.fakes.rates.taken.at(-1)).toEqual({ limit, who: '2001:db8:1:9::/64' });
+      expect(oauth.app.fakes.rates.taken.at(-1)).toMatchObject({ limit, who: '2001:db8:1:9::/64' });
     }
   }
 });

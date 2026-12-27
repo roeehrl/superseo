@@ -1104,6 +1104,38 @@
                                 { "type": "null" }
                               ]
                             },
+                            "labels": {
+                              "type": "object",
+                              "properties": {
+                                "state": { "type": "string", "enum": ["queued", "done", "refused"] },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "number": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "add": { "type": "array", "items": { "type": "string" } },
+                                      "remove": { "type": "array", "items": { "type": "string" } },
+                                      "labels": {
+                                        "anyOf": [
+                                          { "type": "array", "items": { "type": "string" } },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["number", "add", "remove", "labels", "error"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["state", "issues"],
+                              "additionalProperties": false
+                            },
                             "opportunity": {
                               "anyOf": [
                                 {

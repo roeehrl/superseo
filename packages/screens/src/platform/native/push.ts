@@ -42,9 +42,9 @@ export const push: Push = {
     const { granted } = await Notifications.requestPermissionsAsync();
     if (!granted) return null;
     const projectId: unknown = Constants.expoConfig?.extra?.eas?.projectId;
-    const { data } = await Notifications.getExpoPushTokenAsync(
-      typeof projectId === 'string' ? { projectId } : {},
-    );
+    // Expo gives no address without it. scripts/dev-web.sh exports no phone build that has none.
+    if (typeof projectId !== 'string') throw new Error('This build names no project of Expo');
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     return { kind: Platform.OS === 'ios' ? 'ios' : 'android', name: device.name, push_address: data };
   },
 

@@ -1,0 +1,16 @@
+# What nearly every job begins with, after the checkout: Node, pnpm and the packages of the lock file.
+name: Node and the packages
+description: Installs Node, pnpm and the workspace from the lock file, with the store kept from run to run
+runs:
+  using: composite
+  steps:
+    # The version is `packageManager` of package.json.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        run_install: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - shell: bash
+      run: bash scripts/install.sh --frozen-lockfile

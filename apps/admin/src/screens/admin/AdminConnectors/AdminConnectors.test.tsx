@@ -332,7 +332,7 @@ describe('one connector', () => {
 });
 
 describe('a check', () => {
-  it('asks for all, and reads again until the new time is there', async () => {
+  it('asks for all, and reads again when the stream tells of the check', async () => {
     const drawn = await draw({
       'connector.check': ok({ asked: 2, connectors: [first, failing], asked_at: now }),
     });
@@ -346,7 +346,8 @@ describe('a check', () => {
         { ...failing, ...after },
       ]),
     });
-    await drawn.pass(3_000);
+    drawn.api.stream.progress({ kind: 'connector', id: first.id });
+    await drawn.pass(300);
     expect(page.getByText('The check is done.')).not.toBeNull();
     expect(title()).toBe('All 2 provider apps with a key answer. One dated change is near.');
   });
@@ -357,7 +358,10 @@ describe('a check', () => {
     });
     await drawn.press('Check now');
     expect(drawn.api.callsOf('connector.check')).toMatchObject([{ input: { connector_id: github } }]);
-    for (let waited = 0; waited < 66_000; waited += 3_000) await drawn.pass(3_000);
+    const before = drawn.api.callsOf('connector.list').length;
+    await drawn.pass(60_000);
+    // One reading at the end of the minute, and none on the way to it (18a section 6).
+    expect(drawn.api.callsOf('connector.list')).toHaveLength(before + 1);
     expect(page.getByText(/^The check takes longer than usual\./)).not.toBeNull();
   });
 

@@ -2,27 +2,21 @@
 import { isDeepStrictEqual } from 'node:util';
 import { agentTypeKeys } from '@superseo/api-contract/manifest/agents';
 import { type ModelTaskKey, modelTask } from '@superseo/api-contract/manifest/model-tasks';
-import { mayPromote, type Pair, summarizeShadow } from '@superseo/llm';
+import {
+  fewestGraded,
+  mayPromote,
+  neverSampled,
+  type Pair,
+  passHoldsMs,
+  summarizeShadow,
+} from '@superseo/llm';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
 import { type RouteRow, readRow, routeRows } from './rows.ts';
 
-const passHoldsMs = 7 * 86_400_000;
-
-/** Below so many graded requests a shadow run says nothing, as `summarizeShadow` of packages/llm has it. */
-export const fewestGraded = 20;
-
-/** Their calls hold mail, or are made beside the agent's own work and never offered for sampling. */
-const neverSampled: readonly ModelTaskKey[] = [
-  'sorter.classify',
-  'orchestrator.generalize',
-  'chat.summarize',
-  'decide.judge',
-];
-
 /**
  * Whether the live calls of a task can be sampled: those that an agent's run makes for an organization, and
- * none with mail in it (22 section 16.8). The rule is that of `mayPromote`, and a test holds the two together.
+ * none with mail in it (22 section 16.8). The rule is that of `mayPromote`.
  */
 export const canBeShadowed = (task: ModelTaskKey): boolean =>
   !neverSampled.includes(task) &&

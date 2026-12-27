@@ -20,6 +20,8 @@ export interface CandidateVersion {
   settings: { effort?: 'low' | 'medium' | 'high' | undefined; max_output_tokens?: number | undefined };
   route_version: number | null;
   instruction_version_id: string | null;
+  /** The version of the playbook whose layer that is. It says which rows of the catalog go with it. */
+  playbook_version_id?: string | null;
 }
 
 export interface TryResult {
@@ -34,6 +36,8 @@ export interface TryResult {
 export interface CaseSide {
   tries: TryResult[];
   passed: boolean;
+  /** One answer as it was graded, to read the case by. Null where the side gave none. */
+  answer?: string | null;
 }
 
 export interface CaseResult {
@@ -237,7 +241,7 @@ async function needsShadow(
  * The Sorter's input is mail. A lesson is generalized for the platform and in no organization's run. The two
  * tasks that the engine calls beside the agent's own work are never offered for sampling.
  */
-const neverSampled: readonly ModelTaskKey[] = [
+export const neverSampled: readonly ModelTaskKey[] = [
   'sorter.classify',
   'orchestrator.generalize',
   'chat.summarize',
@@ -291,6 +295,19 @@ export interface Promotion {
   why: string;
 }
 
+/** The cases of the suite as it is now that must pass, and that a run did not have or did not pass. */
+async function unprovedOf(trx: Trx, task: ModelTaskKey, cases: readonly CaseResult[]): Promise<string[]> {
+  const suite = await trx
+    .selectFrom('evaluations')
+    .select('cases')
+    .where('task', '=', task)
+    .executeTakeFirst();
+  const passed = new Set(cases.filter(({ candidate }) => candidate.passed).map(({ key }) => key));
+  return ((suite?.cases ?? []) as unknown as { key: string; tags?: string[] }[])
+    .filter(({ key, tags }) => tags?.includes('must_pass') && !passed.has(key))
+    .map(({ key }) => key);
+}
+
 /**
  * Whether a version may be made active, for `model.route_set` and the publishing of a platform
  * instruction. The owner's typed reason can stand in for every point but the first: a pair that fails a
@@ -313,7 +330,7 @@ export async function mayPromote(
 ): Promise<Promotion> {
   const runs = await trx
     .selectFrom('eval_runs')
-    .select(['id', 'passed', 'won', 'must_pass_failures', 'finished_at'])
+    .select(['id', 'passed', 'won', 'must_pass_failures', 'finished_at', 'case_results'])
     .where('task', '=', ask.task)
     .where('finished_at', 'is not', null)
     .where('failed_reason', 'is', null)
@@ -336,6 +353,11 @@ export async function mayPromote(
   }
   if (last.must_pass_failures > 0) {
     const why = `${last.must_pass_failures} cases that must pass did not. No reason stands in for that`;
+    return { allowed: false, evalRunId: last.id, overridden: false, why };
+  }
+  const unproved = await unprovedOf(trx, ask.task, last.case_results as unknown as CaseResult[]);
+  if (unproved.length > 0) {
+    const why = `The last run did not pass every case that must pass now: ${unproved.join(', ')}. No reason stands in for that`;
     return { allowed: false, evalRunId: last.id, overridden: false, why };
   }
   const fresh = last.finished_at !== null && ask.now.getTime() - last.finished_at.getTime() <= passHoldsMs;

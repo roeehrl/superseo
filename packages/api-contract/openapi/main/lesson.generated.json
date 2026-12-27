@@ -2489,7 +2489,8 @@
                                 { "type": "string", "enum": ["applied", "rejected", "rolled_back"] },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "platform_reason": { "type": ["string", "null"] }
                           },
                           "required": [
                             "lesson_id",
@@ -2500,7 +2501,8 @@
                             "is_exact",
                             "reference",
                             "left_at",
-                            "platform_decision"
+                            "platform_decision",
+                            "platform_reason"
                           ],
                           "additionalProperties": false
                         },

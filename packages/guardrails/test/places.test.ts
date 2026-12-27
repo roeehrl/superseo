@@ -261,6 +261,18 @@ describe('mail', () => {
       },
     });
     expect(flagsOf(await world.save(note.version_id))).toEqual([]);
+    // The plan caps every mailbox, whatever its own ramp allows.
+    const limit = await build.row('plan_limits', {
+      source: 'own',
+      org_id,
+      key: 'emails_a_day',
+      value: 0,
+      reason: 'As agreed',
+    } as never);
+    expect(flagsOf(await world.save(note.version_id))).toEqual(['mailbox_cap']);
+    await world.db.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx.deleteFrom('plan_limits').where('id', '=', limit.id).execute(),
+    );
     await build.row('mail_health', {
       org_id,
       mailbox_id: box.id,
@@ -341,7 +353,7 @@ describe('mail', () => {
     world.fake.answer.claims({ claims: [] });
     const read = await world.guardrails.readSequence(world.open, { sequence_id: sequence.id });
     const reads = read.messages.map(({ results }) => results.map(({ check }) => check));
-    expect(reads.filter((checks) => checks.includes('reviewer'))).toHaveLength(1);
+    expect(reads.filter((checks) => checks.includes('reviewer'))).toHaveLength(2);
   });
 });
 
@@ -643,8 +655,8 @@ describe('the demo-data check of an asset', () => {
         );
       return result;
     };
-    expect(await world.framed.runAssetCheck(open, { asset_id: id })).toBeNull();
-    expect(await resultOf(id)).toMatchObject({ result: 'pending', demo_check_result: null });
+    await world.framed.runAssetCheck(open, { asset_id: id });
+    expect(await resultOf(id)).toMatchObject({ result: 'pending', demo_check_result: 'pending' });
   });
 
   test('that nobody could read stays unchecked and is tried again', async () => {

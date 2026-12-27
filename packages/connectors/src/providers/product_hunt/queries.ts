@@ -4,6 +4,7 @@
  * objects at a time: none may cost more than `dearest`.
  */
 import { z } from 'zod';
+import { moment } from '../../core/fields.ts';
 
 const user = 'user { name username url }';
 const postFields = `id slug name tagline description url website createdAt featuredAt votesCount commentsCount ${user} topics(first: 5) { edges { node { slug } } }`;
@@ -61,7 +62,6 @@ export function costOf(query: string): number {
   return entries + rest;
 }
 
-const moment = z.iso.datetime({ offset: true });
 const userSchema = z.object({ name: z.string(), username: z.string(), url: z.string() });
 
 export const postSchema = z.object({

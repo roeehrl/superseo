@@ -17,7 +17,7 @@ const wordsOf = (words: Engine['words']) => ({
 async function register(engine: Engine): Promise<PushPermission> {
   const { platform, cache, config, words } = engine;
   const found = await platform.push.register(config, wordsOf(words));
-  if (found === null) return platform.push.permission();
+  if (found === null) return platform.push.permission(config);
   const answer = await cache.call('notification.device_register', found, { idempotencyKey: cache.newKey() });
   if (answer.status !== 'ok') return 'not_asked';
   platform.tab.set(idName, (answer.data as { id: string }).id);
@@ -30,6 +30,10 @@ export interface PushHere {
   readonly permission: PushPermission | null;
   /** Asks the person, on a press of theirs. */
   readonly turnOn: () => Promise<void>;
+  /** While the person, the push service and the server are asked. */
+  readonly isBusy: boolean;
+  /** The push service gave no address: the person may try again. */
+  readonly hasFailed: boolean;
   /** What the server said to the address of this device, for `ActAnswer`. */
   readonly act: Act<unknown, object>;
 }
@@ -39,6 +43,8 @@ export function usePush(): PushHere {
   const engine = useEngine();
   const { platform, config, words } = engine;
   const [permission, setPermission] = useState<PushPermission | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const act = useActOperation('notification.device_register', {
     // The address of a device is a secret of it.
     forgets: true,
@@ -47,18 +53,25 @@ export function usePush(): PushHere {
   });
   useEffect(() => {
     let isHere = true;
-    void platform.push.permission().then((now) => isHere && setPermission(now));
+    void platform.push.permission(config).then((now) => isHere && setPermission(now));
     return () => {
       isHere = false;
     };
-  }, [platform]);
+  }, [platform, config]);
   const send = act.act;
   const turnOn = useCallback(async () => {
-    const found = await platform.push.register(config, wordsOf(words));
-    if (found !== null) await send(found);
-    setPermission(await platform.push.permission());
+    setIsAsking(true);
+    setHasFailed(false);
+    try {
+      const found = await platform.push.register(config, wordsOf(words));
+      if (found !== null) await send(found);
+    } catch {
+      setHasFailed(true);
+    }
+    setPermission(await platform.push.permission(config));
+    setIsAsking(false);
   }, [platform, config, words, send]);
-  return { permission, turnOn, act };
+  return { permission, turnOn, act, isBusy: isAsking || act.isBusy, hasFailed };
 }
 
 /** Once for the app: opens what a pressed notice names, and keeps the address of this device true. */
@@ -81,7 +94,7 @@ export function useNotices(): void {
   useEffect(() => {
     if (!isMain || sessionId === null) return;
     void platform.push
-      .permission()
+      .permission(engine.config)
       .then((now) => (now === 'yes' ? register(engine) : null))
       .catch(() => {});
     // The server takes the device of a session off its list when the session ends.

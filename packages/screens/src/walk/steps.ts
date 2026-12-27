@@ -11,18 +11,26 @@ export interface Step {
   readonly screen: 'ApprovalDetail' | 'Draft' | 'Brief';
   /** The request or the draft that it is about. */
   readonly id: string;
+  /** The request and the draft of the same item: any page of it stands at this place. */
+  readonly of: readonly string[];
 }
 
 type Queue = DataOf<'main', 'queue.get'>;
 type Approvals = DataOf<'main', 'approval.list'>;
 
-const request = (id: string): Step => ({ screen: 'ApprovalDetail', id });
+const request = (id: string, draftId: string | null = null): Step => ({
+  screen: 'ApprovalDetail',
+  id,
+  of: draftId === null ? [id] : [id, draftId],
+});
 
 /** A task has the request that waits, or else its draft or its brief. */
 function stepOfTask({ approval, draft_id, draft_kind }: Queue['groups'][number]['tasks'][number]) {
-  if (approval !== null) return [request(approval.id)];
+  if (approval !== null) return [request(approval.id, draft_id)];
   if (draft_id === null || draft_kind === null) return [];
-  return [{ screen: draft_kind === 'brief' ? 'Brief' : 'Draft', id: draft_id } satisfies Step];
+  return [
+    { screen: draft_kind === 'brief' ? 'Brief' : 'Draft', id: draft_id, of: [draft_id] } satisfies Step,
+  ];
 }
 
 /**
@@ -38,4 +46,4 @@ export function stepsOfQueue({ groups }: Pick<Queue, 'groups'>): readonly Step[]
 }
 
 export const stepsOfApprovals = ({ items }: Pick<Approvals, 'items'>): readonly Step[] =>
-  items.map(({ id }) => request(id));
+  items.map(({ id, draft_id }) => request(id, draft_id));

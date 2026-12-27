@@ -152,7 +152,7 @@ describeConnector(connector, {
     },
   },
   reads: {
-    search: {
+    search_posts: {
       args: { query: '"notes beside" -is:retweet', since_id: ids.own, most: 20 },
       recording: recording(
         'two pages of a search',
@@ -181,7 +181,7 @@ describeConnector(connector, {
           { data: [ownPost], meta: meta(1, { newest_id: ids.own, oldest_id: ids.own }) },
         ),
       ),
-      answer: { posts: [asked, own], next: null, newest_id: ids.asked },
+      answer: { posts: [asked, own], next_cursor: null, newest_id: ids.asked },
       needs: ['data', 'meta', 'meta.result_count', 'data.0.id', 'data.0.text', 'data.0.created_at'],
     },
     account: {
@@ -213,7 +213,7 @@ describeConnector(connector, {
           { data: [ownPost], meta: meta(1, { newest_id: ids.own }) },
         ),
       ),
-      answer: { posts: [own], next: null, newest_id: ids.own },
+      answer: { posts: [own], next_cursor: null, newest_id: ids.own },
       needs: ['data', 'data.0.id', 'data.0.public_metrics', 'data.0.public_metrics.like_count'],
     },
     mentions: {
@@ -230,10 +230,10 @@ describeConnector(connector, {
           },
         ),
       ),
-      answer: { posts: [answered], next: 'more', newest_id: ids.answered },
+      answer: { posts: [answered], next_cursor: 'more', newest_id: ids.answered },
       needs: ['data.0.id', 'includes.users.0.username'],
     },
-    replies: {
+    thread: {
       args: { post_id: ids.own },
       recording: recording(
         'an answer, and a mention elsewhere',
@@ -247,10 +247,10 @@ describeConnector(connector, {
           },
         ),
       ),
-      answer: { posts: [answered], next: null, newest_id: ids.answered },
+      answer: { posts: [answered], next_cursor: null, newest_id: ids.answered },
       needs: ['data', 'data.0.id'],
     },
-    read_post: {
+    post: {
       args: { post_id: ids.asked },
       recording: recording('one post', lookUp(ids.asked, { data: [question] })),
       answer: asked,
@@ -293,7 +293,7 @@ describeConnector(connector, {
     },
   },
   writes: {
-    post: {
+    send_post: {
       args: { text },
       recording: recording('a post', written({ text })),
       answer: { id: ids.sent, url, cost_micros: 15_000 },
@@ -310,7 +310,7 @@ describeConnector(connector, {
         }),
       ),
     },
-    reply: {
+    send_reply: {
       args: { post_id: ids.answered, text: 'It does, since 1.4: https://pad.codonic.example/offline' },
       recording: recording(
         'an answer',
@@ -390,10 +390,10 @@ describe('the searches of X', () => {
 
   test('go no further back than X does, when the last one was long ago', async () => {
     const { context, run, cost } = at([page({ start_time: '2027-01-05T09:10:00Z' })]);
-    const args = connector.reads.search.args.parse({ query: 'notes', since_id: ids.old });
-    expect(await run(connector.reads.search.run(context, args))).toEqual({
+    const args = connector.reads.search_posts.args.parse({ query: 'notes', since_id: ids.old });
+    expect(await run(connector.reads.search_posts.run(context, args))).toEqual({
       posts: [],
-      next: null,
+      next_cursor: null,
       newest_id: null,
     });
     expect(cost()).toBe(0);
@@ -405,12 +405,12 @@ describe('the searches of X', () => {
       page({ start_time: '2027-01-10T00:00:00Z' }),
     ]);
     for (const end_time of ['2027-01-11T00:00:00Z', '2027-01-12T09:00:00Z']) {
-      const args = connector.reads.search.args.parse({
+      const args = connector.reads.search_posts.args.parse({
         query: 'notes',
         start_time: '2027-01-10T00:00:00Z',
         end_time,
       });
-      await run(connector.reads.search.run(context, args));
+      await run(connector.reads.search_posts.run(context, args));
     }
   });
 
@@ -422,9 +422,9 @@ describe('the searches of X', () => {
         { data: [question, answer], includes: { users: [janes] }, meta: meta(2) },
       ),
     ]);
-    const args = connector.reads.search.args.parse({ query: 'notes', authors: true });
-    expect(connector.reads.search.cost_micros?.(args)).toBe(1_500_000);
-    const { posts } = await run(connector.reads.search.run(context, args));
+    const args = connector.reads.search_posts.args.parse({ query: 'notes', authors: true });
+    expect(connector.reads.search_posts.cost_micros?.(args)).toBe(1_500_000);
+    const { posts } = await run(connector.reads.search_posts.run(context, args));
     expect(posts.map(({ author }) => author?.followers)).toEqual([412, 412]);
     expect(cost()).toBe(20_000);
     expect(played.asked[0]?.headers.get('authorization')).toBe('Bearer made-up-access-token');
@@ -435,8 +435,8 @@ describe('the searches of X', () => {
     ['2027-01-11T00:00:00Z', { since_id: ids.own }],
   ])('begin at the later of a post and a moment: %s', async (start_time, asks) => {
     const { context, run, played } = at([page(asks)]);
-    const args = connector.reads.search.args.parse({ query: 'notes', since_id: ids.own, start_time });
-    await run(connector.reads.search.run(context, args));
+    const args = connector.reads.search_posts.args.parse({ query: 'notes', since_id: ids.own, start_time });
+    await run(connector.reads.search_posts.run(context, args));
     expect(played.left()).toEqual([]);
     const own = at([
       got(`/users/${me}/tweets`, { ...asks, 'tweet.fields': fields, max_results: 100 }, { meta: meta(0) }),
@@ -454,8 +454,10 @@ describe('the searches of X', () => {
         { data: [question], meta: meta(1, { next_token: 'page-4' }) },
       ),
     ]);
-    const args = connector.reads.search.args.parse({ query: 'notes', most: 10, next: 'page-3' });
-    expect(await run(connector.reads.search.run(context, args))).toMatchObject({ next: 'page-4' });
+    const args = connector.reads.search_posts.args.parse({ query: 'notes', most: 10, cursor: 'page-3' });
+    expect(await run(connector.reads.search_posts.run(context, args))).toMatchObject({
+      next_cursor: 'page-4',
+    });
     expect(played.left()).toEqual([]);
   });
 });
@@ -508,10 +510,10 @@ describe('the price of the own posts of an account of X', () => {
   });
 
   test('is reserved in full, because nobody knows it before', () => {
-    const { account_posts, mentions, replies, post_numbers } = connector.reads;
+    const { account_posts, mentions, thread, post_numbers } = connector.reads;
     expect(account_posts.cost_micros?.(account_posts.args.parse({ most: 10 }))).toBe(50_000);
     expect(mentions.cost_micros?.(mentions.args.parse({ most: 10 }))).toBe(150_000);
-    expect(replies.cost_micros?.(replies.args.parse({ post_id: ids.own, most: 10, authors: false }))).toBe(
+    expect(thread.cost_micros?.(thread.args.parse({ post_id: ids.own, most: 10, authors: false }))).toBe(
       50_000,
     );
     expect(post_numbers.cost_micros?.({ post_id: ids.own })).toBe(5_000);
@@ -519,7 +521,7 @@ describe('the price of the own posts of an account of X', () => {
 
   test('is said for the look after a lost write too', async () => {
     const { context, run, cost } = at([timeline({ data: [ownPost], meta: meta(1) })]);
-    const { post } = connector.writes;
+    const { send_post: post } = connector.writes;
     const write = { key: 'placement-1', since: context.clock.now() };
     expect(await run(post.find?.(context, { text, long: false }, write) ?? Promise.reject())).toBeNull();
     expect(cost()).toBe(5_000);
@@ -540,7 +542,7 @@ describe('the length of a post of X', () => {
   });
 
   test('is checked before anything is approved, and is longer with X Premium', () => {
-    const { post, reply } = connector.writes;
+    const { send_post: post, send_reply: reply } = connector.writes;
     const takes = (given: object) => post.args.safeParse(given).success;
     expect(takes({ text: 'a'.repeat(280) })).toBe(true);
     expect(takes({ text: 'a'.repeat(281) })).toBe(false);
@@ -586,7 +588,7 @@ test('a post of X that is gone is null, and a long one is read whole', async () 
       ],
     }),
   ]);
-  const read = () => run(connector.reads.read_post.run(context, { post_id: ids.asked, authors: false }));
+  const read = () => run(connector.reads.post.run(context, { post_id: ids.asked, authors: false }));
   expect(await read()).toBeNull();
   expect(await read()).toMatchObject({ text: 'All of it' });
   expect(await read()).toMatchObject({ text: 'In the other words', reposts: 7, quoted_id: ids.own });
@@ -600,7 +602,9 @@ describe('what X refuses', () => {
         response: { status, headers: { 'content-type': 'application/json', ...headers }, json },
       },
     ]);
-    return run(refusal(connector.writes.post.run(context, { text, long: false }, { key: 'placement-1' })));
+    return run(
+      refusal(connector.writes.send_post.run(context, { text, long: false }, { key: 'placement-1' })),
+    );
   };
 
   test.each([
@@ -650,7 +654,7 @@ describe('what X refuses', () => {
 
 test('a write of X carries the key and the token of the account', async () => {
   const { context, run, played } = at([written({ text })]);
-  await run(connector.writes.post.run(context, { text, long: false }, { key: 'placement-1' }));
+  await run(connector.writes.send_post.run(context, { text, long: false }, { key: 'placement-1' }));
   const [headers] = played.asked.map((request) => request.headers);
   expect(headers?.get('idempotency-key')).toBe('placement-1');
   expect(headers?.get('authorization')).toBe('Bearer made-up-access-token');
@@ -775,7 +779,7 @@ describe('connecting X', () => {
   test('ends the access when it is disconnected', async () => {
     const revoke = sent('/oauth2/revoke', { token: '[hidden]' }, { revoked: true });
     const { context, run, played } = at([revoke, revoke]);
-    await run(connector.revoke?.(context) ?? Promise.reject(new Error('It cannot')));
+    expect(await run(connector.revoke?.(context) ?? Promise.reject(new Error('It cannot')))).toBe(true);
     expect(played.left()).toEqual([]);
   });
 });

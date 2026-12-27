@@ -1714,7 +1714,12 @@
                     "properties": {
                       "kind": { "type": "string", "enum": ["ios", "android", "web"] },
                       "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-                      "push_address": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                      "push_address": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000,
+                        "writeOnly": true
+                      },
                       "web_push_keys": {
                         "type": "object",
                         "properties": {
@@ -1722,7 +1727,8 @@
                           "auth": { "type": "string", "maxLength": 100 }
                         },
                         "required": ["p256dh", "auth"],
-                        "additionalProperties": false
+                        "additionalProperties": false,
+                        "writeOnly": true
                       },
                       "push_on": { "default": true, "type": "boolean" }
                     },

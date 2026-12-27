@@ -244,6 +244,8 @@ export default mainContracts('lesson', {
       left_at: timestampSchema.nullable(),
       /** What the platform did with it. */
       platform_decision: z.enum(['applied', 'rejected', 'rolled_back']).nullable(),
+      /** Why it was refused or taken back, in the words of the platform's team. */
+      platform_reason: z.string().nullable(),
     }),
     show: { result: { screen: 'Lessons', params: { lesson: 'data.lesson_id' } } },
   }),

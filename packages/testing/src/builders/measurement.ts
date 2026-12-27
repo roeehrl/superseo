@@ -163,7 +163,25 @@ export const buildRevision = (
   const decided = state === 'accepted' || state === 'applied' || state === 'rejected';
   return build.row('revisions', {
     subject: `page-${build.next()}`,
-    diff: { title: { before: 'Notes', after: 'A tool for keeping notes' } },
+    diff: {
+      added: [],
+      removed: [],
+      changed: [
+        {
+          what: 'The title of the page',
+          from: 'Notes',
+          to: 'A tool for keeping notes',
+          part: 'setting',
+          venue_id: null,
+          task_id: null,
+          fact_ids: [],
+          route: null,
+          text_tier: null,
+          due_date: null,
+          minutes: null,
+        },
+      ],
+    },
     reasoning: 'People search for what the tool does, not for its name',
     expected_effect: 'More visits from search',
     answer_by: build.at(DAY_MS),

@@ -42,7 +42,7 @@ const path = z
     (given) => !given.split('/').some((part) => ['', '.', '..', '.git'].includes(part.toLowerCase())),
     'A path in the repository',
   );
-/** The blob that was read before the change, from `repository.file`. Null: the file must not be there yet. */
+/** The blob that was read before the change, from `repository_file`. Null: the file must not be there yet. */
 const was = z
   .string()
   .regex(/^[0-9a-f]{40,64}$/)
@@ -499,8 +499,8 @@ const getLabels = async (context: ConnectorContext, url: string): Promise<string
 };
 
 export const ownWrites = {
-  'pull_request.open': open,
-  'pull_request.close': close,
-  'release.save_draft': saveDraft,
-  'issue.set_labels': setLabels,
+  open_pull_request: open,
+  close_pull_request: close,
+  save_release_draft: saveDraft,
+  set_issue_labels: setLabels,
 };

@@ -2,5 +2,5 @@
   "main": [],
   "admin": [],
   "ports": [],
-  "other_routes": ["opt_out", "short_link"]
+  "other_routes": []
 }

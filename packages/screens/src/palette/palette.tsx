@@ -8,6 +8,7 @@ import { useShowCall } from '../call/context.tsx';
 import type { OperationLine } from '../call/print.ts';
 import { useReadOperation, useReadPagesOperation } from '../data/read.ts';
 import { roleReaches, useRole } from '../data/use-act.ts';
+import { useEveryPage } from '../data/use-every-page.ts';
 import { addressOf as addressOfScreen } from '../define/address.ts';
 import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
@@ -66,10 +67,7 @@ function useRegistry() {
     events: [],
     idOf: (line: OperationLine) => line.name,
   } as never);
-  const { hasMore, isReadingMore, more } = read;
-  useEffect(() => {
-    if (hasMore && !isReadingMore) more();
-  }, [hasMore, isReadingMore, more]);
+  useEveryPage(read);
   const items = read.items as readonly OperationLine[];
   // An operation that this build does not know is run from a newer one.
   const lines = useMemo(() => items.filter(({ name }) => app.operations[name] !== undefined), [items, app]);

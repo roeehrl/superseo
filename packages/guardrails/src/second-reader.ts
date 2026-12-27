@@ -110,7 +110,10 @@ export async function readAgain(
     ...referenceBlocks(input),
   ];
   let cost = 0;
-  let agreed: Pick<SecondReading, 'reason' | 'words' | 'call_id'> = { reason: 'The text is empty', words: [] };
+  let agreed: Pick<SecondReading, 'reason' | 'words' | 'call_id'> = {
+    reason: 'The text is empty',
+    words: [],
+  };
   const parts = textBlocks(input);
   for (const [at, part] of parts.entries()) {
     let answer: ModelAnswer<z.infer<typeof secondAnswer>>;

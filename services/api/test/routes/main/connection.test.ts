@@ -929,6 +929,20 @@ describe('a mail connection', () => {
     ]);
   });
 
+  test('is refused past the mailboxes of the plan', async () => {
+    const own = { source: 'own', org_id, key: 'mailboxes', value: 0, reason: 'As agreed' };
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx.insertInto('plan_limits').values(own).execute(),
+    );
+    next.set('/whoami', { status: 200, json: { id: 'one-more@codonic.dev' } });
+    const { consent } = await app.as.owner.ok('connection.connect', { provider: 'gmail' });
+    await comeBack('gmail', consent);
+    expect(await mailboxesOf('one-more@codonic.dev')).toEqual([]);
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx.deleteFrom('plan_limits').where('key', '=', 'mailboxes').where('org_id', '=', org_id).execute(),
+    );
+  });
+
   test('shows its mailbox in what it is used for', async () => {
     const row = await buildConnection(app.build, {
       org_id,

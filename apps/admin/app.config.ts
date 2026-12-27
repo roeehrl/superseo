@@ -8,7 +8,8 @@ const config: ExpoConfig = {
   platforms: ['web'],
   userInterfaceStyle: 'dark',
   web: { bundler: 'metro', output: 'single' },
-  plugins: ['expo-router'],
+  // It adds a page that lists every address of the app, before any sign-in.
+  plugins: [['expo-router', { sitemap: false }]],
 };
 
 export default config;

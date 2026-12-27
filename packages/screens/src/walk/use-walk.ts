@@ -12,7 +12,7 @@ export interface WalkNow {
   /** Where Next leads, with the same `walk`. Null: this was the last one, or the list was not read. */
   readonly next: string | null;
   /** How many come after this one. */
-  readonly left: number;
+  readonly count: number;
   /** The list goes on past what was read. */
   readonly isMore: boolean;
   /** The list that the walk goes through. */
@@ -44,7 +44,7 @@ export function useWalk(walk: Walk | null, id: string): WalkNow | null {
       : approvals.state === 'ready'
         ? stepsOfApprovals(approvals.data)
         : [];
-  const place = steps.findIndex((one) => one.id === id);
+  const place = steps.findIndex((one) => one.of.includes(id));
   const following = place === -1 ? null : steps.slice(place + 1).map((one) => one.id);
   const [kept, setKept] = useState<{ readonly id: string; readonly ids: readonly string[] } | null>(null);
   const text = following?.join(' ') ?? null;
@@ -70,7 +70,7 @@ export function useWalk(walk: Walk | null, id: string): WalkNow | null {
             [first.screen === 'ApprovalDetail' ? 'approval' : 'draft']: first.id,
             walk,
           }),
-    left: after.length,
+    count: after.length,
     isMore: walk === 'approvals' && approvals.state === 'ready' && approvals.data.next_cursor !== null,
     list: list === undefined ? app.home : addressOf(list),
   };

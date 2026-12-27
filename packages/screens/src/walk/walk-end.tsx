@@ -17,7 +17,7 @@ export function WalkEnd({ walk, id }: WalkEndProps) {
   const { t } = useFrameWords();
   const now = useWalk(walk, id);
   if (now === null || walk === null) return null;
-  const { next, left, isMore, list, read } = now;
+  const { next, count, isMore, list, read } = now;
   return (
     <Reading read={read}>
       {() =>
@@ -31,7 +31,7 @@ export function WalkEnd({ walk, id }: WalkEndProps) {
         ) : (
           <Row gap={12}>
             <Button label={t('walk.next')} kind="ink" icon="right" anchor="walk-next" href={next} />
-            <Text tone="faint">{t(isMore ? 'walk.left_more' : 'walk.left', { count: left })}</Text>
+            <Text tone="faint">{t(isMore ? 'walk.left_more' : 'walk.left', { count })}</Text>
           </Row>
         )
       }

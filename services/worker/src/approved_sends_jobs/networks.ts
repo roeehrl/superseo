@@ -3,11 +3,12 @@
  * read. Chapter 13 sections 3, 5.8 and 5.9. A network that is not here takes nothing from an application, and a
  * person posts there by hand.
  */
+
+import { createHash } from 'node:crypto';
+import type { FileStore } from '@superseo/api-contract/ports';
 import { z } from 'zod';
 import type { Placed } from '../sending/index.ts';
 import { bytesOf, cannot, networkName, openFile, type Picture, type TextPayload } from './shared.ts';
-import type { FileStore } from '@superseo/api-contract/ports';
-import { createHash } from 'node:crypto';
 
 export interface Outgoing {
   readonly payload: TextPayload;
@@ -50,7 +51,10 @@ const field = <Schema extends z.ZodType>(
   if (given == null || given === '') return undefined;
   const read = schema.safeParse(given);
   if (read.success) return read.data;
-  throw cannot(payload.venue.network, `The field ${name} of the text is not one that ${networkName(payload.venue.network)} takes`);
+  throw cannot(
+    payload.venue.network,
+    `The field ${name} of the text is not one that ${networkName(payload.venue.network)} takes`,
+  );
 };
 const optional = <Key extends string, Value>(key: Key, value: Value | undefined | null) =>
   (value == null ? {} : { [key]: value }) as Partial<Record<Key, Value>>;
@@ -90,7 +94,9 @@ async function pages<Item>(
   return null;
 }
 const listed = z.object({
-  posts: z.array(z.object({ ref: z.string(), url: z.string(), text: z.string().optional(), title: z.string().optional() })),
+  posts: z.array(
+    z.object({ ref: z.string(), url: z.string(), text: z.string().optional(), title: z.string().optional() }),
+  ),
   next_cursor: z.string().nullable().optional(),
 });
 const byCursor =
@@ -100,7 +106,11 @@ const byCursor =
       const { posts, next_cursor = null } = listed.parse(
         await out.read('account_posts', { since: since.toISOString(), ...optional('cursor', cursor) }),
       );
-      const items = posts.map(({ ref, url, ...post }) => ({ url, provider_ref: ref, words: post[words] ?? '' }));
+      const items = posts.map(({ ref, url, ...post }) => ({
+        url,
+        provider_ref: ref,
+        words: post[words] ?? '',
+      }));
       return { items, next: next_cursor };
     });
 
@@ -139,7 +149,8 @@ const mastodonArgs = (out: Outgoing) => ({
 });
 const mastodon: Network = {
   post: async (out) => placedByRef(await out.write('send_post', mastodonArgs(out))),
-  reply: async (out) => placedByRef(await out.write('send_reply', { to: answersOf(out), ...mastodonArgs(out) })),
+  reply: async (out) =>
+    placedByRef(await out.write('send_reply', { to: answersOf(out), ...mastodonArgs(out) })),
   shown: byCursor('text'),
 };
 
@@ -149,7 +160,11 @@ async function onThreads(out: Outgoing, answer: unknown): Promise<Placed> {
   if (url !== null) return { url, provider_ref: id };
   const found = byId.nullable().parse(await out.read('read_post', { post_id: id }));
   if (found?.url != null) return { url: found.url, provider_ref: id };
-  return { url: `https://www.threads.com/@${out.handle.replace(/^@/, '')}`, provider_ref: id, is_shared_url: true };
+  return {
+    url: `https://www.threads.com/@${out.handle.replace(/^@/, '')}`,
+    provider_ref: id,
+    is_shared_url: true,
+  };
 }
 const threads: Network = {
   async post(out) {
@@ -160,7 +175,10 @@ const threads: Network = {
   async reply(out) {
     const { answered } = out;
     if (answered === null || !/[\p{L}\p{N}]/u.test(answered)) {
-      throw cannot('threads', 'Threads finds a post by its words, and none were read of the one that is answered. Answer it by hand');
+      throw cannot(
+        'threads',
+        'Threads finds a post by its words, and none were read of the one that is answered. Answer it by hand',
+      );
     }
     const { id: post_id } = byId.parse(await out.read('find_post', { url: answersOf(out), text: answered }));
     return onThreads(out, await out.write('reply', { post_id, text: textOf(out) }));
@@ -204,9 +222,17 @@ const x: Network = {
     pages(async (next) => {
       const { posts, next: more } = z
         .object({ posts: z.array(byId.extend({ text: z.string() })), next: z.string().nullable() })
-        .parse(await out.read('account_posts', { start_time: since.toISOString(), most: 100, ...optional('next', next) }));
+        .parse(
+          await out.read('account_posts', {
+            start_time: since.toISOString(),
+            most: 100,
+            ...optional('next', next),
+          }),
+        );
       return {
-        items: posts.flatMap(({ id, url, text }) => (url === null ? [] : [{ url, provider_ref: id, words: text }])),
+        items: posts.flatMap(({ id, url, text }) =>
+          url === null ? [] : [{ url, provider_ref: id, words: text }],
+        ),
         next: more,
       };
     }),
@@ -216,7 +242,10 @@ const linkedin: Network = {
   async post(out) {
     const { link, title } = out.payload;
     const article = link === null || title.trim() === '' ? null : { url: link.url, title };
-    return placedById(await out.write('post', { text: textOf(out), ...optional('article', article) }), 'linkedin');
+    return placedById(
+      await out.write('post', { text: textOf(out), ...optional('article', article) }),
+      'linkedin',
+    );
   },
   reply: async (out) =>
     placedById(await out.write('reply', { post_url: answersOf(out), text: textOf(out) }), 'linkedin'),
@@ -239,7 +268,7 @@ const dev_to: Network = {
     );
   },
   async shown(out, since) {
-    return out.payload.answers_url === null ? byCursor('title')(out, since) : null;
+    return out.payload.answers_url === null ? byCursor('text')(out, since) : null;
   },
 };
 
@@ -308,7 +337,9 @@ const placedByNumber = (answer: unknown): Placed => {
 };
 const githubPost = z.object({
   is_whole: z.boolean(),
-  replies: z.array(z.object({ url: z.string(), author: z.unknown(), body: z.string(), created_at: z.string() })),
+  replies: z.array(
+    z.object({ url: z.string(), author: z.unknown(), body: z.string(), created_at: z.string() }),
+  ),
 });
 const isBy = (author: unknown, handle: string): boolean => {
   const login = typeof author === 'string' ? author : (author as { login?: unknown } | null)?.login;
@@ -367,7 +398,7 @@ export const networks: Readonly<Record<string, Network>> = {
 
 /** What a network lists a post by: its title or its words. */
 export const wordsOf = ({ venue, answers_url, title, text }: TextPayload): string => {
-  const byTitle = venue.network === 'dev_to' || venue.network === 'youtube' || venue.network === 'github';
+  const byTitle = venue.network === 'youtube' || venue.network === 'github';
   return byTitle && answers_url === null ? title : (text ?? '');
 };
 

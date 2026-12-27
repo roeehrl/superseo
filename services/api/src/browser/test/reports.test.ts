@@ -165,7 +165,6 @@ it('does not end a browser that comes up while its mail is waited for', async ()
   cloud.settings.comes_up = false;
   const { task, account, venue } = await buildSignedIn(live.app);
   await signedInAt(live, account.id, null);
-  await inVault(account.id);
   await codesByMail(account.id, venue.id);
   await buildConnection(live.app.build, { org_id, provider: 'gmail', state: 'healthy' });
   mailbox.answer = { found: false, code: null };

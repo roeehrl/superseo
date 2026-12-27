@@ -436,7 +436,7 @@ export function createFakePorts(options: FakePortsOptions) {
   const browser = scripted<Second<Ports<Trx>['browser']['command']>>('the browser');
   const page = scripted<Second<Ports<Trx>['page']['intend']>>('the open page');
   const connectors = scripted<Second<Ports<Trx>['connectors']['call']>>('the provider');
-  const taken: { limit: string; who: string }[] = [];
+  const taken: { limit: string; amount: number; who: string }[] = [];
   let retryAt: Date | null = null;
 
   const ports: Ports<Trx> = {
@@ -456,7 +456,7 @@ export function createFakePorts(options: FakePortsOptions) {
     connectors: { call: (_call, request) => connectors.run(request) },
     rates: {
       async take(limit, who) {
-        taken.push({ limit: limit.name, who });
+        taken.push({ limit: limit.name, amount: limit.amount, who });
         return retryAt === null ? { ok: true } : { ok: false, retry_at: retryAt };
       },
     },

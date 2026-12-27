@@ -1,9 +1,11 @@
 /** A session from its open to its close: the profile and its write-back, signing in, the film, the limits. */
+
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sealTo } from '@superseo/api/secrets/broker';
+import { systemClock } from '@superseo/api-contract/primitives';
 import { packSignIn, sealBox } from '@superseo/browser-protocol';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { type Answer, type Asked, createSite, type Pages, type Site } from './site.ts';
@@ -639,7 +641,7 @@ describe('from open to close', () => {
     // The device mark of two years was there before, and the one of two hours is renewed at every page. The site
     // dates its cookies by the time of this machine.
     for (const at of ends) {
-      const left = Date.parse(at ?? '') - Date.now();
+      const left = Date.parse(at ?? '') - systemClock.now().getTime();
       expect(left / days).toBeGreaterThan(99);
       expect(left / days).toBeLessThan(101);
     }

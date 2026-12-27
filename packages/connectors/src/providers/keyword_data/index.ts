@@ -11,8 +11,13 @@
 import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
-import { readPages } from '../../core/pages.ts';
-import { ask, provider, readFailure, resultOf } from './client.ts';
+import { basicOf, createDataForSeo, microsOf, noResults } from '../dataforseo/client.ts';
+
+const provider = 'keyword_data';
+const { ask, resultOf, findTasks, readError } = createDataForSeo({
+  provider,
+  name: 'the keyword data source',
+});
 
 /** https://dataforseo.com/pricing/keywords-data/google-ads */
 const taskMicros = 60_000;
@@ -44,7 +49,7 @@ async function start(
     const { id, cost } = await ask(context, pathOf(kind, 'task_post'), {
       json: [{ ...task, tag: reference }],
     });
-    const cost_micros = Math.round(cost * 1_000_000);
+    const cost_micros = microsOf(cost);
     context.cost(cost_micros);
     return { task_id: id, cost_micros };
   } catch (error) {
@@ -94,7 +99,6 @@ export type KeywordTask =
 
 /** Handed over, and in the queue. */
 const waiting = [40601, 40602];
-const noResults = 40102;
 /** What stands behind it did not answer, or the task could not be done. */
 const failed = [40101, 40103];
 
@@ -127,9 +131,6 @@ async function result(
 }
 
 const month = 30 * 24 * 60 * 60_000;
-const mostListed = 1_000;
-/** `2027-01-12 09:00:00 +00:00`, as the source writes a moment. */
-const momentOf = (at: Date): string => `${at.toISOString().slice(0, 19).replace('T', ' ')} +00:00`;
 
 /**
  * Looks through every task that was set since then, whatever became of it: `ready_tasks` does not have one that
@@ -146,41 +147,18 @@ async function findTask(
       provider,
     });
   }
-  const { items, next } = await readPages({
-    most_pages: 10,
-    async page(offset: number | null) {
-      const task = await ask(context, 'keywords_data/id_list', {
-        json: [
-          {
-            datetime_from: momentOf(from),
-            datetime_to: momentOf(now),
-            limit: mostListed,
-            offset: offset ?? 0,
-            sort: 'asc',
-            include_metadata: true,
-          },
-        ],
-        answers: [noResults],
-        repeat: 'safe',
-      });
-      const rows = resultOf(
-        task,
-        z.object({
-          id: z.string().min(1),
-          cost: z.number().nonnegative().nullish(),
-          metadata: z.object({ function: z.string().nullish(), tag: z.string().nullish() }).nullable(),
-        }),
-      );
-      return {
-        items: rows.flatMap(({ id: task_id, cost, metadata }) => {
-          const kind = kinds.options.find((one) => functions[one] === metadata?.function);
-          if (kind === undefined || metadata?.tag !== reference) return [];
-          return [{ task_id, kind, cost_micros: cost == null ? null : Math.round(cost * 1_000_000) }];
-        }),
-        next: rows.length < mostListed ? null : (offset ?? 0) + mostListed,
-      };
+  const { items, next } = await findTasks(context, 'keywords_data/id_list', {
+    from,
+    row: z.object({
+      id: z.string().min(1),
+      cost: z.number().nonnegative().nullish(),
+      metadata: z.object({ function: z.string().nullish(), tag: z.string().nullish() }).nullable(),
+    }),
+    find({ id: task_id, cost, metadata }) {
+      const kind = kinds.options.find((one) => functions[one] === metadata?.function);
+      if (kind === undefined || metadata?.tag !== reference) return null;
+      return { task_id, kind, cost_micros: cost == null ? null : microsOf(cost) };
     },
-    enough: (found) => found.length > 0,
   });
   if (items.length === 0 && next !== null) {
     // An empty answer would say that it was never set.
@@ -234,16 +212,16 @@ export default defineConnector({
     },
   },
   authorize(context, { headers }) {
-    const { login, password } = context.credential;
-    headers.set('authorization', `Basic ${Buffer.from(`${login}:${password}`).toString('base64')}`);
+    const { login = '', password = '' } = context.credential;
+    headers.set('authorization', basicOf({ login: String(login), password: String(password) }));
   },
-  readError: readFailure,
+  readError,
   async check(context) {
     const { money } = await account(context);
     return {
       capabilities: {
         [capability]:
-          money.balance * 1_000_000 >= taskMicros
+          microsOf(money.balance) >= taskMicros
             ? { state: 'works' }
             : { state: 'refused', reason: 'The account at the keyword data source has no money left' },
       },

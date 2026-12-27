@@ -34,6 +34,8 @@ export interface ReadCase {
    * `rows.0.clicks`. Each is taken out once, and the read has to fail with its name.
    */
   readonly needs: readonly string[];
+  /** Its answer opens something to whoever has it, so no raw file may hold it. */
+  readonly is_unkept?: true;
 }
 
 export interface WriteCase {
@@ -288,7 +290,7 @@ export function describeConnector(connector: Connector, cases: ConnectorCases): 
         const result = await answer();
         expect(result).toEqual(given.answer);
         expect(played.left()).toEqual([]);
-        expect(kept.length).toBeGreaterThan(0);
+        expect(kept.length > 0).toBe(given.is_unkept !== true);
         expectNoSecret([result, kept]);
       });
 

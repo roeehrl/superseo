@@ -21,14 +21,13 @@ import {
   read,
 } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { cursorOf, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { type Item, itemSchema, ofItem } from './matches.ts';
 
 const provider = 'reddit_alert_service';
 const site = 'https://f5bot.com';
 const mostPages = 3;
-
-const moment = z.iso.datetime({ offset: true });
 
 const alertId = z.string().regex(/^[\w-]{0,40}\d$/, 'This is no alert of the service');
 
@@ -216,17 +215,16 @@ export default defineConnector({
           since: moment.optional(),
           /** Only what came after this alert: `newest_id` of an earlier read. */
           after: alertId.optional(),
-          /** What is older: `next_cursor` of an earlier read. */
-          cursor: alertId.optional(),
+          cursor: cursorOf(alertId),
         })
-        .refine(({ after, cursor }) => after === undefined || cursor === undefined, {
+        .refine(({ after, cursor }) => after === undefined || cursor === null, {
           message: 'Only one of after and cursor can be given',
         }),
       async run(context, { keyword, since, after, cursor }) {
         const feed = need(context, 'feed_url');
         const start = since === undefined ? 0 : Date.parse(since);
         const isOld = ({ date_published }: Item) => Date.parse(date_published) < start;
-        const read = after === undefined ? await back(cursor ?? null) : await forward(after);
+        const read = after === undefined ? await back(cursor) : await forward(after);
         const matches = read.items.map(ofItem).filter((match) => match !== null);
         const wanted = keyword?.toLowerCase();
         return {
@@ -242,7 +240,7 @@ export default defineConnector({
           ),
           /** The `after` of the next read. Null for a read of older ones, which says nothing of the newest. */
           newest_id:
-            cursor === undefined
+            cursor === null
               ? read.items.reduce<string | null>((newest, { id }) => newerId(newest, id), after ?? null)
               : null,
           /** Not null: there are older ones that were not read. */
@@ -253,6 +251,7 @@ export default defineConnector({
 
         async function back(from: string | null) {
           const { items, next } = await readPages<Item, string>({
+            provider: 'reddit_alert_service',
             from,
             most_pages: mostPages,
             async page(next_id) {

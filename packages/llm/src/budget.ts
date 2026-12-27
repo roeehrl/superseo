@@ -52,7 +52,7 @@ export interface Spender {
 export type BudgetSubject = 'organization' | 'product' | 'campaign' | 'agent' | 'run';
 
 export interface BudgetState {
-  /** The row of `budgets`. Null for the budget of one run, which is a column of `runs`. */
+  /** The row of `budgets`. Null for the budget of one run, a column of `runs`, and for the limit of the plan. */
   id: string | null;
   subject: BudgetSubject;
   period: 'day' | 'month' | 'run';
@@ -109,6 +109,31 @@ export async function readBudgets(trx: Trx, spender: Spender): Promise<BudgetSta
     warnedPeriod: row.warned_period,
     spentPeriod: row.spent_period,
   }));
+  // The limit of the plan holds beside the organization's own budget. 18b section 5.2.
+  const { rows: limits } = await sql<{ amount: string; spent: string; starts: string }>`
+    with mine as (
+      select o.time_zone, date_trunc('day', app.now() at time zone o.time_zone) as starts,
+        (select l.value from plan_limits l
+          where l.key = 'model_spend_day' and (l.org_id = o.id or (l.source = 'plan' and l.plan = o.plan))
+          order by array_position(array['own', 'assigned', 'plan'], l.source) limit 1) as amount
+      from organizations o where o.id = ${spender.orgId}::uuid
+    )
+    select m.amount, m.starts::date as starts,
+      (select coalesce(sum(c.cost_micros), 0) from model_calls c
+        where c.org_id = ${spender.orgId}::uuid and c.created_at >= m.starts at time zone m.time_zone) as spent
+    from mine m where m.amount is not null`.execute(trx);
+  for (const { amount, spent, starts } of limits) {
+    states.push({
+      id: null,
+      subject: 'organization',
+      period: 'day',
+      amountMicros: Number(amount),
+      spentMicros: Number(spent),
+      periodStart: starts,
+      warnedPeriod: null,
+      spentPeriod: null,
+    });
+  }
   if (spender.runId !== null) {
     const run = await trx
       .selectFrom('runs')
@@ -231,27 +256,25 @@ export async function markCrossings(
 }
 
 /**
- * What the platform itself may still spend at a provider, on every organization's calls and its own. Null
- * where no budget is set. It reads the calls of every organization, so it runs on the admin app's handle.
+ * What the platform itself may still spend at a provider, on every organization's calls and its own: the smaller
+ * remainder of its day and its month, which are those of UTC. Null where no budget is set. It reads the calls of
+ * every organization, so it runs on the admin app's handle.
  */
 export async function providerLeft(trx: Trx, provider: string): Promise<number | null> {
-  const row = await trx
-    .selectFrom('ai_providers')
-    .select((providers) => [
-      'budget_micros',
-      providers
-        .selectFrom('model_calls')
-        .select((call) => sql<number>`coalesce(sum(${call.ref('cost_micros')}), 0)::bigint`.as('sum'))
-        .where('provider', '=', provider)
-        .whereRef(
-          'model_calls.created_at',
-          '>=',
-          sql<Date>`date_trunc(${providers.ref('ai_providers.budget_period')}, app.now())`,
-        )
-        .as('spent'),
-    ])
-    .where('key', '=', provider)
-    .executeTakeFirst();
-  if (row === undefined || row.budget_micros === null) return null;
-  return row.budget_micros - (row.spent ?? 0);
+  const { rows } = await sql<{ day: number | null; month: number | null; today: number; this_month: number }>`
+    select p.day_budget_micros as day, p.month_budget_micros as month,
+      coalesce(sum(c.cost_micros) filter (where c.created_at >= date_trunc('day', app.now(), 'UTC')), 0)::bigint
+        as today,
+      coalesce(sum(c.cost_micros), 0)::bigint as this_month
+    from ai_providers p
+      left join model_calls c on c.provider = p.key and c.created_at >= date_trunc('month', app.now(), 'UTC')
+    where p.key = ${provider}
+      and (p.day_budget_micros is not null or p.month_budget_micros is not null)
+    group by p.id`.execute(trx);
+  const [row] = rows;
+  if (row === undefined) return null;
+  return Math.min(
+    row.day === null ? Infinity : row.day - row.today,
+    row.month === null ? Infinity : row.month - row.this_month,
+  );
 }

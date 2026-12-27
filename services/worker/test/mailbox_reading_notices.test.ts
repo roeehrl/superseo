@@ -1,7 +1,7 @@
 /** The push notice of Gmail, `mail.watch_renew` and `collect.google_postmaster`: chapter 14 sections 4.1 and 4.4. */
 import { generateKeyPairSync } from 'node:crypto';
 
-import { createTestApp, tidewater, type TestApp } from '@superseo/api/testing';
+import { createTestApp, people, type TestApp, tidewater } from '@superseo/api/testing';
 import { signJwt } from '@superseo/connectors';
 import { buildMailbox } from '@superseo/testing/builders/outreach';
 import { sql } from 'kysely';
@@ -102,7 +102,7 @@ describe('POST /hooks/gmail', () => {
     const other = await buildMailbox(app.build, {
       org_id: tidewater.id,
       connection_id,
-      owner_member_id: tidewater.people[0]?.membershipId,
+      owner_member_id: people.ravi.membershipId,
       address: world.address,
       state: 'sending',
     });
@@ -190,11 +190,7 @@ describe('collect.google_postmaster', () => {
     });
   const collect = async () => {
     const mailbox_id = world.mailbox.id;
-    await worker.add(
-      'collect.google_postmaster',
-      { org_id, mailbox_id },
-      { queue: `mailbox:${mailbox_id}` },
-    );
+    await worker.add('collect.google_postmaster', { org_id, mailbox_id }, { queue: `mailbox:${mailbox_id}` });
     return (await worker.work()).filter(({ kind }) => kind === 'collect.google_postmaster');
   };
   const reports = (days: Readonly<Record<string, number>>) => {
@@ -217,11 +213,13 @@ describe('collect.google_postmaster', () => {
       sql<Row>`select day::text, google_spam_rate::float8 as rate from mail_health
         where mailbox_id = ${world.mailbox.id} and google_spam_rate is not null order by day`,
     );
-  const ago = (days: number) =>
-    new Date(app.clock.now().getTime() - days * day).toISOString().slice(0, 10);
+  const ago = (days: number) => new Date(app.clock.now().getTime() - days * day).toISOString().slice(0, 10);
 
   beforeEach(() =>
-    query(app, sql`update connections set state = 'removed', removed_at = app.now() where provider = 'google_postmaster'`),
+    query(
+      app,
+      sql`update connections set state = 'removed', removed_at = app.now() where provider = 'google_postmaster'`,
+    ),
   );
 
   test('ends quietly where nobody connected Postmaster Tools', async () => {
@@ -270,7 +268,8 @@ describe('collect.google_postmaster', () => {
 
   test('a domain that the account did not prove has no figure', async () => {
     await connect();
-    gmail.state.postmaster = () => refusal(403, 'forbidden');
+    gmail.state.postmaster = () =>
+      json({ error: { code: 403, message: 'No permission', status: 'PERMISSION_DENIED' } }, 403);
     expect(await collect()).toMatchObject([{ outcome: 'done' }]);
     expect(await rates()).toEqual([]);
   });

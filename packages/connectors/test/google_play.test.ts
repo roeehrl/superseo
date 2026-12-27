@@ -177,7 +177,7 @@ describeConnector(connector, {
     reviews: {
       args: { package_name: app },
       recording: recorded('two pages of reviews', token, ...given.reviewPages),
-      answer: { reviews: [janes, johns], next_page: null },
+      answer: { reviews: [janes, johns], next_cursor: null },
       needs: [
         'reviews.0.reviewId',
         'reviews.0.comments',
@@ -800,11 +800,11 @@ describe('reading', () => {
         tokenPagination: { nextPageToken: `page-${at + 1}` },
       });
     const { run, played } = play([token, ...Array.from({ length: 21 }, (_, index) => page(index + 1))]);
-    const { reviews, next_page } = (await run('reviews', { package_name: app })) as {
+    const { reviews, next_cursor } = (await run('reviews', { package_name: app })) as {
       reviews: unknown[];
-      next_page: string;
+      next_cursor: string;
     };
-    expect([reviews.length, next_page]).toEqual([20, 'page-21']);
+    expect([reviews.length, next_cursor]).toEqual([20, 'page-21']);
     expect(played.left()).toHaveLength(1);
   });
 
@@ -861,9 +861,9 @@ describe('reading', () => {
 
   test('goes on where an earlier read of the reviews stopped', async () => {
     const { run, played } = play([token, given.reviewPages[1] as Exchange]);
-    expect(await run('reviews', { package_name: app, page: '12334566' })).toEqual({
+    expect(await run('reviews', { package_name: app, cursor: '12334566' })).toEqual({
       reviews: [johns],
-      next_page: null,
+      next_cursor: null,
     });
     expect(played.asked.at(-1)?.request.url).toContain('token=12334566');
   });

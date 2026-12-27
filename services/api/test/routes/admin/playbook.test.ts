@@ -945,3 +945,30 @@ conforms('admin', 'playbook', () => app, {
     return { product_type: type, reason };
   },
 });
+
+describe('a version that holds what was taken back since', () => {
+  const type = 'open_source' as const;
+
+  test('neither goes live nor beside the live one', async () => {
+    const row = await tactic(type, 'BACK-01');
+    const { version } = await save({
+      product_type: type,
+      items: [{ do: 'add', text: 'Say what it weighs before anything else', source: 'Chapter 08' }],
+      rows: [{ do: 'set', knowledge_item_id: row.id }],
+    });
+    await compare(type, version);
+    await asPlatform(app, (trx) =>
+      trx
+        .updateTable('knowledge_items')
+        .set({ state: 'retired', retired_at: app.clock.now() })
+        .where('id', '=', row.id)
+        .execute(),
+    );
+    const held = { reason: 'state', next: { operation: 'playbook.draft_save' } };
+    const input = { product_type: type, version };
+    expect(await app.staff.admin.refused('playbook.promote', input)).toMatchObject(held);
+    expect(
+      await app.staff.admin.refused('playbook.shadow_start', { ...input, cost_ceiling_micros: 1_000_000 }),
+    ).toMatchObject(held);
+  });
+});

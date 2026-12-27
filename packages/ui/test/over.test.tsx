@@ -9,6 +9,7 @@ import {
   Button,
   Drawer,
   Input,
+  isAsking,
   Marks,
   Menu,
   Modal,
@@ -108,12 +109,16 @@ describe('a dialog', () => {
     const { again } = draw(<Question confirm={() => {}} />);
     const scrim = () => document.querySelector('[data-scrim]') ?? document.body;
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect([overlaysOpen(), isAsking()]).toEqual([1, false]);
     fireEvent.pointerDown(scrim());
     expect(screen.queryByRole('dialog')).toBeNull();
     again(<Question confirm={() => {}} strict />);
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     fireEvent.pointerDown(scrim());
     expect(screen.getByRole('alertdialog')).toBeDefined();
+    expect(isAsking()).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    expect(isAsking()).toBe(false);
   });
 
   it('never covers the bar of an agent', () => {

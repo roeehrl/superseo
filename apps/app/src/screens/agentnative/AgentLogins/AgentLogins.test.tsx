@@ -204,6 +204,67 @@ describe('the logins', () => {
   it('says that a login it was asked for is not here', async () => {
     await draw({}, { params: { login: other } });
     expect(page.getByTestId('not-here')).not.toBeNull();
+    expect(page.queryByTestId('over-login')).toBeNull();
+  });
+
+  it.each([
+    ['ended', { state: 'ended', ended: { at, why: 'token_reuse', by: null } }, /came back, as after a theft/],
+    ['expired', { state: 'expired' }, /^It ran out by itself\.$/],
+  ] as const)('says of one that the address names what became of it when it is %s', async (_, more, why) => {
+    const gone = loginOf(other, more);
+    const drawn = await draw(
+      {
+        'mcp.login_list': (input: { state?: string; login_id?: string }) =>
+          input.login_id === undefined
+            ? logins([loginOf(login)], [gone])(input)
+            : ok({ items: input.login_id === other ? [gone] : [], next_cursor: null }),
+      },
+      { params: { login: other } },
+    );
+    expect(drawn.api.callsOf('mcp.login_list').map(({ input }) => input)).toContainEqual({ login_id: other });
+    const card = part('over-login');
+    expect(card.getByText(more.state === 'ended' ? 'Ended' : 'Expired')).not.toBeNull();
+    expect(card.getByText(why)).not.toBeNull();
+    expect(card.getByText(/ to /)).not.toBeNull();
+    expect(page.queryByTestId('not-here')).toBeNull();
+    // Its mark is there once, although the list of those that are over has it too.
+    expect(page.getAllByTestId(`login-${other}`)).toHaveLength(1);
+  });
+
+  it('counts every page of them, and says no number before it has them all', async () => {
+    const third = fixedId('login', 'third');
+    let isSlow = true;
+    const paged = ({ state, cursor }: { state?: string | undefined; cursor?: string | undefined }) => {
+      if (state !== 'active') return ok({ items: [], next_cursor: null });
+      if (cursor === undefined) return ok({ items: [loginOf(login), loginOf(other)], next_cursor: 'next' });
+      return isSlow ? away : ok({ items: [loginOf(third)], next_cursor: null });
+    };
+    const drawn = await draw({ 'mcp.login_list': paged });
+    // The page that did not come is asked for once, and not for ever.
+    expect(
+      drawn.api.callsOf('mcp.login_list').filter(({ input }) => (input as { cursor?: string }).cursor),
+    ).toHaveLength(1);
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Agent logins');
+    isSlow = false;
+    await drawn.event('login.approved', { kind: 'mcp_logins', id: third });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      '3 coding agents work in Codonic as you.',
+    );
+    expect(page.getByTestId(`login-${third}`)).not.toBeNull();
+  });
+
+  it('leads to the access log only whom it opens for, and says who that is', async () => {
+    const drawn = await draw();
+    const log = () => page.getByRole('link', { name: 'Open the access log' });
+    expect(log().getAttribute('href')).toBe('/settings/access-log');
+    drawn.unmount();
+    await draw({}, { person: 'viewer' });
+    for (const name of ['Open the access log', 'Access log']) {
+      const link = page.getByRole('link', { name });
+      expect(link.getAttribute('aria-disabled')).toBe('true');
+      expect(link.getAttribute('href')).toBeNull();
+    }
+    expect(page.getAllByText('Needs an admin').length).toBeGreaterThanOrEqual(2);
   });
 
   it('ends a login, says what follows, and leaves its address', async () => {

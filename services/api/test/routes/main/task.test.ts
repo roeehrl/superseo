@@ -617,7 +617,11 @@ describe('task.gate_check', () => {
       expect((await check(task.id)).gates[0]?.state).toBe(state);
     }
   };
-  const update = (table: 'facts' | 'assets' | 'connections' | 'store_experiments', id: string, set: object) =>
+  const update = (
+    table: 'facts' | 'assets' | 'connections' | 'store_experiments' | 'tasks' | 'site_pages',
+    id: string,
+    set: object,
+  ) =>
     app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
       trx.updateTable(table).set(set).where('id', '=', id).execute(),
     );

@@ -427,7 +427,7 @@ describe('source.pull_request_open', () => {
     await patch(app, 'draft_versions', version_id, { asset_ids: [demo.id, icon.id] });
     await open(draft_id);
     const id = (await opened(draft_id, 9, repository)) ?? '';
-    const merged = () => asJob(app, 'placement.verify', (call) => recordMerged(call, id));
+    const merged = () => asJob(app, 'placement.check_live', (call) => recordMerged(call, id));
     expect(await merged()).toBe(true);
     expect(await merged(), 'only once').toBe(false);
     expect(await app.find('placements', id)).toMatchObject({ pr_state: 'merged', pr_close_at: null });

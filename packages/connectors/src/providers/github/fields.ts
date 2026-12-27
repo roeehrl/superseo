@@ -132,8 +132,6 @@ export const discussionOf = (found: z.infer<typeof discussionSchema>): Thread =>
 export const pageInfo = z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() });
 export const cursorAfter = ({ hasNextPage, endCursor }: z.infer<typeof pageInfo>): string | null =>
   hasNextPage ? endCursor : null;
-/** Where the next read of a list of discussions goes on: what an earlier one answered as `next`. */
-export const nextCursor = z.string().min(1).max(500).nullable().default(null);
 
 // --------------------------------------------------------------------------------------------- pull requests
 

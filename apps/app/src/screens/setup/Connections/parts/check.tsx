@@ -16,7 +16,8 @@ export function useCheck(list: ReadPages<DataOf<'main', 'connection.list'>>) {
       const now = list.items.find((one) => one.id === id);
       return now !== undefined && (now.last_checked_at === null || now.last_checked_at < asked.asked_at);
     }) ?? false;
-  return { act, ...useJobEnd(list, { since: asked?.asked_at ?? null, isOpen, refresh }) };
+  const records = asked?.connections.map(({ id }) => ({ kind: 'connection', id })) ?? [];
+  return { act, ...useJobEnd({ since: asked?.asked_at ?? null, isOpen, records, refresh }) };
 }
 
 export type Check = ReturnType<typeof useCheck>;

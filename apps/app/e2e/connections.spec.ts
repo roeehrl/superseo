@@ -19,12 +19,7 @@ const bing: typeof fetch = async (target) => {
 };
 test.use({ platformOptions: { outside: bing } });
 
-test('an admin gives a new key, and the connection is healthy again', async ({
-  open,
-  platform,
-  problems,
-}) => {
-  problems.allow(/status of 501/);
+test('an admin gives a new key, and the connection is healthy again', async ({ open, platform }) => {
   const { build } = platform.app;
   const common = {
     org_id: codonic.id,

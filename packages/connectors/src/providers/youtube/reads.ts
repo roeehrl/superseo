@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { cursor, isSince, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import {
   aboutComment,
@@ -37,10 +38,6 @@ import {
   videoSchema,
 } from './posts.ts';
 
-const moment = z.iso.datetime({ offset: true });
-const cursor = z.string().min(1).optional();
-const isSince = (at: string, since: string | undefined) =>
-  since === undefined || Date.parse(at) >= Date.parse(since);
 /** YouTube takes seconds, and no parts of them. */
 const second = (at: string) => new Date(at).toISOString().replace(/\.\d+Z$/, 'Z');
 
@@ -172,6 +169,7 @@ const perPage = 100;
 /** All answers to a comment. */
 export async function answersTo(context: ConnectorContext, top: string): Promise<RawComment[]> {
   const { items } = await readPages<RawComment, string>({
+    provider: 'youtube',
     most_pages: 20,
     async page(at) {
       const { body } = await aboutComment('not_found', () =>
@@ -208,6 +206,7 @@ interface ThreadsAsked {
 /** The threads that began last come first. An answer does not move its thread. */
 export const readThreads = (context: ConnectorContext, asked: ThreadsAsked) =>
   readPages<Thread, string>({
+    provider: 'youtube',
     from: asked.from,
     most_pages: asked.most_pages,
     async page(at) {
@@ -258,7 +257,7 @@ const thread = read({
     cursor,
   }),
   /** Under a video everything, and under a comment the other comments of its thread. */
-  async run(context, { ref, since, cursor: from = null }) {
+  async run(context, { ref, since, cursor: from }) {
     const { video, comment } = named(ref);
     if (comment !== null) {
       const answers = (await answersTo(context, topOf(comment)))
@@ -280,7 +279,7 @@ const mentions = read({
    * The comments under all videos of the channel, in the threads that began since then. A late answer in an
    * older thread is found by `thread`.
    */
-  async run(context, { since, cursor: from = null }) {
+  async run(context, { since, cursor: from }) {
     const own = channelId(context);
     const { items, next } = await readThreads(context, {
       of: { allThreadsRelatedToChannelId: own },
@@ -337,6 +336,7 @@ export async function readUploads(
 ) {
   const { contentDetails } = await readChannel(context);
   return readPages<Upload, string>({
+    provider: 'youtube',
     from: given.from,
     most_pages: given.most_pages,
     async page(at) {
@@ -360,7 +360,7 @@ const account_posts = read({
   capability: 'posts.read',
   args: z.strictObject({ since: moment.optional(), cursor }),
   /** The channel's own videos, the private and the unlisted ones too: `visibility` says which they are. */
-  async run(context, { since, cursor: from = null }) {
+  async run(context, { since, cursor: from }) {
     const { items, next } = await readUploads(context, { from, most_pages: 4, since });
     const ids = items
       .filter(({ snippet }) => isSince(snippet.publishedAt, since))

@@ -1,0 +1,237 @@
+# What runs on every change, and holds its merge (chapter 26 section 16). The branch waits for the job "Every check".
+# main.yml calls it once more for the commit of the merge. The evaluations are of a change alone.
+name: Change
+
+on:
+  pull_request:
+  merge_group:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: change-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # What the change starts from. GitHub checks out the merge of a pull request, whose first parent is the branch as it is.
+  BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.merge_group.base_sha || github.event.before }}
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tests: ${{ steps.tests.outputs.tests }}
+      tasks: ${{ steps.suites.outputs.tasks }}
+      key: ${{ steps.suites.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./scripts/ci/setup
+      - name: The test jobs, with every package in one of them
+        id: tests
+        run: node scripts/ci/test.ts --matrix
+      - name: The suites that the change touches
+        id: suites
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: node scripts/ci/evaluate/plan.ts "$BASE"
+
+  rules:
+    name: Lint and rules
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+      - run: pnpm lint
+      - name: The settings that a program reads are the ones that a server gives it
+        run: node scripts/check-environment.ts
+      - name: Every action, image and tool is named exactly
+        run: node scripts/ci/pins.ts
+      - name: Every test that is switched off is on the list
+        run: node scripts/ci/switched-off.ts
+      - name: Test the scripts of these workflows
+        run: pnpm exec vitest run --config scripts/ci/vitest.config.ts
+      - run: bash scripts/ci/tools.sh actionlint zizmor shellcheck
+      - run: bash scripts/ci/workflows.sh
+      - name: Test the rules and the watch of the monitoring
+        run: bash infra/metrics/test.sh
+
+  types:
+    name: Types
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+      # A package whose files, and those it stands on, are the same is not checked again.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-types-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-types-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm typecheck
+
+  test:
+    name: ${{ matrix.job.name }}
+    needs: plan
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.tests) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - name: Test
+        env:
+          PART: ${{ matrix.job.part }}
+          SHARD: ${{ matrix.job.shard }}
+        run: node scripts/ci/test.ts "$PART" "$SHARD"
+
+  generated:
+    name: What is generated
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - run: bash scripts/ci/generated.sh
+
+  callers:
+    name: Callers of the last release
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # With the tags, which say what was released.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./scripts/ci/setup
+      - run: node scripts/ci/breaking.ts "$BASE"
+
+  security:
+    name: Security (secrets and packages)
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: bash scripts/ci/tools.sh gitleaks osv-scanner
+      - name: Test every commit for a secret
+        run: bash scripts/ci/secrets.sh "$BASE"
+      - name: Test the packages for known faults
+        run: bash scripts/ci/packages.sh
+
+  evaluate:
+    name: Evaluations
+    needs: plan
+    if: >-
+      (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      && needs.plan.outputs.tasks != '[]'
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    # The keys of the providers, which are the platform's own and have a budget of their own.
+    environment: evaluations
+    permissions:
+      contents: read
+      # To read who lets a change through that falls short, and why.
+      issues: read
+      pull-requests: read
+    concurrency:
+      group: evaluate-${{ github.event.pull_request.number || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./scripts/ci/setup
+      # What the change has spent on earlier pushes, and what came of them.
+      - name: Earlier runs of this change
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: evaluations
+          key: evaluations-${{ github.event.pull_request.number || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: evaluations-${{ github.event.pull_request.number || github.sha }}-
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - name: Run the suites that nothing has changed for only once
+        env:
+          TASKS: ${{ needs.plan.outputs.tasks }}
+          KEY: ${{ needs.plan.outputs.key }}
+          EVALUATION_BUDGET_USD: ${{ vars.EVALUATION_BUDGET_USD || '5' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: bash scripts/ci/evaluate/change.sh "$BASE" evaluations "$KEY"
+      - name: Keep what was spent
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: evaluations
+          key: evaluations-${{ github.event.pull_request.number || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: The gate
+        env:
+          TASKS: ${{ needs.plan.outputs.tasks }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CHANGE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/ci/evaluate/gate.ts "$TASKS" evaluations/mine.json evaluations/current.json
+
+  done:
+    name: Every check
+    if: always()
+    needs: [plan, rules, types, test, generated, callers, security, evaluate]
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To read what failed in an earlier attempt of the same run.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/attempts.ts evaluate

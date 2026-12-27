@@ -15,15 +15,8 @@ import { type ConnectorContext, defineConnector, type GrantedResource, read } fr
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import {
-  accountHost,
-  createGoogle,
-  type Opened,
-  readGoogleError,
-  tokenHost,
-  tried,
-  withToken,
-} from '../google_search_console/google.ts';
+import { readGoogleError } from '../google/errors.ts';
+import { accountHost, createGoogle, type Opened, tokenHost, tried, withToken } from '../google/sign-in.ts';
 
 const provider = 'google_analytics';
 const dataApi = 'https://analyticsdata.googleapis.com/v1beta';
@@ -56,6 +49,7 @@ type Account = z.infer<typeof summariesSchema>['accountSummaries'][number];
 
 async function readAccounts(context: ConnectorContext, token: string | null): Promise<Account[]> {
   const { items } = await readPages<Account, string>({
+    provider: 'google_analytics',
     most_pages: 50,
     async page(from) {
       const { body } = await context.http.send({
@@ -171,6 +165,7 @@ async function readProperty(context: ConnectorContext, { property: name }: { pro
     answer: z.object({ eventDataRetention: z.string() }),
   });
   const streams = await readPages<z.infer<typeof streamsSchema>['dataStreams'][number], string>({
+    provider: 'google_analytics',
     most_pages: 10,
     async page(from) {
       const query = { pageSize, pageToken: from };
@@ -179,6 +174,7 @@ async function readProperty(context: ConnectorContext, { property: name }: { pro
     },
   });
   const events = await readPages<z.infer<typeof keyEventsSchema>['keyEvents'][number], string>({
+    provider: 'google_analytics',
     most_pages: 10,
     async page(from) {
       const query = { pageSize, pageToken: from };
@@ -320,6 +316,7 @@ async function run(context: ConnectorContext, report: Report, most_rows = mostRo
     { dimensions: Record<string, string>; metrics: Record<string, number> },
     number
   >({
+    provider: 'google_analytics',
     most_pages: most_rows === mostRowsOfRequest ? mostPages : 1,
     async page(from) {
       const offset = from ?? 0;

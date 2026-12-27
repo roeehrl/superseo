@@ -17,6 +17,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { cursor, isSince, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { accountOf, problem, publicIndex, server } from './client.ts';
 import {
@@ -34,13 +35,9 @@ import {
   viewSchema,
 } from './posts.ts';
 
-const moment = z.iso.datetime({ offset: true });
-const cursor = z.string().min(1).optional();
 /** In one read. The answer says where the next one goes on. */
 const mostPages = 5;
 const nextOf = (next: string | undefined) => (next === undefined || next === '' ? null : next);
-const isSince = (at: string, since: string | undefined) =>
-  since === undefined || Date.parse(at) >= Date.parse(since);
 
 const search_posts = read({
   capability: 'posts.search',
@@ -63,7 +60,8 @@ const search_posts = read({
   }),
   async run(context, args) {
     const { items, next } = await readPages<View, string>({
-      from: args.cursor ?? null,
+      provider: 'bluesky',
+      from: args.cursor,
       most_pages: mostPages,
       async page(from) {
         const { body } = await context.http.send({
@@ -233,8 +231,9 @@ const account_posts = read({
     since: moment.optional(),
     cursor,
   }),
-  async run(context, { account: actor, since, cursor: from = null }) {
+  async run(context, { account: actor, since, cursor: from }) {
     const { items, next } = await readPages<Post, string>({
+      provider: 'bluesky',
       from,
       most_pages: mostPages,
       async page(at) {
@@ -274,11 +273,12 @@ const mentions = read({
   capability: 'mentions.read',
   args: z.strictObject({ since: moment.optional(), cursor }),
   /** It does not mark them as read: that is the person's. The replies under a post are read by `thread`. */
-  async run(context, { since, cursor: from = null }) {
+  async run(context, { since, cursor: from }) {
     const { items, next } = await readPages<
       { kind: (typeof reasons)[number]; seen_at: string; post: Post | null },
       string
     >({
+      provider: 'bluesky',
       from,
       most_pages: mostPages,
       async page(at) {

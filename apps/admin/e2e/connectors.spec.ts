@@ -6,10 +6,7 @@ const secret = 'a-made-up-client-secret-7d41';
 test('an app gets its key, a quota near its end is shared, and the app is turned off for all', async ({
   open,
   platform,
-  problems,
 }) => {
-  // The menu counts from operations of other groups, and a release for development answers 501 for one it has not.
-  problems.allow(/status of 501/);
   const pool = platform.app.database.pool('superseo_owner');
   const { rows } = await pool.query("select id from provider_apps where provider = 'google' and host = ''");
   const google: string = rows[0].id;

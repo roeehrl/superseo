@@ -13,7 +13,9 @@ export {
 export { createJobs, createRates } from '@superseo/api/adapters';
 export type { ReadContext, WriteContext } from '@superseo/api/context';
 export { scanPairsOf } from '@superseo/api/domain/knowledge/research';
+export { isCurrent } from '@superseo/api/domain/metrics/rows';
 export { addDays, localTime } from '@superseo/api/domain/release/zone';
+export { isIndexed } from '@superseo/api/domain/sources/pages';
 export {
   createDeliveries,
   createDispatcher,

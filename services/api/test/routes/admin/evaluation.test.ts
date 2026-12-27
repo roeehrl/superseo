@@ -3,6 +3,7 @@ import { modelTasks } from '@superseo/api-contract/manifest/model-tasks';
 import type { AdminInput } from '@superseo/api-contract/ops';
 import { suiteCaseInputSchema } from '@superseo/api-contract/ops/admin/evaluation';
 import { json } from '@superseo/db';
+import type { CaseResult } from '@superseo/llm';
 import { evaluationCaseSchema } from '@superseo/llm';
 import {
   buildEvalRun,
@@ -14,7 +15,6 @@ import {
   buildRun,
 } from '@superseo/testing/builders/knowledge_agents';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { KeptResult } from '../../../src/domain/evaluations/comparisons.ts';
 import { conforms } from '../../conforms.ts';
 import { asPlatform, finish, result } from './evaluation/runs.ts';
 
@@ -30,7 +30,7 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
-const side = (one: KeptResult['baseline']) => {
+const side = (one: CaseResult['baseline']) => {
   if (one === null) throw new Error('No other side');
   return one;
 };
@@ -499,7 +499,7 @@ describe('evaluation.run', () => {
   test('shows one saved case as both versions answered it, beside the data', async () => {
     const started = await run({ task, pair: { ...other, max_output_tokens: 902 } });
     const a = result('a', true, true);
-    const kept: KeptResult = {
+    const kept: CaseResult = {
       ...a,
       candidate: { ...a.candidate, answer: 'The new plan' },
       baseline: { ...side(a.baseline), answer: 'The old plan' },
@@ -615,6 +615,13 @@ describe('evaluation.run', () => {
     expect(alone.baseline).toBeNull();
     await finish(app, alone.id, []);
 
+    // The two sides would say the same on a task whose prompt does not have the layer.
+    expect(
+      await app.staff.admin.refused('evaluation.run', {
+        task: 'planner.plan',
+        instruction_version_id: another.id,
+      }),
+    ).toMatchObject({ field: 'task' });
     const theirs = await buildInstruction(app.build, { org_id: codonic.id, layer: 'organization' });
     const own = await buildInstructionVersion(app.build, { org_id: codonic.id, instruction_id: theirs.id });
     expect(

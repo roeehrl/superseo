@@ -17,6 +17,7 @@ const phone = vi.hoisted(() => ({
   asked: [] as string[],
   shared: [] as unknown[],
   os: 'android',
+  project: 'project' as string | undefined,
   picked: null as null | { uri: string; name: string; mimeType?: string; size?: number },
   uploads: [] as unknown[],
   status: 200,
@@ -110,7 +111,9 @@ vi.mock('expo-web-browser', () => ({
 }));
 vi.mock('expo-constants', () => ({
   default: {
-    expoConfig: { extra: { api_origin: 'https://api.superseo.test', eas: { projectId: 'project' } } },
+    get expoConfig() {
+      return { extra: { api_origin: 'https://api.superseo.test', eas: { projectId: phone.project } } };
+    },
   },
 }));
 vi.mock('expo-device', () => ({ deviceName: null, modelName: 'Pixel 12' }));
@@ -257,13 +260,18 @@ describe('push', () => {
     expect(await push.register(config, words)).toMatchObject({ kind: 'ios' });
     expect(phone.channels).toHaveLength(2);
   });
+  it('fails in a build that names no project of Expo', async () => {
+    phone.project = undefined;
+    await expect(push.register(config, words)).rejects.toThrow('no project');
+    phone.project = 'project';
+  });
   it('says whether the person can still be asked', async () => {
-    expect(await push.permission()).toBe('yes');
+    expect(await push.permission(config)).toBe('yes');
     phone.granted = false;
-    expect(await push.permission()).toBe('not_asked');
+    expect(await push.permission(config)).toBe('not_asked');
     expect(await push.register(config, words)).toBeNull();
     phone.canAskAgain = false;
-    expect(await push.permission()).toBe('no');
+    expect(await push.permission(config)).toBe('no');
   });
   it('opens the notice that started the app once, and each one after it', () => {
     phone.last = response('https://app.superseo.test/today');

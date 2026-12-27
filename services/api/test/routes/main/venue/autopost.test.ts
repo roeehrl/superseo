@@ -73,7 +73,7 @@ describe('venue.autopost_set', () => {
       'No bots.',
       'read on 2027-01-02',
       'The account can be banned.',
-      'never more than one post a day: at most 1 a day, 4 in 7 days',
+      'never more than one post a day: at most 1 a day, and 4 in 7 days, and 1 in 28 days in this place',
       'still waits for a yes',
       'bans self-promotion',
       'not signed in yet',

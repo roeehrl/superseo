@@ -23,7 +23,10 @@ export interface FakeMail {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 const refusal = (code: number, reason: string) =>
-  json({ error: { code, message: reason, errors: [{ message: reason, domain: 'usageLimits', reason }] } }, code);
+  json(
+    { error: { code, message: reason, errors: [{ message: reason, domain: 'usageLimits', reason }] } },
+    code,
+  );
 const base64 = (text: string) => Buffer.from(text).toString('base64url');
 
 export function createGmail(clock: { now(): Date }) {

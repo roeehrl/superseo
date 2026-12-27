@@ -501,7 +501,7 @@ describe('connecting', () => {
     const { revoke, played } = play([
       send('/oauth/revoke', { ...app, client_secret: '[hidden]', token: '[hidden]' }, {}),
     ]);
-    await revoke();
+    expect(await revoke()).toBe(true);
     expect(played.left()).toEqual([]);
   });
 });

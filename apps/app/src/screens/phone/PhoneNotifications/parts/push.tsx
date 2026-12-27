@@ -2,7 +2,7 @@
 import { ActAnswer, ListReading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { usePush } from '@superseo/screens/session';
-import { Button, Card, Chip, Col, Link, Row, Text } from '@superseo/ui';
+import { Button, Card, Chip, Col, Link, Note, Row, Text } from '@superseo/ui';
 
 const { useReadPages, useGo } = screenHooks('PhoneNotifications');
 
@@ -45,12 +45,17 @@ export function PushHere() {
             kind="ink"
             icon="bell"
             anchor="allow-push"
-            busy={act.isBusy}
+            busy={push.isBusy}
             disabled={act.whyNot !== null}
             reason={act.whyNot ?? undefined}
             onPress={() => void push.turnOn()}
           />
         </Row>
+      ) : null}
+      {push.hasFailed ? (
+        <Note state="foul" told anchor="push-failed">
+          {t('phoneNotifications.push.failed')}
+        </Note>
       ) : null}
       {isOn ? null : <ActAnswer act={act} label={t('phoneNotifications.push.allow')} />}
     </Col>

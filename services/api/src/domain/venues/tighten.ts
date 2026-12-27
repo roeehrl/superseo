@@ -42,8 +42,9 @@ function checkPacing(name: string, limits: Limits, given: Partial<WrittenPacing>
     }
   }
   if (community !== undefined) {
-    if (limits.community === null) throw none('community');
-    const { posts, days } = limits.community;
+    // A whole network has no cap of its own for all accounts together. One of the organization's is tighter.
+    if (limits.account_per_day === null) throw none('community');
+    const { posts, days } = limits.community ?? { posts: Number.POSITIVE_INFINITY, days: 1 };
     if (community.posts * days > posts * community.days)
       throw looser('community', `${posts} in ${days} days`);
   }

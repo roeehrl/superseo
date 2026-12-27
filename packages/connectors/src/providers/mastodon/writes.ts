@@ -92,6 +92,7 @@ async function findPost(
   const from = since.getTime() - slack;
   const isNew = ({ created_at }: Status) => Date.parse(created_at) >= from;
   const { items } = await readPages<Status, string>({
+    provider: 'mastodon',
     most_pages: 20,
     async page(max_id) {
       const { body } = await context.http.send({

@@ -7,12 +7,11 @@
  */
 import { z } from 'zod';
 import type { ConnectorContext } from '../../core/adapter.ts';
+import { inUtc, moment } from '../../core/fields.ts';
 import { api, site } from './client.ts';
 import { linksInHtml, linksInMarkdown, textOf } from './text.ts';
 
-const moment = z.iso.datetime({ offset: true });
 const count = z.int().nonnegative();
-const iso = (given: string) => new Date(given).toISOString();
 
 const authorSchema = z.object({
   username: z.string().min(1),
@@ -67,8 +66,8 @@ export function toArticle(given: z.infer<typeof articleSchema>) {
     text: text ?? given.description ?? '',
     is_whole: text !== null,
     language: given.language ?? null,
-    posted_at: iso(given.published_timestamp),
-    edited_at: given.edited_at == null ? null : iso(given.edited_at),
+    posted_at: inUtc(given.published_timestamp),
+    edited_at: given.edited_at == null ? null : inUtc(given.edited_at),
     /** Where the article was first, when that is another site. */
     canonical_url:
       given.canonical_url != null && given.canonical_url !== given.url ? given.canonical_url : null,
@@ -112,7 +111,7 @@ export function toComment(given: RawComment, at: { article: string | null; paren
     in_reply_to: at.parent,
     author,
     text: textOf(given.body_html),
-    posted_at: iso(given.created_at),
+    posted_at: inUtc(given.created_at),
     links: linksInHtml(given.body_html),
     ai_disclosure: given.ai_disclosure_level ?? null,
   };

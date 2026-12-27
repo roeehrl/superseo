@@ -8,7 +8,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:net';
+import { connect, createServer, type Server } from 'node:net';
 import { dirname, join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import type { Clock } from '@superseo/api-contract/primitives';
@@ -150,8 +150,20 @@ async function claimNumber(number: number): Promise<Server | null> {
   });
 }
 
-/** Starts one there, and answers when it is up. Null: the number is that of another program's display. */
-async function startDisplay(program: string, number: number): Promise<ChildProcess | null> {
+/** Another program's server answers there. A new one would take its socket away from under it, and say nothing. */
+const isForeign = (number: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = connect(`/tmp/.X11-unix/X${number}`);
+    const end = (answers: boolean) => {
+      socket.destroy();
+      resolve(answers);
+    };
+    socket.once('connect', () => end(true));
+    socket.once('error', () => end(false));
+  });
+
+/** Starts one there, and answers when it is up. */
+async function startDisplay(program: string, number: number): Promise<ChildProcess> {
   const size = `${windowSize.width}x${windowSize.height}x24`;
   const local = ['-nolisten', 'tcp', '-nolisten', 'local', '-noreset'];
   const process = spawn(program, [`:${number}`, '-displayfd', '3', '-screen', '0', size, ...local], {
@@ -163,7 +175,7 @@ async function startDisplay(program: string, number: number): Promise<ChildProce
       if (String(piece).includes('\n')) resolve(process);
     });
     process.once('error', () => reject(new Error('The display server could not be started')));
-    process.once('exit', () => resolve(null));
+    process.once('exit', () => reject(new Error('The display server ended')));
   });
 }
 
@@ -173,18 +185,19 @@ export async function openDisplay(program: string): Promise<{ number: string; pr
     const claim = await claimNumber(number);
     if (claim === null) continue;
     try {
-      const process = await startDisplay(program, number);
-      if (process !== null) {
-        process.once('exit', () => claim.close());
-        return { number: String(number), process };
+      if (await isForeign(number)) {
+        claim.close();
+        continue;
       }
+      const process = await startDisplay(program, number);
+      process.once('exit', () => claim.close());
+      return { number: String(number), process };
     } catch (error) {
       claim.close();
       throw error;
     }
-    claim.close();
   }
-  throw new Error('The display server ended');
+  throw new Error('No number is free for a display');
 }
 
 /** Every process under this one, from the table of the kernel. */

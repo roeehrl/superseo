@@ -67,6 +67,7 @@ export const keyConnector = defineConnector({
       cost_micros: () => 1_000_000,
       async run(context, { words }) {
         const { items } = await readPages<z.infer<typeof postSchema>, string>({
+          provider: 'x',
           most_pages: 10,
           async page(from) {
             const { body } = await context.http.send({

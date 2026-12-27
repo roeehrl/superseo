@@ -19,7 +19,8 @@ import { ConnectorError } from '../../core/errors.ts';
 import { createOAuth } from '../../core/oauth.ts';
 import { readPages } from '../../core/pages.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import { readGoogleError, tried, withToken } from '../google_search_console/google.ts';
+import { readGoogleError } from '../google/errors.ts';
+import { tried, withToken } from '../google/sign-in.ts';
 
 const provider = 'google_postmaster';
 const api = 'https://gmailpostmastertools.googleapis.com/v2';
@@ -100,6 +101,7 @@ const metric = 'spam_rate';
 
 async function readRates(context: ConnectorContext, domain: string, from: string, to: string) {
   const { items } = await readPages({
+    provider: 'google_postmaster',
     most_pages: 20,
     async page(pageToken: string | null) {
       const { body } = await context.http.send({

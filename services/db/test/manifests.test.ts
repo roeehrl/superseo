@@ -76,7 +76,6 @@ describe('the states of a machine', () => {
 const listed: Record<string, readonly (string | { key: string })[]> = {
   'accounts.runs_on': contract.sessionPlaces,
   'agent_types.key': contract.agentTypes,
-  'ai_providers.budget_period': contract.budgetPeriods,
   'api_tokens.level': contract.loginLevels,
   'approvals.kind': contract.approvalKinds,
   'approvals.second_reader': contract.approvalSecondReader,

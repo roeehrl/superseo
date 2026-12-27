@@ -9,7 +9,7 @@ import { type CapabilityState, type CheckResult, defineConnector } from '../../c
 import { nextUtcMidnight } from '../../core/use.ts';
 import { commentScope, linkedInApp, linkedInConnect, oauth, readMember, writeScope } from './connect.ts';
 import { readLinkedInError } from './errors.ts';
-import { post, reply } from './write.ts';
+import { send_post, send_reply } from './write.ts';
 
 const day = 24 * 3_600_000;
 
@@ -66,5 +66,5 @@ export default defineConnector({
   },
 
   reads: {},
-  writes: { post, reply },
+  writes: { send_post, send_reply },
 });

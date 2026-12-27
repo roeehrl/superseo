@@ -10,6 +10,7 @@ import type { Clock } from '@superseo/api-contract/primitives';
 import type { Database, Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../context.ts';
+import { checkRoom } from '../domain/controls/limits.ts';
 import { hashToken } from '../pipeline/identify.ts';
 import { invitationPage } from './addresses.ts';
 import type { Mailer } from './mail/mailer.ts';
@@ -239,8 +240,17 @@ export async function acceptInvitation(
   if (caller.kind !== 'person' || caller.sessionId === null) {
     throw refuse.never({ text: 'The invited person accepts it in the page.', screen: 'SignIn' });
   }
-  const invitation = await invitationOf(trx, token, now);
-  if (invitation === undefined) throw refuse.notFound('invitation');
+  const found = await invitationOf(trx, token, now);
+  if (found === undefined) throw refuse.notFound('invitation');
+  // Of two that accept it at the same moment, the second waits here and then sees that it is accepted.
+  await trx
+    .selectFrom('invitations')
+    .select('id')
+    .where('org_id', '=', found.org_id)
+    .where('id', '=', found.id)
+    .forUpdate()
+    .execute();
+  const invitation = (await invitationOf(trx, token, now)) ?? found;
   if (invitation.state !== 'open') {
     throw refuse.state(invitation.state, 'Ask the person who invited you for a new one.');
   }
@@ -267,6 +277,7 @@ export async function acceptInvitation(
   if (before?.state === 'active') {
     throw refuse.state('accepted', 'You are a member of this organization already.');
   }
+  await checkRoom({ trx, now, orgId: org_id }, 'people');
   let membershipId = before?.id;
   if (membershipId === undefined) {
     membershipId = ctx.ids.next();

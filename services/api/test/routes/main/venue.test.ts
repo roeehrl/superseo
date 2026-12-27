@@ -116,6 +116,7 @@ describe('venue.list', () => {
     const network = `net-${app.build.next()}`;
     const site = await openPlace({
       network,
+      community: 'site',
       name: 'A site',
       pacing: stored({ account_per_week: 2 }),
       rules: stored(['No links', { text: 'Say who you are', source_url: 'https://a.example/rules' }]),
@@ -388,6 +389,7 @@ describe('venue.get', () => {
     const site = await openPlace({
       network: 'product_hunt',
       name: 'Product Hunt',
+      pacing: stored({ community: { posts: 1, days: 14 } }),
       post_route: 'by_hand',
       reply_route: 'by_hand',
       automation_rule: 'No automated posts.',

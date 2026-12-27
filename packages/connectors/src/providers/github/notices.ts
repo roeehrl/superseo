@@ -82,8 +82,8 @@ type Note =
       readonly comment: Comment;
       /**
        * Of a reply below a comment of a discussion: the number of that comment, as its address ends. A notice
-       * has not its id, so `comment.reply_to` is null then too, and `discussion.get` has it.
-       * `discussion.reply` takes `comment.id` all the same, and answers below the comment above.
+       * has not its id, so `comment.reply_to` is null then too, and `discussion` has it.
+       * `reply_to_discussion` takes `comment.id` all the same, and answers below the comment above.
        */
       readonly parent_id: string | null;
     }

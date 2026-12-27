@@ -5,6 +5,9 @@
 #   infra/deploy.sh --rollback [<commit>] the images of the release before this one, or of a named earlier one
 #   infra/deploy.sh --status              what runs, and what it can go back to
 #   infra/deploy.sh --follow              the output of the newest deploy, when the line to the server broke
+#   infra/deploy.sh --switch <MCP | OUTBOUND | AGENTS> <on | off>
+#                                         the hard form of three kill switches (section 12), at once, also when the API
+#                                         or the database does not answer
 #   infra/deploy.sh --prepare <commit>    a new server: only puts the files of infra/ there, with a .env to fill in
 #
 #   --as <email>      who deploys, for the release record. Needed when the platform has more than one owner
@@ -23,7 +26,7 @@ set -euo pipefail
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 # shellcheck source=backup/on-server.sh
 . "$(dirname "$self")/backup/on-server.sh"
-usage() { sed -n '2,23s/^# \{0,1\}//p' "$self" >&2; exit 2; }
+usage() { sed -n '2,26s/^# \{0,1\}//p' "$self" >&2; exit 2; }
 # What the smoke test answers for: the release runs, and something is wrong with it.
 smoke_failed=4
 
@@ -72,7 +75,12 @@ put_live() { # <commit>
   if grep -q ' metrics/' <<<"$changed"; then touch "$root/metrics-changed"; fi
 }
 start() { # <service> ...
-  in_live up --detach --wait --wait-timeout 420 --no-deps "$@" && return
+  if [ "$*" = broker ]; then
+    up --no-deps broker && return
+  else
+    # What does not come up at once will not: the release before it is put back.
+    in_live up --detach --wait --wait-timeout 420 --no-deps "$@" && return
+  fi
   echo "Not healthy: $*. The end of its log:" >&2
   in_live logs --no-log-prefix --tail 25 "$@" >&2 || true
   return 1
@@ -255,6 +263,17 @@ follow() { # [<log>]
   wait "$reading" 2>/dev/null || true
   exit "$(cat "$id.status")"
 }
+# The settings of the server hold it, so it outlives every deploy and every start.
+switch() { # <name> <on or off>
+  if [ "$1 $2" = 'OUTBOUND on' ] && [ -e "$root/restored" ]; then
+    fail 'After a restore sending is turned on with: infra/backup/restore.sh --sending-on'
+  fi
+  set_setting "$1" "$2" "$live/.env"
+  # It does not wait for a deploy that works at the same time, which reads the same settings. The database need not
+  # answer: a program that cannot come up sends nothing either.
+  in_live up --detach --no-deps worker api admin-api
+  say "$1 is $2"
+}
 prepare() { # <commit>
   local registry
   mkdir -p "$live"
@@ -276,6 +295,7 @@ case "${1:-}" in
   --on-server-begin) shift; begin "$@" ;;
   --on-server-follow) follow ;;
   --on-server-prepare) prepare "$2"; exit ;;
+  --on-server-switch) switch "$2" "$3"; exit ;;
   --on-server-status)
     echo "live      $(kept live)"
     echo "previous  $(kept previous)"
@@ -292,12 +312,17 @@ esac
 
 # ========================================================================================== on the owner's machine
 
-way=deploy commit='' who='' notes='' unmerged=no
+way=deploy commit='' who='' notes='' unmerged=no switch='' to=''
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --rollback) way=rollback; shift ;;
     --prepare) way=prepare; shift ;;
     --status) way=status; shift ;;
+    --switch)
+      way=switch switch="${2:-}" to="${3:-}"
+      [[ "$switch $to" =~ ^(MCP|OUTBOUND|AGENTS)\ (on|off)$ ]] || usage
+      shift 3
+      ;;
     --follow) way=follow; shift ;;
     --as) who="${2:?An email address}"; shift 2 ;;
     --notes) notes="${2:?The notes}"; shift 2 ;;
@@ -340,6 +365,7 @@ deploy() { # <is_back>
 
 case "$way" in
   status) [ -z "$commit" ] || usage; run_there "$script" --on-server-status; exit ;;
+  switch) [ -z "$commit" ] || usage; run_there "$script" --on-server-switch "$switch" "$to"; exit ;;
   follow) [ -z "$commit" ] || usage; run_there "$script" --on-server-follow; exit ;;
   rollback)
     if [ -z "$commit" ]; then

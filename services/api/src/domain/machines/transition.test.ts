@@ -221,7 +221,8 @@ async function arrange(table: string, id: string, { row, from, to }: Step): Prom
   if (table === 'store_experiments' && to === 'read') {
     await world.query('update store_experiments set read_after = $2 where id = $1', [id, '2027-01-12']);
   }
-  if (row.operations.includes('decision.undo' as never)) {
+  // The version of an instruction goes with the lesson, which holds when it was applied by default.
+  if (row.operations.includes('decision.undo' as never) && table !== 'instruction_versions') {
     await world.query(`update ${table} set defaulted_at = $2 where id = $1`, [id, yesterday]);
   }
   if (row.lands === 'before') {

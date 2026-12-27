@@ -30,6 +30,7 @@ export function createFakeFiles(options: { clock: { now(): Date }; account?: str
   const origin = `https://${account}.r2.cloudflarestorage.com`;
   const secret = 'the signing key of the file store of a test';
   const kept = new Map<string, FakeStoredFile>();
+  const putAt = new Map<string, Date>();
   const downloads: FakeDownload[] = [];
   let failing = 0;
 
@@ -68,6 +69,7 @@ export function createFakeFiles(options: { clock: { now(): Date }; account?: str
       for await (const part of body instanceof Uint8Array ? [body] : body) parts.push(part);
       const file = { content_type, body: Buffer.concat(parts) };
       kept.set(key, file);
+      putAt.set(key, clock.now());
       return info(key, file);
     },
     async head(key: string): Promise<StoredFile | null> {
@@ -84,6 +86,14 @@ export function createFakeFiles(options: { clock: { now(): Date }; account?: str
     async remove(key: string): Promise<void> {
       reachable();
       kept.delete(key);
+    },
+    async removeArea(orgId: string, area: string, before: Date): Promise<number> {
+      reachable();
+      const old = [...kept.keys()].filter(
+        (key) => key.startsWith(`org/${orgId}/${area}/`) && (putAt.get(key) ?? before) < before,
+      );
+      for (const key of old) kept.delete(key);
+      return old.length;
     },
     async removeOrganization(orgId: string): Promise<number> {
       reachable();
@@ -113,6 +123,7 @@ export function createFakeFiles(options: { clock: { now(): Date }; account?: str
     },
   } satisfies FileStore & {
     head(key: string): Promise<StoredFile | null>;
+    removeArea(orgId: string, area: string, before: Date): Promise<number>;
     removeOrganization(orgId: string): Promise<number>;
   };
 
@@ -147,6 +158,7 @@ export function createFakeFiles(options: { clock: { now(): Date }; account?: str
         return new Response('SignatureDoesNotMatch', { status: 403 });
       }
       kept.set(key, { content_type, body });
+      putAt.set(key, clock.now());
       return new Response(null, { status: 200 });
     }
     const file = kept.get(key);

@@ -612,7 +612,7 @@ export const jobs = [
     schedule: 'Before a browser profile’s sign-in would lapse',
     on: ['sweep'],
     payload: ['org_id', 'account_id'],
-    models: ['operator.act'],
+    models: [],
     retry: null,
     queue: 'browser_account',
     operations: ['browser.session_open'],

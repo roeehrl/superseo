@@ -230,14 +230,26 @@ test('a provider paces its calls, and an organization has its share of the app',
 
 test('a list is read to its end, or to the most pages, and then says where to go on', async () => {
   const page = async (from: number | null) => ({ items: [from ?? 0], next: (from ?? 0) + 1 });
-  expect(await readPages({ page, most_pages: 3 })).toEqual({ items: [0, 1, 2], next: 3 });
-  expect(await readPages({ page, most_pages: 3, from: 3 })).toEqual({ items: [3, 4, 5], next: 6 });
-  expect(await readPages({ page, most_pages: 9, enough: ([n]) => n === 1 })).toEqual({
+  expect(await readPages({ provider: 'x', page, most_pages: 3 })).toEqual({ items: [0, 1, 2], next: 3 });
+  expect(await readPages({ provider: 'x', page, most_pages: 3, from: 3 })).toEqual({
+    items: [3, 4, 5],
+    next: 6,
+  });
+  expect(await readPages({ provider: 'x', page, most_pages: 9, enough: ([n]) => n === 1 })).toEqual({
     items: [0, 1],
     next: null,
   });
   const same = async () => ({ items: [], next: 1 });
-  await expect(readPages({ page: same, most_pages: 9 })).rejects.toThrow('same page again');
+  const paused = await readPages({
+    provider: 'x',
+    page: async (from: number | null) => ({ items: [from ?? 0], next: (from ?? 0) + 1, pause: from === 1 }),
+    most_pages: 9,
+  });
+  expect(paused).toEqual({ items: [0, 1], next: 2 });
+  await expect(readPages({ provider: 'x', page: same, most_pages: 9 })).rejects.toMatchObject({
+    kind: 'unexpected_answer',
+    provider: 'x',
+  });
 });
 
 // ---------------------------------------------------------------------------------------------- recordings

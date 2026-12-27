@@ -62,3 +62,6 @@ export const decodeEntities = (text: string): string =>
     if (name !== undefined) return named.get(name) ?? whole;
     return signOf(hex === undefined ? Number(decimal) : Number.parseInt(hex, 16));
   });
+
+/** For the words of a page. A space that only keeps two words on one line is a space. */
+export const decodeWords = (text: string): string => decodeEntities(text.replaceAll('&nbsp;', ' '));

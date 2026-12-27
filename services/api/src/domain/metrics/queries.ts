@@ -4,7 +4,7 @@ import type { QueryIntent, SearchNumbers } from '@superseo/api-contract/ops/main
 import type { QueryGroups } from '@superseo/db';
 import { type Selectable, sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
-import { citesOwn } from './answers.ts';
+import { citesOwnPage } from '../samples/own-pages.ts';
 import { groupBy } from './groups.ts';
 import { keyed, numbersOfKeys, type Reading, summed, tellQueries, totalOf } from './search.ts';
 
@@ -122,7 +122,7 @@ async function resultsPages(
       s.position, s.ai_overview_shown,
       case when s.ai_overview_shown and exists (select from answer_citations a
           where a.org_id = s.org_id and a.sample_id = s.id and a.sampled_at = s.sampled_at)
-        then ${citesOwn} end as ai_overview_cites_us
+        then ${citesOwnPage} end as ai_overview_cites_us
     from tracked_queries t join samples s on s.org_id = t.org_id and s.tracked_query_id = t.id
     where t.org_id = ${ctx.orgId} and t.product_id = ${product_id} and t.engine = ${engine}
       and t.state = 'active' and t.text = any(${[...queries]}::text[])

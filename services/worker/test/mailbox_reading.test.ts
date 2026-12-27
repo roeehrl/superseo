@@ -41,6 +41,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await worker.pool.query('delete from graphile_worker._private_jobs');
+  app.fakes.providers.anthropic.reset();
   world = await openWorld(app, gmail);
 });
 
@@ -60,7 +61,11 @@ const snapshot = async (threadId: string, leadId: string) => ({
   places: await query(app, sql`select * from sequence_enrollments where lead_id = ${leadId} order by id`),
   lines: await query(app, sql`select * from lead_events where lead_id = ${leadId} order by id`),
   events: (await app.events()).length,
-  health: await query(app, sql`select * from mail_health where mailbox_id = ${world.mailbox.id} order by day`),
+  // The cap is noted by the first run after a row began.
+  health: await query(
+    app,
+    sql`select id, day, sent, automatic_replies, updated_at = created_at from mail_health where mailbox_id = ${world.mailbox.id} order by day`,
+  ),
   runs: (await sorterRuns()).map(({ id }) => id),
 });
 
@@ -119,7 +124,12 @@ describe('what somebody wrote', () => {
         detail: 'asks_question',
         between: [],
         confidence: 0.95,
-        words: 'send the details of the second one',
+        words: {
+          quote: 'send the details of the second one',
+          from: 'reply',
+          source: `thread:${to.thread.id}`,
+          read_at: app.clock.now().toISOString(),
+        },
         return_date: null,
         later_date: null,
         named_colleague: null,
@@ -129,7 +139,6 @@ describe('what somebody wrote', () => {
     });
     await sync(worker, world);
     const [run] = await sorterRuns();
-    console.log(await worker.queued(), await query(app, sql`select * from run_steps where run_id = ${String(run?.id)}`), app.fakes.providers.anthropic);
     expect(run).toMatchObject({ state: 'done' });
     expect((await messagesOf(app, to.thread.id)).at(-1)).toMatchObject({
       reply_kind: 'interested',
@@ -171,21 +180,50 @@ describe('what somebody wrote', () => {
     expect(await eventsOf(app, to.thread.id)).toContain('thread.reopened');
   });
 
-  test('takes back an answer that waits for a yes', async () => {
-    const to = await writtenTo(app, gmail, world, {
-      thread: { state: 'needs_answer', reply_kind: 'interested' },
+  describe('while an answer waits', () => {
+    let venue: string | undefined;
+    async function waiting() {
+      const to = await writtenTo(app, gmail, world, {
+        thread: { state: 'needs_answer', reply_kind: 'interested' },
+      });
+      await reply(app, to, 'What is it?', { reply_kind: 'interested', sorted_at: app.clock.now() });
+      venue ??= (await mailVenue(app)).id;
+      const { draft } = await answerDraft(app, world.product.id, venue, to);
+      const asked = await app.as.member.call('thread.reply_send', { thread_id: to.thread.id });
+      if (asked.status !== 'pending_approval') throw new Error(JSON.stringify(asked));
+      app.clock.advance(minute);
+      return { to, approval_id: asked.approval.id, draft_id: draft.id };
+    }
+    const states = async ({ to, approval_id }: { to: { thread: { id: string } }; approval_id: string }) => [
+      (await find(app, 'mail_threads', to.thread.id)).state,
+      (await find(app, 'approvals', approval_id)).state,
+    ];
+
+    test('for a yes, it is taken back', async () => {
+      const one = await waiting();
+      expect(await states(one)).toEqual(['answer_waiting', 'pending']);
+      answers(gmail, one.to, { text: 'One more thing: what does it cost?' });
+      await sync(worker, world);
+      expect(await states(one)).toEqual(['needs_answer', 'cancelled']);
     });
-    await reply(app, to, 'What is it?', { reply_kind: 'interested', sorted_at: app.clock.now() });
-    const email = await mailVenue(app);
-    await answerDraft(app, world.product.id, email.id, to);
-    const asked = await app.as.member.call('thread.reply_send', { thread_id: to.thread.id });
-    if (asked.status !== 'pending_approval') throw new Error(JSON.stringify(asked));
-    expect(await find(app, 'mail_threads', to.thread.id)).toMatchObject({ state: 'answer_waiting' });
-    app.clock.advance(minute);
-    answers(gmail, to, { text: 'One more thing: what does it cost?' });
-    await sync(worker, world);
-    expect(await find(app, 'approvals', asked.approval.id)).toMatchObject({ state: 'cancelled' });
-    expect((await find(app, 'mail_threads', to.thread.id)).state).toBe('needs_answer');
+
+    test('for a yes and the member writes by hand, it is dropped', async () => {
+      const one = await waiting();
+      answers(gmail, one.to, { from: world.address, labels: ['SENT'], text: 'Hi Ada' });
+      await sync(worker, world);
+      expect(await states(one)).toEqual(['awaiting_reply', 'cancelled']);
+      expect(await find(app, 'drafts', one.draft_id)).toMatchObject({ state: 'discarded' });
+    });
+
+    test('and is leaving, it is let go, and the reply is stored all the same', async () => {
+      const one = await waiting();
+      await app.approve(one.approval_id);
+      await query(app, sql`update approvals set sending_since = app.now() where id = ${one.approval_id}`);
+      answers(gmail, one.to, { text: 'One more thing' });
+      expect(await sync(worker, world)).toMatchObject(done);
+      expect(await states(one)).toEqual(['answer_waiting', 'approved']);
+      expect((await messagesOf(app, one.to.thread.id)).at(-1)).toMatchObject({ direction: 'inbound' });
+    });
   });
 
   test('from somebody new at the lead writes them down, and from our own domain does not', async () => {
@@ -206,13 +244,19 @@ describe('what somebody wrote', () => {
 
   test('is read by a person while no agent may run, and the person is stopped all the same', async () => {
     const to = await writtenTo(app, gmail, world);
-    await query(app, sql`update org_settings set agents_paused = true, agents_paused_at = app.now() where org_id = ${org_id}`);
+    await query(
+      app,
+      sql`update org_settings set agents_paused = true, agents_paused_at = app.now() where org_id = ${org_id}`,
+    );
     try {
       app.clock.advance(minute);
       answers(gmail, to);
       expect(await sync(worker, world)).toMatchObject(done);
     } finally {
-      await query(app, sql`update org_settings set agents_paused = false, agents_paused_at = null where org_id = ${org_id}`);
+      await query(
+        app,
+        sql`update org_settings set agents_paused = false, agents_paused_at = null where org_id = ${org_id}`,
+      );
     }
     expect(await sorterRuns()).toEqual([]);
     expect(await find(app, 'mail_threads', to.thread.id)).toMatchObject({ state: 'needs_reading' });
@@ -231,8 +275,11 @@ describe('what somebody wrote', () => {
       app,
       sql`update runs set state = 'failed', finished_at = app.now(), started_at = coalesce(started_at, app.now()) where id = ${String(run?.id)}`,
     );
-    await query(app, sql`update mail_messages set reply_kind = null, sorted_at = null, sorted_by = null
-      where thread_id = ${to.thread.id}`);
+    await query(
+      app,
+      sql`update mail_messages set reply_kind = null, sorted_at = null, sorted_by = null
+      where thread_id = ${to.thread.id}`,
+    );
     await sync(worker, world);
     expect(await find(app, 'mail_threads', to.thread.id)).toMatchObject({ state: 'needs_reading' });
     expect(await sorterRuns()).toHaveLength(1);
@@ -253,6 +300,33 @@ describe('what a rule settles', () => {
     expect(await sorterRuns()).toEqual([]);
   });
 
+  test('a long one is applied at once too, and the Sorter reads it for its marks', async () => {
+    const to = await writtenTo(app, gmail, world);
+    app.clock.advance(minute);
+    answers(gmail, to, {
+      text: `Please unsubscribe me. ${'We talked about this at length before. '.repeat(9)}`,
+    });
+    await sync(worker, world);
+    expect(await listed(to.email)).toHaveLength(1);
+    expect(await sorterRuns()).toHaveLength(1);
+  });
+
+  test('a refusal for good that says nothing of the address stops the person, and lists nobody', async () => {
+    const to = await writtenTo(app, gmail, world);
+    app.clock.advance(minute);
+    answers(gmail, to, deliveryReport(to.email, { status: '5.3.4', said: '552 5.3.4 Message too big' }));
+    await sync(worker, world);
+    expect((await messagesOf(app, to.thread.id)).at(-1)).toMatchObject({
+      reply_kind: 'bounce',
+      reply_detail: null,
+    });
+    expect(await find(app, 'sequence_enrollments', to.enrollment.id)).toMatchObject({
+      state: 'stopped',
+      stopped_reason: 'bounce',
+    });
+    expect(await listed(to.email)).toEqual([]);
+  });
+
   test('an address that does not exist is a hard bounce', async () => {
     const to = await writtenTo(app, gmail, world);
     app.clock.advance(minute);
@@ -266,7 +340,10 @@ describe('what a rule settles', () => {
       headers: { 'content-type': 'multipart/report; report-type=delivery-status' },
     });
     expect(await listed(to.email)).toHaveLength(1);
-    const health = await query(app, sql<Row>`select * from mail_health where mailbox_id = ${world.mailbox.id}`);
+    const health = await query(
+      app,
+      sql<Row>`select * from mail_health where mailbox_id = ${world.mailbox.id}`,
+    );
     expect(health).toMatchObject([{ hard_bounces: 1, cap: (await box()).cap_today }]);
     expect(await sorterRuns()).toEqual([]);
   });
@@ -337,7 +414,11 @@ describe('mail that is not ours', () => {
     await sync(worker, world);
     gmail.asked();
     app.clock.advance(minute);
-    const secret = gmail.put({ from: 'bank@bank.example', text: 'Your statement', answers: '<x@bank.example>' });
+    const secret = gmail.put({
+      from: 'bank@bank.example',
+      text: 'Your statement',
+      answers: '<x@bank.example>',
+    });
     await sync(worker, world);
     const asked = gmail.asked();
     expect(asked).toContain(`/messages/${secret.id}`);
@@ -433,7 +514,8 @@ describe('when Gmail does not answer as it should', () => {
     const before = await box();
     app.clock.advance(minute);
     answers(gmail, to);
-    gmail.state.trouble = () => json({ error: { code: 429, message: 'slow' } }, 429, { 'retry-after': '1800' });
+    gmail.state.trouble = () =>
+      json({ error: { code: 429, message: 'slow' } }, 429, { 'retry-after': '1800' });
     expect(await sync(worker, world)).toMatchObject([{ outcome: 'waits' }]);
     expect(await box()).toMatchObject({
       sync_history_id: before.sync_history_id,

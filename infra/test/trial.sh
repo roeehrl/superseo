@@ -6,7 +6,7 @@
 #   KEEP=yes bash infra/test/trial.sh [<step> ...]               some steps, and what they made stays
 #   bash infra/test/trial.sh down                                removes it
 #
-# The steps, in this order: images first people again next broken-migration unhealthy rollback secrets backup drill restore
+# The steps, in this order: images first people again next broken-migration unhealthy rollback secrets backup drill restore switches
 # A trial needs docker, age, git, rsync, jq, openssl, and the packages of this repository. TRIAL_DIR is its folder.
 # TRIAL_SOURCE is another copy of the repository to take the files and the images from. BUILD_CA: see build-images.sh.
 set -euo pipefail
@@ -236,7 +236,11 @@ secrets() {
   gives 0 bash "$repo/infra/secrets/secrets.sh" change database_url_api
   gives 0 bash "$repo/infra/secrets/secrets.sh" change postgres_password
   gives 0 bash "$repo/infra/secrets/secrets.sh" change redis_url
-  gives 0 compose up --detach --wait --wait-timeout 300
+  gives 1 bash "$SUPERSEO_ROOT/infra/test/smoke.sh"
+  same 'the smoke test finds the invented key, and nothing else' 1 "$(grep -c '^  NO ' "$dir/said")"
+  says 'NO    The model provider'
+  gives 0 compose run --rm --no-deps -T ops call provider.disable --provider anthropic --reason 'A trial' --confirm
+  gives 0 bash "$SUPERSEO_ROOT/infra/test/smoke.sh"
 }
 
 backup() {
@@ -270,9 +274,9 @@ drill() {
 
 restore() {
   title 'The real restore, over a database that went on'
-  sql --command "create table public.after_the_backup (word text)" >/dev/null
+  sql --command "create table if not exists public.after_the_backup (word text)" >/dev/null
   local env="$SUPERSEO_ROOT/infra/.env" name
-  name="$(bash "$repo/infra/restore-drill.sh" --list | head -n 1)"
+  name="$(bash "$repo/infra/restore-drill.sh" --list | sed -n 1p)"
   export SUPERSEO_BACKUP_KEY="$dir/backup.key"
   printf 'no\n' | gives 1 bash "$repo/infra/backup/restore.sh"
   says 'Nothing was changed'
@@ -281,9 +285,20 @@ restore() {
   same 'sending is off' 1 "$(grep -c '^OUTBOUND=off$' "$env")"
   same 'in the worker too' off "$(compose exec -T worker printenv OUTBOUND | tr -d '\r')"
   gives 0 bash "$repo/infra/deploy.sh" --status
+  gives 1 bash "$repo/infra/deploy.sh" --switch OUTBOUND on
   gives 0 bash "$repo/infra/backup/restore.sh" --sending-on
   same 'sending is on' on "$(compose exec -T worker printenv OUTBOUND | tr -d '\r')"
   gives 1 bash "$repo/infra/backup/restore.sh" --sending-on
+}
+
+switches() {
+  title 'The hard form of a kill switch, which outlives a deploy'
+  gives 0 bash "$repo/infra/deploy.sh" --switch AGENTS off
+  same 'the worker knows it' off "$(compose exec -T worker printenv AGENTS | tr -d '\r')"
+  gives 0 bash "$repo/infra/deploy.sh" first --unmerged
+  same 'and after a deploy' off "$(compose exec -T worker printenv AGENTS | tr -d '\r')"
+  gives 0 bash "$repo/infra/deploy.sh" --switch AGENTS on
+  same 'it is on again' on "$(compose exec -T worker printenv AGENTS | tr -d '\r')"
 }
 
 down() {
@@ -297,11 +312,11 @@ down() {
 
 steps=("$@")
 if [ "${1:-}" = down ]; then down; exit; fi
-[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback secrets backup drill restore)
+[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback secrets backup drill restore switches)
 [ "${KEEP:-}" = yes ] || trap down EXIT
 for step in "${steps[@]}"; do
   case "$step" in
-    images | first | people | again | next | broken-migration | unhealthy | rollback | secrets | backup | drill | restore) "$step" ;;
+    images | first | people | again | next | broken-migration | unhealthy | rollback | secrets | backup | drill | restore | switches) "$step" ;;
     *) sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
   esac
 done

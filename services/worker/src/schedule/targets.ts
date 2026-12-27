@@ -136,9 +136,10 @@ export const ownPosts = list(
   placement,
 );
 
-/** An entry on a curated list, while its pull request is open. */
+/** An entry on a curated list, while its pull request is open. The platform's own are followed with their repository. */
 export const openPullRequests = list(
-  () => sql<{ id: string }>`select p.id from placements p where p.pr_state = 'open' order by p.id`,
+  () => sql<{ id: string }>`
+    select p.id from placements p where p.pr_state = 'open' and p.route = 'by_hand' order by p.id`,
   placement,
 );
 

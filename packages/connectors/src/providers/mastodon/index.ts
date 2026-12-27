@@ -2,6 +2,7 @@
  * Mastodon: hashtags and conversations on the member's own server, and the posts and replies of their
  * account. Chapter 04 section 3, chapter 13 sections 4 and 5.
  */
+
 import { z } from 'zod';
 import {
   type CapabilityState,
@@ -10,6 +11,7 @@ import {
   defineConnector,
 } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { quotaUsed } from '../../core/pace.ts';
 import {
   at,
   authorize,
@@ -17,7 +19,6 @@ import {
   mastodonApp,
   mayWrite,
   provider,
-  quotaUsed,
   readError,
   readHost,
   registerApp,
@@ -45,7 +46,7 @@ async function check(context: ConnectorContext): Promise<CheckResult> {
       url: at(context, '/api/v1/accounts/verify_credentials'),
       answer: z.object({ id: z.string().min(1) }),
     });
-    quota_used = quotaUsed(headers);
+    quota_used = quotaUsed(headers, 'x-ratelimit');
   });
   for (const [name, probe] of Object.entries(probes)) await attempt(name, () => probe(context));
   if (connection?.can_write === true) {

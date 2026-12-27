@@ -13,7 +13,9 @@ export default defineJob({
   kind: 'send.approved',
   payload: z.object({ org_id: z.uuid(), approval_id: z.uuid() }),
   /** It is tried until its `use_by`, which is at most 72 hours after its time. From then on it never leaves. */
-  retry: { waits: [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 12 }, () => 6 * hour)] },
+  retry: {
+    waits: [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 12 }, () => 6 * hour)],
+  },
   run: sendApproved,
   gaveUp: gaveUpSending,
 });

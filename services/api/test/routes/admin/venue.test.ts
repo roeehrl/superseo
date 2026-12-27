@@ -60,6 +60,7 @@ describe('venue.list', () => {
       post_route: 'api',
       text_tier: 'draft_ok',
       tier_reason: 'Its rules allow it',
+      community: 'entry',
       pacing: stored({ account_per_week: 2 }),
       verify_every_days: 30,
       automation_rule: 'No automated posts.',

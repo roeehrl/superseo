@@ -12,6 +12,7 @@ import {
 } from '@superseo/api-contract/manifest/providers';
 import type { Clock, IdSource } from '@superseo/api-contract/primitives';
 import type { z } from 'zod';
+import { withFormerNames } from './former-names.ts';
 import type { FailedAnswer, Http, OutgoingRequest, ReadError } from './http.ts';
 import type { ProviderLimit } from './pace.ts';
 import type { AppQuota, PlatformApp } from './platform-app.ts';
@@ -265,6 +266,11 @@ export interface Connector {
    * `less`: a session or the notices alone, and a person ends the access at the provider.
    */
   readonly revoke_ends?: 'access' | 'less';
+  /**
+   * A read is named by what it answers, such as `account_posts`, or by how it looks (`search_posts`, `find_post`), and
+   * a write by a verb first, such as `send_reply`. All communities have the same names for the same things. A list
+   * in pages takes `cursor` and answers `next_cursor` (./fields.ts).
+   */
   readonly reads: Readonly<Record<string, ReadOperation>>;
   readonly writes: Readonly<Record<string, WriteOperation>>;
 }
@@ -293,10 +299,12 @@ export function connectorProblems(connector: Connector): string[] {
     problems.push('A provider with many servers needs readHost');
   }
   for (const [name, operation] of [...Object.entries(reads), ...Object.entries(writes)]) {
+    if (!/^[a-z]+(?:_[a-z0-9]+)*$/.test(name)) problems.push(`${name} is no name in snake_case`);
     if (!capabilities.includes(operation.capability)) {
       problems.push(`${name} needs ${operation.capability}, which is not in capabilities`);
     }
-    if (Object.hasOwn(reads, name) && Object.hasOwn(writes, name)) problems.push(`${name} reads and writes`);
+    if (Object.keys(reads).includes(name) && Object.keys(writes).includes(name))
+      problems.push(`${name} reads and writes`);
   }
   for (const [name, operation] of Object.entries(writes)) {
     if ((operation.repeat === 'find') !== (operation.find !== undefined)) {
@@ -328,7 +336,7 @@ export function connectorProblems(connector: Connector): string[] {
 export function defineConnector<const Made extends Connector>(connector: Made): Made {
   const [problem] = connectorProblems(connector);
   if (problem !== undefined) throw new Error(`The connector ${connector.provider}: ${problem}`);
-  return connector;
+  return withFormerNames(connector);
 }
 
 export const manifestEntry = (connector: Pick<Connector, 'provider'>): ReturnType<typeof providerEntry> => {

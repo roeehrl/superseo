@@ -1,9 +1,14 @@
 /** The command box: what it finds, and what running an operation from it does. 18b section 4.5. */
+import { isBuiltContract } from '@superseo/api-contract/ops/contract';
+import { walkSchema } from '@superseo/api-contract/ops/walk';
+import { mainOperations } from '@superseo/api-contract/registry';
 import { fixedId } from '@superseo/testing/ids';
-import { fireEvent, screen as page, within } from '@testing-library/react';
+import { act, fireEvent, screen as page, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { contractOf } from '../src/define/app.ts';
+import { madeResult } from '../src/palette/made.ts';
 import { expectNoViolation, needsConfirm, ok, waits } from '../src/testing/index.ts';
-import { main, mainAnswers, mrfix, registryAnswers } from './frames.tsx';
+import { main, mainAnswers, mainApp, mrfix, registryAnswers } from './frames.tsx';
 
 const names = [
   'fact.list',
@@ -15,6 +20,8 @@ const names = [
   'org.get',
   'mcp.token_create',
   'notification.device_register',
+  'event.webhook_save',
+  'product.create',
 ];
 let answers: typeof mainAnswers;
 beforeAll(async () => {
@@ -26,8 +33,13 @@ beforeAll(async () => {
 });
 
 const box = () => page.getByRole('dialog', { name: 'Search, or run any operation' });
-async function open(more: object = {}, name: 'Main' | 'ProductPlan' = 'Main') {
+async function open(
+  more: object = {},
+  name: 'Main' | 'ProductPlan' = 'Main',
+  options: { tab?: Map<string, string>; onDevice?: Map<string, string> } = {},
+) {
   const drawn = await main.renderScreen(name as 'Main', {
+    ...options,
     framed: true,
     answers: { ...answers, ...more },
     ...(name === 'Main' ? {} : { params: { product: 'mrfix' } as never }),
@@ -52,6 +64,14 @@ const options = () =>
   within(within(box()).getByRole('listbox'))
     .queryAllByRole('option')
     .map((one) => one.textContent ?? '');
+
+/** The event is chosen from its list, or typed where the contract has no list of them. */
+async function fillFirstEvent({ user, settle }: Awaited<ReturnType<typeof open>>) {
+  const field = within(box()).getByLabelText('Events 1');
+  if (field.tagName === 'SELECT') await user.selectOptions(field, 'fact.confirmed');
+  else await user.type(field, 'fact.confirmed');
+  await settle();
+}
 
 describe('the command box', () => {
   it('finds operations, screens and records at once', async () => {
@@ -163,6 +183,118 @@ describe('the command box', () => {
     expect(box().textContent).toContain(mrfix);
   });
 
+  it('runs once for a key that is held, over the list, a field and the button', async () => {
+    const fact = fixedId('fact', 'one');
+    const drawn = await open({ 'fact.confirm': waits(fixedId('approval', 'sample')) });
+    await drawn.type('fact.confirm');
+    const field = within(box()).getByLabelText('Fact id');
+    await drawn.user.type(field, fact);
+    const run = within(box()).getByRole('button', { name: 'Run' });
+    for (const on of [field, run, within(box()).getByRole('searchbox')]) {
+      const held = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      fireEvent(on, held);
+      expect(held.defaultPrevented).toBe(true);
+    }
+    await drawn.settle();
+    expect(drawn.api.callsOf('fact.confirm')).toEqual([]);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await drawn.settle();
+    fireEvent.keyDown(document.activeElement ?? field, { key: 'Enter', repeat: true });
+    await drawn.settle();
+    expect(drawn.api.callsOf('fact.confirm')).toHaveLength(1);
+  });
+
+  it('shows a value that is shown once, to be copied, and leads to what was made', async () => {
+    const at = '2027-01-12T09:00:00.000Z';
+    const webhook = {
+      id: fixedId('webhook', 'one'),
+      url: 'https://example.com/hook',
+      events: ['fact.confirmed'],
+      state: 'active' as const,
+      signing_secret_set_at: at,
+      failing_since: null,
+      paused_at: null,
+      left: null,
+      last_ok_at: null,
+      last_event_number: null,
+      read_missed_after: 0,
+      last_delivery: null,
+      last_7_days: { tries: 0, arrived: 0 },
+      made: { by: null, at },
+      resumed: null,
+    };
+    const drawn = await open({
+      'event.webhook_save': () => ({
+        ...ok({ webhook, signing_secret: 'whsec-only-now' }),
+        show: { result: { screen: 'Data', params: { part: 'webhooks' } } },
+      }),
+    });
+    await drawn.type('event.webhook_save');
+    await drawn.user.type(within(box()).getByLabelText('Url'), 'https://example.com/hook');
+    await drawn.press('Add Events');
+    await fillFirstEvent(drawn);
+    await drawn.press('Run');
+    expect(drawn.api.callsOf('event.webhook_save')).toHaveLength(1);
+    expect(within(box()).getByText('This is shown once. Copy it now.')).not.toBeNull();
+    expect(within(box()).getAllByText('whsec-only-now')).toHaveLength(1);
+    expect(within(box()).getAllByRole('button', { name: 'Copy' }).length).toBeGreaterThan(0);
+    await drawn.press('See where it shows');
+    expect(drawn.address()).toBe('/settings/data?part=webhooks');
+  });
+
+  it('stays closed over a question that waits for an answer', async () => {
+    const drawn = await main.renderScreen('Main', {
+      framed: true,
+      answers: { ...answers, 'fact.confirm': needsConfirm('One fact is confirmed.') } as never,
+    });
+    const again = async () => {
+      const key = new KeyboardEvent('keydown', {
+        key: 'k',
+        ctrlKey: true,
+        metaKey: true,
+        cancelable: true,
+        bubbles: true,
+      });
+      fireEvent(document.body, key);
+      await drawn.settle();
+      expect(key.defaultPrevented).toBe(true);
+    };
+    await drawn.press('Confirm the fact');
+    expect(page.getByRole('alertdialog')).not.toBeNull();
+    await again();
+    expect(page.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await drawn.settle();
+    drawn.engine.holds.hold('dirty');
+    await act(async () => drawn.engine.go('/leads'));
+    await drawn.settle();
+    expect(page.getByRole('alertdialog')).not.toBeNull();
+    await again();
+    expect(page.queryByRole('dialog')).toBeNull();
+    await drawn.press('Stay here');
+    await again();
+    expect(box()).not.toBeNull();
+  });
+
+  it('has what was opened in the next tab of this browser too, until the person signs out', async () => {
+    const onDevice = new Map<string, string>();
+    const first = await open({}, 'Main', { onDevice });
+    await first.type('weekly review');
+    await first.key('Enter');
+    first.unmount();
+    first.engine.stop();
+    const second = await open({}, 'Main', { onDevice });
+    expect(options()[0]).toContain('Weekly review');
+    await act(async () => void (await second.engine.session.signOut(false)));
+    await second.settle();
+    expect(onDevice.size).toBe(0);
+  });
+
   it('keeps what was opened, on this device, and shows the call with its key', async () => {
     const drawn = await open();
     await drawn.type('weekly review');
@@ -174,4 +306,30 @@ describe('the command box', () => {
     await drawn.key('Enter', { ctrlKey: true, metaKey: true });
     expect(page.getAllByText(/superseo_read/).length).toBeGreaterThan(0);
   });
+});
+
+it('shows what a contract shows once, for every operation that may run from the box', async () => {
+  const once: string[] = [];
+  for (const { name, agents } of mainOperations) {
+    const contract = await contractOf(mainApp, name);
+    if (!isBuiltContract(contract)) continue;
+    const paths: (readonly string[])[] = [];
+    walkSchema(contract.output, ({ path, tag }) => {
+      if (tag?.kind === 'shown_once') paths.push(path);
+    });
+    for (const path of paths) {
+      once.push(name);
+      const data = [...path]
+        .reverse()
+        .reduce<unknown>((held, key) => (key === '[]' ? [held] : { [key]: held }), 'only-now');
+      const { once: shown, rest } = madeResult(contract.output, data);
+      expect(
+        shown.map(({ text }) => text),
+        `${name}, which ${agents === 'never' ? 'never' : 'may'} run here`,
+      ).toEqual(['only-now']);
+      expect(JSON.stringify(rest)).not.toContain('only-now');
+    }
+  }
+  expect(once).toContain('event.webhook_save');
+  expect(once).toContain('billing.portal_open');
 });

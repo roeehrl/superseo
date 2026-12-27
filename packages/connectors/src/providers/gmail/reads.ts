@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { cursor, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { api, historyIdSchema, idSchema, mailboxOf, mailIdSchema, problem } from './client.ts';
 import { readProfile } from './connect.ts';
@@ -22,7 +23,6 @@ const mostMails = 50;
 
 export const seconds = (moment: string | Date, less = 0) =>
   Math.floor(new Date(moment).getTime() / 1000) - less;
-export const momentSchema = z.iso.datetime({ offset: true });
 
 // ------------------------------------------------------------------------------------------------ the mailbox
 
@@ -102,7 +102,7 @@ const changes = read({
     };
     let found: Awaited<ReturnType<typeof readPages<z.infer<typeof historySchema>, string>>>;
     try {
-      found = await readPages({ page, most_pages: mostPages });
+      found = await readPages({ provider: 'gmail', page, most_pages: mostPages });
     } catch (error) {
       if (!isConnectorError(error, 'not_found')) throw error;
       // Google keeps the changes for a week, and seldom for a few hours only.
@@ -129,12 +129,13 @@ const changes = read({
 });
 
 const received = read({
-  args: z.strictObject({ since: momentSchema, page: z.string().min(1).nullable().default(null) }),
+  args: z.strictObject({ since: moment, cursor }),
   capability: 'mail.read',
   /** Every mail that came in since then, spam with it: for a mailbox whose changes Google no longer has. */
-  async run(context, { since, page: from }) {
+  async run(context, { since, cursor }) {
     const { items, next } = await readPages({
-      from,
+      provider: 'gmail',
+      from: cursor,
       most_pages: mostPages,
       async page(token: string | null) {
         const { body } = await context.http.send({
@@ -156,7 +157,7 @@ const received = read({
     });
     return {
       messages: items.map(({ id, threadId }): NewMail => ({ id, thread_id: threadId, direction: 'inbound' })),
-      next,
+      next_cursor: next,
     };
   },
 });

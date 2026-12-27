@@ -10,8 +10,9 @@
 import { z } from 'zod';
 import type { ConnectorContext } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { cursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
-import { nextPacificMidnight } from '../google_search_console/google.ts';
+import { nextPacificMidnight } from '../google/errors.ts';
 import { applications, packageName, provider, readSignedIn, writeSignedIn } from './account.ts';
 
 const pageSize = 100;
@@ -128,13 +129,13 @@ async function readOne(context: ConnectorContext, app: string, id: string): Prom
 export const reviews = readSignedIn({
   args: z.strictObject({
     package_name: packageName,
-    /** Where an earlier read stopped. */
-    page: z.string().min(1).optional(),
+    cursor,
   }),
   capability: 'reviews.read',
-  async run(context, { package_name, page }) {
+  async run(context, { package_name, cursor }) {
     const { items, next } = await readPages<GivenReview, string>({
-      from: page ?? null,
+      provider: 'google_play',
+      from: cursor,
       // A tenth of what the hour allows.
       most_pages: 20,
       async page(token) {
@@ -148,7 +149,7 @@ export const reviews = readSignedIn({
         return { items: body.reviews, next: body.tokenPagination?.nextPageToken || null };
       },
     });
-    return { reviews: items.map(show), next_page: next };
+    return { reviews: items.map(show), next_cursor: next };
   },
 });
 

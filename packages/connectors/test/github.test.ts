@@ -370,11 +370,11 @@ describeConnector(connector, {
             stars: 0,
           },
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['data.nodes.0.nameWithOwner', 'data.nodes.0.isPrivate', 'data.nodes.0.stargazerCount'],
     },
-    'repository.get': {
+    repository: {
       args: { repository: pad },
       recording: recorded(
         'the facts of a repository',
@@ -409,7 +409,7 @@ describeConnector(connector, {
       },
       needs: ['data.repository.usesCustomOpenGraphImage', 'data.repository.stargazerCount'],
     },
-    'repository.tree': {
+    repository_tree: {
       args: { repository: pad },
       recording: recorded(
         'every file',
@@ -435,7 +435,7 @@ describeConnector(connector, {
       },
       needs: ['truncated', 'tree.0.path'],
     },
-    'repository.file': {
+    repository_file: {
       args: { repository: pad, path: 'docs/Größe & more.md', ref: 'v1.4.0' },
       recording: recorded(
         'a file of a tag',
@@ -456,7 +456,7 @@ describeConnector(connector, {
       },
       needs: ['content', 'encoding'],
     },
-    'repository.readme': {
+    repository_readme: {
       args: { repository: pad },
       recording: recorded(
         'the README',
@@ -473,7 +473,7 @@ describeConnector(connector, {
       },
       needs: ['content'],
     },
-    'repository.community_profile': {
+    repository_community_profile: {
       args: { repository: pad },
       recording: recorded(
         'the community files',
@@ -517,7 +517,7 @@ describeConnector(connector, {
       },
       needs: ['data.repository.isSecurityPolicyEnabled', 'data.repository.issueTemplates'],
     },
-    'repository.traffic': {
+    repository_traffic: {
       args: { repository: pad },
       recording: recorded(
         'two weeks of traffic',
@@ -553,7 +553,7 @@ describeConnector(connector, {
       },
       needs: ['0.count', '0.uniques', '0.path'],
     },
-    'repository.star_history': {
+    repository_star_history: {
       args: { repository: pad, since: '2027-01-08' },
       recording: recorded(
         'the stars of two weeks',
@@ -576,11 +576,11 @@ describeConnector(connector, {
           { day: '2027-01-11', stars: 3 },
           { day: '2027-01-12', stars: 2 },
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['0.week', '0.days'],
     },
-    'repository.releases': {
+    repository_releases: {
       args: { repository: pad },
       recording: recorded(
         'two pages of releases',
@@ -605,11 +605,11 @@ describeConnector(connector, {
           },
           releaseAnswer,
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['0.tag_name', '0.draft', '0.assets.0.download_count'],
     },
-    'repository.release': {
+    repository_release: {
       args: { repository: pad, tag: 'v1.4.0' },
       recording: recorded(
         'a release by its tag',
@@ -619,7 +619,7 @@ describeConnector(connector, {
       answer: releaseAnswer,
       needs: ['published_at', 'prerelease'],
     },
-    'repository.issues': {
+    repository_issues: {
       args: { repository: pad, since: '2027-01-11T00:00:00Z' },
       recording: recorded(
         'two pages of issues',
@@ -647,11 +647,11 @@ describeConnector(connector, {
             merged_at: '2027-01-11T09:00:00Z',
           },
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['0.number', '0.state', '0.author_association', '0.updated_at'],
     },
-    'repository.comments': {
+    repository_comments: {
       args: { repository: pad, since: '2027-01-11T00:00:00Z' },
       recording: recorded(
         'the new comments',
@@ -660,10 +660,10 @@ describeConnector(connector, {
           comment(101),
         ]),
       ),
-      answer: { comments: [{ number: 12, ...monas }], next: null },
+      answer: { comments: [{ number: 12, ...monas }], next_cursor: null },
       needs: ['0.issue_url', '0.id', '0.created_at'],
     },
-    'repository.discussions': {
+    repository_discussions: {
       args: { repository: pad, since: '2027-01-11T00:00:00Z' },
       recording: recorded(
         'discussions until one is older',
@@ -698,11 +698,11 @@ describeConnector(connector, {
           { ...talk, number: 22, url: `${page}/discussions/22`, category: 'Ideas', is_answered: null },
           talk,
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['data.repository.discussions.nodes.0.url', 'data.repository.discussions.pageInfo'],
     },
-    'issue.get': {
+    issue: {
       args: { repository: pad, number: 13 },
       recording: recorded(
         'a pull request with a review',
@@ -752,7 +752,7 @@ describeConnector(connector, {
       },
       needs: ['0.html_url', '0.user'],
     },
-    'discussion.get': {
+    discussion: {
       args: { repository: pad, number: 21 },
       recording: recorded(
         'a discussion with an answer and a reply to it',
@@ -803,7 +803,7 @@ describeConnector(connector, {
       },
       needs: ['data.repository.discussion.title', 'data.repository.discussion.thread.nodes.0.replies'],
     },
-    'pull_request.get': {
+    pull_request: {
       args: { repository: list, number: 40 },
       recording: recorded(
         'a pull request on a list',
@@ -835,7 +835,7 @@ describeConnector(connector, {
       },
       needs: ['data.repository.pullRequest.mergedAt', 'data.repository.pullRequest.state'],
     },
-    'pull_requests.by_author': {
+    pull_requests_by_author: {
       args: { repository: pad, author: 'jane' },
       recording: recorded(
         'what one person proposed',
@@ -848,7 +848,7 @@ describeConnector(connector, {
       answer: { pull_requests: [pullThread], is_whole: true },
       needs: ['0.html_url'],
     },
-    'pull_requests.merged': {
+    pull_requests_merged: {
       args: { repository: pad, since: '2027-01-05T10:00:00Z' },
       recording: recorded(
         'what was merged since the last release',
@@ -895,7 +895,7 @@ describeConnector(connector, {
       },
       needs: ['data.repository.pullRequests.nodes.0.mergedAt', 'data.repository.pullRequests.nodes.0.title'],
     },
-    'search.issues': {
+    search_issues: {
       args: { query: 'draw "on a page"', kind: 'issue', created_since: '2027-01-11T00:00:00Z' },
       recording: recorded(
         'issues of others',
@@ -911,12 +911,12 @@ describeConnector(connector, {
         total: 101,
         is_whole: false,
         threads: [thread],
-        next: `${api}/search/issues?q=x&page=2`,
+        next_cursor: `${api}/search/issues?q=x&page=2`,
       },
       needs: ['total_count', 'items.0.repository_url'],
     },
-    'search.discussions': {
-      args: { query: 'draw', created_since: '2027-01-11T00:00:00Z', page: 'cursor-1' },
+    search_discussions: {
+      args: { query: 'draw', created_since: '2027-01-11T00:00:00Z', cursor: 'cursor-1' },
       recording: recorded(
         'discussions of others',
         token,
@@ -932,10 +932,10 @@ describeConnector(connector, {
           },
         ),
       ),
-      answer: { total: 60, threads: [talk], next: 'cursor-2' },
+      answer: { total: 60, threads: [talk], next_cursor: 'cursor-2' },
       needs: ['data.search.discussionCount', 'data.search.nodes.0.category'],
     },
-    'post.get': {
+    post: {
       args: { url: `${given.issueUrl}#issuecomment-101` },
       recording: recorded(
         'a reply and what came after it',
@@ -978,7 +978,7 @@ describeConnector(connector, {
       },
       needs: ['1.html_url', '1.created_at'],
     },
-    'account.activity': {
+    account_activity: {
       args: { login: 'mona', since: '2027-01-10T00:00:00Z' },
       recording: recorded(
         'what mona did in public',
@@ -1090,7 +1090,7 @@ describeConnector(connector, {
       },
       needs: ['title', 'number'],
     },
-    'workflow.runs': {
+    workflow_runs: {
       args: { repository: pad, workflow: 'install-test.yml' },
       recording: recorded(
         'the runs of the install test',
@@ -1115,11 +1115,11 @@ describeConnector(connector, {
             updated_at: '2027-01-05T10:06:00Z',
           },
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['workflow_runs.0.conclusion', 'workflow_runs.0.id'],
     },
-    'workflow.jobs': {
+    workflow_jobs: {
       args: { repository: pad, run_id: 900 },
       recording: recorded(
         'one job for each system',
@@ -1129,7 +1129,7 @@ describeConnector(connector, {
       answer: { jobs: [jobAnswer] },
       needs: ['jobs.0.conclusion', 'jobs.0.labels'],
     },
-    'workflow.log': {
+    workflow_log: {
       args: { repository: pad, job_id: 901 },
       recording: recorded(
         'why it failed',
@@ -1152,7 +1152,7 @@ describeConnector(connector, {
     },
   },
   writes: {
-    'pull_request.open': {
+    open_pull_request: {
       args: pullArgs,
       recording: recorded(
         'four files in one pull request',
@@ -1176,7 +1176,7 @@ describeConnector(connector, {
         got(pullsOf, [pull(3, { created_at: '2026-11-01T09:00:00Z' })]),
       ),
     },
-    'pull_request.close': {
+    close_pull_request: {
       args: { repository: pad, number: 40, comment: note },
       recording: recorded(
         'a note, and closed',
@@ -1200,7 +1200,7 @@ describeConnector(connector, {
       ),
       not_found: recorded('it is open', token, got(`${at}/pulls/40`, pull(40))),
     },
-    'release.save_draft': {
+    save_release_draft: {
       args: draftArgs,
       recording: recorded(
         'a first draft',
@@ -1228,7 +1228,7 @@ describeConnector(connector, {
         got(releasesUrl, [{ ...draft, body: 'Pens.' }]),
       ),
     },
-    'issue.set_labels': {
+    set_issue_labels: {
       args: { repository: pad, number: 12, add: ['good first issue'], remove: ['bug', 'old'] },
       recording: recorded(
         'one label on, two off',
@@ -1243,7 +1243,7 @@ describeConnector(connector, {
       ),
       answer: { labels: ['Good first issue'] },
     },
-    'issue.reply': {
+    reply_to_issue: {
       args: { repository: pad, number: 12, body: thanks },
       recording: recorded(
         'a reply of mona',
@@ -1262,7 +1262,7 @@ describeConnector(connector, {
         got(commentsSince, [comment(90, { body: thanks, created_at: '2027-01-01T08:00:00Z' })]),
       ),
     },
-    'issue.open': {
+    open_issue: {
       args: { repository: pad, ...post },
       recording: recorded(
         'an issue of mona',
@@ -1275,7 +1275,7 @@ describeConnector(connector, {
       ),
       not_found: recorded('it is not there', got(issuesOfMona, [issue(12, post)])),
     },
-    'discussion.reply': {
+    reply_to_discussion: {
       args: { repository: pad, number: 21, body: thanks, reply_to: 'DC_1' },
       recording: recorded(
         'a reply below a comment',
@@ -1315,7 +1315,7 @@ describeConnector(connector, {
         ),
       ),
     },
-    'discussion.open': {
+    open_discussion: {
       args: { repository: pad, category: 'ideas', ...post },
       recording: recorded(
         'a discussion of mona',
@@ -1415,7 +1415,7 @@ async function doing(name: string, args: unknown, exchanges: readonly Exchange[]
 }
 const refused = (message: string, status = 403, headers = {}) =>
   call('GET', at, null, { message, documentation_url: 'https://docs.github.com/rest' }, status, headers);
-const readFacts = (answer: Exchange) => doing('repository.get', { repository: pad }, [token, answer]);
+const readFacts = (answer: Exchange) => doing('repository', { repository: pad }, [token, answer]);
 
 describe('who calls GitHub', () => {
   test('the App signs for itself, and the installation token goes with everything else', async () => {
@@ -1425,7 +1425,7 @@ describe('who calls GitHub', () => {
       given.blobOf(install),
     ]);
     await run((context) =>
-      connector.reads['repository.readme'].run(context, { repository: pad, ref: undefined }),
+      connector.reads.repository_readme.run(context, { repository: pad, ref: undefined }),
     );
     const [first, second] = played.asked;
     const [, jwt = ''] = /^Bearer (.+)$/.exec(first?.headers.get('authorization') ?? '') ?? [];
@@ -1447,24 +1447,24 @@ describe('who calls GitHub', () => {
       [call('POST', `${at}/issues/12/comments`, { body: thanks }, comment(120), 201)],
       { credential: member },
     );
-    const { 'issue.reply': reply } = connector.writes;
+    const { reply_to_issue: reply } = connector.writes;
     await run((context) => reply.run(context, { repository: pad, number: 12, body: thanks }, { key: 'k' }));
     expect(played.asked[0]?.headers.get('authorization')).toBe(`Bearer ${member.access_token}`);
   });
 
   test('a member who did not authorize the App says nothing, and no App speaks instead', async () => {
     const args = { repository: pad, number: 12, body: thanks };
-    await expect(doing('issue.reply', args, [])).rejects.toMatchObject({ kind: 'not_connected' });
+    await expect(doing('reply_to_issue', args, [])).rejects.toMatchObject({ kind: 'not_connected' });
     const more = { ...args, number: 21 };
-    await expect(doing('discussion.reply', more, [])).rejects.toMatchObject({ kind: 'not_connected' });
+    await expect(doing('reply_to_discussion', more, [])).rejects.toMatchObject({ kind: 'not_connected' });
   });
 
   test("the platform's own App that is not whole is no fault of the connection", async () => {
     const { private_key: _, ...without } = app;
     const args = { repository: pad };
-    const partial = doing('repository.get', args, [], { app: without });
+    const partial = doing('repository', args, [], { app: without });
     await expect(partial).rejects.toMatchObject({ kind: 'app_refused' });
-    const broken = doing('repository.get', args, [], { app: { ...app, private_key: 'no key at all' } });
+    const broken = doing('repository', args, [], { app: { ...app, private_key: 'no key at all' } });
     await expect(broken).rejects.toMatchObject({
       kind: 'app_refused',
       message: expect.not.stringContaining('no key at all'),
@@ -1476,13 +1476,13 @@ describe('who calls GitHub', () => {
       { message: 'A JSON web token could not be decoded' },
       401,
     );
-    await expect(doing('repository.get', args, [wrong])).rejects.toMatchObject({ kind: 'app_refused' });
+    await expect(doing('repository', args, [wrong])).rejects.toMatchObject({ kind: 'app_refused' });
   });
 
   test('an installation that is gone or suspended is a refused credential', async () => {
     const url = `${api}/app/installations/4711/access_tokens`;
     const answered = (status: number, message: string) =>
-      doing('repository.get', { repository: pad }, [call('POST', url, null, { message }, status)]);
+      doing('repository', { repository: pad }, [call('POST', url, null, { message }, status)]);
     await expect(answered(404, 'Not Found')).rejects.toMatchObject({
       kind: 'credential_refused',
       message: expect.stringContaining('Install it again'),
@@ -1524,7 +1524,7 @@ describe('what GitHub refuses', () => {
       { errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] },
     );
     const args = { repository: pad };
-    await expect(doing('repository.discussions', args, [token, inside])).rejects.toMatchObject({
+    await expect(doing('repository_discussions', args, [token, inside])).rejects.toMatchObject({
       kind: 'rate_limited',
       retry_at: minute,
     });
@@ -1537,7 +1537,7 @@ describe('what GitHub refuses', () => {
     const left = (remaining: number) =>
       got(`${api}/rate_limit`, { resources: { search: { limit: 30, remaining, reset } } });
     // Not one more is sent. Without a status it is no news about the connection.
-    const none = await doing('search.issues', args, [token, left(0)]).catch((error: unknown) => error);
+    const none = await doing('search_issues', args, [token, left(0)]).catch((error: unknown) => error);
     expect(none).toMatchObject({ kind: 'rate_limited', retry_at, status: null });
     expect(isAboutConnection(none as ConnectorError)).toBe(false);
     const answer = (message: string, resource: string) =>
@@ -1554,7 +1554,7 @@ describe('what GitHub refuses', () => {
         },
       );
     const search = (message: string, resource: string) =>
-      doing('search.issues', args, [token, left(1), answer(message, resource)]).catch(
+      doing('search_issues', args, [token, left(1), answer(message, resource)]).catch(
         (error: unknown) => error,
       );
     const late = await search('API rate limit exceeded for installation ID 4711.', 'search');
@@ -1579,7 +1579,7 @@ describe('what GitHub refuses', () => {
       },
       { data: null, errors: [{ type, message: 'No' }] },
     );
-    await expect(doing('search.discussions', { query }, [token, answer])).rejects.toMatchObject({ kind });
+    await expect(doing('search_discussions', { query }, [token, answer])).rejects.toMatchObject({ kind });
   });
 
   test('a permission that is missing is told apart from a repository of others', async () => {
@@ -1588,11 +1588,11 @@ describe('what GitHub refuses', () => {
       token,
       ...['views'].map((one) => call('GET', `${at}/traffic/${one}`, null, { message }, 403)),
     ];
-    await expect(doing('repository.traffic', { repository: pad }, own)).rejects.toMatchObject({
+    await expect(doing('repository_traffic', { repository: pad }, own)).rejects.toMatchObject({
       kind: 'forbidden',
     });
     const others = [token, call('GET', `${api}/repos/${list}/traffic/views`, null, { message }, 403)];
-    await expect(doing('repository.traffic', { repository: list }, others)).rejects.toMatchObject({
+    await expect(doing('repository_traffic', { repository: list }, others)).rejects.toMatchObject({
       kind: 'invalid',
     });
   });
@@ -1600,7 +1600,7 @@ describe('what GitHub refuses', () => {
   test('a thread that is locked and a repository that is archived are no fault of the connection', async () => {
     const reply = (message: string, status: number) =>
       doing(
-        'issue.reply',
+        'reply_to_issue',
         { repository: pad, number: 12, body: thanks },
         [call('POST', `${at}/issues/12/comments`, { body: thanks }, { message }, status)],
         { credential: member },
@@ -1782,7 +1782,7 @@ describe('the check and the installation', () => {
       call('DELETE', url, null, { message: 'Not Found' }, 404),
     ]) {
       const { run, played } = setUp([answer]);
-      await run((context) => connector.revoke(context));
+      expect(await run((context) => connector.revoke(context))).toBe(true);
       expect(played.left()).toEqual([]);
     }
   });
@@ -1852,7 +1852,7 @@ describe('the authorization of a member', () => {
 
 describe('reading a repository', () => {
   const read = (path: string, answers: Exchange[]) =>
-    doing('repository.file', { repository: pad, path }, [token, ...answers]);
+    doing('repository_file', { repository: pad, path }, [token, ...answers]);
 
   test('what is no file is null, and what is no text has none', async () => {
     expect(await read('gone.md', [given.missing(`${at}/contents/gone.md`)])).toBeNull();
@@ -1893,15 +1893,15 @@ describe('reading a repository', () => {
         ],
       ],
       [
-        'repository.get',
+        'repository',
         { repository: pad },
         [
           got(at, { ...given.facts, private: true, temp_clone_token: clone, parent: secret }),
           asked(queries.countsQuery, names, { repository: given.counts }),
         ],
       ],
-      ['repository.file', { repository: pad, path: 'a.md' }, [file('a.md', content), given.blobOf('a')]],
-      ['repository.readme', { repository: pad }, [got(`${at}/readme`, content), given.blobOf('a')]],
+      ['repository_file', { repository: pad, path: 'a.md' }, [file('a.md', content), given.blobOf('a')]],
+      ['repository_readme', { repository: pad }, [got(`${at}/readme`, content), given.blobOf('a')]],
     ];
     for (const [name, args, answers] of cases) {
       const { run, kept, played } = setUp([token, ...answers]);
@@ -1918,7 +1918,7 @@ describe('reading a repository', () => {
   });
 
   test('a path stays inside of the repository', () => {
-    const { args } = connector.reads['repository.file'];
+    const { args } = connector.reads.repository_file;
     for (const path of ['../secrets', '/etc', 'a//b', 'a/./b', '']) {
       expect(args.safeParse({ repository: pad, path }).success).toBe(false);
     }
@@ -1931,11 +1931,11 @@ describe('reading a repository', () => {
     expect(await readFacts(given.missing(at))).toBeNull();
     const release = { repository: pad, tag: 'v9' };
     const none = [token, given.missing(`${at}/releases/tags/v9`)];
-    expect(await doing('repository.release', release, none)).toBeNull();
+    expect(await doing('repository_release', release, none)).toBeNull();
     const deleted = call('GET', `${at}/issues/12`, null, { message: 'This issue was deleted' }, 410);
     const number = { repository: pad, number: 12 };
-    expect(await doing('issue.get', number, [token, deleted])).toBeNull();
-    expect(await doing('post.get', { url: given.issueUrl }, [token, deleted])).toEqual({
+    expect(await doing('issue', number, [token, deleted])).toBeNull();
+    expect(await doing('post', { url: given.issueUrl }, [token, deleted])).toEqual({
       state: 'gone',
       post: null,
       thread: null,
@@ -1944,11 +1944,11 @@ describe('reading a repository', () => {
     });
     const runs = `${at}/actions/workflows/install-test.yml/runs?per_page=100`;
     const workflow = { repository: pad, workflow: 'install-test.yml' };
-    expect(await doing('workflow.runs', workflow, [token, given.missing(runs)])).toBeNull();
+    expect(await doing('workflow_runs', workflow, [token, given.missing(runs)])).toBeNull();
   });
 
   const postAt = (anchor: string, answers: Exchange[], more: object = {}) =>
-    doing('post.get', { url: `${page}/${anchor}`, ...more }, [token, ...answers]);
+    doing('post', { url: `${page}/${anchor}`, ...more }, [token, ...answers]);
   const since = (from: string) => `?since=${from}&per_page=100`;
 
   test('a comment that was deleted is gone, though its thread is there', async () => {
@@ -2084,7 +2084,7 @@ describe('reading a repository', () => {
       state: 'hidden',
       post: { author: 'mona' },
     });
-    const whole = await doing('discussion.get', { repository: pad, number: 21 }, [token, talked(nodes)]);
+    const whole = await doing('discussion', { repository: pad, number: 21 }, [token, talked(nodes)]);
     expect(whole).toMatchObject({
       comments: [
         { id: 'DC_2', reply_to: 'DC_1', is_hidden: false },
@@ -2104,7 +2104,7 @@ describe('reading a repository', () => {
     const more = (after: string, nodes: object[], pageInfo: object) =>
       asked(queries.repliesQuery, { id: 'DC_1', after }, { node: { replies: { nodes, pageInfo } } });
     const args = { repository: pad, number: 21 };
-    const all = (await doing('discussion.get', args, [
+    const all = (await doing('discussion', args, [
       token,
       talked([long]),
       more('r1', hundred(2_000), on('r2')),
@@ -2114,7 +2114,7 @@ describe('reading a repository', () => {
     expect(all.is_whole).toBe(true);
 
     const endless = Array.from({ length: 10 }, (_, index) => more(`r${index + 1}`, [], on(`r${index + 2}`)));
-    expect(await doing('discussion.get', args, [token, talked([long]), ...endless])).toMatchObject({
+    expect(await doing('discussion', args, [token, talked([long]), ...endless])).toMatchObject({
       is_whole: false,
     });
     const vanished = call(
@@ -2123,7 +2123,7 @@ describe('reading a repository', () => {
       { query: queries.repliesQuery, variables: { id: 'DC_1', after: 'r1' } },
       { data: { node: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a node' }] },
     );
-    expect(await doing('discussion.get', args, [token, talked([long]), vanished])).toMatchObject({
+    expect(await doing('discussion', args, [token, talked([long]), vanished])).toMatchObject({
       thread: { number: 21 },
     });
     const last = 'discussions/21#discussioncomment-9000';
@@ -2140,7 +2140,7 @@ describe('reading a repository', () => {
     });
     const minimal = (number: number) => ({ number, pull_request: { id: number, number, url: 'x' } });
     const review = { ...given.review, body: null };
-    const { events } = (await doing('account.activity', { login: 'mona' }, [
+    const { events } = (await doing('account_activity', { login: 'mona' }, [
       token,
       got(`${api}/users/mona`, {
         ...user('mona'),
@@ -2176,7 +2176,7 @@ describe('reading a repository', () => {
     const args = { repository: pad, job_id: 901 };
     const job = got(`${at}/actions/jobs/901`, given.job);
     const gone = call('GET', logs, null, { message: 'Gone' }, 410);
-    expect(await doing('workflow.log', args, [token, gone, job])).toMatchObject({ log: null });
+    expect(await doing('workflow_log', args, [token, gone, job])).toMatchObject({ log: null });
     const long: Exchange = {
       request: { method: 'GET', url: logs },
       response: {
@@ -2185,7 +2185,7 @@ describe('reading a repository', () => {
         text: `${'.'.repeat(200_000)}the end`,
       },
     };
-    const cut = (await doing('workflow.log', args, [token, long, job])) as { log: string };
+    const cut = (await doing('workflow_log', args, [token, long, job])) as { log: string };
     expect(cut).toMatchObject({ is_cut: true });
     expect(cut.log).toHaveLength(200_000);
     expect(cut.log.endsWith('the end')).toBe(true);
@@ -2194,10 +2194,10 @@ describe('reading a repository', () => {
 
 describe('changing a repository', () => {
   test('nothing is changed where the App was not installed, or without the permission', async () => {
-    const elsewhere = doing('pull_request.open', { ...pullArgs, repository: list }, []);
+    const elsewhere = doing('open_pull_request', { ...pullArgs, repository: list }, []);
     await expect(elsewhere).rejects.toMatchObject({ kind: 'invalid' });
     const reply = { repository: list, number: 1, body: thanks };
-    await expect(doing('issue.reply', reply, [], { credential: member })).rejects.toMatchObject({
+    await expect(doing('reply_to_issue', reply, [], { credential: member })).rejects.toMatchObject({
       kind: 'invalid',
     });
     const workflow = {
@@ -2205,14 +2205,14 @@ describe('changing a repository', () => {
       files: [{ path: '.github/workflows/install-test.yml', text: 'on: push' }],
     };
     const scopes = given.scopes.filter((one) => one !== 'workflows:write');
-    await expect(doing('pull_request.open', workflow, [], { connection: { scopes } })).rejects.toMatchObject({
+    await expect(doing('open_pull_request', workflow, [], { connection: { scopes } })).rejects.toMatchObject({
       kind: 'read_only',
       message: expect.stringContaining('workflows'),
     });
   });
 
   const pulling = (args: object, exchanges: Exchange[]) =>
-    doing('pull_request.open', { ...pullArgs, ...args }, [token, ...exchanges]);
+    doing('open_pull_request', { ...pullArgs, ...args }, [token, ...exchanges]);
 
   test('a file that changed since it was read, or is a link, is left alone', async () => {
     const [readme] = standing.e0.entries;
@@ -2321,7 +2321,7 @@ describe('changing a repository', () => {
   });
 
   test('names of branches and files that git does not take are refused before', () => {
-    const { args } = connector.writes['pull_request.open'];
+    const { args } = connector.writes.open_pull_request;
     const takes = (more: object) => args.safeParse({ ...pullArgs, ...more }).success;
     expect(takes({})).toBe(true);
     for (const branch of ['-x', 'a..b', 'a b', '/a', 'a/', 'a.lock', 'a/.b']) {
@@ -2332,7 +2332,7 @@ describe('changing a repository', () => {
   });
 
   const closing = (exchanges: Exchange[]) =>
-    doing('pull_request.close', { repository: pad, number: 40, comment: note }, [token, ...exchanges]);
+    doing('close_pull_request', { repository: pad, number: 40, comment: note }, [token, ...exchanges]);
 
   test('the note is written once, and only on what the platform opened', async () => {
     const own = user('superseo-example[bot]', 'Bot');
@@ -2366,16 +2366,16 @@ describe('changing a repository', () => {
     const changed = call('PATCH', `${at}/releases/302`, json, draft);
     const held = got(releasesUrl, [{ ...draft, body: 'Pens.\r\n' }]);
     const args = { ...draftArgs, replaces: { name: 'Pad 1.5', body: 'Pens.' } };
-    expect(await doing('release.save_draft', args, [token, held, changed])).toMatchObject({ id: 302 });
+    expect(await doing('save_release_draft', args, [token, held, changed])).toMatchObject({ id: 302 });
     const published = got(releasesUrl, [given.release('v1.5.0')]);
-    await expect(doing('release.save_draft', draftArgs, [token, published])).rejects.toMatchObject({
+    await expect(doing('save_release_draft', draftArgs, [token, published])).rejects.toMatchObject({
       kind: 'invalid',
     });
   });
 
   test('a draft that the maintainer wrote or edited is left alone', async () => {
     const save = (there: object, more: object = {}) =>
-      doing('release.save_draft', { ...draftArgs, ...more }, [token, got(releasesUrl, [there])]);
+      doing('save_release_draft', { ...draftArgs, ...more }, [token, got(releasesUrl, [there])]);
     const last = { replaces: { name: 'Pad 1.5', body: 'Pens.' } };
     // Her own, also with the very words.
     for (const body of ['Her own words', 'Pens.', 'New pens.']) {
@@ -2396,12 +2396,12 @@ describe('changing a repository', () => {
   test('a label that the repository does not have is not made', async () => {
     const args = { repository: pad, number: 12, add: ['new'] };
     const labels = got(`${at}/labels?per_page=100`, [{ name: 'bug' }]);
-    await expect(doing('issue.set_labels', args, [token, labels])).rejects.toMatchObject({
+    await expect(doing('set_issue_labels', args, [token, labels])).rejects.toMatchObject({
       kind: 'invalid',
       message: 'codonic/pad has no label new',
     });
     const none = { repository: pad, number: 12 };
-    expect(connector.writes['issue.set_labels'].args.safeParse(none).success).toBe(false);
+    expect(connector.writes.set_issue_labels.args.safeParse(none).success).toBe(false);
   });
 
   test('an answer on a discussion itself, and a category that is not there', async () => {
@@ -2419,13 +2419,13 @@ describe('changing a repository', () => {
         { addDiscussionComment: { comment: { id: 'DC_9', url: mineUrl } } },
       ),
     ];
-    expect(await doing('discussion.reply', reply, exchanges, as)).toEqual({ id: 'DC_9', url: mineUrl });
+    expect(await doing('reply_to_discussion', reply, exchanges, as)).toEqual({ id: 'DC_9', url: mineUrl });
     const found = asked(
       queries.ownCommentsQuery,
       { ...names, number: 21 },
       { repository: { discussion: { comments: { nodes: [given.mine('DC_9', thanks)] } } } },
     );
-    const { 'discussion.reply': write } = connector.writes;
+    const { reply_to_discussion: write } = connector.writes;
     const again = await setUp([found], as).run(async (context) =>
       write.find?.(context, reply, { key: 'k', since: context.clock.now() }),
     );
@@ -2444,7 +2444,7 @@ describe('changing a repository', () => {
       ),
     ];
     const toReply = { ...reply, reply_to: 'DC_2' };
-    expect(await doing('discussion.reply', toReply, below, as)).toEqual({ id: 'DC_9', url: mineUrl });
+    expect(await doing('reply_to_discussion', toReply, below, as)).toEqual({ id: 'DC_9', url: mineUrl });
     const beside = asked(
       queries.ownRepliesQuery,
       { id: 'DC_2' },
@@ -2465,7 +2465,7 @@ describe('changing a repository', () => {
       { repository: { id: 'R_1', discussionCategory: null } },
     );
     const args = { repository: pad, category: 'nothing', ...post };
-    await expect(doing('discussion.open', args, [none], as)).rejects.toMatchObject({ kind: 'invalid' });
+    await expect(doing('open_discussion', args, [none], as)).rejects.toMatchObject({ kind: 'invalid' });
   });
 });
 

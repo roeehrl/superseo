@@ -1,0 +1,358 @@
+/**
+ * What the host does beside a read and a write: it holds a connection to what a person chose for it, writes where
+ * no connection is, says whose the last call was and whether an access has ended, and never lets one account be
+ * connected twice.
+ */
+import type { ApiCaller } from '@superseo/api-contract/ports';
+import { type Build, createBuild } from '@superseo/testing/builders/build';
+import { buildRun } from '@superseo/testing/builders/knowledge_agents';
+import { codonic, tidewater } from '@superseo/testing/world';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Connector } from '../src/core/adapter.ts';
+import { ConnectorError } from '../src/core/errors.ts';
+import { loadConnectors } from '../src/core/load.ts';
+import { createConnectorPort } from '../src/core/port.ts';
+import { consentConnector, keyConnector } from './sample.ts';
+import { app, createSetting, type Setting, status } from './setting.ts';
+
+const orgId = codonic.id;
+const all = await loadConnectors();
+const real = (key: string) => all.find(({ provider }) => provider === key) as Connector;
+/** Its searches are about the site that they name, and its answers about what they answer. */
+const sites: Connector = {
+  ...(keyConnector as Connector),
+  resources: { arg: 'words', none: ['post'] },
+  writes: {
+    ...keyConnector.writes,
+    reply: { ...keyConnector.writes.reply, target: ({ to }: { to: string }) => to } as never,
+  },
+};
+
+let setting: Setting;
+let build: Build;
+beforeAll(async () => {
+  setting = await createSetting([sites, consentConnector, real('indexnow'), real('nimerpay')]);
+  build = createBuild(setting.database.owner, setting.clock);
+});
+afterAll(() => setting.database.drop());
+
+const caught = (work: Promise<unknown>): Promise<ConnectorError> =>
+  setting.drive(work).then(
+    () => Promise.reject(new Error('It did not fail')),
+    (error: unknown) => (error instanceof ConnectorError ? error : Promise.reject(error)),
+  );
+let accounts = 0;
+async function connect(): Promise<string> {
+  const { host, asOmar } = setting;
+  accounts += 1;
+  setting.provider(() => ({ name: 'Codonic' }));
+  const values = { account_id: `account-${accounts}`, api_key: `marker-key-${accounts}` };
+  const made = await host.connect.accept(orgId, { provider: 'x', values, can_write: true });
+  const { connection_id } = await asOmar('connection.connect', (call) => host.connect.complete(call, made));
+  await host.check(orgId, connection_id);
+  return connection_id;
+}
+const set = (id: string, values: object) =>
+  setting.inOrg(({ trx }) => trx.updateTable('connections').set(values).where('id', '=', id).execute());
+const search = (connection_id: string, words: string, more: object = {}) =>
+  setting.host.read(orgId, { provider: 'x', connection_id, method: 'search', args: { words }, ...more });
+
+describe('what a person chose for a connection', () => {
+  test('is all that it reads, and an empty choice is everything that was granted', async () => {
+    const id = await connect();
+    setting.provider(() => ({ posts: [], next: null }));
+    await search(id, 'shop.example');
+    await set(id, { selected_resources: ['Shop.example', 'blog.example'] });
+    await search(id, 'shop.example');
+    setting.asked.length = 0;
+    const refused = await caught(search(id, 'other.example'));
+    expect(refused).toMatchObject({ kind: 'not_selected', provider: 'x' });
+    expect(refused.message).toBe('other.example is not among what was chosen for this connection to X');
+    expect(setting.asked).toEqual([]);
+    // It is the choice of a person, and no fault of the connection.
+    expect(await setting.row(id)).toMatchObject({ state: 'healthy', last_error: null });
+  });
+
+  test('is all that it writes, and a write that was refused may be made once it is chosen', async () => {
+    const id = await connect();
+    await set(id, { selected_resources: ['post-1'] });
+    setting.provider(({ url }) => (url.endsWith('/me') ? { name: 'Codonic' } : { id: 'made' }));
+    const reply = (to: string) =>
+      setting.host.write(orgId, {
+        connection_id: id,
+        method: 'reply',
+        args: { to, text: 'Yes' },
+        key: `reply-to-${to}`,
+      });
+    expect((await reply('post-1')).answer).toEqual({ id: 'made' });
+    setting.asked.length = 0;
+    expect(await caught(reply('post-2'))).toMatchObject({ kind: 'not_selected', happened: 'no' });
+    expect(setting.asked).toEqual([]);
+    await set(id, { selected_resources: ['post-1', 'post-2'] });
+    expect((await reply('post-2')).answer).toEqual({ id: 'made' });
+    // What is about none of them needs no choice.
+    const post = { connection_id: id, method: 'post', args: { text: 'Hello' }, key: 'a-post' };
+    expect((await setting.host.write(orgId, post)).answer).toEqual({ id: 'made' });
+  });
+
+  test('is told to the caller of an operation as a state that a person can change', async () => {
+    const id = await connect();
+    await set(id, { selected_resources: ['shop.example'] });
+    const port = createConnectorPort(setting.host);
+    const work = setting.asOmar('fact.list', (call) =>
+      port.call(call, {
+        provider: 'x',
+        connection_id: id,
+        method: 'search',
+        args: { words: 'other.example' },
+      }),
+    );
+    await expect(work).rejects.toMatchObject({
+      refusal: { reason: 'state', next: { operation: 'connection.update' } },
+    });
+  });
+});
+
+describe('which operations are about what a person chose', () => {
+  const choosing = all.filter(({ resources }) => resources !== undefined);
+  const operationsOf = ({ reads, writes }: Connector) => Object.entries({ ...reads, ...writes });
+
+  test('every adapter that grants more than one thing says it', () => {
+    expect(choosing.map(({ provider }) => provider).sort()).toEqual([
+      'app_store_connect',
+      'bing_webmaster',
+      'cdn_logs',
+      'chrome_web_store',
+      'github',
+      'google_analytics',
+      'google_play',
+      'google_postmaster',
+      'google_search_console',
+    ]);
+  });
+
+  test.each(choosing.map((connector) => [connector.provider, connector] as const))(
+    'each operation of %s names it, or is about none',
+    (_, connector) => {
+      const { arg, none } = connector.resources ?? { arg: '', none: [] };
+      const silent = operationsOf(connector)
+        .filter(([name, { args, target }]) => {
+          if (none.includes(name) || target !== undefined) return false;
+          let shape: unknown = args;
+          while (typeof shape === 'object' && shape !== null && !('shape' in shape)) {
+            const { def } = shape as { def?: { innerType?: unknown; in?: unknown } };
+            shape = def?.innerType ?? def?.in;
+          }
+          return !Object.hasOwn((shape as { shape?: object } | undefined)?.shape ?? {}, arg);
+        })
+        .map(([name]) => name);
+      expect(silent).toEqual([]);
+    },
+  );
+
+  test('a public repository that was never granted is read, and one that was granted and not chosen is not', async () => {
+    const id = await connect();
+    const { resources } = sites;
+    expect(real('github').resources?.are_public).toBe(true);
+    Object.assign(sites, { resources: { ...resources, are_public: true } });
+    try {
+      await set(id, {
+        selected_resources: ['codonic/pad'],
+        granted_resources: JSON.stringify([
+          { ref: 'codonic/pad', name: 'pad' },
+          { ref: 'codonic/books', name: 'books' },
+        ]),
+      });
+      setting.provider(() => ({ posts: [], next: null }));
+      await search(id, 'codonic/pad');
+      await search(id, 'elsewhere/tool');
+      expect((await caught(search(id, 'codonic/Books'))).kind).toBe('not_selected');
+    } finally {
+      Object.assign(sites, { resources });
+    }
+  });
+});
+
+test('two people who connect one account at once get one connection, and the second is told', async () => {
+  const { host, asOmar, row } = setting;
+  setting.provider(() => ({ name: 'Codonic' }));
+  const begin = async (account_id: string) => {
+    const values = { account_id, api_key: 'marker-key-of-two' };
+    const made = await host.connect.accept(orgId, { provider: 'x', values, can_write: false });
+    return (await asOmar('connection.connect', (call) => host.connect.complete(call, made))).connection_id;
+  };
+  const first = await begin('account-of-two');
+  const second = await begin('another-account');
+  await set(second, { external_id: 'account-of-two' });
+  expect(await host.check(orgId, first)).toBe('healthy');
+  expect(await caught(host.check(orgId, second))).toMatchObject({ kind: 'already_connected', provider: 'x' });
+  expect((await row(second)).state).toBe('connecting');
+});
+
+test('and where neither saw the other, the index of the table tells the second', async () => {
+  const { host, inOrg, asOmar } = setting;
+  setting.provider(() => ({ name: 'Codonic' }));
+  const begin = async (account_id: string) => {
+    const values = { account_id, api_key: 'marker-key-of-a-race' };
+    const made = await host.connect.accept(orgId, { provider: 'x', values, can_write: false });
+    return (await asOmar('connection.connect', (call) => host.connect.complete(call, made))).connection_id;
+  };
+  const [first, second] = [await begin('account-of-a-race'), await begin('beside-the-race')];
+  await set(second, { external_id: 'account-of-a-race' });
+  const [one, two] = [await host.look(orgId, first), await host.look(orgId, second)];
+  let late: Promise<unknown> = Promise.resolve();
+  await inOrg(async (call) => {
+    await host.settle(call, first, one);
+    // It begins before the first has committed, and waits for it at the index.
+    late = inOrg((other) => host.settle(other, second, two)).catch((error: unknown) => error);
+    for (let looks = 0; ; looks += 1) {
+      const { rows } = await sql`select 1 from pg_locks where not granted
+        and pid in (select pid from pg_stat_activity where datname = current_database())`.execute(call.trx);
+      if (rows.length > 0) break;
+      if (looks > 5_000) throw new Error('The second one does not wait');
+    }
+  });
+  expect(await late).toMatchObject({ kind: 'already_connected' });
+});
+
+test('a connection says for which run it was last used, and a run that is not there fails nothing', async () => {
+  const id = await connect();
+  setting.provider(() => ({ posts: [], next: null }));
+  const run = await buildRun(build, { org_id: orgId });
+  await search(id, 'seo', { run_id: run.id });
+  expect(await setting.row(id)).toMatchObject({
+    last_used_run_id: run.id,
+    last_used_at: setting.clock.now(),
+  });
+  await search(id, 'seo');
+  expect((await setting.row(id)).last_used_run_id).toBeNull();
+
+  setting.provider(() => ({ id: 'made' }));
+  await setting.host.write(orgId, {
+    connection_id: id,
+    method: 'post',
+    args: { text: 'Hi' },
+    key: 'for-a-run',
+    run_id: run.id,
+  });
+  expect((await setting.row(id)).last_used_run_id).toBe(run.id);
+  setting.provider(() => ({ posts: [], next: null }));
+  await search(id, 'seo', { run_id: 'a0000000-0000-4000-8000-0000000000ff' });
+  expect((await setting.row(id)).last_used_run_id).toBeNull();
+
+  // An agent that asks through the port is the run.
+  const port = createConnectorPort(setting.host);
+  await setting.asOmar('fact.list', (call) =>
+    port.call(
+      { ...call, caller: { kind: 'platform_agent', runId: run.id, orgId } as unknown as ApiCaller },
+      { provider: 'x', connection_id: id, method: 'search', args: { words: 'seo' } },
+    ),
+  );
+  expect((await setting.row(id)).last_used_run_id).toBe(run.id);
+});
+
+describe('whether an access has ended', () => {
+  const ended = async (more: Partial<Connector>, answers: () => unknown = () => ({})) => {
+    const id = await connect();
+    Object.assign(sites, { revoke: undefined, revoke_ends: undefined, ...more });
+    setting.provider(answers);
+    return setting.drive(setting.host.connect.revoke(orgId, id));
+  };
+  const revoke: Connector['revoke'] = async ({ http }) => {
+    await http.send({ method: 'DELETE', url: 'https://api.sample.example/me', answer: 'nothing' });
+  };
+
+  test('only a provider that did it says so', async () => {
+    expect(await ended({ revoke })).toBe(true);
+    expect(await ended({})).toBe(false);
+    expect(await ended({ revoke }, () => status(500))).toBe(false);
+    expect(await ended({ revoke: async () => false })).toBe(false);
+    expect(await ended({ revoke, revoke_ends: 'less' })).toBe(false);
+  });
+
+  test('every adapter says what its own call can end', () => {
+    const says = all.flatMap(({ provider, revoke: has, revoke_ends = 'access' }) =>
+      has === undefined ? [] : [[provider, revoke_ends]],
+    );
+    expect(Object.fromEntries(says)).toEqual({
+      bluesky: 'less',
+      github: 'access',
+      mastodon: 'access',
+      x: 'access',
+    });
+  });
+});
+
+describe('a write with no connection', () => {
+  test('goes to a public source once for its key', async () => {
+    const { host, asked } = setting;
+    setting.provider(() => new Response(null, { status: 200 }));
+    const args = { host: 'www.shop.example', key: 'a1b2c3d4e5f60718', urls: ['https://www.shop.example/a'] };
+    const request = { provider: 'indexnow', connection_id: null, method: 'submit', args, key: 'send-1' };
+    const { answer } = await host.write(orgId, request);
+    expect(answer).toEqual({ outcome: 'received', urls: 1 });
+    expect((await host.write(orgId, request)).answer).toEqual(answer);
+    expect(asked).toHaveLength(1);
+    // The same key of another organization is another write.
+    await host.write(tidewater.id, request);
+    expect(asked).toHaveLength(2);
+  });
+
+  test('goes to the payment provider with the key of the platform, and is asked again after a crash', async () => {
+    const { host, asked, apps } = setting;
+    const request = {
+      provider: 'nimerpay',
+      connection_id: null,
+      method: 'subscription.end',
+      args: { customer: 'cus_1' },
+      key: 'the-approval',
+    };
+    const over = {
+      next_invoice: null,
+      period_ends_on: '2027-02-01',
+      ends_with_period: true,
+      needs_card: false,
+    };
+    expect((await caught(host.write(orgId, request))).kind).toBe('not_connected');
+    apps.set('nimerpay@', app('marker-payment-key'));
+    setting.provider(() => status(500));
+    expect(await caught(host.write(orgId, request))).toMatchObject({ kind: 'unavailable' });
+    setting.provider(() => over);
+    expect((await setting.drive(host.write(orgId, request))).answer).toEqual(over);
+    expect(asked).toMatchObject([
+      {
+        method: 'DELETE',
+        url: 'https://api.nimerpay.com/v1/customers/cus_1/subscription',
+        token: 'marker-payment-key',
+      },
+    ]);
+    await host.write(orgId, request);
+    expect(asked).toHaveLength(1);
+  });
+
+  test('is refused where a customer connects their own', async () => {
+    const request = {
+      provider: 'x',
+      connection_id: null,
+      method: 'post',
+      args: { text: 'Hi' },
+      key: 'nobody',
+    };
+    setting.provider(() => ({ id: 'made' }));
+    expect((await caught(setting.host.write(orgId, request))).kind).toBe('not_connected');
+    expect(setting.asked).toEqual([]);
+  });
+
+  test('is decided by a person where nobody knows whether it happened', async () => {
+    const { host, inOrg } = setting;
+    const to = { provider: 'indexnow', connection_id: null, key: 'in-doubt' } as const;
+    const args = { host: 'www.shop.example', key: 'a1b2c3d4e5f60718', urls: ['https://www.shop.example/a'] };
+    setting.provider(() => status(500));
+    expect((await caught(host.write(orgId, { ...to, method: 'submit', args }))).happened).toBe('unknown');
+    await inOrg((call) => host.decideWrite(call, to, { happened: false }));
+    setting.provider(() => new Response(null, { status: 202 }));
+    const { answer } = await host.write(orgId, { ...to, method: 'submit', args });
+    expect(answer).toEqual({ outcome: 'key_pending', urls: 1 });
+  });
+});

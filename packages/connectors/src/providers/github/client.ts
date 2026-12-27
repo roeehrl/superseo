@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind, isConnectorError } from '../../core/errors.ts';
+import { cursorOf } from '../../core/fields.ts';
 import type { FailedAnswer, HttpAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { signJwt } from '../../core/jwt.ts';
 import { readPages } from '../../core/pages.ts';
@@ -256,12 +257,8 @@ export const get = async <Answer>(
 const nextOf = ({ headers: given }: Pick<HttpAnswer<unknown>, 'headers'>): string | null =>
   /<(https:\/\/api\.github\.com\/[^>]+)>;\s*rel="next"/.exec(given.get('link') ?? '')?.[1] ?? null;
 
-/** Where the next read of a long list goes on: what an earlier one answered as `next`. */
-export const nextPage = z
-  .string()
-  .regex(/^https:\/\/api\.github\.com\//)
-  .nullable()
-  .default(null);
+/** Where the next read of a long list goes on: an address of GitHub. */
+export const addressCursor = cursorOf(z.string().regex(/^https:\/\/api\.github\.com\//));
 
 export interface ReadList<Body, Item> {
   readonly url: string;
@@ -282,6 +279,7 @@ export function readList<Body, Item>(
 ): Promise<{ items: Item[]; next: string | null }> {
   const { answer, items, from = null, most_pages = 10, enough, as, is_unkept } = list;
   return readPages<Item, string>({
+    provider: 'github',
     from,
     most_pages,
     ...(enough === undefined ? {} : { enough }),

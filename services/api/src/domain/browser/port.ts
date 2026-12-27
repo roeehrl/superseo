@@ -84,14 +84,18 @@ function refusalOf(error: unknown): unknown {
 }
 
 /** What the broker is spared: a write that was done, and one whose end nobody knows, is not pressed again. */
-async function answerOf(call: PortCall<Trx>, sessionId: string, once: string) {
+async function answerOf(
+  call: PortCall<Trx>,
+  sessionId: string,
+  once: string,
+): Promise<{ readonly answer: Readonly<Record<string, unknown>> } | { readonly again: boolean }> {
   const before = await endOf(call.trx, call.orgId ?? '', sessionId, once);
-  if (before === null) return { again: false } as const;
+  if (before === null) return { again: false };
   switch (before.is) {
     case 'done':
-      return { answer: { outcome: 'done', url: before.url, step: before.step } } as const;
+      return { answer: { outcome: 'done', url: before.url, step: before.step } };
     case 'not_sent':
-      return { again: true } as const;
+      return { again: true };
     case 'unknown':
       return {
         answer: {
@@ -102,7 +106,7 @@ async function answerOf(call: PortCall<Trx>, sessionId: string, once: string) {
           origin: URL.parse(before.address ?? '')?.origin ?? null,
           was_pressed: true,
         },
-      } as const;
+      };
   }
 }
 

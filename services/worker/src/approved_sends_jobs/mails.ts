@@ -1,6 +1,7 @@
 /** A single note, and the answer in a thread, from the mailbox of a member. Chapter 14 sections 4.1, 8.3 and 17. */
-import type { AnswerPayload } from '@superseo/api/leads';
+
 import { actOf, follow } from '@superseo/api/domain/release/desk';
+import type { AnswerPayload } from '@superseo/api/leads';
 import type { MainData } from '@superseo/api-contract/ops';
 import type { notePayloadSchema } from '@superseo/api-contract/ops/main/outreach';
 import type { z } from 'zod';
@@ -24,7 +25,7 @@ export const noteCarrier = mailCarrier({
   read: async (_ctx, row) => mailOf(row.payload as unknown as NotePayload),
 });
 
-type ThreadState = MainData<'thread.get'>['thread']['state'];
+type ThreadState = MainData<'thread.get'>['state'];
 /** Where a message of each kind puts its thread (chapter 21 section 11). */
 const placeOf = (kind: string | null): ThreadState =>
   kind === null ? 'needs_reading' : kind === 'interested' ? 'needs_answer' : 'handled';
@@ -54,12 +55,21 @@ export const answerCarrier = mailCarrier({
   async record(ctx, row) {
     const payload = row.payload as unknown as AnswerPayload;
     const desk = actOf(ctx.port);
-    await follow(desk, 'mail_threads', payload.thread_id, {
-      from: ['answer_waiting', 'needs_answer'],
-      to: 'awaiting_reply',
+    const { thread_id } = payload;
+    const answered = { to: 'awaiting_reply', set: { approval_id: row.id } } as const;
+    const waited = await follow(desk, 'mail_threads', thread_id, {
+      ...answered,
+      from: ['answer_waiting'],
       event: 'thread.answered',
-      set: { approval_id: row.id },
     });
+    // Its request had been withdrawn when the answer was found among the sent mail.
+    if (waited === null) {
+      await follow(desk, 'mail_threads', thread_id, {
+        ...answered,
+        from: ['needs_answer'],
+        event: 'thread.answered_by_hand',
+      });
+    }
     const newer = await cameMeanwhile(ctx, payload);
     if (newer === undefined) return;
     await follow(desk, 'mail_threads', payload.thread_id, {

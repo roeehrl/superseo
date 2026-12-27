@@ -32,8 +32,10 @@ case "${1:-}" in
     nightly stop
     set_setting OUTBOUND off "$root/infra/.env"
     printf 'backup %s\nreconciled no\n' "$2" >"$root/restored"
-    say 'Sending is off. What uses the database is stopped'
-    compose stop --timeout 60 worker api admin-api
+    say 'Sending is off. What uses the database is stopped, the browser sessions first'
+    compose stop broker
+    compose stop worker
+    compose stop api admin-api
     compose up --detach --wait postgres redis
     # An empty server gets the roles here. One that has them loses nothing: what is there goes away in the next step.
     compose run --rm --no-deps -T migrate </dev/null
@@ -51,7 +53,8 @@ case "${1:-}" in
     compose run --rm --no-deps -T migrate </dev/null
     # It holds counters and short answers from after the backup, and writes no file.
     compose restart redis
-    compose up --detach --wait --wait-timeout 420
+    # shellcheck disable=SC2119  # All of it, whatever this script was given.
+    up
     nightly start
     exec 9>&-
     say 'What went out since the backup'
@@ -64,7 +67,8 @@ case "${1:-}" in
     grep -qx 'reconciled yes' "$root/restored" 2>/dev/null ||
       fail 'The reconciling job has not run since the restore, so what went out already would go out again'
     set_setting OUTBOUND on "$root/infra/.env"
-    compose up --detach --wait --wait-timeout 420
+    # shellcheck disable=SC2119  # All of it, whatever this script was given.
+    up
     mv "$root/restored" "$root/restored.$(date -u +%Y%m%dT%H%M%SZ)"
     say 'Sending is on, unless kill.outbound is'
     exit

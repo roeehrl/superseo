@@ -306,12 +306,12 @@ describeConnector(connector, {
           { url: site, links: 14 },
           { url: page, links: 3 },
         ],
-        next_page: null,
+        next_cursor: null,
       },
       needs: ['d.TotalPages', 'd.Links', 'd.Links.0.Url', 'd.Links.0.Count'],
     },
     links_to: {
-      args: { site, url: page, from_page: 1, most_pages: 1 },
+      args: { site, url: page, cursor: '1', most_pages: 1 },
       recording: recording('the middle one of three pages', [
         'GetUrlLinks',
         { siteUrl: site, link: `"${page}"`, page: '1' },
@@ -323,7 +323,10 @@ describeConnector(connector, {
           },
         },
       ]),
-      answer: { items: [{ from_url: 'https://blog.example/post', anchor_text: 'a guide' }], next_page: 2 },
+      answer: {
+        items: [{ from_url: 'https://blog.example/post', anchor_text: 'a guide' }],
+        next_cursor: '2',
+      },
       needs: ['d.TotalPages', 'd.Details.0.Url', 'd.Details.0.AnchorText'],
     },
     keyword_volumes: {
@@ -584,17 +587,17 @@ describe('null in the place of a list', () => {
         ],
       ),
     );
-    const some = { from_page: 0, most_pages: 1 };
+    const some = { cursor: null, most_pages: 1 };
     expect(await run(reads.keyword_volumes.run(context, { keywords: [words], ...market }))).toEqual([
       { keyword: words, weeks: [] },
     ]);
     expect(await run(reads.linked_pages.run(context, { site, ...some }))).toEqual({
       items: [],
-      next_page: null,
+      next_cursor: null,
     });
     expect(await run(reads.links_to.run(context, { site, url: page, ...some }))).toEqual({
       items: [],
-      next_page: null,
+      next_cursor: null,
     });
   });
 });

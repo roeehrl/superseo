@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read, write } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { moment } from '../../core/fields.ts';
 import {
   addressSchema,
   api,
@@ -24,7 +25,7 @@ import {
 } from './client.ts';
 import { composeMail } from './compose.ts';
 import { headerOf, readFull, readHeaders, textOf } from './message.ts';
-import { momentSchema, seconds } from './reads.ts';
+import { seconds } from './reads.ts';
 import { decodeHeader, readAddress, sameWords } from './words.ts';
 
 /** No sign that ends a line: a header could be written into the mail with it. */
@@ -184,7 +185,7 @@ export const sent = read({
     subject: mailFields.subject,
     text: mailFields.text,
     thread_id: idSchema.nullable().default(null),
-    since: momentSchema,
+    since: moment,
   }),
   capability: 'mail.read',
   async run(context, { to, subject, text, thread_id, since }) {

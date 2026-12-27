@@ -75,3 +75,11 @@ export function createPace(options: PaceOptions): (signal?: AbortSignal) => Prom
     }
   };
 }
+
+/** How much of a limit is used, from 0 to 1, where a provider answers `<name>-limit` and `<name>-remaining`. */
+export function quotaUsed(headers: Headers, name: 'ratelimit' | 'x-ratelimit'): number | null {
+  const limit = Number(headers.get(`${name}-limit`) ?? Number.NaN);
+  const remaining = Number(headers.get(`${name}-remaining`) ?? Number.NaN);
+  if (!(limit > 0) || !Number.isFinite(remaining)) return null;
+  return Math.min(1, Math.max(0, 1 - remaining / limit));
+}

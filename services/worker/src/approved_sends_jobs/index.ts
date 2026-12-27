@@ -20,7 +20,8 @@ import { isStore, storeCarrier } from './stores.ts';
 export { findAtStore, nameAtStore } from './experiments.ts';
 
 type AnyCarrier = Carrier<never, never>;
-const any = <Prepared, Answer>(carrier: Carrier<Prepared, Answer>): AnyCarrier => carrier as unknown as AnyCarrier;
+const any = <Prepared, Answer>(carrier: Carrier<Prepared, Answer>): AnyCarrier =>
+  carrier as unknown as AnyCarrier;
 
 const routes = {
   'approval.request': ({ route, payload }) => {
@@ -38,7 +39,9 @@ const routes = {
 } as const satisfies Readonly<Record<SentOperation, (row: ApprovalRow) => AnyCarrier>>;
 
 export const carrierFor = (row: ApprovalRow): AnyCarrier => {
-  const route = (routes as Readonly<Record<string, ((row: ApprovalRow) => AnyCarrier) | undefined>>)[row.operation];
+  const route = (routes as Readonly<Record<string, ((row: ApprovalRow) => AnyCarrier) | undefined>>)[
+    row.operation
+  ];
   if (route === undefined) throw new Error(`Nothing sends an item of ${row.operation}`);
   return route(row);
 };
@@ -64,7 +67,10 @@ export async function sendApproved(ctx: JobContext, item: Item): Promise<Later |
   if (row.route === 'browser') return sendByBrowser(ctx, item);
   const end = await leave(ctx, item, carrierFor(row));
   if ('later' in end) return end;
-  ctx.log.info({ org_id: item.org_id, approval_id: item.approval_id, end: end.end }, 'The item was looked at');
+  ctx.log.info(
+    { org_id: item.org_id, approval_id: item.approval_id, end: end.end },
+    'The item was looked at',
+  );
   return undefined;
 }
 

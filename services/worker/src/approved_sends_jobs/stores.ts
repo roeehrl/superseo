@@ -1,7 +1,7 @@
 /** A reply to a review and a change of a listing, through a store's API. Chapter 11 sections 5.1, 5.4 and 5.7. */
 import { actOf, follow } from '@superseo/api/domain/release/desk';
-import { resultShape } from '@superseo/api/domain/stores/experiment-show';
 import { variantOf } from '@superseo/api/domain/stores/experiment-row';
+import { resultShape } from '@superseo/api/domain/stores/experiment-show';
 import type { ApprovalRow } from '@superseo/api/release';
 import { listingAddress } from '@superseo/api/sources';
 import { mustNotBeFrozen } from '@superseo/api/stores';
@@ -12,7 +12,15 @@ import type { WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import type { Carrier, ProviderWrite, Sending } from '../sending/index.ts';
 import { setPictures } from './apple-pictures.ts';
-import { bytesOf, cannot, networkName, type Picture, picturesOf, recordPost, type TextPayload } from './shared.ts';
+import {
+  bytesOf,
+  cannot,
+  networkName,
+  type Picture,
+  picturesOf,
+  recordPost,
+  type TextPayload,
+} from './shared.ts';
 
 const providers = { app_store: 'app_store_connect', google_play: 'google_play' } as const;
 type Store = keyof typeof providers;
@@ -78,7 +86,12 @@ export async function readStoreItem(ctx: WriteContext, row: ApprovalRow): Promis
   let refused: string | null = null;
   if (payload.action === 'listing_change' && row.product_id !== null) {
     try {
-      await mustNotBeFrozen(ctx, { product_id: row.product_id, store, source_id: source?.id ?? null, locale });
+      await mustNotBeFrozen(ctx, {
+        product_id: row.product_id,
+        store,
+        source_id: source?.id ?? null,
+        locale,
+      });
     } catch (error) {
       if (!(error instanceof RefusedError)) throw error;
       refused = error.message;
@@ -108,7 +121,10 @@ interface Ready {
 }
 function readyOf({ store, connection_id, item_id }: StoreItem): Ready {
   if (!hasApi(store)) {
-    throw cannot(store, `${networkName(store)} takes this from no application. Type it into the console and record it`);
+    throw cannot(
+      store,
+      `${networkName(store)} takes this from no application. Type it into the console and record it`,
+    );
   }
   if (item_id === null) throw cannot(store, 'It does not say which listing of the product it is about');
   if (connection_id === null) {
@@ -182,7 +198,8 @@ async function changeOnApple(ctx: JobContext, sending: Sending, item: StoreItem,
     const args = { app_id, locale, text: promotional_text };
     writes.push({ connection_id, method: 'update_promotional_text', args });
   }
-  if (writes.length === 0 && item.pictures.length === 0) throw cannot(ready.store, 'It changes no field of the listing');
+  if (writes.length === 0 && item.pictures.length === 0)
+    throw cannot(ready.store, 'It changes no field of the listing');
   for (const write of writes) await sending.write(write, write.method);
   if (item.pictures.length === 0) return null;
   const { answer } = await ctx.ports.connectors.host.read(sending.row.org_id, {
@@ -194,12 +211,17 @@ async function changeOnApple(ctx: JobContext, sending: Sending, item: StoreItem,
   });
   const { next } = z
     .object({
-      next: z.object({ locales: z.array(z.object({ locale: z.string(), localization_id: z.string() })) }).nullable(),
+      next: z
+        .object({ locales: z.array(z.object({ locale: z.string(), localization_id: z.string() })) })
+        .nullable(),
     })
     .parse(answer);
   const page = next?.locales.find((one) => one.locale === locale);
   if (page === undefined) {
-    throw cannot(ready.store, `The app has no version in preparation in ${locale}, and pictures change with a version alone`);
+    throw cannot(
+      ready.store,
+      `The app has no version in preparation in ${locale}, and pictures change with a version alone`,
+    );
   }
   const { pictures } = item;
   const { localization_id } = page;
@@ -220,11 +242,14 @@ const playKind = ({ kind, store_size }: Picture): string | null => {
 async function changeOnPlay(ctx: JobContext, sending: Sending, item: StoreItem, ready: Ready) {
   const { connection_id, item_id: package_name, store } = ready;
   const given = fieldsOf(item, Object.keys(playFields));
-  const fields = Object.fromEntries(Object.entries(given).map(([field, text]) => [playFields[field] ?? field, text]));
+  const fields = Object.fromEntries(
+    Object.entries(given).map(([field, text]) => [playFields[field] ?? field, text]),
+  );
   const images = new Map<string, object[]>();
   for (const picture of item.pictures) {
     const kind = playKind(picture);
-    if (kind === null) throw cannot(store, `${picture.name || 'A picture'} is of no kind that a listing on Google Play has`);
+    if (kind === null)
+      throw cannot(store, `${picture.name || 'A picture'} is of no kind that a listing on Google Play has`);
     const base64 = (await bytesOf(ctx.ports.files, picture, store)).toString('base64');
     const file = { media_type: picture.file?.content_type, base64, is_ai_made: picture.is_ai_made };
     images.set(kind, [...(images.get(kind) ?? []), file]);
@@ -297,7 +322,12 @@ export interface StoreAnswer {
   readonly provider_ref: string | null;
 }
 
-export async function recordStoreItem(ctx: WriteContext, row: ApprovalRow, answer: StoreAnswer, item: StoreItem) {
+export async function recordStoreItem(
+  ctx: WriteContext,
+  row: ApprovalRow,
+  answer: StoreAnswer,
+  item: StoreItem,
+) {
   const { payload, address } = item;
   if (address === null) return;
   const placement_id = await recordPost(ctx, row, { url: address, is_shared_url: true, ...answer });
@@ -355,7 +385,9 @@ export async function findReply(
   });
   const { reply } = z
     .object({
-      reply: z.object({ id: z.string().optional(), body: z.string().optional(), text: z.string().optional() }).nullable(),
+      reply: z
+        .object({ id: z.string().optional(), body: z.string().optional(), text: z.string().optional() })
+        .nullable(),
     })
     .parse(answer);
   if (reply === null || !sameText(reply.body ?? reply.text, payload.text ?? '')) return null;
@@ -370,7 +402,8 @@ export async function findChange(
 ): Promise<StoreAnswer | null | 'cannot_say'> {
   const { payload, connection_id, item_id, store, locale } = item;
   // Pictures have no words by which they are known again.
-  if (payload.images.length > 0 || connection_id === null || item_id === null || locale === null) return 'cannot_say';
+  if (payload.images.length > 0 || connection_id === null || item_id === null || locale === null)
+    return 'cannot_say';
   if (store !== 'app_store') return 'cannot_say';
   const { answer } = await ctx.ports.connectors.host.read(orgId, {
     provider: providers.app_store,
@@ -386,7 +419,9 @@ export async function findChange(
   );
   const says = [live, next].some((version) => {
     const held = version?.locales.find((one) => one.locale === locale);
-    return held !== undefined && wanted.every(([field, value]) => sameText(held[field] as string, value as string));
+    return (
+      held !== undefined && wanted.every(([field, value]) => sameText(held[field] as string, value as string))
+    );
   });
   return wanted.length > 0 && says ? { provider_ref: null } : null;
 }

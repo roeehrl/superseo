@@ -148,6 +148,7 @@ export const revisionMachine = {
       operations: ['revision.propose'],
       events: ['revision.expired'],
       refused_when: [],
+      derived: true,
       note: 'Chapter 21 has no row for it. Chapter 15 says that at most one revision for each page, listing or setting is open, and that a newer one replaces an open one on the same subject',
       source: '15 §12.3',
     },

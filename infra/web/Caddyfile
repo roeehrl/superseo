@@ -6,6 +6,7 @@
 #   APP_SITE, ADMIN_SITE              what each is served at: a host, or :8081 on a developer's machine
 #   API_HOST, ADMIN_API_HOST          the hosts of the two APIs
 #   FILES_HOST                        the file store: <account>.r2.cloudflarestorage.com
+#   WEBPUSH_PUBLIC_KEY                the public half of the key of web push, which web.caddy puts in /config.json
 import web.caddy
 
 {$APP_SITE} {

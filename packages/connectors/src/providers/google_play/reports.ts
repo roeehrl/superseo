@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { CapabilityState, ConnectorContext } from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
-import { tried } from '../google_search_console/google.ts';
+import { tried } from '../google/sign-in.ts';
 import { bucketOf, packageName, provider, readSignedIn, storageHost } from './account.ts';
 import { type Row, readRows } from './csv.ts';
 
@@ -76,6 +76,7 @@ export interface ReportFile {
 async function listKind(context: ConnectorContext, app: string, kind: Kind) {
   const prefix = `${folders[kind]}${app}_`;
   const { items, next } = await readPages<z.infer<typeof objectSchema>, string>({
+    provider: 'google_play',
     most_pages: 20,
     async page(from) {
       const { body } = await context.http.send({

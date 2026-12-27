@@ -15,18 +15,31 @@ import {
 import { ReadBudgets } from './parts/budget.tsx';
 import { Catalog, catalogAnchor } from './parts/catalog.tsx';
 import { CheckNote, useCheck } from './parts/check.tsx';
-import { type Connection, type ConnectionKind, isNeedy, kinds } from './parts/connection.ts';
+import { type Connection, type ConnectionKind, isNeedy, kinds, nameOf } from './parts/connection.ts';
 import { Figures } from './parts/figures.tsx';
 import { DatedChanges, HowKept } from './parts/fixed.tsx';
-import { Lapses } from './parts/lapse.tsx';
+import { firstLapse, Lapses } from './parts/lapse.tsx';
 import { NeedsYou } from './parts/needs.tsx';
 import { OneConnection, useRemoval } from './parts/one.tsx';
 import { KindTable, kindWords } from './parts/table.tsx';
 
 const { useRead, useReadPages, useParams } = screenHooks('Connections');
 
-/** How many are healthy, and what a person has to do. The first to lapse has a figure of its own. */
+/** How many are healthy, what a person has to do, and which access ends first and when. */
 function useTitle(all: readonly Connection[] | null): string {
+  const { t, format } = useWords();
+  const health = useHealthTitle(all);
+  const lapse = firstLapse(all ?? []);
+  // One that renews itself ends for nobody.
+  if (lapse === null || lapse.renews) return health;
+  const last = t('connections.title.lapses', {
+    name: nameOf(lapse.connection),
+    day: format.day(lapse.at),
+  });
+  return `${health} ${last}`;
+}
+
+function useHealthTitle(all: readonly Connection[] | null): string {
   const { t } = useWords();
   if (all === null) return t('screen.Connections');
   if (all.length === 0) return t('connections.title.none');

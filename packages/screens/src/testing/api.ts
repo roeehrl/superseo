@@ -230,6 +230,9 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
         person = { ...person, org_id: chosen.org_id, role: chosen.role };
         return json(ok({}));
       }
+      // No other organization of the person has a record that this one lacks, unless a test says so.
+      case 'organization/of':
+        return json(ok({ org_id: null }));
       case 'sign-out':
         person = null;
         return json(ok({}));

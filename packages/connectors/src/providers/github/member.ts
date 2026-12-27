@@ -37,7 +37,7 @@ import {
 const text = z.string().min(1).max(65_000);
 const title = z.string().min(1).max(256);
 const ofThread = z.strictObject({ repository: repositoryName, number: issueNumber, body: text });
-/** `id` is what `reply_to` takes, and `url` is what `post.get` takes. */
+/** `id` is what `reply_to` takes, and `url` is what `post` takes. */
 const commentAnswer = z.strictObject({ id: z.string(), url: z.string() });
 const threadAnswer = z.strictObject({ number: z.int(), url: z.string() });
 
@@ -161,7 +161,7 @@ const isMine = (one: z.infer<typeof mineSchema>, body: string, since: Date): boo
 
 const replyToDiscussion = write({
   args: ofThread.extend({
-    /** The comment or the reply that is answered: its `id` from `discussion.get` or from a notice. */
+    /** The comment or the reply that is answered: its `id` from `discussion` or from a notice. */
     reply_to: z.string().min(1).max(200).optional(),
   }),
   answer: commentAnswer,
@@ -263,8 +263,8 @@ const openDiscussion = write({
 });
 
 export const memberWrites = {
-  'issue.reply': replyToIssue,
-  'issue.open': openIssue,
-  'discussion.reply': replyToDiscussion,
-  'discussion.open': openDiscussion,
+  reply_to_issue: replyToIssue,
+  open_issue: openIssue,
+  reply_to_discussion: replyToDiscussion,
+  open_discussion: openDiscussion,
 };

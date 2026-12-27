@@ -70,7 +70,8 @@ start_again() { # <name of the secret>
   done
   if [ "${#services[@]}" -eq 0 ]; then echo 'No program that runs reads it'; return; fi
   echo "Starting again: ${services[*]}"
-  compose up --detach --wait --wait-timeout 420 --no-deps --force-recreate "${services[@]}"
+  compose up --detach --no-deps --force-recreate "${services[@]}"
+  up --no-deps "${services[@]}"
 }
 new_first_line() { # <name>: a new key in front, and the one in use behind it
   local file
@@ -103,7 +104,7 @@ change() { # <name> [--yes]
       # The broker learns the new key before anything is signed with it.
       new_first_line "$name"
       make_missing
-      compose up --detach --wait --wait-timeout 420 --no-deps broker
+      up --no-deps broker
       start_again "$name"
       echo 'Two keys hold now. In an hour no pass of the old one is left: then secrets.sh finish pass_signing_key'
       ;;
@@ -142,7 +143,7 @@ change() { # <name> [--yes]
       [ "${2:-}" = --yes ] || fail "A change of $name ends what was made with it. After one of webpush_private_key each browser has to allow notices again. After one of a key of the broker each site password for the cloud is typed in again. To do it: secrets.sh change $name --yes"
       make_anew "$name"
       # The public half in .env goes to others than those that read the file.
-      compose up --detach --wait --wait-timeout 420
+      up
       start_again "$name"
       ;;
     *) fail "$name is brought by the owner: make a new one at its provider, and then secrets.sh put $name" ;;
@@ -160,7 +161,7 @@ finish() { # <name>
       only_first_line "$1"
       make_missing
       start_again "$1"
-      compose up --detach --wait --wait-timeout 420 --no-deps broker
+      up --no-deps broker
       ;;
     *) fail 'Only master_key and pass_signing_key change in two halves' ;;
   esac

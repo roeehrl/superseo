@@ -31,6 +31,7 @@ import {
   readWatch,
   readWhole,
   refOf,
+  refuseTakenBack,
   rollBackProposals,
   type VersionRow,
   versionOf,
@@ -55,6 +56,7 @@ async function readPromoted(ctx: ReadContext, input: AdminInput<'playbook.promot
       'playbook.rollback',
     );
   }
+  await refuseTakenBack(ctx, next);
   const gate = winOf(next, versions, await readStanding(ctx, [next]), ctx.now);
   if (input.eval_run_id !== undefined && input.eval_run_id !== next.eval_run_id) {
     throw refuse.invalid('eval_run_id', 'It is not the last comparison of this version.');
@@ -264,6 +266,7 @@ export default adminRoutes(contracts, {
           'playbook.draft_save',
         );
       }
+      await refuseTakenBack(ctx, row);
       const gate = winOf(row, versions, await readStanding(ctx, [row]), ctx.now);
       if (!gate.is_met) {
         throw refuse.state(

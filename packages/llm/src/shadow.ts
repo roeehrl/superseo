@@ -236,7 +236,7 @@ export interface ShadowSummary {
 }
 
 /** Below this many graded calls nothing is said about who is better. */
-const fewestGraded = 20;
+export const fewestGraded = 20;
 
 /** The range of a share by Wilson's score, which holds for small counts too. */
 export function wilson(part: number, whole: number): { value: number; low: number; high: number } | null {

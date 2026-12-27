@@ -9,6 +9,7 @@
  * experiments. Google sends no notice of a review or a changed listing, so everything here is asked for.
  */
 import { defineConnector } from '../../core/adapter.ts';
+import { tokenHost } from '../google/sign-in.ts';
 import {
   authorize,
   createConnect,
@@ -18,7 +19,6 @@ import {
   readError,
   reportingHost,
   storageHost,
-  tokenHost,
 } from './account.ts';
 import { apps, check, readApps } from './apps.ts';
 import { change_listing, listing } from './listing.ts';

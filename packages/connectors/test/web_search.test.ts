@@ -115,7 +115,7 @@ describeConnector(connector, {
           { url: 'https://forum.example/2', title: 'Without an extract', extract: '' },
           { url: 'https://forum.example/3', title: 'With no such field', extract: '' },
         ],
-        more: true,
+        next_cursor: '2',
         language: 'de',
         language_known: true,
         country: 'DE',
@@ -174,7 +174,7 @@ describe('a search', () => {
       language: 'en',
       language_known: true,
       country: null,
-      more: false,
+      next_cursor: null,
     });
     const headers = played.asked[0]?.headers;
     expect(headers?.get('x-subscription-token')).toBe(app.secret);
@@ -190,7 +190,7 @@ describe('a search', () => {
     const { answer } = searching({ query: 'pad' }, [anywhere, found(null)]);
     expect(await answer).toEqual({
       results: [],
-      more: false,
+      next_cursor: null,
       language: 'en',
       language_known: true,
       country: null,
@@ -208,10 +208,10 @@ describe('a search', () => {
   });
 
   test('goes on with the next page, up to the last that there is', async () => {
-    const second = searching({ query: 'pad', page: 2 }, [{ ...anywhere, offset: '1' }, found([], true)]);
-    expect((await second.answer).more).toBe(true);
-    const last = searching({ query: 'pad', page: 10 }, [{ ...anywhere, offset: '9' }, found([], true)]);
-    expect((await last.answer).more).toBe(false);
+    const second = searching({ query: 'pad', cursor: '2' }, [{ ...anywhere, offset: '1' }, found([], true)]);
+    expect((await second.answer).next_cursor).toBe('3');
+    const last = searching({ query: 'pad', cursor: '10' }, [{ ...anywhere, offset: '9' }, found([], true)]);
+    expect((await last.answer).next_cursor).toBeNull();
   });
 
   test.each([
@@ -252,7 +252,7 @@ describe('a search', () => {
     ['too many words', { query: 'a '.repeat(76) }],
     ['too long a question', { query: 'a'.repeat(401) }],
     ['more than a page holds', { query: 'pad', limit: 21 }],
-    ['a page that does not exist', { query: 'pad', page: 11 }],
+    ['a page that does not exist', { query: 'pad', cursor: '11' }],
     ['a country that is none', { query: 'pad', country: 'Germany' }],
   ])('is refused before it is paid for %s', (_, args) => {
     expect(search.args.safeParse(args).success).toBe(false);
@@ -432,7 +432,8 @@ describe('the key of the platform', () => {
     },
   );
 
-  test('has a row of the seed to be entered into', async () => {
+  // It makes a whole database, which takes its time while others make theirs.
+  test('has a row of the seed to be entered into', { timeout: 60_000 }, async () => {
     const clock = createTestClock();
     const database = await createTestDatabase({ clock });
     try {

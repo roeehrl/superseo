@@ -5,11 +5,11 @@
 import { isModelTask, type ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
 import { type OutputOf, refuse, type Wire } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/admin/model';
-import { startShadowRun, summarizeShadow } from '@superseo/llm';
+import { fewestGraded, startShadowRun, summarizeShadow } from '@superseo/llm';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { inScopeOf } from '../access/filters.ts';
-import { canBeShadowed, fewestGraded, readPromotion, showPromotion } from './promotion.ts';
+import { canBeShadowed, readPromotion, showPromotion } from './promotion.ts';
 import { readModelSetting } from './providers.ts';
 import { describeRoutes } from './routes.ts';
 import { lockRoute, readRow, routeRows } from './rows.ts';

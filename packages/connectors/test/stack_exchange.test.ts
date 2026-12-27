@@ -140,7 +140,7 @@ describeConnector(connector, {
         [searchUrl(1), wrap([question], { has_more: true })],
         [searchUrl(2), wrap([])],
       ),
-      answer: { posts: [questionAnswer], next_page: null, backoff_seconds: null, quota_left: 9_000 },
+      answer: { posts: [questionAnswer], next_cursor: null, backoff_seconds: null, quota_left: 9_000 },
       needs: ['items', 'has_more', 'quota_remaining'],
     },
     post: {
@@ -267,7 +267,7 @@ describe('Stack Exchange', () => {
         wrap([question], { has_more: true, backoff: 12 }),
       ]),
     );
-    expect(answer).toMatchObject({ next_page: 2, backoff_seconds: 12 });
+    expect(answer).toMatchObject({ next_cursor: '2', backoff_seconds: 12 });
   });
 
   test('asks for words or a tag', () => {
@@ -282,11 +282,11 @@ describe('Stack Exchange', () => {
       ] as [string, unknown];
     const { answer } = await read(
       'search_posts',
-      { tags: ['seo'], page: 23 },
+      { tags: ['seo'], cursor: '23' },
       recorded('three pages', ...[23, 24, 25].map((number) => page(number, { has_more: true }))),
     );
-    expect(answer).toMatchObject({ next_page: 26 });
-    await read('search_posts', { tags: ['seo'], page: 26 }, recorded('the next', page(26)));
+    expect(answer).toMatchObject({ next_cursor: '26' });
+    await read('search_posts', { tags: ['seo'], cursor: '26' }, recorded('the next', page(26)));
   });
 });
 

@@ -2,6 +2,16 @@ import type { Push } from '../types.ts';
 import { device } from './device.ts';
 
 const possible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+/** A worker that was installed and is not at work by now will not be: `ready` alone would wait for ever. */
+const isInstalled = (worker: ServiceWorkerRegistration) =>
+  new Promise<void>((resolve, reject) => {
+    const coming = worker.installing ?? worker.waiting;
+    if (worker.active !== null || coming === null) return resolve();
+    coming.addEventListener('statechange', () => {
+      if (coming.state === 'activated') resolve();
+      if (coming.state === 'redundant') reject(new Error('The service worker was not installed'));
+    });
+  });
 
 /** The key of the subscription, from the text form that the server holds it in. */
 function keyBytes(text: string): Uint8Array<ArrayBuffer> {
@@ -9,10 +19,10 @@ function keyBytes(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(plain, (letter) => letter.charCodeAt(0));
 }
 
-/** `public/sw.js` shows the notice and, when it is pressed, posts `{ type: 'open', url }` to the page. */
+/** `apps/app/public/sw.js` shows the notice and, when it is pressed, posts `{ type: 'open', url }` to the page. */
 export const push: Push = {
-  async permission() {
-    if (!possible()) return 'impossible';
+  async permission({ webPushKey }) {
+    if (!possible() || webPushKey === null) return 'impossible';
     if (Notification.permission === 'denied') return 'no';
     return Notification.permission === 'granted' ? 'yes' : 'not_asked';
   },
@@ -20,14 +30,17 @@ export const push: Push = {
   async register({ webPushKey }) {
     if (!possible() || webPushKey === null) return null;
     if ((await Notification.requestPermission()) !== 'granted') return null;
-    await navigator.serviceWorker.register('/sw.js');
-    const worker = await navigator.serviceWorker.ready;
+    // An answer that is not a script is thrown here: a build without the worker cannot take a push.
+    const worker = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await isInstalled(worker);
     const subscription = await worker.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: keyBytes(webPushKey),
     });
     const { endpoint, keys } = subscription.toJSON();
-    if (endpoint === undefined || keys?.p256dh === undefined || keys.auth === undefined) return null;
+    if (endpoint === undefined || keys?.p256dh === undefined || keys.auth === undefined) {
+      throw new Error('The browser gave a subscription without an address');
+    }
     return {
       kind: 'web',
       name: device.name,

@@ -90,7 +90,7 @@ const tooLong = {
   error: `X takes ${longestText} characters, and up to ${longestPremiumText.toLocaleString('en-US')} from an account with X Premium`,
 };
 
-export const post = write({
+export const send_post = write({
   args: z.strictObject({ text, long }).refine(fits, tooLong),
   answer,
   capability: 'posts.write',
@@ -99,7 +99,7 @@ export const post = write({
   run: (context, args, { key }) => send(context, { text: args.text, post_id: null }, key),
 });
 
-export const reply = write({
+export const send_reply = write({
   args: z.strictObject({ post_id: idSchema, text, long }).refine(fits, tooLong),
   answer,
   capability: 'replies.write',

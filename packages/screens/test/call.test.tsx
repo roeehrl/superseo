@@ -1,12 +1,23 @@
 /** The call behind a control, and the call that made a record. 18b section 4.7. */
+import { isBuiltContract } from '@superseo/api-contract/ops/contract';
 import { fixedId } from '@superseo/testing/ids';
+import { Button } from '@superseo/ui';
 import { fireEvent, screen as page, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { CallThatMadeThis } from '../src/call/index.ts';
 import { rowOfCall } from '../src/call/made-by.ts';
-import { answersOf, callOf, firstLines, holdsSecret, withoutSecrets } from '../src/call/print.ts';
-import { expectNoViolation, ok } from '../src/testing/index.ts';
-import { main, mainAnswers, mrfix, pages, registryAnswers } from './frames.tsx';
+import {
+  answersOf,
+  callOf,
+  firstLines,
+  holdsSecret,
+  releaseNowOf,
+  withoutSecrets,
+} from '../src/call/print.ts';
+import { useReadOperation } from '../src/data/read.ts';
+import { expectNoViolation, needsConfirm, ok, screenTests } from '../src/testing/index.ts';
+import { main, mainAnswers, mainApp, mrfix, pages, registryAnswers, viewOf } from './frames.tsx';
 
 let answers: typeof mainAnswers;
 beforeAll(async () => {
@@ -18,7 +29,13 @@ beforeAll(async () => {
 });
 afterEach(() => {
   delete pages.Main;
+  delete pages.ProductPlan;
 });
+
+function Facts() {
+  useReadOperation('fact.names_get', { product_id: mrfix }, { events: [] });
+  return <h1>The facts</h1>;
+}
 
 const press = async (drawn: { settle(): Promise<void> }, on: HTMLElement) => {
   fireEvent.pointerDown(on, { altKey: true, button: 0 });
@@ -40,6 +57,55 @@ describe('show the call', () => {
     await drawn.press('What happens to every call, in order');
   });
 
+  it.each([
+    ['confirm', 'Nobody is signed in there.'],
+    ['person', 'The account is signed in there.'],
+  ] as const)('says of a line that goes by its record that %s holds now, and why', async (release, why) => {
+    const given = await registryAnswers(['browser.act']);
+    const input = { session_id: mrfix };
+    pages.Main = () => (
+      <Button label="Do it there" onPress={() => {}} call={{ operation: 'browser.act', input }} />
+    );
+    // The contract as it is once the server says which release holds.
+    const load = mainApp.contracts.mcp;
+    if (load === undefined) throw new Error('The contracts of mcp');
+    const { default: group } = await load();
+    const operationGet = group.operations['mcp.operation_get'];
+    if (operationGet === undefined || !isBuiltContract(operationGet)) throw new Error('mcp.operation_get');
+    const extended = {
+      ...operationGet,
+      input: operationGet.input.extend({ input: z.record(z.string(), z.unknown()).optional() }),
+      output: z.unknown(),
+    };
+    const contracts = {
+      ...mainApp.contracts,
+      mcp: async () => ({
+        default: { ...group, operations: { ...group.operations, 'mcp.operation_get': extended } },
+      }),
+    } as typeof mainApp.contracts;
+    const asked: unknown[] = [];
+    const drawn = await screenTests({ ...mainApp, contracts }, 'main').renderScreen('Main', {
+      framed: true,
+      answers: {
+        ...answers,
+        ...given,
+        'mcp.operation_get': (question: object) => {
+          asked.push(question);
+          const line = (given as unknown as Record<string, (of: object) => { data: object }>)[
+            'mcp.operation_get'
+          ]?.(question);
+          return ok({ ...line?.data, release_now: { release, why } });
+        },
+      } as never,
+    });
+    await press(drawn, page.getByRole('button', { name: 'Do it there' }));
+    const text = page.getAllByRole('dialog').at(-1)?.textContent ?? '';
+    expect(asked).toEqual([{ name: 'browser.act', input }]);
+    expect(text).toContain(why);
+    expect(text).toContain('For this record now');
+    expect(text.includes('"status": "pending_approval"')).toBe(release === 'person');
+  });
+
   it('says that a control without an operation has none, and how an agent shows it', async () => {
     const drawn = await main.renderScreen('Main', { framed: true, answers });
     const link = within(page.getByRole('navigation', { name: 'Main menu' })).getByRole('link', {
@@ -50,6 +116,143 @@ describe('show the call', () => {
     expect(panel.textContent).toContain('/leads');
     expect(panel.textContent).toContain('superseo_gui_show(');
     expect(drawn.address()).toBe('/today');
+  });
+
+  it('prints the call of each control of the frame that changes something', async () => {
+    const link = {
+      name: 'Dana’s coding agent',
+      login_id: mrfix,
+      linked_at: '2027-01-12T08:00:00.000Z',
+      is_yours: true,
+    };
+    const drawn = await main.renderScreen('Main', {
+      framed: true,
+      answers: {
+        ...answers,
+        ...(await registryAnswers([
+          'gui.prefs_set',
+          'gui.showing_stop',
+          'gui.link_remove',
+          'member.session_end',
+          'member.profile_update',
+          'fact.confirm',
+        ])),
+        'gui.view_register': ok(viewOf(link)),
+        'member.session_list': ok({ sessions: [] }),
+      },
+    });
+    /** These change nothing at the server: what they open or hide stands on this page alone. */
+    const viewOnly = /^(Close|person-menu|bell|search|show-call|organization|agent-list|agent-level)$/;
+    const unnamed = 'This control names no operation.';
+    const seen = new Map<string, string>();
+    async function pressAll(among: HTMLElement) {
+      const ids = within(among)
+        .queryAllByRole('button')
+        .concat(within(among).queryAllByRole('radio'), within(among).queryAllByRole('menuitem'))
+        .concat(within(among).queryAllByRole('menuitemradio'));
+      for (const control of ids) {
+        const name =
+          control.getAttribute('data-testid') ??
+          control.getAttribute('aria-label') ??
+          control.textContent ??
+          '';
+        if (seen.has(name) || !control.isConnected || control.closest('main') !== null) continue;
+        await press(drawn, control);
+        const panel = page.queryAllByRole('dialog').at(-1);
+        seen.set(name, panel?.textContent ?? '');
+        if (panel !== undefined) {
+          fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+          await drawn.settle();
+        }
+      }
+    }
+    await pressAll(document.body);
+    await drawn.user.click(page.getByTestId('agent-level'));
+    await drawn.settle();
+    await pressAll(page.getByRole('menu'));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await drawn.settle();
+    await drawn.user.click(page.getByTestId('person-menu'));
+    await drawn.settle();
+    await drawn.user.click(page.getByRole('menuitem', { name: /You/ }));
+    await drawn.settle();
+    await pressAll(page.getAllByRole('dialog').at(-1) ?? document.body);
+    const quiet = [...seen].filter(([, text]) => text.includes(unnamed)).map(([name]) => name);
+    expect(quiet.filter((name) => !viewOnly.test(name))).toEqual([]);
+    expect(seen.get('agent-stop')).toContain('gui.showing_stop');
+    expect(seen.get('agent-disconnect')).toContain('gui.link_remove');
+    const setting = [...seen].filter(([, text]) => text.includes('gui.prefs_set')).map(([, text]) => text);
+    for (const field of ['mode', 'theme', 'showing_level'])
+      expect(
+        setting.some((text) => text.includes(`"${field}"`)),
+        field,
+      ).toBe(true);
+    // None of them ran.
+    for (const name of ['gui.showing_stop', 'gui.link_remove', 'gui.prefs_set'] as const)
+      expect(drawn.api.callsOf(name)).toEqual([]);
+  });
+
+  it('prints the call behind the yes of a question', async () => {
+    const drawn = await main.renderScreen('Main', {
+      framed: true,
+      answers: { ...answers, 'fact.confirm': needsConfirm('One fact.') },
+    });
+    await drawn.press('Confirm the fact');
+    await press(drawn, page.getByTestId('confirm-yes'));
+    const panel = page.getAllByRole('dialog').at(-1);
+    expect(panel?.textContent).toContain('POST /v1/fact/confirm');
+    expect(panel?.textContent).toContain(mrfix);
+    expect(drawn.api.callsOf('fact.confirm')).toMatchObject([{ confirm: false }]);
+  });
+
+  it('prints what the first reading of the page was answered', async () => {
+    pages.ProductPlan = Facts;
+    const drawn = await main.renderScreen('ProductPlan', {
+      framed: true,
+      params: { product: 'mrfix' } as never,
+      answers: {
+        ...answers,
+        'gui.manifest': ok({
+          hash: 'h',
+          screens: [
+            {
+              name: 'ProductPlan',
+              sentence: 'The plan.',
+              address: '/p/[product]/plan',
+              other_addresses: [],
+              menu_path: [],
+              params: [],
+              role: 'viewer',
+              shell: 'desktop',
+              power_mode: false,
+              can_be_shown: true,
+              marks: [],
+              agent_bar: null,
+              operations: ['fact.names_get'],
+            },
+          ],
+          shell_operations: [],
+          pages_outside: [],
+          states: [],
+        } as never),
+        'fact.names_get': ok({
+          own_names: [
+            {
+              id: mrfix,
+              product_id: null,
+              spelling: 'Only in the answer',
+              set_by: null,
+              set_at: '2027-01-12T08:00:00.000Z',
+            },
+          ],
+          other_products: [],
+        }),
+        ...(await registryAnswers(['fact.names_get'])),
+      } as never,
+    });
+    await drawn.user.click(page.getByRole('button', { name: /call/i }));
+    await drawn.settle();
+    expect(page.getAllByRole('dialog').at(-1)?.textContent).toContain('Only in the answer');
   });
 
   it('opens with Alt and Enter on the control, and the control does its own work without Alt', async () => {
@@ -108,6 +311,32 @@ describe('what is printed', () => {
     expect(keys({ effect: 'DANGER', release: 'person', can_be_released: true })).toContain('released');
     expect(keys({ never: { reason: 'member', screen: 'Team' } })).toEqual(['never']);
     expect(keys({}, false)).toEqual(['role']);
+  });
+
+  it('has of a line that goes by its record only the answers that hold for it now', () => {
+    const line = {
+      effect: 'DANGER',
+      release: 'by_state',
+      role: 'member',
+      screen: 'Main',
+      never: null,
+      can_be_released: true,
+    } as never;
+    const keys = (now?: { release: 'confirm' | 'person'; why: string }) =>
+      answersOf({ line, inRole: true, now }).map(({ key }) => key);
+    const both = keys();
+    const confirm = keys({ release: 'confirm', why: 'It is released.' });
+    const person = keys({ release: 'person', why: 'The place is signed in.' });
+    expect(confirm).toEqual(['first', 'confirmed']);
+    expect(person).toContain('waits');
+    expect(person).not.toEqual(confirm);
+    expect(both).toEqual(expect.arrayContaining([...confirm, 'waits']));
+    expect(releaseNowOf({ release_now: { release: 'person', why: 'So.' } })).toEqual({
+      release: 'person',
+      why: 'So.',
+    });
+    expect(releaseNowOf({ release_now: { release: 'none', why: 'So.' } })).toBeNull();
+    expect(releaseNowOf({})).toBeNull();
   });
 
   it('is cut to its first lines', () => {

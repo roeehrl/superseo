@@ -53,15 +53,6 @@ type Limits = ReturnType<typeof budgetNow>;
 const withoutGaps = (given: { [Key in keyof Limits]?: Limits[Key] | undefined }) =>
   Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as Partial<Limits>;
 
-/**
- * The one ceiling that `providerLeft` of packages/llm reads. It has room for a single period, so it holds the
- * budget of the day where there is one: that one stops a fault within hours.
- */
-const enforcedOf = ({ day_budget_micros: day, month_budget_micros: month }: Limits) => ({
-  budget_period: day === null ? 'month' : 'day',
-  budget_micros: day ?? month,
-});
-
 const dollars = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
 const routesOf = (n: number) => (n === 1 ? '1 route' : `${n} routes`);
 
@@ -196,11 +187,7 @@ export default adminRoutes(contracts, {
         ctx.unchanged();
         return provider;
       }
-      await ctx.trx
-        .updateTable('ai_providers')
-        .set({ ...after, ...enforcedOf(after) })
-        .where('id', '=', provider.id)
-        .execute();
+      await ctx.trx.updateTable('ai_providers').set(after).where('id', '=', provider.id).execute();
       ctx.audit({ details: { before, after } });
       return readProvider(ctx, input.provider);
     },

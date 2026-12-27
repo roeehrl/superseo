@@ -6,7 +6,8 @@
  */
 import { z } from 'zod';
 import type { Credential } from '../../core/adapter.ts';
-import { type Conversation, decodeEntities, linksIn, plainText } from '../hacker_news/conversation.ts';
+import { decodeWords } from '../../core/entities.ts';
+import { type Conversation, linksIn, plainText } from '../hacker_news/conversation.ts';
 
 export const itemSchema = z.object({
   id: z.string().min(1),
@@ -101,7 +102,7 @@ export function ofItem(item: Item): Match | null {
   const title = item.title.startsWith(prefix) ? item.title.slice(prefix.length) : item.title;
   const place = placeOf(url);
   return matchOf(source?.includes('Comment') === true ? { ...place, kind: 'comment' } : place, {
-    title: decodeEntities(title),
+    title: decodeWords(title),
     html: item.content_html_raw ?? item.content_html,
     author: item.username ?? null,
     at: item.date_published,
@@ -157,7 +158,7 @@ export function readMail(mail: {
   for (const [, href = '', words = ''] of (mail.html ?? '').matchAll(
     /<a\b[^>]*?\shref\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
   )) {
-    add(decodeEntities(href), words);
+    add(decodeWords(href), words);
   }
   for (const [link] of (mail.text ?? '').matchAll(/https?:\/\/[^\s<>"')\]]+/g)) add(link, '');
   return { ok: true, matches: [...found.values()] };

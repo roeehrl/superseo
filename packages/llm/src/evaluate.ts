@@ -161,6 +161,7 @@ const storedVersionSchema = z.object({
     .default({}),
   route_version: z.number().nullable().default(null),
   instruction_version_id: z.string().nullable().default(null),
+  playbook_version_id: z.string().nullable().default(null),
   whole_suite: z.boolean().default(true),
   brought_case: z.string().nullable().default(null),
 });
@@ -539,7 +540,12 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
         cases.map((one) => {
           const own = tries.get(one.key) ?? [];
           const plain = own.map(({ passed, notes, costMicros, ms }) => ({ passed, notes, costMicros, ms }));
-          return [one.key, { side: { tries: plain, passed: casePasses(own, mustPass(one)) }, tries: own }];
+          const passed = casePasses(own, mustPass(one));
+          // One that went as the side did, so that who reads it sees why.
+          const answered = own.filter(({ parts }) => parts.length > 0);
+          const shown = answered.find((tried) => tried.passed === passed) ?? answered[0];
+          const answer = shown === undefined ? null : readable(shown.parts);
+          return [one.key, { side: { tries: plain, passed, answer }, tries: own }];
         }),
       );
     }

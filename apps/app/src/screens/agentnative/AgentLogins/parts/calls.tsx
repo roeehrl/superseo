@@ -3,7 +3,7 @@ import { effectWord, refusalWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Col, Facts, Link, List, ListRow, Row, Tag, Text } from '@superseo/ui';
+import { Button, Card, Col, Facts, List, ListRow, Row, Tag, Text } from '@superseo/ui';
 import { Chart } from '@superseo/ui/charts';
 
 const { useGo } = screenHooks('AgentLogins');
@@ -111,9 +111,7 @@ export function LastCalls({ calls }: { calls: Calls }) {
       footer={
         <Row wrap gap={8}>
           <Text size="small">{t('agentLogins.calls.no_bodies')}</Text>
-          <Link size="small" href={go.to('AccessLog')}>
-            {t('agentLogins.calls.log')}
-          </Link>
+          <Button label={t('agentLogins.calls.log')} size="small" {...go.way('AccessLog')} />
         </Row>
       }
     >

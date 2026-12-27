@@ -4,10 +4,7 @@ import { endsWell, expect, origins, people, test } from './support/index.ts';
 test('a login that a person ends works no more, and a token works until it is revoked', async ({
   open,
   platform,
-  problems,
 }) => {
-  // The menu counts from operations of other groups, and a release for development answers 501 for one it has not.
-  problems.allow(/status of 501/);
   const { app } = platform;
   await app.agent.administer.ok('product.list', {});
   const page = await open(people.dana, { at: '/settings/agent-logins' });

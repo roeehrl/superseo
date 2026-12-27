@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read, write } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { cursor } from '../../core/fields.ts';
 import {
   type Api,
   apiOf,
@@ -76,8 +77,7 @@ const reviews = read({
     version_id: recordId.optional(),
     /** Stops at the first review that is older. To see changes, give a moment further back. */
     since: instant.optional(),
-    /** What an earlier answer gave as `next`. */
-    cursor: z.string().min(1).optional(),
+    cursor,
     most_pages: z.int().min(1).max(50).default(10),
   }),
   async run(context, { app_id, version_id, since, cursor, most_pages }) {
@@ -88,7 +88,7 @@ const reviews = read({
       { sort: '-createdDate', include: 'response' },
       reviewSchema,
       {
-        from: cursor ?? null,
+        from: cursor,
         most_pages,
         enough: (page) => from !== null && page.some(({ attributes }) => attributes.createdDate < from),
       },
@@ -98,7 +98,7 @@ const reviews = read({
       reviews: items
         .filter(({ attributes }) => from === null || attributes.createdDate >= from)
         .map((item) => toReview(item, responses)),
-      next,
+      next_cursor: next,
     };
   },
 });

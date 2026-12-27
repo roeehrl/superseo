@@ -8,7 +8,7 @@ import {
   ownSubagentTypes,
   runLimits,
 } from '@superseo/api-contract/manifest/agents';
-import type { Trx } from '@superseo/db';
+import { planLimit, type Trx } from '@superseo/db';
 import { type OutputShape, shapeOfJson } from '@superseo/llm';
 import { z } from 'zod';
 import { runChat } from './chat.ts';
@@ -103,7 +103,7 @@ export function createEngine(deps: EngineDeps): Engine {
     });
   }
 
-  /** One of the organization's 20 places, and for a turn: no other turn of the same agent under way. */
+  /** One of the organization's 20 places, or of the fewer that its plan gives it, and for a turn: no other turn of the same agent under way. */
   async function hasPlace(trx: Trx, run: RunRow): Promise<boolean> {
     // Two workers that count at the same time would both take the last place.
     await trx
@@ -118,7 +118,11 @@ export function createEngine(deps: EngineDeps): Engine {
       .where('org_id', '=', run.orgId)
       .where('state', 'in', ['running', 'waiting'])
       .execute();
-    if (active.filter(({ state }) => state === 'running').length >= placesPerOrganization) return false;
+    const places = Math.min(
+      placesPerOrganization,
+      (await planLimit(trx, run.orgId, 'runs_at_once')) ?? placesPerOrganization,
+    );
+    if (active.filter(({ state }) => state === 'running').length >= places) return false;
     const isTurn = (detail: unknown) => (detail as { kind?: unknown } | null)?.kind === 'turn';
     if (!isTurn(run.triggerDetail)) return true;
     return !active.some((other) => other.agent_id === run.agentId && isTurn(other.trigger_detail));

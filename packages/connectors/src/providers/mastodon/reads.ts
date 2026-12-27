@@ -9,17 +9,15 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { cursorOf, isSince, moment, nextPageCursor, pageCursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { at, problem } from './client.ts';
 import { textOf } from './html.ts';
 import { handleOf, idOf, isPublic, type Post, postRef, type Status, statusSchema, toPost } from './posts.ts';
 
-const moment = z.iso.datetime({ offset: true });
 const id = z.string().regex(/^\d+$/, 'This is no id of Mastodon');
 /** In one read. The answer says where the next one goes on. */
 const mostPages = 5;
-const isSince = (given: string, since: string | undefined) =>
-  since === undefined || Date.parse(given) >= Date.parse(since);
 
 /** Mastodon gives the next page as an address, of which only the place is ours to use. */
 function nextOf(headers: Headers): string | null {
@@ -30,14 +28,15 @@ function nextOf(headers: Headers): string | null {
 interface Listing {
   readonly path: string;
   readonly query: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>;
-  readonly from: string | undefined;
+  readonly from: string | null;
   readonly since: string | undefined;
 }
 
 /** Posts from the newest back, until one is older than `since`. */
 async function statusesOf(context: ConnectorContext, { path, query, from, since }: Listing) {
   const { items, next } = await readPages<Status, string>({
-    from: from ?? null,
+    provider: 'mastodon',
+    from,
     most_pages: mostPages,
     async page(max_id) {
       const { headers, body } = await context.http.send({
@@ -81,7 +80,7 @@ const hashtag_posts = read({
     since: moment.optional(),
     /** The newest post that is known already, by its `ref`. */
     newer_than: id.optional(),
-    cursor: id.optional(),
+    cursor: cursorOf(id),
   }),
   run: (context, args) =>
     statusesOf(context, {
@@ -103,7 +102,7 @@ const search_posts = read({
     query: z.string().trim().min(1).max(500),
     since: moment.optional(),
     /** How many are known already, as the last answer said it. */
-    cursor: z.string().regex(/^\d+$/).optional(),
+    cursor: pageCursor,
   }),
   /**
    * Only where the server offers it, and only posts whose authors agreed to be found. A server without it
@@ -112,7 +111,8 @@ const search_posts = read({
   async run(context, { query, since, cursor }) {
     const pageSize = 40;
     const { items, next } = await readPages<Status, number>({
-      from: cursor === undefined ? null : Number(cursor),
+      provider: 'mastodon',
+      from: cursor,
       most_pages: mostPages,
       async page(offset) {
         const { body } = await context.http.send({
@@ -129,7 +129,7 @@ const search_posts = read({
       posts: items
         .filter((status) => isPublic(status) && isSince(status.created_at, since))
         .map((status) => toPost(context, status)),
-      next_cursor: next === null ? null : String(next),
+      next_cursor: nextPageCursor(next),
     };
   },
 });
@@ -254,7 +254,7 @@ const account_posts = read({
     /** The `ref` of an account. The connected one when it is left out. */
     account_ref: id.optional(),
     since: moment.optional(),
-    cursor: id.optional(),
+    cursor: cursorOf(id),
   }),
   run: (context, { account_ref, since, cursor }) =>
     statusesOf(context, {
@@ -287,13 +287,14 @@ const noticeArgs = z.strictObject({
   since: moment.optional(),
   /** The newest notice that is known already, by its `notice_ref`. */
   newer_than: id.optional(),
-  cursor: id.optional(),
+  cursor: cursorOf(id),
 });
 
 /** It does not mark them as read: that is the person's. */
 async function noticesOf(context: ConnectorContext, type: string, args: z.infer<typeof noticeArgs>) {
   const { items, next } = await readPages<Notice, string>({
-    from: args.cursor ?? null,
+    provider: 'mastodon',
+    from: args.cursor,
     most_pages: mostPages,
     async page(max_id) {
       const { headers, body } = await context.http.send({

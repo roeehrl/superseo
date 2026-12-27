@@ -5,6 +5,7 @@
  *
  * https://api.stackexchange.com/docs : authentication, wrapper, throttle, error-handling, paging
  */
+
 import { z } from 'zod';
 import {
   type AppQuota,
@@ -15,13 +16,14 @@ import {
   type PlatformApp,
   read,
 } from '../../core/adapter.ts';
+import { decodeWords } from '../../core/entities.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { moment, nextPageCursor, pageCursor } from '../../core/fields.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { readPages } from '../../core/pages.ts';
 import { nextUtcMidnight } from '../../core/use.ts';
 import {
   type Conversation,
-  decodeEntities,
   gone,
   isoOfSeconds,
   linksIn,
@@ -50,8 +52,6 @@ const keyOf = (app: Credential): string =>
     .min(1)
     .parse(app.api_key ?? app.secret);
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
-
-const moment = z.iso.datetime({ offset: true });
 
 const failures: Readonly<Record<number, ReadError['kind']>> = {
   401: 'app_refused',
@@ -183,7 +183,7 @@ function authorOf(given: z.infer<typeof owner>) {
   if (given?.user_id === undefined) return null;
   return {
     handle: String(given.user_id),
-    name: given.display_name === undefined ? null : decodeEntities(given.display_name),
+    name: given.display_name === undefined ? null : decodeWords(given.display_name),
     url: given.link ?? null,
   };
 }
@@ -198,7 +198,7 @@ function ofQuestion(site: string, question: z.infer<typeof questionSchema>): Que
     kind: 'post',
     conversation_ref: ref,
     in_reply_to: null,
-    title: decodeEntities(question.title),
+    title: decodeWords(question.title),
     text: plainText(question.body),
     author: authorOf(question.owner),
     posted_at: isoOfSeconds(question.creation_date),
@@ -302,6 +302,7 @@ async function readList<Item extends z.ZodType>(
 ) {
   const query = { ...given, filter: 'withbody', sort: 'creation', order: 'desc', pagesize: perPage };
   const { items, next } = await readPages<z.infer<Item>, number>({
+    provider: 'stack_exchange',
     most_pages: mostListPages,
     async page(from) {
       const page = from ?? 1;
@@ -325,40 +326,50 @@ const search_posts = read({
         .default([]),
       since: moment.optional(),
       until: moment.optional(),
-      page: z.int().min(1).default(1),
+      cursor: pageCursor,
     })
     .refine(({ query, tags }) => query !== undefined || tags.length > 0, 'Words or a tag are needed'),
   async run(context, args) {
     const session = openSession(context);
-    const posts: Question[] = [];
-    let page = args.page;
-    for (let count = 1; ; count += 1) {
-      const found = await session.ask(
-        '/search/advanced',
-        '',
-        {
-          site: args.site,
-          q: args.query,
-          tagged: args.tags.length === 0 ? null : args.tags.join(';'),
-          fromdate: args.since === undefined ? null : secondsOf(args.since),
-          todate: args.until === undefined ? null : secondsOf(args.until),
-          sort: 'creation',
-          order: 'desc',
-          page,
-          pagesize: perPage,
-          filter: 'withbody',
-        },
-        questionSchema,
-      );
-      posts.push(...found.items.map((one) => ofQuestion(args.site, one)));
-      const left = found.has_more ? page + 1 : null;
-      const backoff_seconds = session.backoffSeconds();
-      // A pause that the API asks for ends the read, and the next one goes on at this page.
-      if (left === null || backoff_seconds !== null || count >= mostPages || found.quota_remaining === 0) {
-        return { posts, next_page: left, backoff_seconds, quota_left: found.quota_remaining };
-      }
-      page = left;
-    }
+    let quota_left = 0;
+    const { items, next } = await readPages<Question, number>({
+      provider,
+      from: args.cursor,
+      most_pages: mostPages,
+      async page(from) {
+        const page = from ?? 1;
+        const found = await session.ask(
+          '/search/advanced',
+          '',
+          {
+            site: args.site,
+            q: args.query,
+            tagged: args.tags.length === 0 ? null : args.tags.join(';'),
+            fromdate: args.since === undefined ? null : secondsOf(args.since),
+            todate: args.until === undefined ? null : secondsOf(args.until),
+            sort: 'creation',
+            order: 'desc',
+            page,
+            pagesize: perPage,
+            filter: 'withbody',
+          },
+          questionSchema,
+        );
+        quota_left = found.quota_remaining;
+        return {
+          items: found.items.map((one) => ofQuestion(args.site, one)),
+          next: found.has_more ? page + 1 : null,
+          // The API asks for a pause, or takes no more today.
+          pause: session.backoffSeconds() !== null || quota_left === 0,
+        };
+      },
+    });
+    return {
+      posts: items,
+      next_cursor: nextPageCursor(next),
+      backoff_seconds: session.backoffSeconds(),
+      quota_left,
+    };
   },
 });
 

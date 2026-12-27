@@ -14,16 +14,8 @@ import { type ConnectorContext, defineConnector, type GrantedResource, read } fr
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import {
-  accountHost,
-  createGoogle,
-  nextPacificMidnight,
-  type Opened,
-  readGoogleError,
-  tokenHost,
-  tried,
-  withToken,
-} from './google.ts';
+import { nextPacificMidnight, readGoogleError } from '../google/errors.ts';
+import { accountHost, createGoogle, type Opened, tokenHost, tried, withToken } from '../google/sign-in.ts';
 
 const provider = 'google_search_console';
 const api = 'https://searchconsole.googleapis.com';
@@ -313,6 +305,7 @@ async function rowsOfDay(context: ConnectorContext, args: z.infer<typeof rowsSch
   const [total] = known.days;
   if (total === undefined) return { ...about, data_state: null, rows: [], cut_off: false };
   const { items, next } = await readPages<z.infer<ReturnType<typeof answerSchema>>['rows'][number], number>({
+    provider: 'google_search_console',
     most_pages: mostPages,
     async page(from) {
       const start = from ?? 0;

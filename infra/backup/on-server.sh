@@ -24,6 +24,17 @@ server() { # <line>
 # The same in the folder of the stack.
 stack() { server "cd $(printf %q "$root/infra") && $1"; }
 
+# On the server: `docker compose up`, until all of it is healthy. A broker is healthy when it has its line to the API, and
+# after the API was away it takes up to a minute to try again, for which compose alone does not wait.
+up() { # <more for docker compose up> ...
+  local left
+  for left in 6 5 4 3 2 1 0; do
+    (cd "$root/infra" && docker compose up --detach --wait --wait-timeout 420 "$@") && return
+    [ "$left" = 0 ] || sleep 10
+  done
+  return 1
+}
+
 # The value of a line of a file .env, as docker compose reads it. No quotes stand in ours.
 setting() { sed -n "s/^$1=//p" "$2" | tail -n 1; } # <NAME> <file>
 set_setting() { # <NAME> <value> <file>: in the place of the line that is there, also of one behind a #

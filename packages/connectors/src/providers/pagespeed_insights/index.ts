@@ -11,7 +11,8 @@ import { type ConnectorContext, defineConnector, read } from '../../core/adapter
 import { ConnectorError } from '../../core/errors.ts';
 import type { FailedAnswer, ReadError } from '../../core/http.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import { authorizeWithKey, readGoogleError } from './google.ts';
+import { readKeyError } from '../google/errors.ts';
+import { authorizeWithKey } from '../google/key.ts';
 
 const provider = 'pagespeed_insights';
 const endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
@@ -87,7 +88,7 @@ const kindOf = (code: string) => (pageFaults.has(code) ? 'invalid' : 'unavailabl
 
 /** A run that failed is an error answer, or an answer with a `runtimeError`. Both are read the same way. */
 function readError(answer: FailedAnswer): ReadError | null {
-  const read = readGoogleError(answer);
+  const read = readKeyError(answer);
   if (!read?.message?.startsWith('Lighthouse returned error')) return read;
   const codes: string[] = read.message.match(/\b[A-Z]+(?:_[A-Z]+)+\b/g) ?? [];
   const code = codes.find((one) => pageFaults.has(one)) ?? codes[0];

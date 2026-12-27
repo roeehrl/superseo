@@ -408,7 +408,7 @@ export const shell = {
   'call.record_read': 'A read by an agent is logged. A read by you is not.',
   'call.none': 'No operation. This changes only what you look at',
   'call.unnamed':
-    'This control names no operation. What it changes stands only on this page, or it was not said what it calls.',
+    'This control names no operation. It changes only what you look at, or it does not say what it calls.',
   'call.none_address': 'The address it opens',
   'call.none_show': 'The call that opens the same view',
   'call.one_route': 'Three callers, one route',

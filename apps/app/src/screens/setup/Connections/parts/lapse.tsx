@@ -2,7 +2,7 @@
 import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Col, Empty, List, ListRow, Row, Tag, Text } from '@superseo/ui';
+import { Card, Chip, Col, Empty, Link, List, ListRow, Row, Tag, Text } from '@superseo/ui';
 import { type Connection, nameOf } from './connection.ts';
 
 const { useGo } = screenHooks('Connections');
@@ -37,7 +37,14 @@ export function Lapses({
     <Card
       title={t('connections.lapse.title')}
       body="flush"
-      footer={<Text size="small">{t('connections.lapse.about')}</Text>}
+      footer={
+        <Row wrap gap={8}>
+          <Text size="small">{t('connections.lapse.about')}</Text>
+          <Link size="small" href={go.to('Main', {})}>
+            {t('screen.Main')}
+          </Link>
+        </Row>
+      }
     >
       <Reading read={runway}>
         {({ first_stop }) =>

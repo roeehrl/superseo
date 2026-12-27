@@ -728,8 +728,13 @@ describe('a refusal about one comment', () => {
   const newReply = sent('comments', { snippet: { parentId: topId, textOriginal: 'a' } }, {});
   type Context = ReturnType<typeof at>['context'];
   const cases: [string, string, Exchange[], (context: Context) => Promise<unknown>][] = [
-    ['thread', 'not_found', [threads({ videoId }, [])], (c) => reads.thread.run(c, { ref: videoId })],
-    ['its answers', 'not_found', [answers([])], (c) => reads.thread.run(c, { ref: topId })],
+    [
+      'thread',
+      'not_found',
+      [threads({ videoId }, [])],
+      (c) => reads.thread.run(c, { ref: videoId, cursor: null }),
+    ],
+    ['its answers', 'not_found', [answers([])], (c) => reads.thread.run(c, { ref: topId, cursor: null })],
     [
       'send_comment',
       'invalid',
@@ -795,7 +800,7 @@ test('a pace that is too fast is told with its wait', async () => {
   const { context, clock, no } = at([
     { ...slow, response: { ...slow.response, headers: { ...headers, 'retry-after': '120' } } },
   ]);
-  expect(await no(reads.thread.run(context, { ref: videoId }))).toMatchObject({
+  expect(await no(reads.thread.run(context, { ref: videoId, cursor: null }))).toMatchObject({
     kind: 'rate_limited',
     retry_at: new Date(clock.now().getTime() + 120_000),
   });
@@ -893,7 +898,7 @@ describe('the comments', () => {
       answers([answered], undefined, 'p2'),
       answers([more], 'p2'),
     ]);
-    const { replies } = await run(reads.thread.run(context, { ref: videoId }));
+    const { replies } = await run(reads.thread.run(context, { ref: videoId, cursor: null }));
     expect(replies.map(({ ref }) => ref)).toEqual([topId, answerId, more.id]);
     expect(played.left()).toEqual([]);
   });
@@ -902,14 +907,16 @@ describe('the comments', () => {
     const changed = { ...top, snippet: { ...top.snippet, updatedAt: '2027-01-12T08:50:00Z' } };
     const older = comment('UgyOld0000000000000000AaABAg', 'First', '2027-01-11T11:00:00Z', { videoId });
     const { context, run } = at([threads({ videoId }, [threadOf(changed), threadOf(older)])]);
-    const { replies } = await run(reads.thread.run(context, { ref: videoId, since: '2027-01-12T08:00:00Z' }));
+    const { replies } = await run(
+      reads.thread.run(context, { ref: videoId, cursor: null, since: '2027-01-12T08:00:00Z' }),
+    );
     expect(replies).toMatchObject([{ ref: topId, edited_at: '2027-01-12T08:50:00.000Z' }]);
   });
 
   test('reads the others in the thread of a comment', async () => {
     const more = comment(`${topId}.9aBcDeFgHi2`, 'Good.', '2027-01-12T08:59:40Z', { parentId: topId });
     const { context, run } = at([answers([answered, more])]);
-    expect(await run(reads.thread.run(context, { ref: answerId }))).toMatchObject({
+    expect(await run(reads.thread.run(context, { ref: answerId, cursor: null }))).toMatchObject({
       replies: [{ ref: more.id, in_reply_to: topId }],
       next_cursor: null,
     });
@@ -923,7 +930,7 @@ describe('the comments', () => {
       }),
     );
     const { context, run } = at(pages);
-    expect((await run(reads.thread.run(context, { ref: videoId }))).next_cursor).toBe('p6');
+    expect((await run(reads.thread.run(context, { ref: videoId, cursor: null }))).next_cursor).toBe('p6');
   });
 
   test('is not sent where the channel may not answer, or where the comment is gone', async () => {

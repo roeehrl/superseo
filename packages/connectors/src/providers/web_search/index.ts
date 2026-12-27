@@ -24,10 +24,11 @@ import {
   type PlatformApp,
   read,
 } from '../../core/adapter.ts';
+import { decodeEntities } from '../../core/entities.ts';
 import { ConnectorError, type ConnectorErrorKind } from '../../core/errors.ts';
+import { nextPageCursor, pageCursor } from '../../core/fields.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { nextMonth } from '../../core/paid-reads.ts';
-import { decodeEntities } from './entities.ts';
 import { countryOf, defaultLanguage, languageOf } from './targeting.ts';
 
 const provider = 'web_search';
@@ -225,7 +226,7 @@ const searchSchema = z.strictObject({
     .nullable()
     .default(null),
   /** Every page is a search that is paid. */
-  page: z.int().min(1).max(mostPages).default(1),
+  cursor: pageCursor.refine((page) => page === null || page <= mostPages, 'Brave has no such page'),
 });
 
 export interface WebSearchAnswer {
@@ -236,8 +237,7 @@ export interface WebSearchAnswer {
     /** Text from outside, as the title is. Empty when Brave gave none. */
     readonly extract: string;
   }[];
-  /** Whether there is a next page. */
-  readonly more: boolean;
+  readonly next_cursor: string | null;
   /** What was searched in: `en` when no language was asked for, or one that Brave does not have. */
   readonly language: string;
   /** False when a language was asked for that Brave does not have, and English took its place. */
@@ -250,7 +250,8 @@ async function search(
   context: ConnectorContext,
   args: z.infer<typeof searchSchema>,
 ): Promise<WebSearchAnswer> {
-  const { query, limit, page } = args;
+  const { query, limit } = args;
+  const page = args.cursor ?? 1;
   const language = languageOf(args.language);
   const country = countryOf(args.country);
   const answer = await ask(context, {
@@ -271,7 +272,7 @@ async function search(
         title: plain(title),
         extract: plain(description ?? ''),
       })),
-    more: about.more_results_available === true && page < mostPages,
+    next_cursor: nextPageCursor(about.more_results_available === true && page < mostPages ? page + 1 : null),
     language: language ?? defaultLanguage,
     language_known: args.language === null || language !== null,
     country,

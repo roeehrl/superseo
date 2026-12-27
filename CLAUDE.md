@@ -130,7 +130,8 @@ and `fact` (main), `switch` and `kill` (admin). Copy them. `<server>` is `main` 
    - An operation that an autonomy row covers says what it is about: `acts_on(ctx, input)`.
    - A call of an agent that a guard catches is tried before a person is asked: `would` is called, or without one
      `run`, and undone. So a change has no effect outside its transaction.
-   - A READ that has to leave a row in `access_log` says `leaves_log: true`. It writes nothing else.
+   - A READ that has to leave a mark of the reading itself, in `access_log` or `audit_log`, says `leaves_log: true`.
+     It writes nothing else.
    - A line that works in an organization which is not yet the caller's finds it with `organization(trx, input,
      now)`. All of these are in `src/declare.ts`.
 4. Tests, then `pnpm --filter @superseo/api-contract generate:openapi <group>` and
@@ -169,6 +170,8 @@ Do none of that again.
 another organization is `notFound`. A unique key that a caller can hit is a refusal and no fault. Pages are made
 with `readCursor`, `isAfter` and `toPage` of `src/page.ts`, names of people and agents with `actorsOf` of
 `src/actors.ts`. On the main server no text names the admin server.
+A limit of the plan is asked for with `checkRoom(ctx, '<key>')` of `src/domain/controls/limits.ts` before the new row is
+written, and outside the API with `planLimit` of `@superseo/db`.
 
 **After a yes.** The handlers of `approval.give` and `approval.approve` call `ctx.runApproved(id)`, which checks the
 stored item again and calls the `run` of its operation in the same transaction. A job that let an item go, such as
@@ -266,6 +269,8 @@ takes the operations of the line and no other. What is typed is the contract: `D
   a field that is typed in hold an agent back by themselves. A dialog of your own says `useHold('dialog', isOpen)`.
 - What a person can come back to is a parameter of the address, through `useParams`, and never a state: a filter, a
   tab, the record that is open.
+- A page whose address has `walk` ends with `<WalkEnd walk={params.walk} id={params.approval} />` of
+  `@superseo/screens/walk`: Next, the count left, and the way back to the list. The id is the request or the draft.
 
 **The states.** `<Reading read={read}>` and `<ListReading read={list} empty={...}>` show them. Each one is tested.
 
@@ -284,6 +289,8 @@ takes the operations of the line and no other. What is typed is the contract: `D
 - No text of ours is in the code. `const { t, format } = useWords()`, and every date, number and list goes through
   `format`. A key is written out in full where it is used. For a family, such as the words of the states, write a
   table `as const satisfies Record<State, string>`. A count is `{ one, other }` with `{count}`.
+- A control that calls an operation and is no `ActButton` says so with `call={{ operation, input }}`. One that changes
+  only what you look at has none, and "Show the call" says so.
 - Text from outside is `<Outside text={...} />` with an entry of `outside`, and is never put into a sentence of ours.
 - An anchor is the `anchor` of a ui piece. Each mark of the line has one, `login-<id>` among them, and so has each
   control and each field: agents and tests find the page by them. `anchorOf` of a table is that of its rows.

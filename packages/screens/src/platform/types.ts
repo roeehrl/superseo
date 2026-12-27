@@ -77,8 +77,12 @@ export interface PushWords {
 export type PushPermission = 'yes' | 'no' | 'not_asked' | 'impossible';
 
 export interface Push {
-  permission(): Promise<PushPermission>;
-  /** Asks the person where they were not asked, and gives this device's address, or null when they said no. */
+  /** `impossible` also where this installation has no key to sign a push for a browser with. */
+  permission(config: RunConfig): Promise<PushPermission>;
+  /**
+   * Asks the person where they were not asked, and gives this device's address, or null when they said no.
+   * It throws where they said yes and the push service gave no address.
+   */
   register(config: RunConfig, words: PushWords): Promise<PushRegistration | null>;
   /** The link of the notice that a person pressed: the one that opened the app, and each one after it. */
   onOpened(opened: (link: string) => void): () => void;

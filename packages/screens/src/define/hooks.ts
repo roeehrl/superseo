@@ -16,7 +16,7 @@ import {
   useReadOperation,
   useReadPagesOperation,
 } from '../data/read.ts';
-import { type Act, useActOperation } from '../data/use-act.ts';
+import { type Act, roleReaches, useActOperation, useRole } from '../data/use-act.ts';
 import { type Form, type FormOptions, useFormOperation } from '../form/use-form.ts';
 import { addressOf, type ParamValue, readParams } from './address.ts';
 import { screenOf } from './app.ts';
@@ -99,11 +99,22 @@ export interface Hooks<Of extends Server, Operations extends string> {
   useGo(): Go<Of>;
 }
 
+export interface Way {
+  readonly href: string;
+  readonly disabled: boolean;
+  readonly reason: string | undefined;
+}
+
 export interface Go<Of extends Server> {
   /** `go('Lessons', { lesson: id })`. */
   <Name extends PageOf<Of>>(name: Name, ...params: LinkArgs<Name>): void;
   /** The address, for the `href` of a link. */
   to<Name extends PageOf<Of>>(name: Name, ...params: LinkArgs<Name>): string;
+  /**
+   * What a `Button` takes for a link that goes to a page with a higher role than this one: its address, and for whom it
+   * is out of reach that it is off and why (18a section 5). `<Button label={...} {...go.way('AccessLog')} />`.
+   */
+  way<Name extends PageOf<Of>>(name: Name, ...params: LinkArgs<Name>): Way;
   /** To an address that the server gave, or one with options. */
   address(address: string, options?: GoOptions): void;
   back(): void;
@@ -119,15 +130,25 @@ export interface ScreenHooks<Name extends PageName> extends Hooks<ServerOf<Name>
 
 export function useGoTo(): Go<Server> {
   const engine = useEngine();
-  const to = (name: string, params: Readonly<Record<string, ParamValue | undefined>> = {}) => {
+  const role = useRole();
+  const named = (name: string) => {
     const screen = screenOf(engine.app, name);
     if (screen === undefined) throw new Error(`There is no screen ${name}`);
-    return addressOf(screen, params);
+    return screen;
+  };
+  const to = (name: string, params: Readonly<Record<string, ParamValue | undefined>> = {}) =>
+    addressOf(named(name), params);
+  const way = (name: string, params?: Readonly<Record<string, ParamValue | undefined>>): Way => {
+    const { role: lowest } = named(name);
+    const isOpen = roleReaches(engine.app.server, role, lowest);
+    const reason = isOpen ? undefined : engine.words('refused.role', { role: engine.words.role(lowest) });
+    return { href: to(name, params), disabled: !isOpen, reason };
   };
   return Object.assign(
     (name: string, params?: Readonly<Record<string, ParamValue | undefined>>) => engine.go(to(name, params)),
     {
       to,
+      way,
       address: (address: string, options?: GoOptions) => engine.go(address, options),
       back: () => engine.back(engine.app.home),
     },

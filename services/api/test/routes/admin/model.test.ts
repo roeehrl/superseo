@@ -11,6 +11,7 @@ import {
 import {
   buildEvalRun,
   buildEvaluation,
+  buildInstructionVersion,
   buildModelCall,
   buildRun,
   buildRunContent,
@@ -980,6 +981,9 @@ describe('model.route_draft_save', () => {
     expect(await refused({ kind: 'rule', rules: [{ when: {}, pair: 0 }] })).toMatchObject({
       reason: 'invalid',
     });
+    expect(
+      await refused({ kind: 'rule', rules: [{ when: { plans: ['no-such-plan'] }, pair: 0 }] }),
+    ).toMatchObject({ field: 'rules', next: { text: expect.stringContaining('no-such-plan') } });
     expect(await refused({ pairs: [strong, strong] })).toMatchObject({ field: 'pairs' });
     expect(await refused({ pairs: [{ provider: 'anthropic', model: 'nothing' }] })).toMatchObject({
       field: 'pairs',
@@ -1370,6 +1374,40 @@ describe('a shadow run', () => {
       reason: 'invalid',
       field: 'task',
     });
+  });
+
+  test('tries a version of a base that does not serve yet, and no other layer', async () => {
+    const layer = await asPlatform((trx) =>
+      trx
+        .selectFrom('instructions')
+        .select(['id', 'current_version_id'])
+        .where('org_id', 'is', null)
+        .where('layer', '=', 'platform')
+        .where('agent_type', '=', 'planner')
+        .where('locked', '=', false)
+        .executeTakeFirstOrThrow(),
+    );
+    const base = await buildInstructionVersion(app.build, { org_id: null, instruction_id: layer.id });
+    const cost_ceiling_micros = 5_000_000;
+    const refused = (input: { task: 'planner.plan' | 'drafter.write'; version?: number }, id?: string) =>
+      app.staff.admin.refused('model.shadow_start', {
+        ...input,
+        ...(id === undefined ? {} : { instruction_version_id: id }),
+        cost_ceiling_micros,
+      });
+    expect(await refused({ task: 'planner.plan' })).toMatchObject({ field: 'version' });
+    expect(await refused({ task: 'planner.plan', version: 1 }, base.id)).toMatchObject({ field: 'version' });
+    expect(await refused({ task: 'drafter.write' }, base.id)).toMatchObject({ field: 'task' });
+    expect(await refused({ task: 'planner.plan' }, layer.current_version_id ?? '')).toMatchObject({
+      reason: 'state',
+    });
+    const run = await app.staff.admin.ok('model.shadow_start', {
+      task: 'planner.plan',
+      instruction_version_id: base.id,
+      cost_ceiling_micros,
+    });
+    expect(run).toMatchObject({ is_running: true, candidate: { kind: 'instruction', id: base.id } });
+    await app.staff.admin.ok('model.shadow_stop', { shadow_run_id: run.id });
   });
 
   test('has the comparison, what each side cost, and no text', async () => {

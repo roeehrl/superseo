@@ -1,0 +1,61 @@
+# Known faults that a change may be merged with, each for a time. packages.sh reads this file. A fault goes on this list
+# when no version without it can be taken, or when nothing from outside reaches the code. After its day it counts again,
+# so somebody looks once more. The names of packages below are those that bring it in.
+
+# react-native-svg asks for css-select 5, which brings css-what and domutils. They read the selectors and the SVG that are
+# in our own source, at build time and in our own drawings. No text from outside is ever drawn as an SVG.
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-03-31
+reason = "css-what and domutils of react-native-svg read our own selectors and drawings alone"
+
+# Expo reads its own list of patterns with minimatch, while an app is built. Nothing from outside is a pattern there.
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+effectiveUntil = 2027-03-31
+reason = "minimatch of @expo/fingerprint reads the patterns of Expo itself, at build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+effectiveUntil = 2027-03-31
+reason = "minimatch of @expo/fingerprint reads the patterns of Expo itself, at build time alone"

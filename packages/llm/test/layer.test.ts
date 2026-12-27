@@ -29,7 +29,7 @@ beforeEach(async () => {
     await trx.updateTable('model_routes').set({ active: true }).execute();
     await trx
       .updateTable('ai_providers')
-      .set({ is_enabled: true, disabled_at: null, budget_micros: null })
+      .set({ is_enabled: true, disabled_at: null, day_budget_micros: null, month_budget_micros: null })
       .execute();
   });
 });
@@ -662,10 +662,49 @@ describe('budgets', () => {
 
   it('holds the platform to its budget at a provider', async () => {
     await on.test.owner.transaction(owner, (trx) =>
-      trx.updateTable('ai_providers').set({ budget_micros: 5 }).where('key', '=', 'anthropic').execute(),
+      trx
+        .updateTable('ai_providers')
+        .set({ month_budget_micros: 5 })
+        .where('key', '=', 'anthropic')
+        .execute(),
     );
     const own = on.call('orchestrator.generalize', { orgId: null, output: kind });
     expect((await failureOf(on.layer.call(own))).kind).toBe('budget');
+  });
+});
+
+describe('the limit of the plan', () => {
+  it('stops a call beside the budgets of the organization, and the own limit wins', async () => {
+    const limit = (value: number) => ({ key: 'model_spend_day', value, reason: 'As agreed' });
+    const all = await on.test.owner.transaction(owner, async (trx) => {
+      const { plan } = await trx
+        .selectFrom('organizations')
+        .select('plan')
+        .where('id', '=', on.orgId)
+        .executeTakeFirstOrThrow();
+      return trx
+        .insertInto('plan_limits')
+        .values([
+          { source: 'plan', plan, ...limit(100_000_000) },
+          { source: 'own', org_id: on.orgId, ...limit(1) },
+        ])
+        .returning('id')
+        .execute();
+    });
+    const failed = await failureOf(on.layer.call(sorted()));
+    expect(failed).toMatchObject({ kind: 'budget', message: expect.stringContaining('plan') });
+    await on.test.owner.transaction(owner, (trx) =>
+      trx
+        .deleteFrom('plan_limits')
+        .where(
+          'id',
+          'in',
+          all.map(({ id }) => id),
+        )
+        .execute(),
+    );
+    on.anthropic.script('sorter.classify', { output: { kind: 'yes' } });
+    await expect(on.layer.call(sorted())).resolves.toBeDefined();
   });
 });
 
@@ -779,7 +818,7 @@ describe('the other tasks of the layer', () => {
         on.test.owner.transaction(owner, (trx) =>
           trx
             .updateTable('ai_providers')
-            .set({ budget_micros: micros })
+            .set({ day_budget_micros: micros })
             .where('key', '=', 'anthropic')
             .execute(),
         );

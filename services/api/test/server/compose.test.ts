@@ -1,6 +1,6 @@
 /** The composition root with a real database and Redis. */
 
-import { testEnvironment } from '@superseo/api/testing';
+import { testEnvironment, testKeys } from '@superseo/api/testing';
 import { isBuiltContract, operation, unbuiltContract } from '@superseo/api-contract/ops';
 import { loadConnectors, missingAdapters } from '@superseo/connectors';
 import { createTestDatabase, type TestDatabase } from '@superseo/db/testing';
@@ -32,6 +32,8 @@ const config = (server: 'main' | 'admin', release = 'test') => {
   const files: Record<string, string> = {
     '/run/secrets/database_url': database.url,
     '/run/secrets/redis_url': 'redis://127.0.0.1:6379/0',
+    '/run/secrets/master_key': testKeys.MASTER_KEY_FILE,
+    '/run/secrets/pass_signing_key': testKeys.PASS_SIGNING_KEY_FILE,
   };
   const environment = {
     ...testEnvironment(server),

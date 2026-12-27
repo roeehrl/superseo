@@ -170,6 +170,9 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
     const { orgId, runId } = call;
     return database.transaction(callerFor(orgId), async (trx) => {
       const models = await loadModels(trx);
+      // A check that another process made brings a provider back here too.
+      for (const { provider, checkedAt } of models.values())
+        if (checkedAt !== null) health.bringBack(provider, checkedAt);
       const route =
         placement.routeId !== undefined
           ? await loadRouteById(trx, placement.routeId)
@@ -242,11 +245,13 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
     );
     const least = tightest(call.task, budgets);
     if (least === null) return { micros: Infinity, refusal: '' };
-    const { subject, period } = least.budget;
+    const { id, subject, period } = least.budget;
     const refusal =
       subject === 'run'
         ? 'The budget of the run does not hold another call'
-        : `The ${period === 'day' ? 'day' : 'month'}'s budget of the ${subject} does not hold another call`;
+        : id === null
+          ? "The plan's limit on what models cost in a day does not hold another call"
+          : `The ${period === 'day' ? 'day' : 'month'}'s budget of the ${subject} does not hold another call`;
     return { micros: least.left, refusal };
   }
 

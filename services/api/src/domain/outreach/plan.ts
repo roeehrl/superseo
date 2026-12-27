@@ -5,6 +5,7 @@
  */
 import type { MainData, Wire } from '@superseo/api-contract/ops';
 import { sendingHoursSchema, type sequencePayloadSchema } from '@superseo/api-contract/ops/main/outreach';
+import { planLimit } from '@superseo/db';
 import { SubjectMissing } from '@superseo/guardrails';
 import { defaultHours, type PlannedSend, planSends, zoneOf } from '@superseo/guardrails/sending';
 import { sql } from 'kysely';
@@ -146,7 +147,7 @@ export async function loadPlan(ctx: ReadContext, row: SequenceRow) {
     .select('time_zone')
     .where('id', '=', ctx.orgId)
     .executeTakeFirstOrThrow();
-  const mailbox =
+  const held =
     row.mailbox_id === null
       ? null
       : await ctx.trx
@@ -155,6 +156,9 @@ export async function loadPlan(ctx: ReadContext, row: SequenceRow) {
           .where('org_id', '=', ctx.orgId)
           .where('id', '=', row.mailbox_id)
           .executeTakeFirstOrThrow();
+  const ofPlan = await planLimit(ctx.trx, ctx.orgId, 'emails_a_day');
+  const mailbox =
+    held === null ? null : { ...held, cap_today: Math.min(held.cap_today, ofPlan ?? held.cap_today) };
   const steps = await ctx.trx
     .selectFrom('sequence_steps')
     .select(['position', 'subject', 'body', 'wait_days'])

@@ -1,8 +1,8 @@
 /** Connectors: `/connectors`. Chapter 18b section 5.7. */
 import { ActButton, ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Empty, MainAside, PageHead, Stack, Text } from '@superseo/ui';
-import { useEffect } from 'react';
 import { ProviderApps, Theirs } from './parts/apps.tsx';
 import { DatedChanges, KeyAges } from './parts/beside.tsx';
 import { CheckNote, useCheck } from './parts/check.tsx';
@@ -35,13 +35,8 @@ function AdminConnectors() {
   const list = useReadPages('connector.list', { limit: 200 }, { events: [] });
   const check = useCheck(list);
 
-  const { hasMore, isReadingMore, more } = list;
   // The figures are about all of them, and there are as many as providers.
-  useEffect(() => {
-    if (hasMore && !isReadingMore) more();
-  }, [hasMore, isReadingMore, more]);
-
-  const isKnown = list.state === 'ready';
+  const isKnown = useEveryPage(list);
   const beside = list.beside;
   const changes = beside?.dated_changes ?? [];
   const title = useTitle(isKnown ? list.items : null, changes);

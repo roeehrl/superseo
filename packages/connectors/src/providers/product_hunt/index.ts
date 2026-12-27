@@ -20,7 +20,9 @@ import {
   read,
 } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { cursor, moment } from '../../core/fields.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
+import { readPages } from '../../core/pages.ts';
 import {
   type Conversation,
   gone,
@@ -53,8 +55,6 @@ const tokenOf = (app: Credential): string =>
     .min(1)
     .parse(app.developer_token ?? app.secret);
 
-const moment = z.iso.datetime({ offset: true });
-const cursor = z.string().min(1).optional();
 const slug = z.string().regex(/^[a-z0-9-]{1,100}$/, 'This is no slug of Product Hunt');
 const username = z
   .string()
@@ -184,24 +184,20 @@ async function ask<Data extends z.ZodType>(
   return { data: parsed.data, quota_used: used, may_go_on: !(left < costOf(query)), headers };
 }
 
-/**
- * Pages of a list. It ends before the points of the token do, and `next` says where the next read goes on:
- * null means that everything was read.
- */
-async function readWhilePaid<Item>(
+/** Pages of a list. It ends before the points of the token do. */
+const readWhilePaid = <Item>(
   from: string | null,
   page: (after: string | null) => Promise<{ items: Item[]; next: string | null; may_go_on: boolean }>,
-): Promise<{ items: Item[]; next: string | null }> {
-  const items: Item[] = [];
-  let after = from;
-  for (let count = 1; ; count += 1) {
-    const found = await page(after);
-    items.push(...found.items);
-    if (found.next === null || !found.may_go_on || count >= mostPages) return { items, next: found.next };
-    if (found.next === after) throw new Error('Product Hunt gave the same page again');
-    after = found.next;
-  }
-}
+) =>
+  readPages<Item, string>({
+    provider: 'product_hunt',
+    from,
+    most_pages: mostPages,
+    async page(after) {
+      const { items, next, may_go_on } = await page(after);
+      return { items, next, pause: !may_go_on };
+    },
+  });
 
 /** What the API blanks reads as nobody. */
 function authorOf(user: ProductPost['user']) {
@@ -515,7 +511,7 @@ export default defineConnector({
     search_posts: read({
       capability: 'posts.search',
       args: z.strictObject({ topic: slug, since: moment.optional(), until: moment.optional(), cursor }),
-      async run(context, { topic, since, until, cursor: from = null }) {
+      async run(context, { topic, since, until, cursor: from }) {
         const { items, next } = await readWhilePaid<Launch>(from, async (after) => {
           const { data, may_go_on } = await ask(
             context,
@@ -562,7 +558,7 @@ export default defineConnector({
     thread: read({
       capability: 'posts.read',
       args: z.strictObject({ ref, since: moment.optional(), cursor }),
-      async run(context, { ref: at, since, cursor: from = null }) {
+      async run(context, { ref: at, since, cursor: from }) {
         const start = since === undefined ? 0 : Date.parse(since);
         const more_under: string[] = [];
         let top: Conversation | null = null;

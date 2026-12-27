@@ -7,7 +7,8 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
-import { citesOwn, isOfAnswers, itemDimension } from './answers.ts';
+import { citesOwnPage } from '../samples/own-pages.ts';
+import { isOfAnswers, itemDimension } from './answers.ts';
 import { definitionKey, definitionsOf, showDefinition, sourceName, sourcesOf } from './catalog.ts';
 import { drawSeed } from './chance.ts';
 import { componentsOf, ruleOf } from './figures.ts';
@@ -153,7 +154,7 @@ async function samplesOf(ctx: ReadContext, { metric, product_id, dimensions }: R
   const counted = {
     'answers.named': sql`coalesce(s.named, false)`,
     'answers.named_first': sql`coalesce(s.named_first, false)`,
-    'answers.cited': citesOwn,
+    'answers.cited': citesOwnPage,
     'answers.no_search': sql`coalesce(s.searched = 'no', false)`,
     'answers.sources': sql`exists (select from answer_citations c where c.org_id = s.org_id and c.sample_id = s.id
       and c.sampled_at = s.sampled_at and c.host = ${dimensions.host ?? ''})`,

@@ -10,7 +10,7 @@ import type { Clock, IdSource } from '@superseo/api-contract/primitives';
 import { type Database, json, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { rawFilesDueBefore } from './kept.ts';
-import { managed } from './store.ts';
+import { managed, readFilesArea } from './store.ts';
 import { settleUpload } from './uploads.ts';
 
 export interface RetentionParts {
@@ -168,8 +168,12 @@ export async function purgeOrganizationFiles(parts: RetentionParts, orgId: strin
         .execute(),
   );
 
+  // The list of a page that a person took out as a file. It has no row, and its address lasted for minutes.
+  signal?.throwIfAborted();
+  const read = await managed(files).removeArea(orgId, readFilesArea, new Date(now.getTime() - 86_400_000));
+
   return {
-    files: removedFiles,
+    files: removedFiles + read,
     recordings: recordings.rows,
     raw_files: runs.removed + samples.removed,
     uploads_settled: settled,

@@ -10,7 +10,8 @@ import { z } from 'zod';
 import type { ConnectorContext } from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind } from '../../core/errors.ts';
 import type { FailedAnswer, ReadError } from '../../core/http.ts';
-import { readGoogleError, withToken } from '../google_search_console/google.ts';
+import { readGoogleError } from '../google/errors.ts';
+import { withToken } from '../google/sign-in.ts';
 
 export const provider = 'gmail';
 export const hosts = ['gmail.googleapis.com', 'oauth2.googleapis.com'] as const;

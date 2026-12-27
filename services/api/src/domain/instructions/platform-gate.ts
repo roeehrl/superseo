@@ -5,9 +5,9 @@
  */
 import { agentType, agentTypeKeys } from '@superseo/api-contract/manifest/agents';
 import type { ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
-import type { Wire } from '@superseo/api-contract/ops';
+import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type { platformGateSchema } from '@superseo/api-contract/ops/admin/instruction';
-import { summarizeShadow } from '@superseo/llm';
+import { fewestGraded, summarizeShadow } from '@superseo/llm';
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
@@ -19,7 +19,7 @@ import {
   readRuns,
   runRows,
 } from '../evaluations/comparisons.ts';
-import { canBeShadowed, fewestGraded } from '../models/promotion.ts';
+import { canBeShadowed } from '../models/promotion.ts';
 
 export type PlatformGate = Wire<z.output<typeof platformGateSchema>>;
 
@@ -40,6 +40,44 @@ export const tasksReading = ({ agent_type }: GatedLayer): ModelTaskKey[] => [
     ),
   ),
 ];
+
+/** The version of a platform layer that `model.shadow_start` tries beside the one that serves. */
+export async function candidateLayer(
+  ctx: ReadContext,
+  id: string,
+  task: ModelTaskKey,
+): Promise<{ id: string; name: string }> {
+  const field = 'instruction_version_id';
+  const row = await ctx.trx
+    .selectFrom('instruction_versions as v')
+    .innerJoin('instructions as i', 'i.id', 'v.instruction_id')
+    .select(['v.id', 'v.version', 'v.state', 'i.layer', 'i.locked', 'i.agent_type'])
+    .where('v.id', '=', id)
+    .where('i.org_id', 'is', null)
+    .executeTakeFirst();
+  if (row === undefined) throw refuse.notFound('version of a platform layer');
+  if (row.layer === 'playbook') {
+    throw refuse.invalid(
+      field,
+      'This is the layer of a playbook, whose versions playbook.shadow_start tries.',
+    );
+  }
+  if (row.locked) {
+    throw refuse.invalid(field, 'A safety layer goes live on its suites alone, with no shadow run.');
+  }
+  if (row.state === 'current' || row.state === 'superseded') {
+    throw refuse.state(
+      row.state,
+      'A candidate is a version that did not go live yet.',
+      'instruction.draft_save',
+    );
+  }
+  const layer = { locked: row.locked, agent_type: row.agent_type as GatedLayer['agent_type'] };
+  if (!tasksReading(layer).includes(task)) {
+    throw refuse.invalid('task', `No call of ${task} has this layer in its prompt.`);
+  }
+  return { id: row.id, name: `the base of ${row.agent_type ?? 'every agent'}, version ${row.version}` };
+}
 
 /** The newest run about each version for each task. An older one says nothing: the version was asked again since. */
 async function newestRuns(ctx: ReadContext, ids: readonly string[]): Promise<ReadonlyMap<string, RunRow>> {

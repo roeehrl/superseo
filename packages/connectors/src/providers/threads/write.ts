@@ -110,7 +110,7 @@ const text = z
 const fewLinks = ({ text: words, link }: Wanted) => linksOf(words, link) <= mostLinks;
 const tooMany = { path: ['text'], error: `Threads takes ${mostLinks} different links in a post` };
 
-export const post = write({
+export const send_post = write({
   args: z
     .strictObject({
       text,
@@ -125,10 +125,10 @@ export const post = write({
   run: (context, args) => send(context, args),
 });
 
-export const reply = write({
+export const send_reply = write({
   args: z
     .strictObject({
-      /** The id that `search` and `replies` give, and `find_post` for an address. */
+      /** The id that `search_posts` and `thread` give, and `find_post` for an address. */
       post_id: idSchema,
       text,
     })

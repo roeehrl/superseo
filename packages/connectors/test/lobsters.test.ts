@@ -128,7 +128,7 @@ describeConnector(connector, {
           storyAnswer('p00000', '2027-01-11T16:00:00.000Z', 'A log crawler'),
           storyAnswer('bbbbbb', '2027-01-10T16:00:00.000Z', 'Older', 'About crawlers'),
         ],
-        next_page: null,
+        next_cursor: null,
       },
       needs: ['0.short_id', '0.created_at', '0.submitter_user', '0.comments_url'],
     },
@@ -215,6 +215,6 @@ describe('a story or a comment of Lobsters', () => {
           unknown,
         ],
     );
-    expect(await read('search_posts', {}, recorded('many', ...pages))).toMatchObject({ next_page: 5 });
+    expect(await read('search_posts', {}, recorded('many', ...pages))).toMatchObject({ next_cursor: '5' });
   });
 });

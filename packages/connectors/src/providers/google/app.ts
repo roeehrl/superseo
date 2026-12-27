@@ -13,8 +13,8 @@ import {
 } from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
 import { readOAuthError } from '../../core/oauth.ts';
-import { nextPacificMidnight, tokenHost } from '../google_search_console/google.ts';
-import { readGoogleError } from '../pagespeed_insights/google.ts';
+import { nextPacificMidnight, readKeyError } from './errors.ts';
+import { tokenHost } from './sign-in.ts';
 
 const keyHost = 'chromeuxreport.googleapis.com';
 const credentialSchema = z.object({
@@ -86,7 +86,7 @@ export const googleApp: PlatformApp = {
       })),
     ],
   },
-  readError: (answer) => readOAuthError(answer) ?? readGoogleError(answer),
+  readError: (answer) => readOAuthError(answer) ?? readKeyError(answer),
   async check(context) {
     await tryClient(context);
     const { api_key } = credentialSchema.parse(context.app);

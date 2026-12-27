@@ -12,7 +12,7 @@ import {
   type TextTier,
 } from '@superseo/api-contract/manifest/guardrails';
 import { trademarkSchema, trademarksKey } from '@superseo/api-contract/ops';
-import type { Trx } from '@superseo/db';
+import { planLimit, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type {
@@ -853,10 +853,14 @@ async function readMailbox(trx: Trx, id: string, orgId: string, now: Date) {
     .where('day', '=', today)
     .select(['planned', 'sent'])
     .executeTakeFirst();
+  const ofPlan = (await planLimit(trx, orgId, 'emails_a_day')) ?? row.cap_today;
   return {
     sender_name: row.sender_name,
     org_name: organization.name,
-    mailbox: { cap_today: row.cap_today, planned_today: Math.max(health?.planned ?? 0, health?.sent ?? 0) },
+    mailbox: {
+      cap_today: Math.min(row.cap_today, ofPlan),
+      planned_today: Math.max(health?.planned ?? 0, health?.sent ?? 0),
+    },
   };
 }
 

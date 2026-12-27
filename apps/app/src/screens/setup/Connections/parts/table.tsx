@@ -10,9 +10,11 @@ import {
   Col,
   type Column,
   Empty,
+  Link,
   List,
   ListRow,
   Mono,
+  Row,
   SectionHead,
   Table,
   Text,
@@ -42,6 +44,14 @@ export const kindWords = {
   mail: { name: 'connections.kind.mail', about: 'connections.about.mail', none: 'connections.none.mail' },
 } as const satisfies Record<ConnectionKind, Record<'name' | 'about' | 'none', string>>;
 
+/** Where the work of each kind is seen. A product source has no page of its own: its products are in the row. */
+const pages = {
+  source: null,
+  numbers: { screen: 'Numbers', name: 'screen.Numbers', about: 'connections.foot.numbers' },
+  network: { screen: 'Accounts', name: 'screen.Accounts', about: 'connections.foot.network' },
+  mail: { screen: 'Mailboxes', name: 'screen.Mailboxes', about: 'connections.foot.mail' },
+} as const satisfies Record<ConnectionKind, { screen: string; name: string; about: string } | null>;
+
 export const credentialWords = {
   oauth: 'connections.credential.oauth',
   api_key: 'connections.credential.api_key',
@@ -54,7 +64,8 @@ export const credentialWords = {
 /** The state, and under it what else is known: a doubt, a switch of the platform, a pause that the provider asked. */
 export function Health({ connection }: { connection: Connection }) {
   const { t, format, locale } = useWords();
-  const { state, second_try_at, switched_off, slowed_until, quota, last_checked_at, state_at } = connection;
+  const { state, second_try_at, switched_off, slowed_until, quota, last_checked_at, state_at, lapse } =
+    connection;
   const lines = [
     ...(switched_off ? [t('connections.row.switched_off')] : []),
     ...(second_try_at === null
@@ -69,6 +80,13 @@ export function Health({ connection }: { connection: Connection }) {
       : last_checked_at === null
         ? t('connections.row.unchecked')
         : t('connections.row.checked', { at: format.dateTime(last_checked_at) }),
+    ...(lapse === null
+      ? []
+      : [
+          t(lapse.renews_itself ? 'connections.row.renews' : 'connections.row.lapses', {
+            at: format.date(lapse.at),
+          }),
+        ]),
   ];
   return (
     <Col gap={4} align="start">
@@ -144,6 +162,7 @@ export function KindTable({
   const { t, format } = useWords();
   const go = useGo();
   const words = kindWords[kind];
+  const page = pages[kind];
   const columns: readonly Column<Connection>[] = [
     {
       key: 'provider',
@@ -247,7 +266,20 @@ export function KindTable({
           </Text>
         }
       />
-      <Card body="flush" label={t(words.name)}>
+      <Card
+        body="flush"
+        label={t(words.name)}
+        footer={
+          page === null ? undefined : (
+            <Row wrap gap={8}>
+              <Text size="small">{t(page.about)}</Text>
+              <Link size="small" href={go.to(page.screen)}>
+                {t(page.name)}
+              </Link>
+            </Row>
+          )
+        }
+      >
         <Table
           label={t(words.name)}
           columns={columns}

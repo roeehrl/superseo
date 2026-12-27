@@ -17,14 +17,11 @@ import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type { RowsFile, RowsFormat } from '@superseo/api-contract/ops/main/file';
 import { orgFileKey } from '@superseo/api-contract/ports';
 import type { ReadContext } from '../../context.ts';
-import { addressSeconds } from '../../files/index.ts';
+import { addressSeconds, readFilesArea } from '../../files/index.ts';
 import { callerKey } from '../../pipeline/who.ts';
 
 /** The most rows of one such file. It is made while the caller waits, so it has an end. */
 export const mostRowsInFile = 20_000;
-
-/** The area of the file store that holds them: `org/<id>/read/<hash>`. */
-export const readFilesArea = 'read';
 
 export type CellValue =
   | string

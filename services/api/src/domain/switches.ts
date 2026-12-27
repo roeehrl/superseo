@@ -166,19 +166,23 @@ export async function setSwitch(
   const entry = featureSwitch(key);
   const before = await ctx.trx
     .selectFrom('feature_switches')
-    .select('is_on')
+    .select(['id', 'is_on'])
     .where('key', '=', key)
     .where('org_id', orgId === null ? 'is' : '=', orgId)
     .where('mailbox_id', mailboxId === null ? 'is' : '=', mailboxId)
     .forUpdate()
     .executeTakeFirst();
   const values = { is_on: isOn, reason, set_by: ctx.who.identity_id, set_at: ctx.now };
-  const { id } = await ctx.trx
-    .insertInto('feature_switches')
-    .values({ key, org_id: orgId, mailbox_id: mailboxId, ...values })
-    .onConflict((conflict) => conflict.columns(['key', 'org_id', 'mailbox_id']).doUpdateSet(values))
-    .returning('id')
-    .executeTakeFirstOrThrow();
+  // Who set it, when and why stays with the call that changed it.
+  const { id } =
+    before?.is_on === isOn
+      ? before
+      : await ctx.trx
+          .insertInto('feature_switches')
+          .values({ key, org_id: orgId, mailbox_id: mailboxId, ...values })
+          .onConflict((conflict) => conflict.columns(['key', 'org_id', 'mailbox_id']).doUpdateSet(values))
+          .returning('id')
+          .executeTakeFirstOrThrow();
   const was = before?.is_on ?? false;
 
   ctx.record({ kind: 'feature_switch', id, name: entry.name });

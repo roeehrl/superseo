@@ -532,7 +532,7 @@ describe('the reads of dev.to', () => {
     const full = Array.from({ length: 100 }, (_, index) => ({ ...own, id: index + 1 }));
     const { context, run, played } = at([mine(1, full), mine(2, [older, ...full.slice(1)])]);
     const { posts, next_cursor } = await run(
-      reads.account_posts.run(context, { since: '2027-01-01T00:00:00Z' }),
+      reads.account_posts.run(context, { since: '2027-01-01T00:00:00Z', cursor: null }),
     );
     expect(posts).toHaveLength(199);
     expect(next_cursor).toBeNull();
@@ -542,7 +542,7 @@ describe('the reads of dev.to', () => {
   test('gives where to go on after five full pages', async () => {
     const full = Array.from({ length: 100 }, (_, index) => ({ ...own, id: index + 1 }));
     const { context, run } = at([1, 2, 3, 4, 5].map((page) => mine(page, full)));
-    expect((await run(reads.account_posts.run(context, {}))).next_cursor).toBe('6');
+    expect((await run(reads.account_posts.run(context, { cursor: null }))).next_cursor).toBe('6');
   });
 
   test.each([

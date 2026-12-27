@@ -226,6 +226,8 @@ export const clockSchedules = [
   { kind: 'retention.purge', cron: '10 2 * * *', for_each: null },
   { kind: 'metric.ops_snapshot', cron: '55 23 * * *', for_each: 'organization' },
   { kind: 'collect.search_status', cron: '15 4 * * *', for_each: null },
+  { kind: 'connector.health_check', cron: '*/10 * * * *', for_each: 'provider' },
+  { kind: 'playbook.watch', cron: '30 5 * * *', for_each: null },
   { kind: 'run.analyst_daily', cron: '30 4 * * *', for_each: 'product' },
   { kind: 'run.audit', cron: '0 3 * * *', for_each: 'surface whose audit is due' },
   { kind: 'research.scan', cron: '45 1 * * *', for_each: 'pair of product type and surface that is due' },
@@ -236,6 +238,7 @@ export const clockSchedules = [
   { kind: 'collect.store_reviews', cron: '10 */4 * * *', for_each: 'store listing' },
   { kind: 'collect.store_listing', cron: '50 4 * * *', for_each: 'store listing' },
   { kind: 'collect.store_ratings', cron: '55 4 * * *', for_each: 'store listing' },
+  { kind: 'store.experiment_follow', cron: '0 5 * * *', for_each: 'open store experiment' },
   { kind: 'collect.github_activity', cron: '20 5 * * *', for_each: 'repository' },
   { kind: 'collect.community_profile', cron: '30 5 * * 1', for_each: 'repository' },
   { kind: 'collect.security_scorecard', cron: '35 5 * * 1', for_each: 'repository' },
@@ -243,7 +246,7 @@ export const clockSchedules = [
   { kind: 'collect.account_activity', cron: '45 5 * * *', for_each: 'account' },
   { kind: 'collect.post_numbers', cron: '50 5 * * *', for_each: 'post of its own' },
   { kind: 'placement.read_replies', cron: '*/5 * * * *', for_each: 'post whose replies are due' },
-  { kind: 'sample.web_search', cron: '15 6 * * 1', for_each: 'web query' },
+  { kind: 'sample.web_search', cron: '15 6 * * *', for_each: 'web query that is due' },
   { kind: 'sample.store_search', cron: '15 6 * * 2,5', for_each: 'store search term' },
 ] as const satisfies readonly { kind: JobKind; cron: string; for_each: string | null }[];
 export type ClockKind = (typeof clockSchedules)[number]['kind'];
@@ -277,9 +280,18 @@ const aboutOrg = { org_id: idSchema.optional() };
  * asked for in its place. Each kind of the worker with a `gaveUp` is here.
  */
 const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
+  'collect.list_pull_request':
+    'It is read again the next day. Where the pull request was gone for a whole day, its placement was closed.',
   'data.export': 'Its file is marked as failed. Whoever asked for the export starts it again.',
   'data.trace_export': 'Whoever asked for the trace asks for it again.',
   'release.second_reader': 'A person of the organization was asked to decide on the item instead.',
+  'send.approved': 'A person of the organization has the item now, with what is known of it.',
+  'send.labels':
+    'The task says that the labels were not set. A person of the organization asks for them again.',
+  'send.pull_request':
+    'The draft says that no pull request was opened. A person of the organization asks again.',
+  'send.release_draft':
+    'The draft says that it was not saved. A person of the organization asks for it again.',
 };
 
 /** What starts the work of a job again that failed for good, where `job.retry` cannot. Null: `job.retry` can. */

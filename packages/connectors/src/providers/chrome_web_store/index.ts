@@ -16,16 +16,11 @@
 import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { cursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import {
-  createGoogle,
-  type Opened,
-  readGoogleError,
-  tokenHost,
-  tried,
-  withToken,
-} from '../google_search_console/google.ts';
+import { readGoogleError } from '../google/errors.ts';
+import { createGoogle, type Opened, tokenHost, tried, withToken } from '../google/sign-in.ts';
 
 const provider = 'chrome_web_store';
 const api = 'https://chromewebstore.googleapis.com/v2';
@@ -262,6 +257,7 @@ const datePart = (name: string, date: string) => {
 async function askMetrics(context: ConnectorContext, asked: MetricsAsked, metrics: readonly Metric[]) {
   const { item_id, from, to, dimension } = asked;
   const { items, next } = await readPages<MetricRow, string>({
+    provider: 'chrome_web_store',
     most_pages: mostPages,
     async page(token) {
       const { body } = await context.http.send({
@@ -286,7 +282,7 @@ async function askMetrics(context: ConnectorContext, asked: MetricsAsked, metric
             unique_users: uniqueUserCount ?? null,
           })),
         ),
-        next: body.nextPageToken === undefined || body.nextPageToken === '' ? null : body.nextPageToken,
+        next: body.nextPageToken || null,
       };
     },
   });
@@ -335,8 +331,7 @@ const reviewsSchema = z.strictObject({
     .datetime({ offset: true })
     .transform((given) => new Date(given))
     .optional(),
-  /** `next` of an earlier answer. */
-  page: z.string().min(1).optional(),
+  cursor,
 });
 
 const reviewSchema = z.object({
@@ -350,11 +345,12 @@ const reviewSchema = z.object({
  * The newest first. The store gives neither a language, nor a version, nor the reply that is shown, nor when
  * a review was changed. The name of its author is in the raw answer, and nothing here needs it.
  */
-async function reviews(context: ConnectorContext, { item_id, since, page }: z.infer<typeof reviewsSchema>) {
+async function reviews(context: ConnectorContext, { item_id, since, cursor }: z.infer<typeof reviewsSchema>) {
   const isOld = ({ createTime }: z.infer<typeof reviewSchema>) =>
     since !== undefined && new Date(createTime) < since;
   const { items, next } = await readPages<z.infer<typeof reviewSchema>, string>({
-    from: page ?? null,
+    provider: 'chrome_web_store',
+    from: cursor,
     most_pages: 25,
     enough: (found) => found.some(isOld),
     async page(token) {
@@ -368,7 +364,7 @@ async function reviews(context: ConnectorContext, { item_id, since, page }: z.in
       });
       return {
         items: body.reviews,
-        next: body.nextPageToken === undefined || body.nextPageToken === '' ? null : body.nextPageToken,
+        next: body.nextPageToken || null,
       };
     },
   });
@@ -381,7 +377,7 @@ async function reviews(context: ConnectorContext, { item_id, since, page }: z.in
         body: comment,
         written_at: new Date(createTime).toISOString(),
       })),
-    next,
+    next_cursor: next,
   };
 }
 

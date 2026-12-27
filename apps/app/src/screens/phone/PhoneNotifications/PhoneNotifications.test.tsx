@@ -317,7 +317,7 @@ describe('push', () => {
   it('says that a browser without push has none', async () => {
     const drawn = await withPush(['impossible']);
     await drawn.press('Allow push');
-    expect(page.getByText(/^This browser takes no push\./)).not.toBeNull();
+    expect(page.getByText(/^This browser takes no push here\./)).not.toBeNull();
   });
 
   it('says why the server did not take the address, and offers it again', async () => {
@@ -328,6 +328,20 @@ describe('push', () => {
     expect(page.getByText('You have twenty devices. Remove one first.')).not.toBeNull();
     expect(within(page.getByTestId('push')).getByText('Off')).not.toBeNull();
     expect(page.getByRole('button', { name: 'Allow push' })).not.toBeNull();
+  });
+
+  it('says so when the push service gives no address, and takes another try', async () => {
+    const drawn = await withPush(['not_asked', new Error('No push service')], {
+      'notification.device_register': ok(deviceOf()),
+    });
+    await drawn.press('Allow push');
+    expect(page.getByTestId('push-failed').textContent).toMatch(/gave no address/);
+    expect(page.getByRole('button', { name: 'Allow push' }).getAttribute('aria-disabled')).toBeNull();
+    drawn.platform.setPush('yes', address);
+    drawn.api.answer({ 'notification.device_list': devices(deviceOf()) });
+    await drawn.press('Allow push');
+    expect(page.queryByTestId('push-failed')).toBeNull();
+    expect(within(page.getByTestId('push')).getByText('On')).not.toBeNull();
   });
 
   it('is told apart by urgency, and its switches are on Notifications', async () => {

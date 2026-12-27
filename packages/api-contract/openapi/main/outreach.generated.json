@@ -7607,8 +7607,10 @@
                   "input": {
                     "type": "object",
                     "properties": {
+                      "draft_id": { "type": "string", "format": "uuid" },
                       "draft_version_id": { "type": "string", "format": "uuid" },
-                      "note": { "type": "string", "maxLength": 1000 }
+                      "note": { "type": "string", "maxLength": 1000 },
+                      "waits_because": { "type": "string", "const": "check" }
                     },
                     "required": ["draft_version_id"],
                     "additionalProperties": false

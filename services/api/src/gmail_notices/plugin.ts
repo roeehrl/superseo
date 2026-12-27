@@ -6,10 +6,21 @@
  */
 import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
+import { z } from 'zod';
 import { createNoticeReader } from '../../../../packages/connectors/src/providers/gmail/notices.ts';
 import { asJob } from '../domain/machines/call.ts';
 import { refused, sendAnswer } from '../server/operations.ts';
 import { definePlugin } from '../wiring/define.ts';
+
+const credentialShape = z.record(z.string(), z.unknown());
+/** The parts of the app's credential, which is kept as one text. An app without them takes no notice. */
+function partsOf(credential: string | null): Readonly<Record<string, unknown>> {
+  try {
+    return credentialShape.parse(JSON.parse(credential ?? '{}'));
+  } catch {
+    return {};
+  }
+}
 
 export default definePlugin({
   routes: ['provider_notice'],
@@ -63,11 +74,10 @@ export default definePlugin({
       const platformApp = await inOrg(null, (call) =>
         ports.secrets.openPlatformApp(call, { provider: 'google' }),
       );
-      const credential = platformApp?.credential;
       const read = await notices.read({
         authorization: request.headers.authorization ?? null,
         body: Buffer.isBuffer(request.body) ? request.body : new Uint8Array(),
-        app: typeof credential === 'object' ? credential : {},
+        app: partsOf(platformApp?.credential ?? null),
       });
       if (read.ok) {
         const { address, notice_id } = read.notice;

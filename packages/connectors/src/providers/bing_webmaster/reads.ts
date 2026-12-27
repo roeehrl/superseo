@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { nextPageCursor, pageCursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { ask, bingDay, bingTime, dayMs, listOf, nothingFound, quoted } from './client.ts';
 
@@ -346,18 +347,18 @@ const crawlReads = {
 // --------------------------------------------------------------------------------------------------- links
 
 const pageOfLinks = {
-  /** Where an earlier read stopped: its `next_page`. */
-  from_page: count.default(0),
+  cursor: pageCursor,
   most_pages: z.int().min(1).max(100).default(20),
 };
 
 /** Bing counts its pages from 0. */
 async function links<Item>(
-  { from_page, most_pages }: { from_page: number; most_pages: number },
+  { cursor, most_pages }: { cursor: number | null; most_pages: number },
   one: (page: number) => Promise<{ items: Item[]; pages: number }>,
-): Promise<{ items: Item[]; next_page: number | null }> {
+): Promise<{ items: Item[]; next_cursor: string | null }> {
   const { items, next } = await readPages<Item, number>({
-    from: from_page,
+    provider: 'bing_webmaster',
+    from: cursor,
     most_pages,
     async page(from) {
       const page = from ?? 0;
@@ -365,7 +366,7 @@ async function links<Item>(
       return { items: found, next: page + 1 < pages ? page + 1 : null };
     },
   });
-  return { items, next_page: next };
+  return { items, next_cursor: nextPageCursor(next) };
 }
 
 const linkReads = {

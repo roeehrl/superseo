@@ -14,7 +14,7 @@ export const createProviders = (deps: AdapterDeps): ModelProvider[] =>
   Object.values(adapters).map((create) => create(deps));
 
 /**
- * Checks every provider that is switched on and keeps what came of it in `ai_providers`, on the admin app's
+ * Checks every provider that is switched on, or the one that is named, and keeps what came of it in `ai_providers`, on the admin app's
  * handle. For the platform's sweep and for `provider.check`.
  */
 export async function storeProviderChecks(
@@ -25,8 +25,9 @@ export async function storeProviderChecks(
 ): Promise<ReadonlyMap<string, CheckResult>> {
   const caller = { kind: 'job', app: 'admin' } as const;
   const rows = await platform.transaction(caller, (trx) => {
-    const enabled = trx.selectFrom('ai_providers').select('key').where('is_enabled', '=', true);
-    return (only === undefined ? enabled : enabled.where('key', '=', only)).execute();
+    const all = trx.selectFrom('ai_providers').select('key');
+    // One that is named is checked also while it is off: a person tries its key before switching it on.
+    return (only === undefined ? all.where('is_enabled', '=', true) : all.where('key', '=', only)).execute();
   });
   const results = new Map<string, CheckResult>();
   await Promise.all(rows.map(async ({ key }) => results.set(key, await layer.check(key))));

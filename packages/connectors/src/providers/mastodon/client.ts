@@ -61,14 +61,6 @@ export function readError(answer: FailedAnswer): ReadError | null {
   return { ...more, ...(code !== undefined && /^[a-z_]+$/.test(code) ? { code } : {}), ...until };
 }
 
-/** How much of the five minutes is used, from 0 to 1. */
-export function quotaUsed(headers: Headers): number | null {
-  const limit = Number(headers.get('x-ratelimit-limit') ?? Number.NaN);
-  const remaining = Number(headers.get('x-ratelimit-remaining') ?? Number.NaN);
-  if (!(limit > 0) || !Number.isFinite(remaining)) return null;
-  return Math.min(1, Math.max(0, 1 - remaining / limit));
-}
-
 // -------------------------------------------------------------------------------------------------- sign-in
 
 const oauth = createOAuth({

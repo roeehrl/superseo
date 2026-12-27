@@ -358,7 +358,7 @@ function play(exchanges: Exchange[], of: Parameters<typeof start>[1] = {}) {
     played,
     post: (ref: string) => run(reads.post.run(context, { ref })),
     thread: (ref: string) => run(reads.thread.run(context, { ref, depth: 10 })),
-    mentions: () => run(reads.mentions.run(context, {})),
+    mentions: () => run(reads.mentions.run(context, { cursor: null })),
     search: (args: object) => run(reads.search_posts.run(context, reads.search_posts.args.parse(args))),
     account: (account: string) => run(reads.account.run(context, reads.account.args.parse({ account }))),
     accountPosts: (args: object) =>
@@ -477,7 +477,8 @@ describe('connecting', () => {
   });
 
   test('ends the session when a person disconnects, also when it is over', async () => {
-    await play([send('com.atproto.server.deleteSession', null, null)]).revoke();
+    // The app password stays there, so the access has not ended.
+    expect(await play([send('com.atproto.server.deleteSession', null, null)]).revoke()).toBe(false);
     await play([
       send('com.atproto.server.deleteSession', null, { error: 'ExpiredToken' }, { status: 400 }),
     ]).revoke();

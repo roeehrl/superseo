@@ -85,6 +85,17 @@ export function createR2Store(options: R2Options): ManagedFileStore {
     }
   };
 
+  const removeAll = async (keys: readonly string[]): Promise<number> => {
+    if (keys.length === 0) return 0;
+    const Objects = keys.map((Key) => ({ Key }));
+    const answer = await client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }));
+    const failed = answer.Errors?.[0];
+    if (failed !== undefined) {
+      throw new Error(`The file store did not remove a file: ${failed.Code ?? 'no reason'}`);
+    }
+    return keys.length;
+  };
+
   return {
     head,
 
@@ -128,22 +139,33 @@ export function createR2Store(options: R2Options): ManagedFileStore {
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
     },
 
+    async removeArea(orgId, area, before) {
+      const Prefix = `${organizationPrefix(orgId)}${area}/`;
+      let removed = 0;
+      let ContinuationToken: string | undefined;
+      do {
+        const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix, ContinuationToken }));
+        removed += await removeAll(
+          (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
+            Key === undefined || LastModified === undefined || LastModified >= before ? [] : [Key],
+          ),
+        );
+        ContinuationToken = page.IsTruncated === true ? page.NextContinuationToken : undefined;
+      } while (ContinuationToken !== undefined);
+      return removed;
+    },
+
     async removeOrganization(orgId) {
       const Prefix = organizationPrefix(orgId);
       let removed = 0;
       // Each round lists what is left, so no cursor runs over what was just removed.
       for (;;) {
         const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix }));
-        const Objects = (page.Contents ?? []).flatMap(({ Key }) => (Key === undefined ? [] : [{ Key }]));
-        if (Objects.length === 0) return removed;
-        const answer = await client.send(
-          new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }),
+        const gone = await removeAll(
+          (page.Contents ?? []).flatMap(({ Key }) => (Key === undefined ? [] : [Key])),
         );
-        const failed = answer.Errors?.[0];
-        if (failed !== undefined) {
-          throw new Error(`The file store did not remove a file: ${failed.Code ?? 'no reason'}`);
-        }
-        removed += Objects.length;
+        if (gone === 0) return removed;
+        removed += gone;
       }
     },
 

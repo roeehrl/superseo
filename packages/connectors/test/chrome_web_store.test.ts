@@ -147,7 +147,7 @@ describeConnector(connector, {
           },
           { external_review_id: 'r2', stars: 1, body: '', written_at: '2026-12-01T08:00:00.000Z' },
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: ['reviews.0.name', 'reviews.0.rating', 'reviews.0.createTime'],
     },
@@ -225,7 +225,7 @@ describe('a connection', () => {
     for (const ask of [
       () => statusRead.run(context, other),
       () => metrics.run(context, args),
-      () => reviews.run(context, other),
+      () => reviews.run(context, { ...other, cursor: null }),
       () => rating_summary.run(context, other),
     ]) {
       await expect(run<unknown>(ask())).rejects.toMatchObject({
@@ -450,7 +450,7 @@ describe('the reviews', () => {
     const args = reviews.args.parse({ item_id: item, since: '2027-01-11T00:00:00Z' });
     expect(await run(reviews.run(context, args))).toMatchObject({
       reviews: [{ external_review_id: 'r3' }],
-      next: null,
+      next_cursor: null,
     });
     expect(played.asked).toHaveLength(1);
   });
@@ -463,12 +463,12 @@ describe('the reviews', () => {
       ),
     );
     const { context, run } = on(recorded('many', ...pages, reviewsOf({ reviews: [] }, 'p25')));
-    const first = await run(reviews.run(context, { item_id: item }));
-    expect(first).toMatchObject({ next: 'p25' });
+    const first = await run(reviews.run(context, { item_id: item, cursor: null }));
+    expect(first).toMatchObject({ next_cursor: 'p25' });
     expect(first.reviews).toHaveLength(25);
-    expect(await run(reviews.run(context, { item_id: item, page: 'p25' }))).toEqual({
+    expect(await run(reviews.run(context, { item_id: item, cursor: 'p25' }))).toEqual({
       reviews: [],
-      next: null,
+      next_cursor: null,
     });
   });
 });

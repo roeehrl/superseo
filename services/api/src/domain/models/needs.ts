@@ -7,7 +7,7 @@ import {
 } from '@superseo/api-contract/manifest/model-tasks';
 import type { OutputOf, Wire } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/admin/model';
-import type { ModelCapabilities } from '@superseo/llm';
+import { type ModelCapabilities, missingNeeds } from '@superseo/llm';
 
 export type ModelEntry = OutputOf<(typeof contracts.operations)['model.save']>;
 /** An entry that a handler answers. */
@@ -24,24 +24,10 @@ const names: Readonly<Record<ModelNeed, NeedName>> = {
   embeddings: 'embeddings',
 };
 
-/** A large context, as the router of packages/llm reads it. The test holds the two against each other. */
-const largeContext = 200_000;
-
-const covers: Readonly<Record<ModelNeed, (can: ModelCapabilities) => boolean>> = {
-  tools: (can) => can.tools,
-  structuredOutput: (can) => can.structuredOutput,
-  images: (can) => can.images,
-  contextTokens: (can) => can.contextTokens >= largeContext,
-  effortLevels: (can) => can.effortLevels.includes('high'),
-  embeddings: (can) => can.embeddings,
-};
-
 export const needsOf = (task: ModelTaskKey): NeedName[] => modelTask(task).needs.map((need) => names[need]);
 
 export const missingFor = (task: ModelTaskKey, can: ModelCapabilities): NeedName[] =>
-  modelTask(task)
-    .needs.filter((need) => !covers[need](can))
-    .map((need) => names[need]);
+  missingNeeds(task, can).map((need) => names[need]);
 
 /** The column `models.capabilities`, whole. */
 export const capabilitiesOf = (can: ModelCapabilities): Capabilities => ({

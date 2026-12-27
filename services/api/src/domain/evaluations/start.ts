@@ -1,10 +1,12 @@
 /** What `evaluation.run` puts side by side, and what it would cost. Chapter 16 section 11.2, chapter 26 section 7. */
+import type { AgentTypeKey } from '@superseo/api-contract/manifest/agents';
 import type { ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/admin/evaluation';
 import { type CandidateVersion, calibratedPairs, type Pair } from '@superseo/llm';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
+import { tasksReading } from '../instructions/platform-gate.ts';
 import { activeRoute, routeVersion } from '../models/change.ts';
 import { readModelSetting, skipOf } from '../models/providers.ts';
 import { readRunning } from './comparisons.ts';
@@ -141,6 +143,12 @@ export async function readStart(ctx: ReadContext, input: RunInput): Promise<Star
     }
   } else if (input.instruction_version_id !== undefined) {
     const version = await readInstruction(ctx, input.instruction_version_id);
+    if (!tasksReading({ ...version, agent_type: version.agent_type as AgentTypeKey | null }).includes(task)) {
+      throw refuse.invalid(
+        'task',
+        `No call of ${task} has this layer in its prompt, so the two sides would be the same.`,
+      );
+    }
     candidate = { ...live, instruction_version_id: version.id };
     baseline =
       version.current_version_id === version.id

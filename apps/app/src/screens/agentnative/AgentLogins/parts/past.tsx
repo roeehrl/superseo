@@ -2,7 +2,7 @@
 import { levelWord, stateWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { AgentBadge, Card, Col, List, ListGroup, ListRow, Text } from '@superseo/ui';
+import { AgentBadge, Card, Chip, Col, List, ListGroup, ListRow, Text } from '@superseo/ui';
 import type { Login } from './login.tsx';
 
 const { useReadPages } = screenHooks('AgentLogins');
@@ -24,13 +24,21 @@ function useWhy() {
   };
 }
 
-function PastLogin({ login, last }: { login: Login; last: boolean }) {
+function PastLogin({
+  login,
+  last,
+  isAnchored = true,
+}: {
+  login: Login;
+  last: boolean;
+  isAnchored?: boolean;
+}) {
   const { t, format, locale } = useWords();
   const whyOf = useWhy();
   return (
     <ListRow
       title={t('agentLogins.past.row', { client: login.client.name, level: levelWord(locale, login.level) })}
-      anchor={`login-${login.id}`}
+      {...(isAnchored ? { anchor: `login-${login.id}` } : {})}
       top
       last={last}
       lead={<AgentBadge name={login.client.name} />}
@@ -52,7 +60,25 @@ function PastLogin({ login, last }: { login: Login; last: boolean }) {
   );
 }
 
-export function PastLogins() {
+/** The login that the address names, when it works no more: a link to it may be older than its end. */
+export function OverLogin({ login }: { login: Login }) {
+  const { t, locale } = useWords();
+  return (
+    <Card
+      title={t('agentLogins.login.over')}
+      actions={<Chip state="plain">{stateWord(locale, 'mcp_logins', login.state)}</Chip>}
+      body="flush"
+      anchor="over-login"
+    >
+      <List label={t('agentLogins.login.over')}>
+        <PastLogin login={login} last />
+      </List>
+    </Card>
+  );
+}
+
+/** `shownAbove`: the login whose mark is on its own card already. */
+export function PastLogins({ shownAbove }: { shownAbove: string | null }) {
   const { t, locale } = useWords();
   const ended = useReadPages('mcp.login_list', { state: 'ended', limit: 10 }, { events: ['login.*'] });
   const expired = useReadPages('mcp.login_list', { state: 'expired', limit: 10 }, { events: ['login.*'] });
@@ -73,7 +99,12 @@ export function PastLogins() {
                 <ListGroup label={stateWord(locale, 'mcp_logins', key)} />
                 <List label={stateWord(locale, 'mcp_logins', key)}>
                   {items.map((login, index) => (
-                    <PastLogin key={login.id} login={login} last={index === items.length - 1} />
+                    <PastLogin
+                      key={login.id}
+                      login={login}
+                      last={index === items.length - 1}
+                      isAnchored={login.id !== shownAbove}
+                    />
                   ))}
                 </List>
               </>

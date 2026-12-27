@@ -29,6 +29,7 @@ export { type AgentEar, type Engine, type GoOptions, useEngine } from './engine.
 export type { HoldReason, Holds } from './holds.ts';
 export { type Go, type Hooks, type ScreenHooks, screenHooks, shellHooks, useGoTo } from './hooks.ts';
 export { ScreensLayout, useOpenScreen } from './layout.tsx';
+export { NotFoundPage } from './not-found.tsx';
 export { Home, Resolve } from './page.tsx';
 export { usePageContext } from './page-context.ts';
 export { usePlace } from './place.tsx';

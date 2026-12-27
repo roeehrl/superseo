@@ -67,9 +67,23 @@ export async function findFile(call: Pick<FileCall, 'trx' | 'orgId'>, id: string
   }
   const recording = await trx
     .selectFrom('recordings')
-    .select(['id', 'state', 'place', 'file_key', 'size_bytes', 'kept_until', 'created_at'])
-    .where('org_id', '=', orgId)
-    .where('id', '=', id)
+    .innerJoin('browser_sessions', (join) =>
+      join
+        .onRef('browser_sessions.org_id', '=', 'recordings.org_id')
+        .onRef('browser_sessions.id', '=', 'recordings.session_id'),
+    )
+    .select([
+      'recordings.id',
+      'recordings.state',
+      'recordings.place',
+      'recordings.file_key',
+      'recordings.size_bytes',
+      'recordings.kept_until',
+      'recordings.created_at',
+      'browser_sessions.product_id',
+    ])
+    .where('recordings.org_id', '=', orgId)
+    .where('recordings.id', '=', id)
     .executeTakeFirst();
   // A runner's recording stays on its machine and is streamed from there.
   if (recording === undefined || recording.place !== 'cloud' || recording.file_key === null) return null;
@@ -82,7 +96,7 @@ export async function findFile(call: Pick<FileCall, 'trx' | 'orgId'>, id: string
     content_type: 'application/octet-stream',
     size_bytes: recording.size_bytes === null ? null : Number(recording.size_bytes),
     key: recording.file_key,
-    product_id: null,
+    product_id: recording.product_id,
     made_by: null,
     expires_at: recording.kept_until,
     created_at: recording.created_at,

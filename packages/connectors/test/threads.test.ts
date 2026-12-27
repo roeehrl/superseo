@@ -281,7 +281,7 @@ describeConnector(connector, {
     },
   },
   reads: {
-    search: {
+    search_posts: {
       args: { query: 'notes beside', since: '2027-01-10T00:00:00Z' },
       recording: recording(
         'a search',
@@ -323,10 +323,10 @@ describeConnector(connector, {
           ),
         ),
       ),
-      answer: { posts: [readOurs, { ...readOurs, id: '18000000000000003' }], next: null },
+      answer: { posts: [readOurs, { ...readOurs, id: '18000000000000003' }], next_cursor: null },
       needs: ['data'],
     },
-    read_post: {
+    post: {
       args: { post_id: question.id },
       recording: recording('one post', got(`v1.0/${question.id}`, { fields: all }, question)),
       answer: read,
@@ -355,7 +355,7 @@ describeConnector(connector, {
       answer: read,
       needs: ['data', 'data.1.id'],
     },
-    replies: {
+    thread: {
       args: { post_id: ours.id },
       recording: recording(
         'the answers of two people and one of our own',
@@ -369,12 +369,12 @@ describeConnector(connector, {
         under(ours.id, 'conversation', [{ ...answered, id: '18000000000000012' }], 'page-3', 'page-2'),
         under(ours.id, 'conversation', [], null, 'page-3'),
       ),
-      answer: { posts: [readAnswer, { ...readAnswer, id: '18000000000000012' }], next: null },
+      answer: { posts: [readAnswer, { ...readAnswer, id: '18000000000000012' }], next_cursor: null },
       needs: ['data'],
     },
   },
   writes: {
-    post: {
+    send_post: {
       args: { text, link: 'https://pad.codonic.example/1-4' },
       recording: recording(
         'a post that is ready at the second look',
@@ -392,7 +392,7 @@ describeConnector(connector, {
       ),
       not_found: recording('it is not there', ownSince('threads', [ours])),
     },
-    reply: {
+    send_reply: {
       args: { post_id: question.id, text: 'Pad does.' },
       recording: recording(
         'an answer',
@@ -527,7 +527,7 @@ describe('what Threads refuses', () => {
         error: { message, type: 'OAuthException', code: number, error_subcode },
       }),
     ]);
-    expect(await no(connector.writes.post.run(context, { text }, write))).toMatchObject({
+    expect(await no(connector.writes.send_post.run(context, { text }, write))).toMatchObject({
       kind,
       happened: 'no',
     });
@@ -536,7 +536,7 @@ describe('what Threads refuses', () => {
   test('is asked for again when it was too much at once', async () => {
     const one = got(`v1.0/${question.id}`, { fields: all }, question);
     const { context, run } = at([refused(one, 400, { error: { message: 'Too many calls', code: 4 } }), one]);
-    expect(await run(connector.reads.read_post.run(context, { post_id: question.id }))).toEqual(read);
+    expect(await run(connector.reads.post.run(context, { post_id: question.id }))).toEqual(read);
   });
 
   test('is null for a post that is gone', async () => {
@@ -544,7 +544,7 @@ describe('what Threads refuses', () => {
     const { context, run } = at([
       refused(one, 400, { error: { message: 'It does not exist', code: 100, error_subcode: 33 } }),
     ]);
-    expect(await run(connector.reads.read_post.run(context, { post_id: question.id }))).toBeNull();
+    expect(await run(connector.reads.post.run(context, { post_id: question.id }))).toBeNull();
   });
 });
 
@@ -556,8 +556,8 @@ describe('a post of Threads', () => {
     const { context, no, played } = at([roomFor(of, used)]);
     const work =
       of === 'posts'
-        ? connector.writes.post.run(context, { text }, write)
-        : connector.writes.reply.run(context, { text, post_id: question.id }, write);
+        ? connector.writes.send_post.run(context, { text }, write)
+        : connector.writes.send_reply.run(context, { text, post_id: question.id }, write);
     expect(await no(work)).toMatchObject({ kind: 'quota_spent', happened: 'no' });
     expect(played.left()).toEqual([]);
   });
@@ -567,13 +567,13 @@ describe('a post of Threads', () => {
     const { context, run } = at([
       ownSince('threads', [ours, { ...ours, ...made, text: 'Pad works offline now. notes', permalink: url }]),
     ]);
-    const found = connector.writes.post.find?.(context, args, { ...write, since: context.clock.now() });
+    const found = connector.writes.send_post.find?.(context, args, { ...write, since: context.clock.now() });
     expect(await run(found ?? Promise.reject())).toEqual({ id: made.id, url });
   });
 
   test('is refused before it is approved when it is too long or has too many links', () => {
     const takes = (given: { text: string; link?: string }) =>
-      connector.writes.post.args.safeParse(given).success;
+      connector.writes.send_post.args.safeParse(given).success;
     expect(takes({ text: 'a'.repeat(500) })).toBe(true);
     expect(takes({ text: 'a'.repeat(501) })).toBe(false);
     // An emoji counts as its four bytes.
@@ -585,7 +585,8 @@ describe('a post of Threads', () => {
     expect(takes({ text: `${five} www.a.example.`, link: 'https://e.example/x' })).toBe(true);
     expect(takes({ text: five, link: 'https://f.example' })).toBe(false);
     expect(
-      connector.writes.reply.args.safeParse({ post_id: question.id, text: `${five} www.f.example` }).success,
+      connector.writes.send_reply.args.safeParse({ post_id: question.id, text: `${five} www.f.example` })
+        .success,
     ).toBe(false);
   });
 
@@ -595,7 +596,7 @@ describe('a post of Threads', () => {
       begun({ text }),
       statusOf('ERROR', { error_message: 'UNKNOWN' }),
     ]);
-    expect(await no(connector.writes.post.run(context, { text }, write))).toMatchObject({
+    expect(await no(connector.writes.send_post.run(context, { text }, write))).toMatchObject({
       kind: 'invalid',
       code: 'ERROR',
       message: expect.stringContaining('UNKNOWN'),
@@ -609,7 +610,7 @@ describe('a post of Threads', () => {
       ...Array.from({ length: 6 }, () => statusOf('IN_PROGRESS')),
     ]);
     const began = clock.now().getTime();
-    expect(await no(connector.writes.post.run(context, { text }, write))).toMatchObject({
+    expect(await no(connector.writes.send_post.run(context, { text }, write))).toMatchObject({
       kind: 'unavailable',
       happened: 'unknown',
     });
@@ -627,7 +628,7 @@ describe('a post of Threads', () => {
       got(`v1.0/${made.id}`, { fields: 'id,permalink' }, made),
     ]);
     // An address is missing for a post that Threads has flagged.
-    expect(await run(connector.writes.post.run(context, { text }, write))).toEqual({
+    expect(await run(connector.writes.send_post.run(context, { text }, write))).toEqual({
       id: made.id,
       url: null,
     });
@@ -635,22 +636,25 @@ describe('a post of Threads', () => {
 });
 
 describe('the answers under a post of Threads', () => {
-  const { replies } = connector.reads;
+  const { thread } = connector.reads;
 
   test('are those right below it when it is an answer itself', async () => {
     const { context, run } = at([kindOf(ours.id, true), under(ours.id, 'replies', [answered], null)]);
-    const args = replies.args.parse({ post_id: ours.id });
-    expect(await run(replies.run(context, args))).toEqual({ posts: [readAnswer], next: null });
+    const args = thread.args.parse({ post_id: ours.id });
+    expect(await run(thread.run(context, args))).toEqual({ posts: [readAnswer], next_cursor: null });
   });
 
   test('stop at what is known already, and at the most that is wanted', async () => {
     const old = { ...answered, id: '18000000000000013', timestamp: '2027-01-11T16:00:00+0000' };
     const known = at([kindOf(ours.id, false), under(ours.id, 'conversation', [answered, old], 'page-2')]);
-    const since = replies.args.parse({ post_id: ours.id, since: '2027-01-12T00:00:00Z' });
-    expect(await known.run(replies.run(known.context, since))).toEqual({ posts: [readAnswer], next: null });
+    const since = thread.args.parse({ post_id: ours.id, since: '2027-01-12T00:00:00Z' });
+    expect(await known.run(thread.run(known.context, since))).toEqual({
+      posts: [readAnswer],
+      next_cursor: null,
+    });
     const full = at([kindOf(ours.id, false), under(ours.id, 'conversation', [answered], 'page-2')]);
-    const most = replies.args.parse({ post_id: ours.id, most: 1 });
-    expect(await full.run(replies.run(full.context, most))).toMatchObject({ next: 'page-2' });
+    const most = thread.args.parse({ post_id: ours.id, most: 1 });
+    expect(await full.run(thread.run(full.context, most))).toMatchObject({ next_cursor: 'page-2' });
   });
 });
 

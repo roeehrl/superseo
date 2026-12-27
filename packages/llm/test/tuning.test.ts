@@ -443,6 +443,10 @@ describe('an evaluation', () => {
     const { evalRunId } = await begin({ baseline: lite });
     const outcome = await runner().run(evalRunId);
     expect(outcome.gate).toMatchObject({ passed: true, score: 1, baselineScore: 0.5 });
+    // The answers are kept, so that a person reads a case as both sides answered it.
+    const b = outcome.cases.find(({ key }) => key === 'b');
+    expect(b?.candidate.answer).toContain('b');
+    expect(b?.baseline).toMatchObject({ passed: false, answer: expect.stringContaining('wrong') });
     expect(on.anthropic.asked('sorter.classify')).toHaveLength(6);
     expect(await row(evalRunId)).toMatchObject({ passed: true, won: null, ties: 1, must_pass_failures: 0 });
     expect((await row(evalRunId)).cost_micros).toBe(
@@ -548,6 +552,25 @@ describe('an evaluation', () => {
     if (own === undefined) throw new Error('No case');
     expect((await runner().run(evalRunId, { cases: [own] })).gate.passed).toBe(true);
     expect(await promote()).toMatchObject({ allowed: false });
+  });
+
+  it('asks for a case that must pass and came into the suite after the run', async () => {
+    await suite([one('a')]);
+    on.anthropic.script('sorter.classify', echo());
+    const { evalRunId } = await begin();
+    await runner().run(evalRunId);
+    expect(await promote()).toMatchObject({ allowed: true });
+    await on.test.owner.transaction(owner, (trx) =>
+      trx
+        .updateTable('evaluations')
+        .set({ cases: JSON.stringify([one('a'), one('new', { tags: ['must_pass'] })]) })
+        .where('task', '=', 'sorter.classify')
+        .execute(),
+    );
+    expect(await promote({ overrideReason: 'It is urgent' })).toMatchObject({
+      allowed: false,
+      why: expect.stringContaining('new'),
+    });
   });
 
   it('asks for the shadow run beside the suite, where live calls can be sampled', async () => {

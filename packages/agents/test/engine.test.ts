@@ -95,6 +95,28 @@ describe('a run', () => {
   });
 });
 
+describe('a plan with fewer runs at once', () => {
+  it('holds a run once its places are taken, although the 20 are not', async () => {
+    await world.build.row('plan_limits', {
+      source: 'own',
+      org_id: world.orgId,
+      key: 'runs_at_once',
+      value: 1,
+      reason: 'As agreed',
+    });
+    await world.build.row('runs', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      agent_type: 'drafter',
+      trigger: 'rule',
+      state: 'running',
+      budget_micros: 1,
+      max_steps: 1,
+    });
+    expect(await world.work(await world.draft())).toEqual({ state: 'held' });
+  });
+});
+
 describe('what a model may call', () => {
   it('offers the operations of the type and nothing else', async () => {
     world.script('drafter.write', draftText);

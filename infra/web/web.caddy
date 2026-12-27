@@ -6,7 +6,9 @@
 #   }
 #
 # The arguments: the folder of the build, the host of the API that this app calls, and the host of the file
-# store. The end-to-end tests read the headers from this file and fail on whatever a page of theirs is refused.
+# store. WEBPUSH_PUBLIC_KEY in the environment of Caddy is the public half of the key that the worker signs a push
+# for a browser with, the same as the servers have. Without it no browser can turn its notices on.
+# The end-to-end tests read the headers from this file and fail on whatever a page of theirs is refused.
 (web_app) {
 	root * {args[0]}
 	encode zstd gzip
@@ -26,11 +28,11 @@
 	# By itself: in the block above it would put the whole block off to the end, and an answer 404 would have none.
 	header -Server
 
-	# One build serves every installation: this tells it where its API is.
+	# One build serves every installation: this tells it where its API is, and the key of its push.
 	handle /config.json {
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control "no-store"
-		respond `{"api_origin":"https://{args[1]}"}`
+		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}"}`
 	}
 
 	# The name of a built file has a hash of what is in it. One that is missing is missing: with the page in its
@@ -40,7 +42,7 @@
 		header @built Cache-Control "public, max-age=31536000, immutable"
 		file_server
 	}
-	@fixed path /_expo/* /assets/* /fonts/*
+	@fixed path /_expo/* /assets/* /fonts/* /sw.js
 	handle @fixed {
 		header Cache-Control "no-cache"
 		file_server

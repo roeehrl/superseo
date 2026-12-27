@@ -1,7 +1,9 @@
 /** A form for any operation, from the schema of its input. 18b section 4.5. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { mainOperations } from '@superseo/api-contract/registry';
 import { Button } from '@superseo/ui';
-import { fireEvent, screen as page } from '@testing-library/react';
+import { fireEvent, screen as page, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { JsonSchema } from '../src/call/print.ts';
@@ -19,6 +21,11 @@ import {
   planOf,
 } from '../src/palette/schema.ts';
 import { main, mrfix, pages, schemaOf } from './frames.tsx';
+
+/** What `pnpm --filter @superseo/api generate` wrote: the operations that nobody has built. */
+const unbuilt = JSON.parse(
+  readFileSync(join(process.cwd(), '../../services/api/src/routes/unbuilt.generated.json'), 'utf8'),
+) as { readonly main: readonly string[] };
 
 /** Something in every part of a plan, so that every field of it is drawn. */
 function sampleOf(plan: FieldPlan): unknown {
@@ -69,6 +76,19 @@ function choicesIn(plan: FieldPlan): readonly Extract<FieldPlan, { kind: 'one_of
   }
 }
 
+function Held({ plan }: { plan: FieldPlan }) {
+  const [value, setValue] = useState(sampleOf(plan) as Readonly<Record<string, unknown>>);
+  return (
+    <SchemaForm plan={plan} value={value} onChange={setValue} errors={{}} known={{}} onSubmit={() => {}} />
+  );
+}
+
+/** The one choice that a form of this test was made for. */
+function choiceAlone(plan: FieldPlan): Extract<FieldPlan, { kind: 'one_of' }> | null {
+  const [first] = plan.kind === 'group' ? plan.fields : [];
+  return first?.name === 'which' && first.plan.kind === 'one_of' ? first.plan : null;
+}
+
 let held: Readonly<Record<string, unknown>> = {};
 function show(schema: JsonSchema, begin: Readonly<Record<string, unknown>> = {}, errors = {}) {
   pages.SignIn = () => {
@@ -81,6 +101,7 @@ function show(schema: JsonSchema, begin: Readonly<Record<string, unknown>> = {},
         onChange={setValue}
         errors={errors}
         known={{ product_id: [{ value: mrfix, label: 'MrFix' }] }}
+        page={{ product_id: mrfix }}
         onSubmit={() => {}}
       />
     );
@@ -95,12 +116,14 @@ const object = (properties: Record<string, unknown>, required: readonly string[]
 
 describe('the operations of the main app', () => {
   it('each have a form with every field of their input, and every choice is known again', async () => {
-    let built = 0;
+    const skipped: string[] = [];
     const plans: { name: string; plan: FieldPlan }[] = [];
     for (const { name } of mainOperations) {
       const schema = await schemaOf(name);
-      if (schema === null) continue;
-      built += 1;
+      if (schema === null) {
+        skipped.push(name);
+        continue;
+      }
       const plan = planOf(schema);
       expect(['group', 'one_of'], name).toContain(plan.kind);
       expect(() => filledIn(schema, {}), name).not.toThrow();
@@ -108,8 +131,14 @@ describe('the operations of the main app', () => {
         for (const [place, option] of one.options.entries())
           expect(optionOf(one, sampleOf(option.plan)), `${name}: ${option.name}`).toBe(place);
       plans.push({ name, plan });
+      for (const [place, one] of choicesIn(plan).entries())
+        plans.push({
+          name: `${name}, choice ${place + 1}`,
+          plan: one === plan ? one : { kind: 'group', fields: [{ name: 'which', plan: one, needed: true }] },
+        });
     }
-    expect(built).toBeGreaterThan(250);
+    // Exactly those without a contract: a group that this page cannot read is never passed over.
+    expect(skipped.sort()).toEqual([...unbuilt.main].sort());
     // They come with a press: the word of one of their choices is what a page says while it opens.
     pages.SignIn = () => {
       const [place, setPlace] = useState<number | null>(null);
@@ -119,26 +148,36 @@ describe('the operations of the main app', () => {
           <Button label="Next form" onPress={() => setPlace((place ?? -1) + 1)} />
           {here === undefined ? null : (
             <div key={here.name} data-testid="form">
-              <SchemaForm
-                plan={here.plan}
-                value={sampleOf(here.plan) as Readonly<Record<string, unknown>>}
-                onChange={() => {}}
-                errors={{}}
-                known={{}}
-                onSubmit={() => {}}
-              />
+              <Held plan={here.plan} />
             </div>
           )}
         </>
       );
     };
     await main.renderScreen('SignIn', { person: null });
+    let chosen = 0;
     for (const { name, plan } of plans) {
       fireEvent.click(page.getByText('Next form'));
-      if (plan.kind !== 'group') continue;
-      const text = page.getByTestId('form').textContent ?? '';
-      for (const field of plan.fields) expect(text, `${name}.${field.name}`).toContain(labelOf(field.name));
+      const form = page.getByTestId('form');
+      const choice = plan.kind === 'one_of' ? plan : choiceAlone(plan);
+      if (choice === null) {
+        if (plan.kind !== 'group') throw new Error(`${name} has a form of no known kind`);
+        for (const field of plan.fields)
+          expect(form.textContent, `${name}.${field.name}`).toContain(labelOf(field.name));
+        continue;
+      }
+      chosen += 1;
+      const [which] = within(form).getAllByRole('combobox');
+      if (which === undefined) throw new Error(`${name} asks for no shape`);
+      for (const [place, option] of choice.options.entries()) {
+        fireEvent.change(which, { target: { value: String(place) } });
+        if (option.plan.kind !== 'group') continue;
+        for (const { name: field, plan: of } of option.plan.fields)
+          if (of.kind !== 'fixed')
+            expect(form.textContent, `${name}, ${option.name}: ${field}`).toContain(labelOf(field));
+      }
     }
+    expect(chosen).toBeGreaterThan(0);
   }, 120_000);
 });
 
@@ -200,6 +239,22 @@ describe('a form', () => {
     await settle();
     await user.type(page.getByLabelText('Number'), '1');
     expect(held).toEqual({ to: { kind: 'phone', number: '1' } });
+  });
+
+  it('fills in what the page knows in the shape that is chosen, whole or in part', async () => {
+    const shape = (kind: string, properties: Record<string, unknown>) =>
+      object({ kind: { type: 'string', const: kind }, ...properties }, ['kind']);
+    const product = { product_id: { type: 'string', format: 'uuid' } };
+    const either = { oneOf: [shape('all', { why: { type: 'string' } }), shape('product', product)] };
+    const whole = await show(either as unknown as JsonSchema);
+    await whole.user.selectOptions(page.getByRole('combobox', { name: /Which/ }), 'Product');
+    await whole.settle();
+    expect(held).toEqual({ kind: 'product', product_id: mrfix });
+    whole.unmount();
+    const { user, settle } = await show(object({ of: either }));
+    await user.selectOptions(page.getByRole('combobox', { name: /Which Of/ }), 'Product');
+    await settle();
+    expect(held).toEqual({ of: { kind: 'product', product_id: mrfix } });
   });
 
   it('puts what the contract says at its field', async () => {

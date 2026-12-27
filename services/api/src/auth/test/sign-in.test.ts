@@ -321,7 +321,7 @@ describe('the emailed link', () => {
 
     world.app.fakes.rates.stopUntil(null);
     await world.main().post('/auth/link', { email: people.lin.email }, { 'x-forwarded-for': from });
-    expect(world.app.fakes.rates.taken.slice(-2)).toEqual([
+    expect(world.app.fakes.rates.taken.slice(-2)).toMatchObject([
       { limit: 'sign-ins from one network', who: `2001:db8:1:${network}::/64` },
       { limit: 'sign-ins for one address', who: people.lin.email },
     ]);

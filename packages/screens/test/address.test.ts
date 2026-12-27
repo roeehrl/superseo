@@ -45,6 +45,23 @@ describe('reading an address', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('takes the number of a step in a recording, as the server does, and no number for another record', () => {
+    const run = screen('RunDetail', ['/runs/[run]'], {
+      params: [
+        { name: 'run', in: 'path', type: 'id' },
+        { name: 'step', in: 'query', type: 'id' },
+      ],
+    });
+    expect(readParams(run, { run: id, step: '4' })).toEqual({ params: { run: id, step: '4' }, wrong: [] });
+    expect(readParams(run, { run: id, step: id }).wrong).toEqual([]);
+    expect(readParams(run, { run: id, step: '-4' }).wrong).toEqual(['step']);
+    expect(
+      readParams(screen('Runs', ['/runs'], { params: [{ name: 'run', in: 'query', type: 'id' }] }), {
+        run: '4',
+      }).wrong,
+    ).toEqual(['run']);
+  });
+
   it('puts the default for a wrong value, and names it', () => {
     const { params, wrong } = readParams(lessons, {
       state: 'gone',

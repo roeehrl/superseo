@@ -1,4 +1,5 @@
 import { json } from '@superseo/db';
+import { fixedId } from '@superseo/testing';
 import { buildFact, buildNeverSay } from '@superseo/testing/builders/product';
 import { people, tidewater } from '@superseo/testing/world';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
@@ -248,6 +249,7 @@ describe('the second reader', () => {
       said: 'agreed',
       reason: 'It is what was asked for.',
       words: [],
+      call_id: fixedId('call', 'reviewer.second'),
       cost_micros: 10,
     });
     const [asked] = world.fake.asked;

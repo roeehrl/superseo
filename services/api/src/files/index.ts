@@ -18,5 +18,5 @@ export {
   type RetentionParts,
   removeOrganizationFiles,
 } from './retention.ts';
-export { contentDisposition, type ManagedFileStore, managed } from './store.ts';
+export { contentDisposition, type ManagedFileStore, managed, readFilesArea } from './store.ts';
 export { deleteFile, maxBytesFor, settleUpload, startUpload, type Upload, uploadLimits } from './uploads.ts';

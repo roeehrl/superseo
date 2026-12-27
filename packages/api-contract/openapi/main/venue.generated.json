@@ -1944,33 +1944,38 @@
                                   "type": "object",
                                   "properties": {
                                     "community": {
-                                      "type": "object",
-                                      "properties": {
-                                        "most": {
-                                          "type": "integer",
-                                          "minimum": 0,
-                                          "maximum": 9007199254740991
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "most": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "days": { "type": "number", "exclusiveMinimum": 0 },
+                                            "used": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "left": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "free_at": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "date-time" },
+                                                { "type": "null" }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["most", "days", "used", "left", "free_at"],
+                                          "additionalProperties": false
                                         },
-                                        "days": { "type": "number", "exclusiveMinimum": 0 },
-                                        "used": {
-                                          "type": "integer",
-                                          "minimum": 0,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "left": {
-                                          "type": "integer",
-                                          "minimum": 0,
-                                          "maximum": 9007199254740991
-                                        },
-                                        "free_at": {
-                                          "anyOf": [
-                                            { "type": "string", "format": "date-time" },
-                                            { "type": "null" }
-                                          ]
-                                        }
-                                      },
-                                      "required": ["most", "days", "used", "left", "free_at"],
-                                      "additionalProperties": false
+                                        { "type": "null" }
+                                      ]
                                     },
                                     "community_links": {
                                       "anyOf": [
@@ -2080,33 +2085,38 @@
                                             "additionalProperties": false
                                           },
                                           "community": {
-                                            "type": "object",
-                                            "properties": {
-                                              "most": {
-                                                "type": "integer",
-                                                "minimum": 0,
-                                                "maximum": 9007199254740991
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "most": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "days": { "type": "number", "exclusiveMinimum": 0 },
+                                                  "used": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "left": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "free_at": {
+                                                    "anyOf": [
+                                                      { "type": "string", "format": "date-time" },
+                                                      { "type": "null" }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": ["most", "days", "used", "left", "free_at"],
+                                                "additionalProperties": false
                                               },
-                                              "days": { "type": "number", "exclusiveMinimum": 0 },
-                                              "used": {
-                                                "type": "integer",
-                                                "minimum": 0,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "left": {
-                                                "type": "integer",
-                                                "minimum": 0,
-                                                "maximum": 9007199254740991
-                                              },
-                                              "free_at": {
-                                                "anyOf": [
-                                                  { "type": "string", "format": "date-time" },
-                                                  { "type": "null" }
-                                                ]
-                                              }
-                                            },
-                                            "required": ["most", "days", "used", "left", "free_at"],
-                                            "additionalProperties": false
+                                              { "type": "null" }
+                                            ]
                                           },
                                           "community_links": {
                                             "anyOf": [
@@ -2287,17 +2297,22 @@
                                           "additionalProperties": false
                                         },
                                         "community": {
-                                          "type": "object",
-                                          "properties": {
-                                            "posts": {
-                                              "type": "integer",
-                                              "minimum": 0,
-                                              "maximum": 9007199254740991
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "posts": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "days": { "type": "number" }
+                                              },
+                                              "required": ["posts", "days"],
+                                              "additionalProperties": false
                                             },
-                                            "days": { "type": "number" }
-                                          },
-                                          "required": ["posts", "days"],
-                                          "additionalProperties": false
+                                            { "type": "null" }
+                                          ]
                                         }
                                       },
                                       "required": ["account_per_day", "account_per_week", "community"],

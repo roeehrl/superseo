@@ -78,10 +78,20 @@ export interface Marked {
   readonly words: readonly string[];
 }
 
-/** A mark with no subject is on everything. */
-export const isOn = (mark: Mark, { metric, surface, product_id, words }: Marked): boolean =>
-  (mark.product_id === null || mark.product_id === product_id) &&
-  (mark.subject === '' || [metric, surface, ...words].includes(mark.subject));
+/**
+ * A mark with no subject is on everything. The subject of a running listing test is its store and its language, as
+ * `google_play/de-DE`, and it is on every number of that store: a store counts installs for all languages together.
+ */
+export const isOn = (mark: Mark, { metric, surface, product_id, words }: Marked): boolean => {
+  if (mark.product_id !== null && mark.product_id !== product_id) return false;
+  const named = [metric, surface, ...words];
+  const [store = ''] = mark.subject.split('/');
+  return (
+    mark.subject === '' ||
+    named.includes(mark.subject) ||
+    (mark.kind === 'test_running' && named.includes(store))
+  );
+};
 
 /**
  * The marks of what the organization did itself: 09 section 7, 11 section 5, 12, 15 section 3 and 16 section 8.

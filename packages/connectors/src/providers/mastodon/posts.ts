@@ -6,10 +6,10 @@
  */
 import { z } from 'zod';
 import type { ConnectorContext } from '../../core/adapter.ts';
+import { moment } from '../../core/fields.ts';
 import { at, problem } from './client.ts';
 import { linksOf, textOf } from './html.ts';
 
-const moment = z.iso.datetime({ offset: true });
 const count = z.number();
 
 const accountOfPost = z.object({

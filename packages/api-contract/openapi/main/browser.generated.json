@@ -5055,7 +5055,8 @@
                         "minLength": 1,
                         "maxLength": 8000,
                         "format": "base64",
-                        "contentEncoding": "base64"
+                        "contentEncoding": "base64",
+                        "writeOnly": true
                       }
                     },
                     "required": ["account_id", "kind", "label", "origin", "at", "sealed"],

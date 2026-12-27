@@ -1,4 +1,5 @@
 import thread, { replyKindSchema } from '@superseo/api-contract/ops/main/thread';
+import { showingWord } from '@superseo/i18n';
 import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoViolation, ok } from '../src/testing/index.ts';
@@ -422,6 +423,57 @@ describe('the other frames', () => {
     expect(page.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
     expect(page.queryByRole('button', { name: /Search/ })).toBeNull();
     expect(drawn.api.callsOf('gui.view_register')).toEqual([]);
+  });
+
+  it('reads again whether the weekly review waits when a day begins where the person is', async () => {
+    const drawn = await main.renderScreen('Main', framed);
+    const reads = () => drawn.api.callsOf('weekly.get').length;
+    const before = reads();
+    // It is 10:00 in Berlin.
+    await drawn.pass(13 * 3_600_000);
+    expect(reads()).toBe(before);
+    await drawn.pass(3_600_000 + 1000);
+    expect(reads()).toBe(before + 1);
+    await drawn.pass(24 * 3_600_000);
+    expect(reads()).toBe(before + 2);
+  });
+
+  it('has neither the agent logins nor the showing level in the menu of a phone', async () => {
+    const drawn = await main.renderScreen('PhoneToday', {
+      framed: true,
+      answers: { ...mainAnswers, 'member.session_list': ok({ sessions: [] }) },
+      onPhone: true,
+    });
+    await drawn.user.click(page.getByTestId('person-menu'));
+    await drawn.settle();
+    expect(page.getAllByRole('menuitem').length).toBeGreaterThan(1);
+    expect(page.queryByRole('menuitem', { name: /Agent logins/ })).toBeNull();
+    await drawn.user.click(page.getByRole('menuitem', { name: /You/ }));
+    await drawn.settle();
+    expect(page.getByRole('button', { name: 'Night' })).not.toBeNull();
+    expect(page.queryByText('It opens each finished part of its work.')).toBeNull();
+    expect(page.queryByText(showingWord('en', 'checkpoints'))).toBeNull();
+  });
+
+  it('says on every tab of a phone who paused what, and leads to Status', async () => {
+    const paused = ok(
+      organizationOf({
+        pauses: {
+          agents: { is_on: true, changed_by: dana, changed_at: at },
+          outbound: { is_on: false, changed_by: null, changed_at: null },
+        },
+      }) as never,
+    );
+    for (const name of ['PhoneToday', 'PhoneInbox', 'PhoneStatus', 'PhoneNotifications'] as const) {
+      const drawn = await main.renderScreen(name, {
+        framed: true,
+        answers: { ...mainAnswers, 'org.get': paused },
+        onPhone: true,
+      });
+      expect(page.getByText(/Dana Reyes paused all agents, Mon 11 Jan/), name).not.toBeNull();
+      expect(page.getByRole('link', { name: 'Open Status' }).getAttribute('href')).toBe('/agents');
+      drawn.unmount();
+    }
   });
 
   it('has the menu of the platform on the admin app, and no switch of organization or mode', async () => {

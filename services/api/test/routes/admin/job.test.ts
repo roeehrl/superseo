@@ -445,6 +445,8 @@ describe('a job that closed its record when it gave up', () => {
     ['data.export', 'starts it again'],
     ['data.trace_export', 'asks for it again'],
     ['release.second_reader', 'was asked to decide'],
+    ['send.approved', 'has the item now'],
+    ['send.pull_request', 'asks again'],
   ])('%s is not queued again, and says what helps', async (kind, instead) => {
     const job_id = await failed({ kind });
     expect(await app.staff.admin.refused('job.retry', { org_id: codonic.id, job_id })).toMatchObject({

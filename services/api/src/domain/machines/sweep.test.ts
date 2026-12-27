@@ -167,6 +167,9 @@ const ramp = (
       ramp_week_started_at: ago(7 * day),
       ...values,
     });
+    if (name === 'a clean week under the cap of the plan') {
+      await one.insert('plan_limits', { source: 'own', key: 'emails_a_day', value: 6, reason: 'As agreed' });
+    }
     if (name !== 'a week in which nothing was sent') {
       await one.insert('approvals', { ...approval, state: 'used', mailbox_id: id, used_at: ago(day) });
     }
@@ -592,6 +595,12 @@ const cases: readonly Case[] = [
     'a clean week',
     { ramp_step: 1, cap_today: 5 },
     { ramp_step: 2, cap_today: 8, state: 'ramping', ramp_week_started_at: due },
+  ),
+  ramp(
+    'mailbox_ramp_step',
+    'a clean week under the cap of the plan',
+    { ramp_step: 1, cap_today: 5 },
+    { ramp_step: 2, cap_today: 6, state: 'sending' },
   ),
   ramp(
     'mailbox_ramp_step',

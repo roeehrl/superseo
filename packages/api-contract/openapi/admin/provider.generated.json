@@ -1365,7 +1365,8 @@
                         "type": "string",
                         "minLength": 8,
                         "maxLength": 1000,
-                        "pattern": "^[\\x21-\\x7e]+$"
+                        "pattern": "^[\\x21-\\x7e]+$",
+                        "writeOnly": true
                       }
                     },
                     "required": ["provider", "key"],

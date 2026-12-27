@@ -1,0 +1,124 @@
+/**
+ * Each ranking update of Google's Search Status Dashboard as a mark that every organization sees. Chapter 09
+ * sections 3, 4 and 7, chapter 15 section 3. The mark carries the first and the last day of the rollout, because a
+ * verdict about search waits until a week after the last. An update that is only announced is a mark of the day on
+ * which Google wrote of it, with a kind of its own, so that a plan holds back no verdict.
+ */
+import { isConnectorError } from '@superseo/connectors';
+import { z } from 'zod';
+import { UnreadableError } from '../collecting/index.ts';
+import type { JobContext } from '../context.ts';
+import { defineJob } from '../define.ts';
+import { orWait } from '../github_jobs/reading.ts';
+
+const provider = 'google_search_status';
+/** The connector host reads for an organization, and this file is read for none: a number that no row has. */
+const nobody = '00000000-0000-0000-0000-000000000000';
+
+const updatesSchema = z.array(
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    kind: z.enum(['core', 'spam', 'other']),
+    announced_on: z.iso.date(),
+    starts_on: z.iso.date().nullable(),
+    ends_on: z.iso.date().nullable(),
+    url: z.url(),
+  }),
+);
+type Update = z.infer<typeof updatesSchema>[number];
+
+interface Mark {
+  readonly kind: string;
+  readonly starts_on: string;
+  readonly ends_on: string | null;
+  readonly note: string;
+}
+
+const kinds = { core: 'core_update', spam: 'spam_update', other: 'ranking_update' } as const;
+
+/** Google's own name where it is a name and nothing else. The address of the entry says which update it is. */
+const nameOf = ({ title }: Update): string =>
+  /^[\p{L}\p{N} .,'()&-]{1,120}$/u.test(title) ? title : 'A ranking update';
+
+const markOf = (update: Update): Mark => {
+  const { kind, announced_on, starts_on, ends_on, url } = update;
+  const note = `${nameOf(update)}. ${url}`;
+  if (starts_on === null) {
+    return { kind: 'ranking_update_announced', starts_on: announced_on, ends_on: announced_on, note };
+  }
+  // The days are those of California, and an end before the start would be a slip of the dashboard.
+  const ends = ends_on !== null && ends_on < starts_on ? starts_on : ends_on;
+  return { kind: kinds[kind], starts_on, ends_on: ends, note };
+};
+
+/** Makes what is new and sets right what Google changed since. Answers how many marks it wrote. */
+const save = (ctx: JobContext, updates: readonly Update[]): Promise<number> =>
+  ctx.asPlatform(async ({ trx }) => {
+    const known = await trx
+      .selectFrom('annotations')
+      .select(['id', 'kind', 'starts_on', 'ends_on', 'note'])
+      .where('org_id', 'is', null)
+      .where('source', '=', provider)
+      .where('subject', '=', '')
+      .forUpdate()
+      .execute();
+    let written = 0;
+    for (const update of updates) {
+      const mark = markOf(update);
+      // The first day and the kind can change from the announcement to the rollout, and the address does not.
+      const before =
+        known.find(({ note }) => note?.endsWith(` ${update.url}`)) ??
+        known.find(({ kind, starts_on }) => kind === mark.kind && starts_on === mark.starts_on);
+      if (before === undefined) {
+        await trx
+          .insertInto('annotations')
+          .values({ org_id: null, source: provider, subject: '', ...mark })
+          .onConflict((conflict) => conflict.doNothing())
+          .execute();
+      } else {
+        const isSame = (Object.keys(mark) as (keyof Mark)[]).every((key) => before[key] === mark[key]);
+        if (isSame) continue;
+        await trx.updateTable('annotations').set(mark).where('id', '=', before.id).execute();
+      }
+      written += 1;
+    }
+    return written;
+  });
+
+export default defineJob<Record<string, never>>({
+  kind: 'collect.search_status',
+  payload: z.strictObject({}),
+  run: (ctx) =>
+    orWait(ctx, async () => {
+      const { answer } = await ctx.ports.connectors.host.read(nobody, {
+        provider,
+        connection_id: null,
+        method: 'ranking_updates',
+        args: {},
+        keep_raw: true,
+        onRaw: ({ key }) => ctx.log.debug({ raw_file_key: key }, 'A raw answer is kept'),
+        signal: ctx.signal,
+      });
+      const read = updatesSchema.safeParse(answer);
+      if (!read.success) {
+        const where = read.error.issues[0]?.path.join('.') ?? '';
+        throw new UnreadableError(`The answer has another form than expected${where && `, at ${where}`}`);
+      }
+      const written = await save(ctx, read.data);
+      ctx.log.info({ updates: read.data.length, written }, 'The ranking updates are marked');
+      return undefined;
+    }),
+  async gaveUp(ctx, _payload, error) {
+    // No record waits for it. Verdicts about search rest on it, so somebody has to know.
+    ctx.log.error(
+      {
+        alert: 'collector_missed_day',
+        level_of_alert: 'warn',
+        provider,
+        error_kind: isConnectorError(error) ? error.kind : null,
+      },
+      'The ranking updates were not read today',
+    );
+  },
+});

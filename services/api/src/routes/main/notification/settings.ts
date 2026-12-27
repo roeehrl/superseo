@@ -99,9 +99,7 @@ export default mainPart(contracts, {
         throw refuse.invalid('quiet_hours', 'Quiet hours begin and end at two different times.');
       }
       const time_zone =
-        typeof input.time_zone === 'string'
-          ? await checkTimeZone(ctx.trx, input.time_zone)
-          : input.time_zone;
+        typeof input.time_zone === 'string' ? await checkTimeZone(ctx.trx, input.time_zone) : input.time_zone;
       const membershipId = ownMembership(ctx);
       await lockOwn(ctx, membershipId);
       const { schedule: before } = await readReader(ctx);

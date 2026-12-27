@@ -766,7 +766,7 @@ describeConnector(forSuite, {
           reviewAnswer('review-2', '2027-01-10T12:00:00.000Z', replyAnswer),
           reviewAnswer('review-1', '2027-01-08T12:00:00.000Z'),
         ],
-        next: null,
+        next_cursor: null,
       },
       needs: [
         'data',
@@ -2108,6 +2108,28 @@ describe('the reports', () => {
     });
   });
 
+  test('of downloads give the first ones of each campaign link, by its token', async () => {
+    const head = ['Date', 'Download Type', 'Source Type', 'Campaign', 'Territory', 'Counts'];
+    const first = (campaign: string, count: number) => [
+      '2027-01-10',
+      'First-time download',
+      'Web referrer',
+      campaign,
+      'US',
+      count,
+    ];
+    const file = segment('part-1', [head, first('ss-bluesky', 4), first('', 11), first('ss-bluesky', 2)]);
+    const { run } = setUp(recording('downloads', segments('file-9', file.record), file.answer));
+    // The app is told where a person chose some of them: Apple's id of a file says nothing of it.
+    const answer = await run('report', { app_id: app, report: 'downloads', file_id: 'file-9' });
+    expect(answer).toMatchObject({
+      rows: [
+        { kind: 'first_time_download', campaign: 'ss-bluesky', count: 6 },
+        { kind: 'first_time_download', campaign: null, count: 11 },
+      ],
+    });
+  });
+
   test('of use keep the day of the download, from which "kept after 7 days" is counted', async () => {
     const head = [
       'Date',
@@ -2157,7 +2179,7 @@ describe('the reviews', () => {
       ),
     );
     const answer = await run('reviews', { app_id: app, since: '2027-01-10T00:00:00Z' });
-    expect(answer).toMatchObject({ reviews: [{ id: 'review-3' }], next: null });
+    expect(answer).toMatchObject({ reviews: [{ id: 'review-3' }], next_cursor: null });
     expect(played?.left()).toEqual([]);
   });
 
@@ -2170,9 +2192,9 @@ describe('the reviews', () => {
       ),
     );
     const first = await run('reviews', { app_id: app, most_pages: 1 });
-    expect(first).toMatchObject({ reviews: [{ id: 'review-3' }], next: 'MORE' });
+    expect(first).toMatchObject({ reviews: [{ id: 'review-3' }], next_cursor: 'MORE' });
     const second = await run('reviews', { app_id: app, most_pages: 1, cursor: 'MORE' });
-    expect(second).toMatchObject({ reviews: [{ id: 'review-2' }], next: null });
+    expect(second).toMatchObject({ reviews: [{ id: 'review-2' }], next_cursor: null });
   });
 
   test('of one version are asked of that version', async () => {
@@ -2180,7 +2202,7 @@ describe('the reviews', () => {
       recording('one version', list('/v1/appStoreVersions/version-live/customerReviews', reviewsQuery, [])),
     );
     const answer = await run('reviews', { app_id: app, version_id: 'version-live' });
-    expect(answer).toEqual({ reviews: [], next: null });
+    expect(answer).toEqual({ reviews: [], next_cursor: null });
   });
 
   test.each([

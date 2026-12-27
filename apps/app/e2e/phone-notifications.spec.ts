@@ -6,9 +6,7 @@ import { codonic, endsWell, expect, minutes, people, test } from './support/inde
 test('a stop is on the phone at once, and leaving it stops the reminders and not the stop', async ({
   open,
   platform,
-  problems,
 }) => {
-  problems.allow(/status of 501/);
   const { app, worker } = platform;
   const phone = await open(people.dana, { phone: true, at: '/notifications' });
   const title = phone.getByRole('heading', { level: 1 });

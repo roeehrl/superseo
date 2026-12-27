@@ -610,8 +610,10 @@ export default adminContracts('model', {
   'model.shadow_start': operation({
     input: z.strictObject({
       task: modelTaskSchema,
-      /** A draft of the platform's route. */
-      version: z.int().positive(),
+      /** A draft of the platform's route. One of this and `instruction_version_id` is given. */
+      version: z.int().positive().optional(),
+      /** A version of a platform layer that does not serve yet: the base of a role needs one (16 section 11.3). */
+      instruction_version_id: idSchema.optional(),
       /** The part of the live calls to take. */
       live_share: z.number().min(0.001).max(1).default(0.2),
       /** It ends when it has spent this much of the platform's own budget. */

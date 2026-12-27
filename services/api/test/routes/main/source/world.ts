@@ -83,7 +83,12 @@ export async function agentWith(app: TestApp, productId: string, operation: stri
 /** A call of a job, as the worker makes it. */
 export function asJob<Result>(
   { main, clock }: TestApp,
-  jobKind: 'send.pull_request' | 'send.release_draft' | 'send.labels' | 'send.indexnow',
+  jobKind:
+    | 'send.pull_request'
+    | 'send.release_draft'
+    | 'send.labels'
+    | 'send.indexnow'
+    | 'placement.check_live',
   work: (call: PortCall<Trx> & { readonly orgId: string }, machines: Machines) => Promise<Result>,
 ): Promise<Result> {
   const { api } = main;

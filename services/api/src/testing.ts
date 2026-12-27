@@ -238,7 +238,7 @@ export interface TestFakes extends FakePorts {
 }
 
 /** The two files of keys, as `readMasterKeys` and the passes want them. */
-const testKeys = {
+export const testKeys = {
   MASTER_KEY_FILE: Buffer.alloc(32, 'the master key of a test').toString('base64'),
   PASS_SIGNING_KEY_FILE: Buffer.alloc(32, 'the pass key of a test').toString('base64'),
 };

@@ -3,10 +3,8 @@
  * sections 4 and 5. The reference of either is its id.
  */
 import { z } from 'zod';
+import { inUtc, moment } from '../../core/fields.ts';
 import { numberText, site } from './client.ts';
-
-const moment = z.iso.datetime({ offset: true });
-const iso = (given: string) => new Date(given).toISOString();
 
 const linksOf = (text: string): string[] => [
   ...new Set((text.match(/https?:\/\/[^\s<>"'()]+/g) ?? []).map((link) => link.replace(/[.,;:!?]+$/, ''))),
@@ -60,7 +58,7 @@ export function toVideo({ id, snippet, statistics, status }: RawVideo) {
     /** The description, whole. */
     text: snippet.description,
     language: snippet.defaultLanguage ?? snippet.defaultAudioLanguage ?? null,
-    posted_at: iso(snippet.publishedAt),
+    posted_at: inUtc(snippet.publishedAt),
     edited_at: null,
     links: linksOf(snippet.description),
     tags: snippet.tags ?? [],
@@ -117,8 +115,8 @@ export function toComment({ id, snippet }: RawComment, video: string | null) {
       url: snippet.authorChannelUrl ?? (author === null ? null : channelUrl(author)),
     },
     text,
-    posted_at: iso(snippet.publishedAt),
-    edited_at: snippet.updatedAt === snippet.publishedAt ? null : iso(snippet.updatedAt),
+    posted_at: inUtc(snippet.publishedAt),
+    edited_at: snippet.updatedAt === snippet.publishedAt ? null : inUtc(snippet.updatedAt),
     links: linksOf(text),
     likes: snippet.likeCount,
     /** False: it is held for the owner of the channel, or was taken for spam. */

@@ -51,6 +51,8 @@ export interface KnownModel {
   model: string;
   tier: string;
   providerEnabled: boolean;
+  /** When its provider last passed a check. Null where the last one failed or none was made. */
+  checkedAt: Date | null;
   capabilities: ModelCapabilities;
   prices: PriceRow[];
 }
@@ -115,6 +117,8 @@ export async function loadModels(trx: Trx): Promise<KnownModels> {
       'models.capabilities',
       'ai_providers.key as provider',
       'ai_providers.is_enabled',
+      'ai_providers.checked_at',
+      'ai_providers.check_ok',
     ])
     .execute();
   const prices = await trx
@@ -137,6 +141,7 @@ export async function loadModels(trx: Trx): Promise<KnownModels> {
         model: row.key,
         tier: row.tier,
         providerEnabled: row.is_enabled,
+        checkedAt: row.check_ok ? row.checked_at : null,
         capabilities: capabilitiesFrom(row.capabilities),
         prices: prices.filter((price) => price.model_id === row.id),
       },
@@ -201,7 +206,7 @@ export async function loadRouteById(trx: Trx, id: string): Promise<Route | null>
 /** `planner.plan` and the readers of whole repositories. No model of the first three tiers has less. */
 const largeContext = 200_000;
 
-const covers: Record<ModelNeed, (can: ModelCapabilities) => boolean> = {
+const covers: Readonly<Record<ModelNeed, (can: ModelCapabilities) => boolean>> = {
   tools: (can) => can.tools,
   structuredOutput: (can) => can.structuredOutput,
   images: (can) => can.images,

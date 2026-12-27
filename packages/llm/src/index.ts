@@ -40,7 +40,9 @@ export {
   type GateResult,
   judgeIsCalibrated,
   mayPromote,
+  neverSampled,
   type Promotion,
+  passHoldsMs,
 } from './evaluation-gate.ts';
 export { createImageReader } from './files.ts';
 export { createHealth, type Health } from './health.ts';
@@ -64,6 +66,7 @@ export {
   loadModels,
   loadRoute,
   loadRouteById,
+  missingNeeds,
   type Pair,
   pairSchema,
   type Route,
@@ -77,6 +80,7 @@ export {
   type CandidateRequest,
   compareBlind,
   createShadowRunner,
+  fewestGraded,
   type ShadowDeps,
   type ShadowRunner,
   type ShadowSummary,

@@ -6,6 +6,8 @@ import { json } from '@superseo/db';
 import { loadModels } from '@superseo/llm';
 import type { ReadContext } from '../../context.ts';
 import { adminRoutes } from '../../declare.ts';
+import { readPlans } from '../../domain/controls/plans.ts';
+import { candidateLayer } from '../../domain/instructions/platform-gate.ts';
 import {
   activeRoute,
   checkFit,
@@ -344,6 +346,11 @@ export default adminRoutes(contracts, {
       if (kind === 'decision' && input.pairs.length < 2) {
         throw refuse.invalid('pairs', 'A decision model needs two pairs or more to pick from.');
       }
+      const plans = new Set((await readPlans(ctx)).map(({ key }) => key));
+      const unknown = rules.flatMap(({ when }) => when.plans ?? []).find((plan) => !plans.has(plan));
+      if (unknown !== undefined) {
+        throw refuse.invalid('rules', `There is no plan ${unknown}. The plans are ${[...plans].join(', ')}.`);
+      }
       await lockRoute(ctx, task, orgId);
       const known = await loadModels(ctx.trx);
       const pairs = await resolvePairs(ctx, known, task, input.pairs);
@@ -526,8 +533,32 @@ export default adminRoutes(contracts, {
 
   'model.shadow_start': {
     async run(ctx, input) {
-      const { task, version } = input;
+      const { task, version, instruction_version_id: instruction } = input;
+      if ((version === undefined) === (instruction === undefined)) {
+        throw refuse.invalid(
+          'version',
+          'Name a draft of the route or a version of a layer, and one of them.',
+        );
+      }
       await lockRoute(ctx, task, null);
+      const terms = {
+        task,
+        liveShare: input.live_share,
+        costCeilingMicros: input.cost_ceiling_micros,
+        days: input.days,
+      };
+      const details = {
+        live_share: input.live_share,
+        cost_ceiling_micros: input.cost_ceiling_micros,
+        days: input.days,
+      };
+      if (version === undefined) {
+        const { id: instructionVersionId, name } = await candidateLayer(ctx, instruction ?? '', task);
+        const id = await startShadow(ctx, { ...terms, candidate: { instructionVersionId } });
+        ctx.record({ kind: 'shadow_run', id, name });
+        ctx.audit({ details: { instruction_version_id: instructionVersionId, ...details } });
+        return describeShadow(ctx, id);
+      }
       const candidate = await routeVersion(ctx, { task, orgId: null, version });
       if (!candidate.draft) {
         throw refuse.state(
@@ -537,22 +568,9 @@ export default adminRoutes(contracts, {
         );
       }
       await checkFit(ctx, candidate);
-      const id = await startShadow(ctx, {
-        task,
-        candidate: { routeId: candidate.id },
-        liveShare: input.live_share,
-        costCeilingMicros: input.cost_ceiling_micros,
-        days: input.days,
-      });
+      const id = await startShadow(ctx, { ...terms, candidate: { routeId: candidate.id } });
       ctx.record({ kind: 'shadow_run', id, name: nameOf(candidate) });
-      ctx.audit({
-        details: {
-          version,
-          live_share: input.live_share,
-          cost_ceiling_micros: input.cost_ceiling_micros,
-          days: input.days,
-        },
-      });
+      ctx.audit({ details: { version, ...details } });
       return describeShadow(ctx, id);
     },
   },

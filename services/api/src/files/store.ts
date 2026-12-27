@@ -4,6 +4,9 @@
  */
 import type { FileStore, StoredFile } from '@superseo/api-contract/ports';
 
+/** The area that holds a list taken out as a file, `org/<id>/read/<hash>`. The purge empties it after a day. */
+export const readFilesArea = 'read';
+
 export interface ManagedFileStore extends FileStore {
   /** What is there, without the bytes. Null when there is no such file. */
   head(key: string): Promise<StoredFile | null>;
@@ -12,13 +15,19 @@ export interface ManagedFileStore extends FileStore {
    * the store's own log says for whom each download was made.
    */
   downloadLink(key: string, as: { name: string; lasts_seconds: number; caller?: string }): Promise<string>;
+  /** Removes the files of one area of an organization that were put there before this moment. */
+  removeArea(orgId: string, area: string, before: Date): Promise<number>;
   /** Removes every file of an organization and answers how many there were. */
   removeOrganization(orgId: string): Promise<number>;
 }
 
 export function managed(files: FileStore): ManagedFileStore {
   const store = files as Partial<ManagedFileStore>;
-  if (typeof store.head !== 'function' || typeof store.removeOrganization !== 'function') {
+  if (
+    typeof store.head !== 'function' ||
+    typeof store.removeArea !== 'function' ||
+    typeof store.removeOrganization !== 'function'
+  ) {
     throw new Error('This file store cannot tell what it holds or remove an organization');
   }
   return store as ManagedFileStore;

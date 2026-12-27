@@ -310,7 +310,7 @@ describe('the page', () => {
   it('leads with what is healthy, and with the one that needs a person', async () => {
     await draw();
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
-      '3 of 4 connections are healthy. Bing Webmaster Tools needs you.',
+      '3 of 4 connections are healthy. Bing Webmaster Tools needs you. LinkedIn lapses first, on Mon 1 Feb.',
     );
     expect(page.getByText(/^Last check .*12 Jan.* · Runs alone until .*8 Feb/)).not.toBeNull();
     expect(page.getByText('Bing Webmaster Tools lost its access')).not.toBeNull();
@@ -332,10 +332,14 @@ describe('the page', () => {
     };
     expect(await titleOf([])).toBe('Nothing is connected yet.');
     expect(await titleOf([healthy])).toBe('Your one connection is healthy.');
-    expect(await titleOf([healthy, ending])).toBe('All 2 connections are healthy.');
+    expect(await titleOf([healthy, ending])).toBe(
+      'All 2 connections are healthy. LinkedIn lapses first, on Mon 1 Feb.',
+    );
+    // One that renews itself ends for nobody.
+    expect(await titleOf([healthy, paid])).toBe('All 2 connections are healthy.');
     // One that a person paused waits for nobody.
     expect(await titleOf([healthy, { ...ending, state: 'paused', needs: 'resume' }])).toBe(
-      '1 of 2 connections are healthy. Nothing waits for you.',
+      '1 of 2 connections are healthy. Nothing waits for you. LinkedIn lapses first, on Mon 1 Feb.',
     );
   });
 
@@ -345,6 +349,27 @@ describe('the page', () => {
     expect(page.getByText('First stop')).not.toBeNull();
     expect(page.getByText('Then this stops: Dana on LinkedIn.')).not.toBeNull();
     expect(page.getByText('Renews itself')).not.toBeNull();
+  });
+
+  it('says in its row and beside it when each access lapses', async () => {
+    const drawn = await draw({}, { connection: linkedin });
+    expect(part(`connection-${linkedin}`).getByText('lapses 1 Feb 2027')).not.toBeNull();
+    expect(part(`connection-${x}`).getByText('renews itself 20 Jan 2027')).not.toBeNull();
+    expect(part(`connection-${github}`).queryByText(/lapses|renews/)).toBeNull();
+    expect(part('one-connection').getByText('lapses 1 Feb 2027')).not.toBeNull();
+    drawn.unmount();
+  });
+
+  it('leads to where the work of each kind is seen, and to the start', async () => {
+    await draw();
+    for (const [name, address] of [
+      ['Numbers', '/numbers'],
+      ['Accounts and browser', '/accounts'],
+      ['Mailboxes', '/mailboxes'],
+      ['Today', '/today'],
+      ['Calendar', '/calendar'],
+    ] as const)
+      expect(page.getAllByRole('link', { name }).map((link) => link.getAttribute('href'))).toContain(address);
   });
 
   it('shows one kind, and says of an empty one what its lack means', async () => {
@@ -409,7 +434,9 @@ describe('what a reading does', () => {
     const drawn = await draw();
     drawn.api.answer({ 'connection.list': listed([healthy, ending]) });
     await drawn.event('connection.healthy', { kind: 'connections', id: bing });
-    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('All 2 connections are healthy.');
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      'All 2 connections are healthy. LinkedIn lapses first, on Mon 1 Feb.',
+    );
     drawn.api.answer({ 'connection.list': away });
     await drawn.event('connection.lost', { kind: 'connections', id: github });
     expect(page.getAllByText(/^Could not refresh/)).not.toHaveLength(0);
@@ -484,30 +511,48 @@ describe('connecting', () => {
 });
 
 describe('checking', () => {
-  it('asks for all of them, and reads the list until the result is there', async () => {
+  it('asks for all of them, and reads the list when the stream tells of the check, and not before', async () => {
     const drawn = await draw({
       'connection.check': ok({ connections: [healthy], asked_at: '2027-01-12T09:00:00.000Z' }),
     });
     await click(drawn, 'check-all');
     expect(drawn.api.callsOf('connection.check')).toMatchObject([{ input: {} }]);
     expect(page.getByText('The check runs. What it finds shows here.')).not.toBeNull();
+    const reads = () => drawn.api.callsOf('connection.list').length;
+    const before = reads();
+    // There is no polling (18a section 6).
+    await drawn.pass(50_000);
+    expect(reads()).toBe(before);
     drawn.api.answer({
       'connection.list': listed([{ ...healthy, last_checked_at: '2027-01-12T09:00:02.000Z' }]),
     });
-    await drawn.pass(3_000);
+    drawn.api.stream.progress({ kind: 'connection', id: healthy.id });
+    await drawn.pass(300);
     expect(page.getByText('The check is done.')).not.toBeNull();
-    const reads = drawn.api.callsOf('connection.list').length;
-    await drawn.pass(30_000);
-    expect(drawn.api.callsOf('connection.list')).toHaveLength(reads);
+    const after = reads();
+    drawn.api.stream.progress({ kind: 'connection', id: healthy.id });
+    await drawn.pass(60_000);
+    expect(reads()).toBe(after);
   });
 
-  it('stops asking after a minute, and says that it takes longer', async () => {
+  it('reads a last time after a minute, and says that it takes longer', async () => {
     const drawn = await draw({
       'connection.check': ok({ connections: [healthy], asked_at: '2027-01-12T09:00:00.000Z' }),
     });
     await click(drawn, 'check-all');
-    for (let turn = 0; turn < 21; turn += 1) await drawn.pass(3_000);
+    const before = drawn.api.callsOf('connection.list').length;
+    await drawn.pass(60_000);
     expect(page.getByText(/^The check takes longer than usual/)).not.toBeNull();
+    expect(drawn.api.callsOf('connection.list')).toHaveLength(before + 1);
+    // What comes late is shown when the stream tells of it.
+    await drawn.pass(60_000);
+    expect(drawn.api.callsOf('connection.list')).toHaveLength(before + 1);
+    drawn.api.answer({
+      'connection.list': listed([{ ...healthy, last_checked_at: '2027-01-12T09:02:00.000Z' }]),
+    });
+    drawn.api.stream.progress({ kind: 'connection', id: healthy.id });
+    await drawn.pass(300);
+    expect(page.getByText('The check is done.')).not.toBeNull();
   });
 });
 

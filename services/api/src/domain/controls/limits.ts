@@ -131,7 +131,11 @@ export const withoutOwn = ({ own: _own, ...limit }: CustomerLimit): LimitUse => 
  * Refuses when `adding` more would pass the limit. An operation that makes a product, invites a person or
  * connects a mailbox calls it before it writes. Two calls at once wait for each other.
  */
-export async function checkRoom(ctx: ReadContext, key: PlanLimitKey, adding = 1): Promise<void> {
+export async function checkRoom(
+  ctx: Pick<ReadContext, 'trx' | 'orgId' | 'now'>,
+  key: PlanLimitKey,
+  adding = 1,
+): Promise<void> {
   const [row] = await readRows(ctx, key);
   const value = numberOf(row);
   if (value === null) return;

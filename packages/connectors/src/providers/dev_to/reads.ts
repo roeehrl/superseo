@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { isSince, moment, nextPageCursor, pageCursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import { api, readMe } from './client.ts';
 import {
@@ -25,12 +26,6 @@ import {
   toComment,
 } from './posts.ts';
 
-const moment = z.iso.datetime({ offset: true });
-/** The number of a page, as an earlier read gave it. */
-const cursor = z
-  .string()
-  .regex(/^[1-9]\d{0,6}$/)
-  .optional();
 const day = 24 * 3_600_000;
 /** dev.to looks back two years at most. */
 const longestReach = 730;
@@ -51,14 +46,14 @@ const search_posts = read({
       /** With it the best-liked of that time come first, and without it those that are talked about now. */
       since: moment.optional(),
       most: z.int().min(1).max(1000).default(100),
-      cursor,
+      cursor: pageCursor,
     })
     .refine(({ query, tag }) => (query === undefined) !== (tag === undefined), {
       error: 'Give either words or a tag',
       path: ['query'],
     }),
-  async run(context, { query, tag, since, most, cursor: from = '1' }) {
-    const page = Number(from);
+  async run(context, { query, tag, since, most, cursor }) {
+    const page = cursor ?? 1;
     const past = since === undefined ? null : context.clock.now().getTime() - Date.parse(since);
     const top = past === null ? null : Math.min(longestReach, Math.max(1, Math.ceil(past / day)));
     const { body } = await context.http.send({
@@ -78,9 +73,8 @@ const search_posts = read({
         Math.min(Date.parse(since), context.clock.now().getTime() - top * day) - slack;
     return {
       // dev.to counts back in whole days.
-      posts:
-        since === undefined ? posts : posts.filter((one) => Date.parse(one.posted_at) >= Date.parse(since)),
-      next_cursor: body.length < most || isPast ? null : String(page + 1),
+      posts: posts.filter(({ posted_at }) => isSince(posted_at, since)),
+      next_cursor: nextPageCursor(body.length < most || isPast ? null : page + 1),
     };
   },
 });
@@ -137,10 +131,11 @@ const mostPages = 5;
 
 export const ownArticles = (
   context: Parameters<typeof readMe>[0],
-  given: { since?: string | undefined; from?: number },
+  given: { since?: string | undefined; from?: number | null },
 ) =>
   readPages<Article, number>({
-    from: given.from ?? 1,
+    provider: 'dev_to',
+    ...(given.from === undefined ? {} : { from: given.from }),
     most_pages: mostPages,
     async page(at) {
       const page = at ?? 1;
@@ -152,21 +147,17 @@ export const ownArticles = (
       return { items: body.map(toArticle), next: body.length < ownPage ? null : page + 1 };
     },
     // They come from the newest to the oldest.
-    enough: (found) =>
-      given.since !== undefined &&
-      found.some(({ posted_at }) => Date.parse(posted_at) < Date.parse(given.since ?? '')),
+    enough: (found) => found.some(({ posted_at }) => !isSince(posted_at, given.since)),
   });
 
 const account_posts = read({
   capability: 'posts.read',
-  args: z.strictObject({ since: moment.optional(), cursor }),
-  async run(context, { since, cursor: from = '1' }) {
-    const { items, next } = await ownArticles(context, { since, from: Number(from) });
+  args: z.strictObject({ since: moment.optional(), cursor: pageCursor }),
+  async run(context, { since, cursor }) {
+    const { items, next } = await ownArticles(context, { since, from: cursor });
     return {
-      posts: items.filter(
-        ({ posted_at }) => since === undefined || Date.parse(posted_at) >= Date.parse(since),
-      ),
-      next_cursor: next === null ? null : String(next),
+      posts: items.filter(({ posted_at }) => isSince(posted_at, since)),
+      next_cursor: nextPageCursor(next),
     };
   },
 });

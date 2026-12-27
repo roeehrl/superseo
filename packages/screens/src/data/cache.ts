@@ -92,6 +92,11 @@ export interface Cache {
   ): Promise<Reading>;
   /** What makes a reading old. Several parts may show one answer, and each says it for itself. */
   dependsOn(key: QueryKey, on: DependsOn): Dependence;
+  /**
+   * Until the function that comes back is called, work on one of these records makes every reading of these operations
+   * old: for a job whose end is no event.
+   */
+  follow(records: readonly RecordRef[], operations: readonly string[]): () => void;
   onEvent(event: LiveEvent): void;
   onProgress(record: RecordRef): void;
   /** Reads again what is on the page, and forgets the rest. */
@@ -234,6 +239,15 @@ export function createCache(options: CacheOptions): Cache {
     );
   }
 
+  const followed = new Set<{ readonly on: DependsOn; readonly operations: readonly string[] }>();
+  /** What reads one of the operations that a page follows by the work on this record. */
+  const following = (record: RecordRef) => {
+    const operations = [...followed].filter(({ on }) => shows(on, record)).flatMap((one) => one.operations);
+    return all()
+      .filter((query) => operations.includes(operationOf(query)))
+      .map(({ queryHash }) => queryHash);
+  };
+
   const dependent = (test: (on: DependsOn) => boolean) =>
     [...depends].filter(([, said]) => [...said].some(({ on }) => test(on))).map(([hash]) => hash);
 
@@ -354,8 +368,13 @@ export function createCache(options: CacheOptions): Cache {
         drop: () => void said.delete(mine),
       };
     },
+    follow(records, operations) {
+      const mine = { on: { events: [], records }, operations };
+      followed.add(mine);
+      return () => void followed.delete(mine);
+    },
     onEvent: (event) => makeOld(dependent((on) => concerns(on, event))),
-    onProgress: (record) => makeOld(dependent((on) => shows(on, record))),
+    onProgress: (record) => makeOld([...dependent((on) => shows(on, record)), ...following(record)]),
 
     onMissed() {
       queries.removeQueries({ type: 'inactive' });

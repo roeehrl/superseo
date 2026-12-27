@@ -225,7 +225,7 @@ async function takeReply(ctx: WriteContext, thread: ThreadRow, mail: IncomingMai
   await knowSender(ctx, thread, mail);
   if (thread.state === 'answer_waiting') {
     const isLeaving = (await openRequests(desk, thread)).some(({ is_leaving }) => is_leaving);
-    // What leaves at this moment cannot be stopped. Whoever writes it down looks at what came in since.
+    // What leaves at this moment cannot be stopped. The new mail is stored and sorted all the same.
     if (!isLeaving) await withdrawAnswer(desk, thread, 'A new message arrived');
   } else if (thread.state === 'handled' || thread.state === 'closed') {
     await ctx.transition({

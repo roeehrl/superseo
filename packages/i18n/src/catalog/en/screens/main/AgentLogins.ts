@@ -45,6 +45,7 @@ export default screenWords('AgentLogins', {
   'login.calls': 'Calls so far',
   'login.calls_about': { one: '{count} was refused', other: '{count} were refused' },
   'login.not_here': 'This login is not here. It was never approved, or it belongs to someone else.',
+  'login.over': 'This login is over',
   'others.title': 'Other logins',
   'others.row': '{name}, until {until}',
 

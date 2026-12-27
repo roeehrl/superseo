@@ -5,7 +5,6 @@ import {
   acceptInvitation,
   cancelInvitation,
   createInvitation,
-  type InvitationSeen,
   invitationOf,
   openInvitations,
   resendInvitation,
@@ -27,38 +26,11 @@ async function invitationShown(ctx: ReadContext, invitation: Parameters<typeof s
 const about = (ctx: WriteContext, { id, email }: { id: string; email: string }) =>
   ctx.record({ kind: 'invitation', id, name: email });
 
-/** The plan's limit of people, for somebody who may accept this and would be one more. */
-async function checkPlace(ctx: WriteContext, invitation: InvitationSeen): Promise<void> {
-  if (invitation.state !== 'open') return;
-  const { rows } = await sql`
-    select from identities i where i.id = ${ctx.who.identity_id} and i.email = ${invitation.email}
-      and not exists (select from memberships m
-        where m.org_id = ${ctx.orgId} and m.identity_id = i.id and m.state = 'active')`.execute(ctx.trx);
-  if (rows.length > 0) await checkRoom(ctx, 'people');
-}
-
 /** Of two calls for one address, the second waits here and then finds the invitation of the first. */
 const oneAtATime = (ctx: WriteContext, email: string) =>
   sql`select pg_advisory_xact_lock(hashtextextended(${`invitation ${ctx.orgId} ${email.trim().toLowerCase()}`}, 0))`.execute(
     ctx.trx,
   );
-
-/**
- * The invitation of this link as it is once no other call can change it: of two that accept it at the same
- * moment, the second waits and then sees that it is accepted.
- */
-async function heldInvitation(ctx: WriteContext, token: string): Promise<InvitationSeen | undefined> {
-  const found = await invitationOf(ctx.trx, token, ctx.now);
-  if (found === undefined) return undefined;
-  await ctx.trx
-    .selectFrom('invitations')
-    .select('id')
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', found.id)
-    .forUpdate()
-    .execute();
-  return invitationOf(ctx.trx, token, ctx.now);
-}
 
 export default mainRoutes(contracts, {
   'member.list': {
@@ -113,8 +85,7 @@ export default mainRoutes(contracts, {
       return (await invitationOf(trx, token, now))?.org_id ?? null;
     },
     async run(ctx, { token }) {
-      const invitation = await heldInvitation(ctx, token);
-      if (invitation !== undefined) await checkPlace(ctx, invitation);
+      const invitation = await invitationOf(ctx.trx, token, ctx.now);
       const joined = await acceptInvitation(ctx, token);
       if (invitation !== undefined) about(ctx, invitation);
       ctx.audit({ details: { role: joined.role, membership_id: joined.membership_id } });

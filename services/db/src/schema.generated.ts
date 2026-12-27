@@ -214,8 +214,6 @@ export interface AgentTypes {
 
 export interface AiProviders {
   allowance_micros: number | null;
-  budget_micros: number | null;
-  budget_period: Generated<string>;
   check_detail: string | null;
   check_ms: number | null;
   check_ok: boolean | null;

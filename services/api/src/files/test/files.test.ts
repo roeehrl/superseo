@@ -18,6 +18,7 @@ import {
   fileFor,
   purgeOrganizationFiles,
   readableFiles,
+  readFilesArea,
   removeOrganizationFiles,
   startUpload,
 } from '../index.ts';
@@ -339,6 +340,16 @@ describe('keeping and deleting', () => {
     expect(store.kept.has(file.r2_key)).toBe(true);
     await purge();
     expect(store.kept.has(file.r2_key)).toBe(false);
+  });
+
+  test('a list that was taken out as a file goes after a day', async () => {
+    const key = orgFileKey(codonic.id, readFilesArea, 'a-list.csv');
+    await store.files.put({ key, body: Buffer.from('a'), content_type: 'text/csv' });
+    await purge();
+    expect(store.kept.has(key)).toBe(true);
+    await app.clock.advance(86_400_001);
+    await purge();
+    expect(store.kept.has(key)).toBe(false);
   });
 
   test('a capture is not deleted by itself', async () => {

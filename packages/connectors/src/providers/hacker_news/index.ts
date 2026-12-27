@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
+import { moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import {
   type Conversation,
@@ -29,7 +30,6 @@ const perPage = 100;
 /** In one read. The search gives no more than 1,000 hits to a question, so older ones are asked by time. */
 const mostPages = 5;
 
-const moment = z.iso.datetime({ offset: true });
 const itemRef = z
   .string()
   .trim()
@@ -95,6 +95,7 @@ async function searchByDate(context: ConnectorContext, { query, tags, since, unt
     ...(until === undefined ? [] : [`created_at_i<=${secondsOf(until)}`]),
   ];
   const { items: hits, next } = await readPages<z.infer<typeof hitSchema>, number>({
+    provider: 'hacker_news',
     most_pages: mostPages,
     async page(from) {
       const page = from ?? 0;

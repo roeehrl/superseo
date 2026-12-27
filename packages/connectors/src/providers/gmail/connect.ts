@@ -14,7 +14,7 @@ import { z } from 'zod';
 import type { ConnectorContext, ConsentConnect, GrantedResource } from '../../core/adapter.ts';
 import type { OutgoingRequest } from '../../core/http.ts';
 import { createOAuth } from '../../core/oauth.ts';
-import { withToken } from '../google_search_console/google.ts';
+import { withToken } from '../google/sign-in.ts';
 import { addressSchema, api, historyIdSchema, problem, provider } from './client.ts';
 
 const base = 'https://www.googleapis.com/auth/';

@@ -3,7 +3,7 @@ import { type LoginLevel, loginLevels } from '@superseo/api-contract/manifest/ac
 import { type NeverReason, neverReasons } from '@superseo/api-contract/registry';
 import { effectWord, levelWord, screenName } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
+import { type ReadPages, useEveryPage } from '@superseo/screens/data';
 import {
   addressOf,
   type DataOf,
@@ -28,7 +28,6 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useEffect } from 'react';
 
 const { useReadPages, useGo } = screenHooks('AgentLogins');
 
@@ -39,10 +38,7 @@ type Lines = ReadPages<LineList>;
 /** Every line. The command box asks the same question, so it is read once for both. */
 export function useRegistry(): Lines {
   const read = useReadPages('mcp.operation_list', { limit: 200 }, { events: [], idOf: ({ name }) => name });
-  const { hasMore, isReadingMore, more } = read;
-  useEffect(() => {
-    if (hasMore && !isReadingMore) more();
-  }, [hasMore, isReadingMore, more]);
+  useEveryPage(read);
   return read;
 }
 

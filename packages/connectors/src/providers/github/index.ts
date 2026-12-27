@@ -29,12 +29,10 @@ export default defineConnector({
   ],
   resources: {
     arg: 'repository',
-    none: ['repositories', 'search.issues', 'search.discussions', 'account.activity'],
+    none: ['repositories', 'search_issues', 'search_discussions', 'account_activity'],
     // Whatever is public is read with any installation, and answered at by the member themselves.
     are_public: true,
   },
-  /** What GitHub's answers may hold that lets its reader in. No raw file may have it. */
-  secret_answer_fields: ['temp_clone_token', 'download_url'],
   public_fields: ['installation_id', 'login', 'app_id', 'slug', 'external_id', 'account'],
   capabilities,
   // https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
@@ -42,7 +40,7 @@ export default defineConnector({
     { name: 'hour', scope: 'connection', amount: 5_000, per_ms: 3_600_000, burst: 500 },
     // 900 points in a minute, where a read is one of them and a change is five.
     { name: 'minute', scope: 'connection', amount: 180, per_ms: 60_000 },
-    // The 30 searches of a minute are GitHub's own count, which `search.issues` asks for before each of them.
+    // The 30 searches of a minute are GitHub's own count, which `search_issues` asks for before each of them.
   ],
   authorize,
   readError,

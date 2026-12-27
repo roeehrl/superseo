@@ -228,6 +228,7 @@ export function apiOf(context: ConnectorContext, name: KeyName) {
       const included: { type: string; id: string }[] = [];
       const { from = null, most_pages = 100, limit = pageSize, enough } = options;
       const { items, next } = await readPages<Item, string>({
+        provider: 'app_store_connect',
         from,
         most_pages,
         ...(enough === undefined ? {} : { enough }),
@@ -363,8 +364,8 @@ export const recordId = z.string().regex(/^[\w.~=-]+$/);
 export const locale = z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/);
 export const platform = z.enum(['IOS', 'MAC_OS', 'TV_OS', 'VISION_OS']);
 export const day = z.iso.date();
-/** With an offset, or in UTC. */
-export const instant = z.iso.datetime({ offset: true });
+export { moment as instant } from '../../core/fields.ts';
+
 /** The clocks of Apple and of us may differ by this much. */
 const clocksDiffer = 5 * 60_000;
 /** Whether what Apple dates `at` can be the work of a write that began at `since`. */

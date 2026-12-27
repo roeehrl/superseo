@@ -16,6 +16,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
+import { inUtc, moment, nextPageCursor, pageCursor } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
 import {
   type Conversation,
@@ -32,7 +33,6 @@ const site = 'https://lobste.rs';
 const pageSize = 25;
 const mostPages = 4;
 
-const moment = z.iso.datetime({ offset: true });
 const tag = z.string().regex(/^[\w+.-]{1,40}$/, 'This is no tag of Lobsters');
 /** A story, or a comment of one: `abc123`, or an address such as `https://lobste.rs/s/abc123/title#c_def456`. */
 const ref = z
@@ -50,7 +50,6 @@ const ref = z
   });
 
 const authorOf = (name: string) => ({ handle: name, name: null, url: `${site}/~${name}` });
-const iso = (given: string) => new Date(given).toISOString();
 
 const storySchema = z.object({
   short_id: z.string().min(1),
@@ -89,7 +88,7 @@ function ofStory(story: Story): Conversation {
     title: story.title,
     text: plainText(story.description),
     author: authorOf(story.submitter_user),
-    posted_at: iso(story.created_at),
+    posted_at: inUtc(story.created_at),
     replies: story.comment_count,
     score: story.score,
     tags: story.tags,
@@ -111,7 +110,7 @@ function ofComment(story: Story, comment: Comment): Conversation {
     title: story.title,
     text: plainText(comment.comment),
     author: authorOf(comment.commenting_user),
-    posted_at: iso(comment.created_at),
+    posted_at: inUtc(comment.created_at),
     replies: null,
     score: comment.score,
     tags: story.tags,
@@ -138,14 +137,14 @@ const search_posts = read({
     /** Only stories that hold one of these in their title, text or address, whatever the case. */
     words: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
     since: moment.optional(),
-    /** Where an earlier read stopped. */
-    page: z.int().min(1).max(100).default(1),
+    cursor: pageCursor,
   }),
-  async run(context, { tags, words, since, page: first }) {
+  async run(context, { tags, words, since, cursor }) {
     const feed = tags.length === 0 ? `${site}/newest` : `${site}/t/${tags.map(encodeURIComponent).join(',')}`;
     const from = since === undefined ? 0 : Date.parse(since);
     const { items, next } = await readPages<Story, number>({
-      from: first,
+      provider: 'lobsters',
+      from: cursor,
       most_pages: mostPages,
       async page(given) {
         const page = given ?? 1;
@@ -167,7 +166,7 @@ const search_posts = read({
         const all = [title, text, ...links].join('\n').toLowerCase();
         return wanted.some((word) => all.includes(word));
       });
-    return { posts, next_page: next };
+    return { posts, next_cursor: nextPageCursor(next) };
   },
 });
 

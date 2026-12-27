@@ -254,6 +254,15 @@ describe('file.get', () => {
     );
   });
 
+  test('keeps the recording of one product from the agent of another', async () => {
+    const other = (await buildProduct(app.build, { org_id })).id;
+    const session = await buildBrowserSession(app.build, { org_id, product_id: product });
+    const { id } = await buildRecording(app.build, { org_id, session_id: session.id, state: 'stored' });
+    const agent = (productId: string) => app.platformAgent('supervisor', { productId });
+    expect(await agent(other).refused('file.get', { file_id: id })).toMatchObject({ reason: 'scope' });
+    await agent(product).ok('file.get', { file_id: id });
+  });
+
   test('writes the access log for a recording, and for a repository file that an agent reads', async () => {
     const session = await buildBrowserSession(app.build, { org_id });
     const recording = await buildRecording(app.build, { org_id, session_id: session.id, state: 'stored' });

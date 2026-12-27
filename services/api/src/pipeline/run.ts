@@ -41,7 +41,7 @@ import {
   type Refusal,
 } from '@superseo/api-contract/primitives';
 import type { OperationEntry } from '@superseo/api-contract/registry';
-import type { Database, Trx } from '@superseo/db';
+import { type Database, planLimit, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { AboutRecord, ReadContext, WriteContext } from '../context.ts';
@@ -275,10 +275,33 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     return named;
   }
 
+  /** The calls a minute of the plan of each organization, read again each minute. It holds for one login. */
+  const planRates = new Map<string, { until: number; amount: number | null }>();
+  async function limitOfLogin(caller: Extract<ApiCaller, { kind: 'person_agent' }>): Promise<RateLimit> {
+    const orgId = server === 'main' ? caller.orgId : null;
+    if (orgId === null) return agentLimit;
+    const now = clock.now().getTime();
+    let held = planRates.get(orgId);
+    if (held === undefined || held.until <= now) {
+      const amount = await database.transaction(
+        { kind: 'job', app: 'app', orgId },
+        (trx) => planLimit(trx, orgId, 'calls_a_minute'),
+        { readOnly: true },
+      );
+      held = { until: now + 60_000, amount };
+      planRates.set(orgId, held);
+    }
+    const { amount } = held;
+    if (amount === null || amount >= agentLimit.amount) return agentLimit;
+    // No limit of a plan stops a login for good: that is what ending it is for.
+    const most = Math.max(1, amount);
+    return { ...agentLimit, amount: most, burst: Math.min(agentLimit.burst ?? most, most) };
+  }
+
   async function takeRate(caller: ApiCaller): Promise<void> {
     if (caller.kind === 'platform_agent' || caller.kind === 'job') return;
     if (caller.kind === 'person' && caller.channel === 'ops') return;
-    const limit = caller.kind === 'person_agent' ? agentLimit : personLimit;
+    const limit = caller.kind === 'person_agent' ? await limitOfLogin(caller) : personLimit;
     const taken = await ports.rates.take(limit, callerKey(caller));
     if (!taken.ok) {
       throw refuse.limit(

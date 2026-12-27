@@ -1,0 +1,28 @@
+# What a key looks like: the rules of gitleaks itself. Below is what is no key although it looks like one, each by its
+# whole text, so that a real key beside it is still found. secrets.sh reads this file.
+title = "Secrets in the commits and the files"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented for a test, and refused by whatever would take it"
+regexes = [
+  '''^a1b2c3d4e5f6(0718(293a4b5c6d7e8f90)?)?$''',
+  '''^abcd-efgh-2345-wxyz$''',
+  '''^sk-(second|third)-key-1234$''',
+  '''^xoxb-1234567890-abc$''',
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxIn0\.c2ln$''',
+]
+
+[[allowlists]]
+description = "Public: the example of RFC 8291, two ids of the search status page of Google, a fixed word of a handshake"
+regexes = [
+  '''^BTBZMqHH6r4Tts7J_aSIgg$''',
+  '''^(rGHU1u87FJnkP6W2GwMi|pKUD9XkLn3TBLquSpQMD)$''',
+  '''^c3VwZXJzZW8tY2hlY2sxMg==$''',
+]
+
+[[allowlists]]
+description = "Names in the code"
+regexes = ['''^cws_v1_acknowledge$''', '''^ConsentConnect$''']

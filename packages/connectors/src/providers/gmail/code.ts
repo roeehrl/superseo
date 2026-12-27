@@ -8,9 +8,10 @@
  */
 import { z } from 'zod';
 import { read } from '../../core/adapter.ts';
+import { moment } from '../../core/fields.ts';
 import { addressSchema, api, idSchema, unkept } from './client.ts';
 import { headerOf, readFull, readHeaders, textOf } from './message.ts';
-import { momentSchema, seconds } from './reads.ts';
+import { seconds } from './reads.ts';
 import { decodeHeader, readAddress } from './words.ts';
 
 export const codeLastsMs = 10 * 60_000;
@@ -104,7 +105,7 @@ function alone(line: string): string | null {
 }
 
 export const signInCode = read({
-  args: z.strictObject({ sender: addressSchema, asked_at: momentSchema }),
+  args: z.strictObject({ sender: addressSchema, asked_at: moment }),
   capability: 'mail.read',
   async run(context, { sender, asked_at }) {
     const none = { found: false, code: null, arrived_at: null };

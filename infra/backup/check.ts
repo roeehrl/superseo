@@ -68,7 +68,10 @@ async function policies(client: Client, manifest: Manifest): Promise<Step> {
     };
   }
   const map = await loadTenancyMap();
-  const problems = [...(await checkTenancy(client, map)), ...(await checkRoles(client))];
+  const found = [...(await checkTenancy(client, map)), ...(await checkRoles(client))];
+  // The queue's own functions are made when the worker starts (services/db/src/queue.ts), so no migration has them and
+  // the map, which is that of the migrations, does not name them.
+  const problems = found.filter((problem) => !/^app\.queue_(?:job|rows|retry|cancel)\(/.test(problem));
   return {
     step,
     passed: problems.length === 0,

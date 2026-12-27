@@ -158,6 +158,7 @@ async function run(context: ConnectorContext, args: z.infer<typeof argsSchema>) 
     ...(by === undefined ? [] : [dimensions[by]]),
   ];
   const { items, next } = await readPages<VitalsRow, string>({
+    provider: 'google_play',
     most_pages: 10,
     async page(token) {
       const { body: found } = await context.http.send({

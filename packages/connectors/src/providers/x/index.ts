@@ -66,13 +66,13 @@ export default defineConnector({
   },
 
   reads: {
-    search: reads.search,
+    search_posts: reads.search_posts,
+    post: reads.post,
+    post_numbers: reads.post_numbers,
+    thread: reads.thread,
     account: reads.account,
     account_posts: reads.account_posts,
     mentions: reads.mentions,
-    replies: reads.replies,
-    read_post: reads.read_post,
-    post_numbers: reads.post_numbers,
   },
-  writes: { post: writes.post, reply: writes.reply },
+  writes: { send_post: writes.send_post, send_reply: writes.send_reply },
 });

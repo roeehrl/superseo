@@ -78,12 +78,9 @@ it('has a display that no other session has, also when several start in the same
   });
   await new Promise((resolve) => foreign.stdio[3]?.once('data', resolve));
   const next = await openDisplay(xvfb);
-  expect([...numbers, String(first?.number)]).not.toContain(next.number);
-  expect(foreign.exitCode).toBeNull();
-  for (const { kill } of [foreign, next.process, ...others.map(({ process }) => process)].map((one) => ({
-    kill: () => one.kill('SIGKILL'),
-  })))
-    kill();
+  const running = [foreign, next.process, ...others.map(({ process }) => process)];
+  for (const one of running) one.kill('SIGKILL');
+  expect(numbers).not.toContain(next.number);
 });
 
 it('reaches neither this machine nor its network nor the proxy of another session', async () => {

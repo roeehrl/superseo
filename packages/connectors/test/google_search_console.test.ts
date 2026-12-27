@@ -6,7 +6,7 @@ import type { ReadOperation } from '../src/core/adapter.ts';
 import { type ContextOf, createContext, createMintCache } from '../src/core/context.ts';
 import { type Recording, replay } from '../src/core/recording.ts';
 import { describeConnector, drive } from '../src/core/suite.ts';
-import { nextPacificMidnight, readGoogleError } from '../src/providers/google_search_console/google.ts';
+import { nextPacificMidnight, readGoogleError } from '../src/providers/google/errors.ts';
 import connector, { serviceAccount } from '../src/providers/google_search_console/index.ts';
 import {
   accountId,

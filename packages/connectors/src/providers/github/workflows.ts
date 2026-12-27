@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { isConnectorError } from '../../core/errors.ts';
-import { get, nextPage, onRepository, orNull, readList, repos, repositoryName, send } from './client.ts';
+import { addressCursor, get, onRepository, orNull, readList, repos, repositoryName, send } from './client.ts';
 
 const ofRepository = z.strictObject({ repository: repositoryName });
 const id = z.int().positive();
@@ -29,16 +29,16 @@ const runs = onRepository(
     /** The name of its file, such as `install-test.yml`. */
     workflow: z.string().regex(/^[\w.-]+\.ya?ml$/),
     branch: z.string().min(1).optional(),
-    page: nextPage,
+    cursor: addressCursor,
   }),
-  async (context, { repository, workflow, branch, page }) => {
+  async (context, { repository, workflow, branch, cursor }) => {
     const found = await orNull(
       readList(context, {
         url: `${repos(repository)}/actions/workflows/${workflow}/runs`,
         query: { branch },
         answer: z.object({ workflow_runs: z.array(runSchema) }),
         items: ({ workflow_runs }) => workflow_runs,
-        from: page,
+        from: cursor,
         most_pages: 1,
       }),
     );
@@ -56,7 +56,7 @@ const runs = onRepository(
         created_at: run.created_at,
         updated_at: run.updated_at,
       })),
-      next: found.next,
+      next_cursor: found.next,
     };
   },
 );
@@ -127,7 +127,7 @@ const log = onRepository(
 );
 
 export const workflowReads = {
-  'workflow.runs': runs,
-  'workflow.jobs': jobs,
-  'workflow.log': log,
+  workflow_runs: runs,
+  workflow_jobs: jobs,
+  workflow_log: log,
 };

@@ -268,6 +268,34 @@ export async function describeVersions(
   });
 }
 
+/**
+ * Refuses a version that would bring back what was taken away since it was saved: a row of the catalog that was
+ * retired, or a change whose proposal was rolled back (16 section 11.3).
+ */
+export async function refuseTakenBack(ctx: ReadContext, row: VersionRow): Promise<void> {
+  const ids = row.rows.map(({ knowledge_item_id }) => knowledge_item_id);
+  const { rows } = await sql<{ key: string | null; why: string }>`
+    select i.key, 'retired' as why from knowledge_items i
+    where i.id = any (${ids}::uuid[]) and i.state = 'retired'
+    union all
+    select i.key, 'rolled back' from knowledge_versions v
+      join knowledge_items i on i.id = v.item_id
+      join learning_proposals p on p.id = v.proposal_id and p.state = 'rolled_back'
+    where (v.item_id, v.version) in (select x.knowledge_item_id, x.version
+      from jsonb_to_recordset(${JSON.stringify(row.rows)}::jsonb) as x (knowledge_item_id uuid, version integer))
+    union all
+    select null, 'rolled back' from learning_proposals p
+    where p.id = ${row.layer_proposal_id}::uuid and p.state = 'rolled_back'
+    order by 1`.execute(ctx.trx);
+  if (rows.length === 0) return;
+  const words = rows.map(({ key, why }) => `${key ?? 'its instruction layer'} was ${why}`);
+  throw refuse.state(
+    'holding what was taken back',
+    `Since it was saved, ${words.join(', ')}. Save a version without it.`,
+    'playbook.draft_save',
+  );
+}
+
 /** One version for the answer of an operation that changed it. */
 export async function describeVersion(
   ctx: ReadContext,

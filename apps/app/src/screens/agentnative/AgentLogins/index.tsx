@@ -1,14 +1,13 @@
 /** Agent logins: `/settings/agent-logins`. Chapter 18b section 4.1. */
-import { needsRole } from '@superseo/i18n';
 import { ActAnswer, ListReading, Reading } from '@superseo/screens/answer';
-import { useReaches } from '@superseo/screens/data';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { usePerson } from '@superseo/screens/session';
 import { Button, MainAside, Note, PageHead, SectionHead, Stack, useAnchorRegistry } from '@superseo/ui';
 import { LastCalls } from './parts/calls.tsx';
 import { Connect, connectAnchor } from './parts/connect.tsx';
 import { type Login, LoginCard, OtherLogins } from './parts/login.tsx';
-import { PastLogins } from './parts/past.tsx';
+import { OverLogin, PastLogins } from './parts/past.tsx';
 import { Levels, NeverTable, useRegistry } from './parts/registry.tsx';
 import { Showing } from './parts/showing.tsx';
 import { Tokens } from './parts/tokens.tsx';
@@ -26,17 +25,23 @@ function useTitle(logins: readonly Login[] | null, organization: string): string
 }
 
 function AgentLogins() {
-  const { t, locale } = useWords();
+  const { t } = useWords();
   const go = useGo();
   const anchors = useAnchorRegistry();
-  const mayReadLog = useReaches('admin');
   const [params, setParams] = useParams();
 
   const me = useRead('mcp.whoami', {}, { events: [] });
-  const active = useReadPages('mcp.login_list', { state: 'active' }, { events: ['login.*'] });
+  const active = useReadPages('mcp.login_list', { state: 'active', limit: 200 }, { events: ['login.*'] });
+  // The title counts them, and the one that the address names may stand on any page.
+  const areAll = useEveryPage(active);
   const lines = useRegistry();
   const chosen =
     params.login === null ? active.items[0] : active.items.find((login) => login.id === params.login);
+  // A login that is over has left the list, and its address still says what became of it.
+  const isElsewhere = params.login !== null && areAll && chosen === undefined;
+  const over = useReadPages('mcp.login_list', isElsewhere ? { login_id: params.login } : null, {
+    events: ['login.*'],
+  });
   const calls = useReadPages(
     'mcp.call_list',
     chosen === undefined ? null : { login_id: chosen.id, limit: 6 },
@@ -48,7 +53,7 @@ function AgentLogins() {
   });
 
   const organization = me.state === 'ready' ? me.data.organization.name : null;
-  const isKnown = active.state === 'ready' && organization !== null;
+  const isKnown = areAll && organization !== null;
   const title = useTitle(isKnown ? active.items : null, organization ?? '');
   const isNone = isKnown && active.items.length === 0;
   const others = active.items.filter((login) => login !== chosen);
@@ -61,13 +66,7 @@ function AgentLogins() {
         sub={t(isNone ? 'agentLogins.sub.none' : 'agentLogins.sub')}
         actions={
           <>
-            <Button
-              label={t('screen.AccessLog')}
-              icon="history"
-              href={go.to('AccessLog')}
-              disabled={!mayReadLog}
-              reason={mayReadLog ? undefined : needsRole(locale, 'admin')}
-            />
+            <Button label={t('screen.AccessLog')} icon="history" {...go.way('AccessLog')} />
             <Button
               label={t('agentLogins.connect')}
               kind="ink"
@@ -83,9 +82,15 @@ function AgentLogins() {
           <ListReading read={active} empty={null}>
             {() => (
               <Stack>
-                {isNone ? null : chosen === undefined ? (
-                  <Note title={t('agentLogins.login.not_here')} anchor="not-here" />
-                ) : (
+                {isElsewhere ? (
+                  <ListReading
+                    read={over}
+                    empty={<Note title={t('agentLogins.login.not_here')} anchor="not-here" />}
+                  >
+                    {([login]) => (login === undefined ? null : <OverLogin login={login} />)}
+                  </ListReading>
+                ) : null}
+                {chosen === undefined ? null : (
                   <MainAside
                     width="wide"
                     aside={
@@ -117,7 +122,7 @@ function AgentLogins() {
         width="wide"
         aside={
           <Stack>
-            <PastLogins />
+            <PastLogins shownAbove={isElsewhere ? params.login : null} />
             <Tokens />
           </Stack>
         }

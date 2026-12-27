@@ -9,6 +9,7 @@ import type { ApiCaller, PersonCaller } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../context.ts';
+import { checkRoom } from '../domain/controls/limits.ts';
 import { checkLevel as checkCallerLevel } from '../pipeline/access.ts';
 import { hashToken } from '../pipeline/identify.ts';
 import { lasts, levelsFor, longestTokenDays, roleFor } from './levels.ts';
@@ -69,6 +70,7 @@ export async function approveLogin(
     );
   }
   if (ctx.server === 'main') {
+    await checkRoom(ctx, 'agent_logins');
     const taken = await sql<{ taken: boolean }>`
       select app.take_login_request(${login_id}) as taken`.execute(ctx.trx);
     if (taken.rows[0]?.taken !== true) throw requestGone();

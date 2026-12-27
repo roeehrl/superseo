@@ -6,7 +6,7 @@ type GroupOf<Name extends string> = Name extends `${infer Group}.${string}` ? Gr
 export type EventPattern = EventName | `${GroupOf<EventName>}.*`;
 
 export interface RecordRef {
-  /** The table, such as `lessons`. */
+  /** The kind of the record as the server names it in an event: `run`, `connection`. */
   readonly kind: string;
   readonly id: string;
 }

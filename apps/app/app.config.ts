@@ -5,6 +5,8 @@ import type { ExpoConfig } from 'expo/config';
  * build serves every deployment and holds no address (scripts/dev-web.sh).
  */
 const api = process.env.SUPERSEO_API_ORIGIN;
+/** Expo gives a phone its address for push in the name of a project. A web build takes push without it. */
+const project = process.env.SUPERSEO_EXPO_PROJECT_ID;
 
 const config: ExpoConfig = {
   name: 'SuperSEO',
@@ -23,7 +25,8 @@ const config: ExpoConfig = {
   },
   web: { bundler: 'metro', output: 'single' },
   plugins: [
-    'expo-router',
+    // It adds a page that lists every address, for whoever asks. The addresses are ours to show.
+    ['expo-router', { sitemap: false }],
     'expo-font',
     'expo-localization',
     'expo-secure-store',
@@ -31,7 +34,10 @@ const config: ExpoConfig = {
     ['expo-notifications', { icon: './assets/icon-notice.png', color: '#A51F78' }],
     'expo-web-browser',
   ],
-  extra: api === undefined ? {} : { api_origin: api },
+  extra: {
+    ...(api === undefined ? {} : { api_origin: api }),
+    ...(project === undefined ? {} : { eas: { projectId: project } }),
+  },
 };
 
 export default config;
