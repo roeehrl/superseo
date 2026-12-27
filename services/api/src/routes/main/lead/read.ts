@@ -14,6 +14,7 @@ import {
   toStoredSource,
 } from '../../../domain/leads/index.ts';
 import { findProduct } from '../../../domain/products/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** Every word of a list with its count, the ones that nobody has included. */
@@ -73,6 +74,7 @@ const literally = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&')}
 export const reading = mainPart(contracts, {
   'lead.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       const { search } = input;

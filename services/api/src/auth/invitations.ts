@@ -290,6 +290,7 @@ export async function acceptInvitation(
     await trx
       .updateTable('memberships')
       .set({ state: 'active', role, joined_at: now, removed_at: null, removed_by: null })
+      .where('org_id', '=', org_id)
       .where('id', '=', membershipId)
       .execute();
   }

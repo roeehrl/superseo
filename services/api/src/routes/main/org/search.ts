@@ -4,6 +4,7 @@ import contracts, { type SearchedKind, searchedKindSchema } from '@superseo/api-
 import { type RawBuilder, sql } from 'kysely';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { mustBeThere } from '../../../named.ts';
 
 interface Hit {
   readonly kind: SearchedKind;
@@ -116,6 +117,7 @@ function matching(ctx: ReadContext, words: string, wanted: readonly SearchedKind
 export const searchRoutes = mainPart(contracts, {
   'org.search': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { words, limit } = input;
       const wanted = kinds.filter((kind) => input.kinds?.includes(kind) ?? true);
       const hits = matching(ctx, words, wanted, input.product_id ?? ctx.productId);

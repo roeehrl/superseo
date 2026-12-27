@@ -5,6 +5,6 @@ export { codonic, people, staff, tidewater } from '../../../../packages/testing/
 export { type AppName, apiOf, origins } from './addresses.ts';
 export { endsWell, type FlowEnd } from './checks.ts';
 export { pickAccount, signInWithGoogle, sizes, type VisitOptions } from './people.ts';
-export type { Platform, PlatformOptions, Someone } from './platform.ts';
+export type { Fill, Platform, PlatformOptions, Someone } from './platform.ts';
 export type { Problems } from './problems.ts';
 export { test } from './test.ts';

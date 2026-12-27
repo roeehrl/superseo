@@ -24,6 +24,7 @@ import {
 } from '../../../domain/runs/rows.ts';
 import { readStepContent, sees } from '../../../domain/runs/step-content.ts';
 import { readSteps, type ShownStep, withoutContent } from '../../../domain/runs/steps.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 type Run = z.infer<typeof runSchema>;
@@ -162,6 +163,7 @@ function ours(ctx: ReadContext, value: unknown): unknown {
 export const read = mainPart(contracts, {
   'run.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { orgId } = ctx;
       const productId = input.product_id ?? ctx.productId;
       const hidden = await isPrivateRun(ctx);

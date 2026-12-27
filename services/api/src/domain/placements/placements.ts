@@ -9,6 +9,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { zoneOf } from '../release/slots.ts';
 import { type Counts, countsOf } from './counts.ts';
 import { findLink, showLink } from './links.ts';
@@ -117,6 +118,7 @@ const releasedAs = sql<string>`case
 
 /** The placements of a filter, in the product of the agent that asks. */
 export async function filterPlacements(ctx: ReadContext, filter: PlacementFilter) {
+  await mustBeThere(ctx, filter);
   const { product_id = ctx.productId } = filter;
   let query = selectPlacements(ctx.trx, ctx.orgId);
   if (product_id !== null) query = query.where('placements.product_id', '=', product_id);

@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { type DecisionConditions, decisionConditions } from './conditions.ts';
 import { type DecisionKind, decisionRecords } from './decision-records.ts';
 import { waits } from './default-for.ts';
+import { inOrgOf } from './in-org.ts';
 import { listDecisions } from './list-decisions.ts';
 import { createDefaults, type DefaultsParts } from './take-default.ts';
 import { createMachines } from './transition.ts';
@@ -82,7 +83,7 @@ const undo = (record_kind: string, record_id: string) =>
     undoDecision(call, world.machines, { record_kind, record_id }),
   );
 const list = (filter = {}) =>
-  world.as(callers.viewer, 'decision.list', (call) => listDecisions(call.trx, filter));
+  world.as(callers.viewer, 'decision.list', (call) => listDecisions(inOrgOf(call), filter));
 const asked = <Result>(work: Parameters<typeof world.as<Result>>[2], caller = callers.supervisor) =>
   world.as(caller, 'plan.item_propose', work);
 

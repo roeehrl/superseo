@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { codonic, createTestApp, people, staff, type TestApp, tidewater } from '@superseo/api/testing';
 import { jobs as jobManifest } from '@superseo/api-contract/manifest/jobs';
-import { insteadOfRetry, queueOfKind } from '@superseo/api-contract/ops/admin/job';
+import { insteadOfRetry, queueOfKind, retriedAfterGivingUp } from '@superseo/api-contract/ops/admin/job';
 import type { WorkerRecord } from '@superseo/api-contract/ops/admin/worker';
 import { prepareQueue } from '@superseo/db/queue';
 import { buildJobAck } from '@superseo/testing/builders/mcp_events_platform';
@@ -156,9 +156,11 @@ describe('job.list', () => {
     const platform = await failed({ kind: 'retention.purge', org_id: null });
     const theirs = await failed({ org_id: tidewater.id });
     expect(idsOf(await app.staff.scoped.ok('job.list', {}))).toEqual([platform, own]);
-    expect(await app.staff.scoped.refused('job.get', { job_id: theirs })).toMatchObject({
-      reason: 'not_found',
-    });
+    expect(await app.staff.scoped.refused('job.get', { org_id: tidewater.id, job_id: theirs })).toMatchObject(
+      {
+        reason: 'not_found',
+      },
+    );
     expect(
       await app.staff.scoped.refused('job.retry', { org_id: tidewater.id, job_id: theirs }),
     ).toMatchObject({
@@ -362,7 +364,7 @@ describe('job.get', () => {
   test('has the error and what its kind does, and no payload', async () => {
     const job_id = await failed();
     await buildJobAck(app.build, { job_id: Number(job_id), acked_by: staff.owner.identityId, note: 'Known' });
-    const got = await app.staff.support.ok('job.get', { job_id });
+    const got = await app.staff.support.ok('job.get', { org_id: codonic.id, job_id });
     expect(got).toMatchObject({
       id: job_id,
       state: 'failed',
@@ -372,11 +374,30 @@ describe('job.get', () => {
     });
     expect(JSON.stringify(got)).not.toContain('a-private-mailbox');
     const unknown = await failed({ kind: 'gone.long_ago' });
-    expect(await app.staff.support.ok('job.get', { job_id: unknown })).toMatchObject({
+    expect(await app.staff.support.ok('job.get', { org_id: codonic.id, job_id: unknown })).toMatchObject({
       queue: 'other',
       retry: null,
       does: expect.stringContaining('earlier release'),
     });
+  });
+
+  test('is told whose job it is, and says so in the access log of that organization', async () => {
+    const rows = () =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx.selectFrom('access_log').select('org_id').where('operation', '=', 'job.get').execute(),
+      );
+    const before = await rows();
+    const job_id = await failed();
+    expect(await app.staff.support.refused('job.get', { job_id })).toMatchObject({
+      reason: 'invalid',
+      field: 'org_id',
+      next: { text: expect.stringContaining(codonic.id) },
+    });
+    const own = await failed({ kind: 'retention.purge', org_id: null });
+    expect(await app.staff.support.ok('job.get', { job_id: own })).toMatchObject({ org_id: null });
+    expect(await rows()).toEqual(before);
+    await app.staff.support.ok('job.get', { org_id: codonic.id, job_id });
+    expect((await rows()).slice(before.length)).toEqual([{ org_id: codonic.id }]);
   });
 
   test('does not find a job that is done', async () => {
@@ -453,26 +474,28 @@ describe('a job that closed its record when it gave up', () => {
       reason: 'state',
       next: { text: expect.stringContaining(instead), operation: 'job.ack' },
     });
-    expect(await app.staff.support.ok('job.get', { job_id })).toMatchObject({
+    expect(await app.staff.support.ok('job.get', { org_id: codonic.id, job_id })).toMatchObject({
       state: 'failed',
       cannot_retry: expect.stringContaining(instead),
     });
     // Before its last try nothing was closed.
     const retrying = await add({ kind, tries: 2, due: 30, error: 'Too busy' });
-    expect(await app.staff.support.ok('job.get', { job_id: retrying })).toMatchObject({ cannot_retry: null });
+    expect(await app.staff.support.ok('job.get', { org_id: codonic.id, job_id: retrying })).toMatchObject({
+      cannot_retry: null,
+    });
     expect(await app.staff.admin.ok('job.retry', { org_id: codonic.id, job_id: retrying })).toMatchObject({
       state: 'waiting',
     });
   });
 
-  test('is of a kind that the worker has a `gaveUp` for, and no other', () => {
+  test('is of a kind that the worker has a `gaveUp` for, and each of those says whether it is tried again', () => {
     const folder = new URL('../../../../worker/src/jobs/', import.meta.url);
     const closing = readdirSync(folder)
       .filter((file) => file.endsWith('.ts'))
       .filter((file) => /^\s+(async )?gaveUp\b/m.test(readFileSync(new URL(file, folder), 'utf8')))
       .map((file) => file.slice(0, -'.ts'.length));
     const listed = jobManifest.map(({ key }) => key).filter((key) => insteadOfRetry(key) !== null);
-    expect(listed.sort()).toEqual(closing.sort());
+    expect([...listed, ...retriedAfterGivingUp].sort()).toEqual(closing.sort());
   });
 });
 
@@ -586,7 +609,9 @@ describe('job.cancel', () => {
         was,
         cancelled_at: at(0).toISOString(),
       });
-      expect(await app.staff.admin.refused('job.get', { job_id })).toMatchObject({ reason: 'not_found' });
+      expect(await app.staff.admin.refused('job.get', { org_id: codonic.id, job_id })).toMatchObject({
+        reason: 'not_found',
+      });
     }
     const [audited] = (await app.audit('job.cancel')).slice(-1);
     expect(audited).toMatchObject({ reason: 'Queued twice', details: { state_before: 'retrying' } });
@@ -603,7 +628,7 @@ describe('job.cancel', () => {
         reason: 'state',
         next: { text: expect.stringContaining(state) },
       });
-      expect(await app.staff.support.ok('job.get', { job_id })).toMatchObject({ state });
+      expect(await app.staff.support.ok('job.get', { org_id: codonic.id, job_id })).toMatchObject({ state });
     }
   });
 });
@@ -782,7 +807,7 @@ describe('job.stats', () => {
 conforms('admin', 'job', () => app, {
   'job.list': () => ({}),
   'job.stats': () => ({}),
-  'job.get': async () => ({ job_id: await failed() }),
+  'job.get': async () => ({ org_id: codonic.id, job_id: await failed() }),
   'job.retry': async () => ({ org_id: codonic.id, job_id: await failed() }),
   'job.ack': async () => ({ org_id: codonic.id, job_id: await failed(), note: 'Seen' }),
   'job.cancel': async () => ({ org_id: codonic.id, job_id: await add() }),

@@ -320,7 +320,7 @@ describe('runner.get', () => {
       expect(got.queue.map(({ session_id }) => session_id)).toEqual(ids);
       expect(got.sessions_waiting).toBe(ids.length);
       // The platform counts the same.
-      expect(await app.staff.support.ok('runner.get', { runner_id })).toMatchObject({
+      expect(await app.staff.support.ok('runner.get', { org_id, runner_id })).toMatchObject({
         sessions_waiting: ids.length,
       });
     }

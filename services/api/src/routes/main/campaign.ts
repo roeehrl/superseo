@@ -14,11 +14,13 @@ import {
   showCampaigns,
 } from '../../domain/planning/index.ts';
 import { findProduct } from '../../domain/products/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'campaign.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       const { audience_id, states } = input;

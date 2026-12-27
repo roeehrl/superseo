@@ -155,8 +155,8 @@ conforms(
     }),
   },
   {
-    // The uuid here is a filter of a list, so another organization gets an empty page.
-    shared: ['notification.list'],
+    // A notice outlives what it is about, and the filter takes a record of any kind (09 section 3).
+    unread: { 'notification.list': { record: 'it may be gone' } },
     agentInput: {
       'notification.read_mark': async () => ({ notification_ids: [(await tell(['dana'])).id] }),
       'notification.device_remove': async () => ({ device_id: (await device('dana')).id }),

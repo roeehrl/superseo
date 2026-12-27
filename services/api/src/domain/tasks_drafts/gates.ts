@@ -490,16 +490,13 @@ function read(
   }
 }
 
-/** Refuses a gate on a fact or an asset of another product, and one on a record that is not there. */
+/** Refuses a gate on a record of another product, and one on a record that is not there, whatever the gate reads. */
 export async function assertGateRecords(
   desk: GateDesk,
   productId: string,
   gates: readonly TaskGate[],
 ): Promise<void> {
-  for (const { key, record } of gates) {
-    const kind = gateRecords[key];
-    if (kind !== undefined && record !== null) await assertRecord(desk, record, productId);
-  }
+  for (const { record } of gates) if (record !== null) await assertRecord(desk, record, productId);
 }
 
 /** Reads every gate again. A gate of a person keeps its answer. */

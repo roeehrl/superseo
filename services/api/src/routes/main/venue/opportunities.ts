@@ -1,7 +1,6 @@
 /** The conversations that were found, and what becomes of them. Chapter 13 section 5.1, screen `Opportunities`. */
 import contracts from '@superseo/api-contract/ops/main/venue';
 import { mainPart } from '../../../declare.ts';
-import { findProduct } from '../../../domain/products/index.ts';
 import {
   addConversation,
   dismissConversation,
@@ -15,10 +14,7 @@ import {
 
 export const opportunities = mainPart(contracts, {
   'venue.opportunity_list': {
-    async run(ctx, input) {
-      if (input.product_id !== undefined) await findProduct(ctx, input.product_id);
-      return listOpportunities(ctx, input);
-    },
+    run: listOpportunities,
   },
 
   'venue.opportunity_get': {

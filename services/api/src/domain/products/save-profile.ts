@@ -11,6 +11,7 @@ import type { ReadContext, WriteContext } from '../../context.ts';
 import { waits } from '../machines/default-for.ts';
 import { raiseTask } from '../machines/raise-task.ts';
 import { actOf, follow } from '../release/desk.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 import { dataOf } from '../sources/index.ts';
 import type { Product } from './find.ts';
 import {
@@ -160,14 +161,7 @@ async function checkRun(ctx: ReadContext, productId: string, runId: string | und
   if (ctx.caller.kind !== 'platform_agent') {
     throw refuse.invalid('run_id', "Only the platform's own agents save the result of a run.");
   }
-  const run = await ctx.trx
-    .selectFrom('runs')
-    .select('id')
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', runId)
-    .where('product_id', '=', productId)
-    .executeTakeFirst();
-  if (run === undefined) throw refuse.notFound('run');
+  await runOfProduct(ctx, runId, productId);
 }
 
 /** A profile comes from the sources, so one that was never read has none to save. */
@@ -369,13 +363,17 @@ export async function saveProfile(
   } else if (isAgent && product.state !== 'profile_proposed') {
     taskId = await askToConfirm(ctx, product, profile.version);
   }
+  const known = await sourceIdsOf(ctx, product.id);
   ctx.audit({
     details: {
       version: profile.version,
       changed,
       facts_proposed: facts,
       audiences_proposed: audiences,
-      ...(input.sources_read === undefined ? {} : { sources_read: input.sources_read }),
+      // A source that was removed while it was read is left out, as in the claims.
+      ...(input.sources_read === undefined
+        ? {}
+        : { sources_read: input.sources_read.filter((id) => known.has(id)) }),
       ...(input.not_read === undefined ? {} : { sources_not_read: input.not_read.length }),
     },
   });

@@ -184,8 +184,20 @@ async function findAsked(
   if ((input.agent_id === undefined) === (input.agent_type === undefined)) {
     throw refuse.invalid('agent_id', 'Name one agent by `agent_id`, or a type by `agent_type`.');
   }
-  if (input.agent_id !== undefined) return findAgent(ctx, input.agent_id);
-  if (input.agent_type === 'orchestrator') return productAgent(ctx, null);
+  // The pipeline fills in the product of an agent that has one, and that names nothing.
+  const named = input.product_id === ctx.productId ? undefined : input.product_id;
+  if (input.agent_id !== undefined) {
+    const agent = await findAgent(ctx, input.agent_id);
+    // An own type works for every product, so the product says whose runs are shown. Any other agent has its own.
+    if (named !== undefined && agent.kind !== 'custom' && named !== agent.product_id)
+      throw refuse.invalid('product_id', 'The agent works for another product, or for all of them.');
+    return agent;
+  }
+  if (input.agent_type === 'orchestrator') {
+    if (named !== undefined)
+      throw refuse.invalid('product_id', 'The Orchestrator works for every product. Leave it out.');
+    return productAgent(ctx, null);
+  }
   if (input.agent_type === 'supervisor') {
     const productId = productOf(ctx, input.product_id);
     if (productId === null) {

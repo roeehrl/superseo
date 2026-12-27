@@ -20,11 +20,13 @@ import {
   wouldResume,
   wouldSetCodeSource,
 } from '../../domain/placements/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'account.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { product_id = ctx.productId } = input;
       let query = ctx.trx
         .selectFrom('accounts')

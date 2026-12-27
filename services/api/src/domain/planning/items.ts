@@ -72,7 +72,7 @@ export async function findItem(ctx: ReadContext, id: string, lock = false): Prom
 
 /** Why no default is taken for an item that waits. Chapter 28 section 4. */
 async function whyItemWaits(ctx: ReadContext, row: ItemRow): Promise<WaitsBecause[]> {
-  const fits = await decisionConditions.planItem(ctx.trx, {
+  const fits = await decisionConditions.planItem(ctx, {
     ...row,
     cost_cents: Number(row.cost_cents ?? 0),
     needs_new_connection: false,

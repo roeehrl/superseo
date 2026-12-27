@@ -33,6 +33,7 @@ export function readSites(run: CollectorRun): Promise<SpeedOf> {
       from site_pages p left join (
         select r.page, sum(r.clicks) as clicks from search_rows r
         where r.org_id = ${org_id} and r.product_id = ${product_id} and r.query is null and r.page is not null
+          and r.country is null and r.device is null
           and r.date > ${run.days.to}::date - 28
         group by r.page
       ) c on c.page = p.url

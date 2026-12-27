@@ -12,7 +12,7 @@ import type { AppName } from './addresses.ts';
 import { browserOptions } from './browser.ts';
 import { prepareBuilds, prepareServices } from './build.ts';
 import { createVisitors } from './people.ts';
-import { type Platform, startPlatform } from './platform.ts';
+import { type Fill, type Platform, type Someone, startPlatform } from './platform.ts';
 import { createProblems } from './problems.ts';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -60,7 +60,7 @@ const recordOf = {
   thread: 'mail_threads',
 } as const;
 
-async function fill(platform: Platform, address: string): Promise<string> {
+async function withRecord(platform: Platform, address: string): Promise<string> {
   let filled = address;
   for (const [whole, param = ''] of address.matchAll(/\[(\w+)\]/g)) {
     const table = Object.entries(recordOf).find(([name]) => name === param)?.[1];
@@ -134,14 +134,32 @@ async function sideBySide(browser: Browser, name: string, width: number, height:
   await page.close();
 }
 
-const someone =
-  values.as === undefined ? null : Object.entries({ ...people }).find(([name]) => name === values.as)?.[1];
-if (someone === undefined) throw new Error(`Nobody of the sample world is called ${values.as}`);
+/** Whose session the picture is of. The admin app is opened by the platform's own staff, the main app by members. */
+function visitorOf({ name, app }: Target): Someone {
+  const theirs: Readonly<Record<string, Someone>> = app === 'admin' ? staff : people;
+  const as = values.as ?? (app === 'admin' ? 'owner' : 'dana');
+  const found = Object.hasOwn(theirs, as) ? theirs[as] : undefined;
+  if (found === undefined)
+    throw new Error(`${name} is opened by ${Object.keys(theirs).join(', ')}, and not by ${as}`);
+  return found;
+}
+
+/** The records of one screen, where its folder has a file for it: `e2e/shots/<Name>.ts`. */
+async function fillFor({ name, app }: Target, platform: Platform): Promise<void> {
+  const file = at(`../../../${app}/e2e/shots/${name}.ts`);
+  if (!existsSync(file)) return;
+  const { default: fill } = (await import(file)) as { default: Fill };
+  await fill(platform);
+}
+
 if (values.at !== undefined && positionals.length > 1) throw new Error('--at is the address of one screen');
 if (process.env.WITH_LOCK_HELD === undefined)
   throw new Error('Call it as: bash scripts/screen-shot.sh <Name>');
 
-const targets = positionals.map(find);
+const targets = positionals.map((name) => {
+  const target = find(name);
+  return { ...target, someone: visitorOf(target) };
+});
 mkdirSync(folder, { recursive: true });
 /** The four screens whose night is drawn have a mockup of it. The others are drawn by the same rule. */
 const mockupOf = ({ name }: Target) => (values.night ? `${name}Night` : name);
@@ -167,9 +185,10 @@ try {
       const problems = createProblems();
       const visitors = createVisitors({ browser, platform, problems });
       try {
-        const page = await visitors.open(target.app === 'admin' ? staff.owner : (someone ?? people.dana), {
+        await fillFor(target, platform);
+        const page = await visitors.open(target.someone, {
           app: target.app,
-          at: values.at ?? (await fill(platform, target.address)),
+          at: values.at ?? (await withRecord(platform, target.address)),
           phone: target.phone,
           size: { width: mockup.width, height },
           theme: values.night ? 'night' : 'day',

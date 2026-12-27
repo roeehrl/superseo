@@ -16,6 +16,7 @@ import type { ReadContext } from '../../context.ts';
 import { fitsBudgets } from '../machines/conditions.ts';
 import { findAudience } from '../products/index.ts';
 import { assertGateRecords, gateOf, lacksOf } from '../tasks_drafts/gates.ts';
+import { assertRecord } from '../tasks_drafts/records.ts';
 import { gateDeskOf } from '../tasks_drafts/tasks.ts';
 import { isSame } from '../venues/entry.ts';
 import { gateStateOf, gatesOf, showGates } from './gates.ts';
@@ -194,6 +195,9 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     (given.gates ?? []).flatMap((gate) => ('key' in gate ? [gateOf(ctx.ids, gate)] : [])),
   );
 
+  for (const { record } of given.evidence ?? [])
+    if (record !== null) await assertRecord(desk, record, productId);
+
   const route = orHeld(given.route, (held?.route ?? null) as NonNullable<Given['route']> | null);
   // Somebody asked for a yes each time where a standing approval of a kind would be possible.
   const couldRun = held !== null && (held.standing_kind !== null || held.route === 'pull_request');
@@ -261,7 +265,7 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
             : 'alone',
     standing_kind,
     cost_cents,
-    is_within_budget: await fitsBudgets(ctx.trx, {
+    is_within_budget: await fitsBudgets(ctx, {
       productId,
       campaignId: campaign_id,
       costMicros: (cost_cents ?? 0) * microsPerCent,

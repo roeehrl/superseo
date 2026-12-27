@@ -53,8 +53,11 @@ export const test = base.extend<Fixtures & Inside>({
     expect(problems.heard, 'what the pages did wrong').toEqual([]);
   },
   problems: async ({ watched }, use) => use(watched),
-  chromium: async ({ playwright, platform, watched: _ }, use) => {
-    const browser = await playwright.chromium.launch(browserOptions(platform.edge));
+  chromium: async ({ playwright, platform, channel, watched: _ }, use) => {
+    const browser = await playwright.chromium.launch({
+      ...browserOptions(platform.edge),
+      ...(channel === undefined ? {} : { channel }),
+    });
     await use(browser);
     await browser.close();
   },

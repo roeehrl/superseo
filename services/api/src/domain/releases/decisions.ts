@@ -221,7 +221,7 @@ export async function pageOfDecisions(
   },
 ): Promise<Wire<MainData<'decision.list'>>> {
   const after = readPlace(filter.cursor);
-  const lists = await listDecisions(ctx.trx, {
+  const lists = await listDecisions(ctx, {
     product_id: filter.product_id,
     defaulted_since: filter.defaulted_since === undefined ? undefined : new Date(filter.defaulted_since),
     limit: everyOne,

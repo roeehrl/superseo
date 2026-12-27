@@ -126,6 +126,7 @@ async function confirmAudience(call: PortCall<Trx>, id: string, from: string): P
   await call.trx
     .updateTable('audiences')
     .set({ state: 'confirmed', confirmed_at: now, defaulted_at: now })
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .where('state', '=', 'proposed')
     .where('default_action', '<>', 'wait')
@@ -133,6 +134,7 @@ async function confirmAudience(call: PortCall<Trx>, id: string, from: string): P
   const audience = await call.trx
     .selectFrom('audiences')
     .select('state')
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .executeTakeFirst();
   if (audience?.state !== 'confirmed') {
@@ -205,7 +207,7 @@ async function transition(hard: HardAgents, call: PortCall<Trx>, change: Transit
         by_default: true,
         default_action: held.default_action,
         answer_by: held.answer_by,
-        default_wait_hours: await waitHoursOf(call.trx, table, kindOf(table), held),
+        default_wait_hours: await waitHoursOf(call, table, kindOf(table), held),
       },
     });
   }

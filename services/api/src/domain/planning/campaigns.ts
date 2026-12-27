@@ -61,9 +61,9 @@ export async function findCampaign(ctx: ReadContext, id: string, lock = false): 
 async function whyCampaignWaits(ctx: ReadContext, row: CampaignRow): Promise<WaitsBecause[]> {
   const { product_id, audience_id } = row;
   const venues = venuesOf(row);
-  if (await decisionConditions.campaign(ctx.trx, { id: row.id, product_id, audience_id, venues })) return [];
-  const fits = await fitsBudgets(ctx.trx, { productId: product_id, campaignId: row.id });
-  const connected = await placesAreConnected(ctx.trx, venues);
+  if (await decisionConditions.campaign(ctx, { id: row.id, product_id, audience_id, venues })) return [];
+  const fits = await fitsBudgets(ctx, { productId: product_id, campaignId: row.id });
+  const connected = await placesAreConnected(ctx, venues);
   return [
     ...(fits ? [] : (['over_budget'] as const)),
     ...(connected ? [] : (['new_connection'] as const)),
@@ -310,7 +310,7 @@ async function showVenues(ctx: ReadContext, row: CampaignRow): Promise<VenueShow
       text_tier: place.text_tier,
       pacing: place.limits,
       is_paused: place.is_paused,
-      is_connected: await placesAreConnected(ctx.trx, [one]),
+      is_connected: await placesAreConnected(ctx, [one]),
       rules_changed_at: changed.length === 0 ? null : new Date(Math.max(...changed)),
       placements: placed.find(({ venue_id }) => venue_id === one.venue_id)?.placements ?? 0,
       standing_approvals: standing

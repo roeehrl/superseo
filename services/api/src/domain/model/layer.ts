@@ -39,6 +39,7 @@ export function createLayer(parts: Parts): ModelLayer {
         const { product_id } = await trx
           .selectFrom('budgets')
           .select('product_id')
+          .where('org_id', '=', orgId)
           .where('id', '=', budgetId)
           .executeTakeFirstOrThrow();
         const call = jobCall({ trx, jobKind: layerJob, orgId, clock, ids, jobs: ports.jobs });

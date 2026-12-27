@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
+import { codonic, createTestApp, people, type TestApp, tidewater } from '@superseo/api/testing';
 import { json } from '@superseo/db';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
 import {
@@ -91,7 +91,17 @@ conforms('main', 'plan', () => app, {
   'plan.get': async () => ({ product_id: (await planned()).product_id }),
   'plan.version_list': async () => ({ product_id: (await planned()).product_id }),
   'plan.item_get': async () => ({ item_id: (await (await planned()).item()).id }),
-  'plan.item_propose': async () => ({ product_id: (await product()).id, ...words() }),
+  'plan.item_propose': async () => {
+    const { id: product_id } = await product();
+    const { id } = await buildFact(app.build, { org_id, product_id });
+    const record = { kind: 'fact' as const, id };
+    return {
+      product_id,
+      ...words(),
+      evidence: [{ what: 'It is said', class: 'measured' as const, record }],
+      gates: [{ key: 'date' as const, says: 'A day', opens_on: '2027-02-01', record }],
+    };
+  },
   'plan.item_revise': async () => ({ item_id: (await (await planned()).item()).id, title: 'Another title' }),
   'plan.item_accept': async () => ({ item_id: (await (await planned()).item()).id }),
   'plan.item_dispute': async () => ({ item_id: (await supervised()).id, reason: 'We do not sell there' }),
@@ -881,6 +891,30 @@ describe('plan.item_propose', () => {
     ]) {
       expect(await refused(more), JSON.stringify(more)).toMatchObject({ reason: 'not_found' });
     }
+    // What the evidence and the gates name is held to the same: another product, another customer, no record.
+    const theirs = await buildFact(app.build, { org_id: tidewater.id });
+    const { id: item_id } = await app.as.member.ok('plan.item_propose', { product_id, ...words() });
+    const inEvidence = (id: string) => ({
+      evidence: [{ what: 'It is said', class: 'measured', record: { kind: 'fact', id } }],
+    });
+    const inGate = (id: string) => ({
+      gates: [{ key: 'date', says: 'A day', opens_on: '2027-02-01', record: { kind: 'fact', id } }],
+    });
+    for (const id of [fact.id, theirs.id, missing]) {
+      for (const more of [inEvidence(id), inGate(id)]) {
+        expect(await refused(more), JSON.stringify(more)).toMatchObject({ reason: 'not_found' });
+        expect(
+          await app.as.member.refused('plan.item_revise', { item_id, ...more } as never),
+          JSON.stringify(more),
+        ).toMatchObject({ reason: 'not_found' });
+      }
+    }
+    const mine = await buildFact(app.build, { org_id, product_id });
+    await app.as.member.ok('plan.item_revise', {
+      item_id,
+      ...inEvidence(mine.id),
+      ...inGate(mine.id),
+    } as never);
     expect(await refused({ run_id: missing })).toMatchObject({ reason: 'invalid' });
     expect(await refused({ gates: [{ key: 'date', says: 'A day' }] })).toMatchObject({ reason: 'invalid' });
     expect(await refused({ standing_kind: 'post_api', route: 'by_hand' })).toMatchObject({

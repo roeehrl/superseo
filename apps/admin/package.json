@@ -11,7 +11,7 @@
     "start": "bash ../../scripts/dev-web.sh admin",
     "build": "bash ../../scripts/dev-web.sh admin --export",
     "generate": "node scripts/generate.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/support/tsconfig.json",
     "test": "vitest run",
     "lint": "biome check ."
   },

@@ -425,6 +425,13 @@ describe('the other frames', () => {
     expect(drawn.api.callsOf('gui.view_register')).toEqual([]);
   });
 
+  it('has one title over a page of its own on a phone, which stands in the head', async () => {
+    // Nobody of the frame has built this screen.
+    await main.renderScreen('PhoneStatus', { ...framed, onPhone: true });
+    expect(page.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(page.getByRole('heading', { level: 2 }).textContent).toBe('Not in this build');
+  });
+
   it('reads again whether the weekly review waits when a day begins where the person is', async () => {
     const drawn = await main.renderScreen('Main', framed);
     const reads = () => drawn.api.callsOf('weekly.get').length;

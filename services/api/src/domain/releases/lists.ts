@@ -5,6 +5,7 @@ import type approvalContracts from '@superseo/api-contract/ops/main/approval';
 import type standingContracts from '@superseo/api-contract/ops/main/standing';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf } from '../release/zone.ts';
@@ -88,6 +89,7 @@ export async function listApprovals(
   ctx: ReadContext,
   input: ApprovalFilter,
 ): Promise<Wire<MainData<'approval.list'>>> {
+  await mustBeThere(ctx, input);
   const productId = input.product_id ?? ctx.productId;
   const after = readCursor(input.cursor);
   const { states, kinds, run_id, draft_id, decided_after } = input;
@@ -143,6 +145,7 @@ export async function listStandings(
   ctx: ReadContext,
   input: StandingFilter,
 ): Promise<Wire<MainData<'standing.list'>>> {
+  await mustBeThere(ctx, input);
   const productId = input.product_id ?? ctx.productId;
   const { states, kinds } = input;
   let query = selectStandings(ctx.trx, ctx.orgId);

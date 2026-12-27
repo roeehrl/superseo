@@ -47,6 +47,7 @@ export async function openBlocks(
       where not exists (select from readings where org_id = ${org_id} and product_id = ${product_id}
         and block_start <= ${end}::date and block_end >= ${start}::date)
       returning id`.execute(trx);
-    for (const { id } of rows) await machines.created(call, { table: 'readings', id, state: 'due', product_id });
+    for (const { id } of rows)
+      await machines.created(call, { table: 'readings', id, state: 'due', product_id });
   }
 }

@@ -2,6 +2,7 @@
  * What a scope would have let out in the last 28 days, and what it would let out in the next 14. It stores nothing
  * and asks no model. Chapter 28 section 2.5, chapter 18a section 8.11.
  */
+
 import { agentType } from '@superseo/api-contract/manifest/agents';
 import {
   type StandingKind,
@@ -12,6 +13,7 @@ import { type MainData, type MainInput, refuse, type Wire } from '@superseo/api-
 import type { ReleasePayload } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { flagged, readChecks } from '../release/checks.ts';
 import { type ItemFacts, readFacts } from '../release/facts.ts';
 import { describeScope, readScope, type ScopeInput, type StandingRow, shownHash } from '../release/index.ts';
@@ -390,6 +392,7 @@ function mostItems(caps: Caps, days: number, pastCount: number, nextCount: numbe
 }
 
 export async function previewScope(ctx: ReadContext, input: Input): Promise<Preview> {
+  await mustBeThere(ctx, input);
   const { scope, row } = await scopeOf(ctx, input);
   const described = await describeScope(readingDesk(ctx), scope);
   if (row === null) {

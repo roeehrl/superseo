@@ -1,6 +1,7 @@
 /** One connector, opened beside the table: what it is for, how its checks went, and what can be done to it. */
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { Outside, type OutsideText } from '@superseo/screens/records';
 import { Card, Col, Drawer, Facts, List, ListRow, Mono, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { Health, KeyState } from './apps.tsx';
@@ -100,7 +101,20 @@ function Known({ detail }: { detail: Detail }) {
   );
 }
 
-function Checks({ checks }: { checks: Detail['checks'] }) {
+/** What the provider said at each check that failed: the day, and the time in it, are when it was read. */
+function saidOf(day: string, detail: Detail, outside: readonly OutsideText[]) {
+  const said = outside.filter(
+    ({ source, read_at }) => source === `connector:${detail.id}` && read_at.slice(0, 10) === day,
+  );
+  // The check that failed last is there twice: with its day, and as the health of today.
+  return said.filter(
+    ({ text, read_at }, place) =>
+      said.findIndex((one) => one.text === text && one.read_at === read_at) === place,
+  );
+}
+
+function Checks({ detail, outside }: { detail: Detail; outside: readonly OutsideText[] }) {
+  const { checks } = detail;
   const { t, format } = useWords();
   return (
     <Card title={t('adminConnectors.one.checks')} level={3} body="flush" anchor="checks">
@@ -131,7 +145,11 @@ function Checks({ checks }: { checks: Detail['checks'] }) {
                       ].join(', ')}
                 </Text>
               }
-            />
+            >
+              {saidOf(day, detail, outside).map((text) => (
+                <Outside key={`${text.read_at} ${text.text}`} text={text} short />
+              ))}
+            </ListRow>
           ))}
         </List>
       )}
@@ -139,7 +157,15 @@ function Checks({ checks }: { checks: Detail['checks'] }) {
   );
 }
 
-function Opened({ detail, check }: { detail: Detail; check: Check }) {
+function Opened({
+  detail,
+  outside,
+  check,
+}: {
+  detail: Detail;
+  outside: readonly OutsideText[];
+  check: Check;
+}) {
   const { t } = useWords();
   const [switched, setSwitched] = useState<Direction | null>(null);
   const to: Direction = detail.is_enabled ? 'off' : 'on';
@@ -159,7 +185,7 @@ function Opened({ detail, check }: { detail: Detail; check: Check }) {
       ) : null}
       <CheckNote check={check} label={t('adminConnectors.one.check')} />
       <Known detail={detail} />
-      <Checks checks={detail.checks} />
+      <Checks detail={detail} outside={outside} />
       {quotas.length === 0 ? null : (
         <Card title={t('adminConnectors.one.quotas')} level={3}>
           <Col gap={16}>
@@ -204,7 +230,11 @@ export function OneConnector({ id, check, onClose }: { id: string; check: Check;
       {isGone ? (
         <Text>{t('adminConnectors.one.gone')}</Text>
       ) : (
-        <Reading read={read}>{(detail) => <Opened detail={detail} check={check} />}</Reading>
+        <Reading read={read}>
+          {(detail) => (
+            <Opened detail={detail} outside={read.state === 'ready' ? read.outside : []} check={check} />
+          )}
+        </Reading>
       )}
     </Drawer>
   );

@@ -17,6 +17,7 @@ import {
   wholePlacement,
   wouldRetry,
 } from '../../domain/placements/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
@@ -83,6 +84,7 @@ export default mainRoutes(contracts, {
 
   'placement.reply_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { product_id = ctx.productId, placement_id, kinds, states } = input;
       if (placement_id !== undefined) await findPlacement(ctx, placement_id);
       let query = selectAllReplies(ctx).where(

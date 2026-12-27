@@ -277,7 +277,7 @@ const aboutOrg = { org_id: idSchema.optional() };
 /**
  * The kinds that close their record when they give up: the file says that it failed, or a person was asked
  * instead. The same job run again would find nothing to do and call itself done, so what starts the work anew is
- * asked for in its place. Each kind of the worker with a `gaveUp` is here.
+ * asked for in its place. Each kind of the worker with a `gaveUp` is here or in `retriedAfterGivingUp`.
  */
 const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
   'collect.list_pull_request':
@@ -285,7 +285,12 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
   'data.export': 'Its file is marked as failed. Whoever asked for the export starts it again.',
   'data.trace_export': 'Whoever asked for the trace asks for it again.',
   'release.second_reader': 'A person of the organization was asked to decide on the item instead.',
+  'sample.answer': 'Its run of the round is counted as failed. The next round asks again.',
+  'sample.read_source':
+    'Nobody knows whether the source names the product, and it says so. The next round looks again.',
   'send.approved': 'A person of the organization has the item now, with what is known of it.',
+  'send.indexnow':
+    'The placement says that the engines were not told of its page. They find it by themselves, only later.',
   'send.labels':
     'The task says that the labels were not set. A person of the organization asks for them again.',
   'send.pull_request':
@@ -293,6 +298,14 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
   'send.release_draft':
     'The draft says that it was not saved. A person of the organization asks for it again.',
 };
+
+/** The kinds whose `gaveUp` tells somebody or sets a new time, and closes nothing: `job.retry` runs the work again. */
+export const retriedAfterGivingUp: readonly JobKind[] = [
+  'collect.console_screen',
+  'collect.search_status',
+  'collect.site_crawl',
+  'run.analyst_reading',
+];
 
 /** What starts the work of a job again that failed for good, where `job.retry` cannot. Null: `job.retry` can. */
 export const insteadOfRetry = (kind: string): string | null =>
@@ -343,7 +356,7 @@ export default adminContracts('job', {
   }),
 
   'job.get': operation({
-    input: z.strictObject({ job_id: jobIdSchema }),
+    input: z.strictObject({ ...aboutOrg, job_id: jobIdSchema }),
     output: jobSchema.extend({
       /** What a job of this kind does. */
       does: z.string(),

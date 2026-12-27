@@ -36,6 +36,7 @@ import {
   totalOf,
 } from '../../../domain/metrics/search.ts';
 import { findProduct, mustBeInUse } from '../../../domain/products/find.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 const placeSchema = z.tuple([z.int(), z.int(), z.string()]);
@@ -293,6 +294,7 @@ export default mainPart(contracts, {
 
   'metric.earned_link_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       const { is_link, task_id, with_not_ours, limit } = input;

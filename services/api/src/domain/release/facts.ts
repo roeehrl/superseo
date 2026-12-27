@@ -236,6 +236,7 @@ async function readSequence(trx: Trx, orgId: string, id: string): Promise<ItemFa
       'created_via_login_id',
       eb
         .selectFrom('sequence_steps')
+        .whereRef('sequence_steps.org_id', '=', 'sequences.org_id')
         .whereRef('sequence_steps.sequence_id', '=', 'sequences.id')
         .select(({ fn }) => fn.countAll<string>().as('steps'))
         .as('steps'),

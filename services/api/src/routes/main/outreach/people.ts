@@ -16,7 +16,7 @@ export const people = mainPart(contracts, {
     async run(ctx, input) {
       const given = givenPeople(input);
       const row = await findSequence(ctx, input.sequence_id, true);
-      const writer = await writerOf(ctx.trx, ctx.orgId, ctx.caller, input.run_id);
+      const writer = await writerOf(ctx, row.product_id, input.run_id);
       return enrollPeople(ctx, row, given, writer);
     },
   },

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { codonic, createTestApp, staff, type TestApp } from '@superseo/api/testing';
 import type { AdminInput } from '@superseo/api-contract/ops';
 import { createEvaluationRunner, type EvaluationDeps } from '@superseo/llm';
@@ -705,12 +704,6 @@ describe('playbook.shadow_start and playbook.shadow_stop', () => {
   });
 });
 
-const unbuilt = JSON.parse(
-  readFileSync(new URL('../../../src/routes/unbuilt.generated.json', import.meta.url), 'utf8'),
-) as { admin: string[] };
-/** The rows of a catalog are undone by the group `review`. The test runs from the day that operation is there. */
-const waits = unbuilt.admin.includes('review.rollback');
-
 describe('playbook.rollback', () => {
   const type = 'business_platform' as const;
   const reason = 'People rewrote twice as much since';
@@ -756,7 +749,7 @@ describe('playbook.rollback', () => {
     expect(await get(type, { version: second })).toMatchObject({ state: 'retired', compared_with: first });
   });
 
-  test.skipIf(waits)('undoes a changed row of the catalog through the group that owns it', async () => {
+  test('undoes a changed row of the catalog through the group that owns it', async () => {
     const item = await tactic(type, 'BIZ-01', 2);
     const proposal = await buildLearningProposal(app.build, {
       target: 'knowledge',
@@ -772,14 +765,6 @@ describe('playbook.rollback', () => {
     const done = await app.staff.admin.ok('playbook.rollback', { product_type: type, reason });
     expect(done.rolled_back_proposal_ids).toEqual([proposal.id]);
     expect(await app.find('learning_proposals', proposal.id)).toMatchObject({ state: 'rolled_back' });
-  });
-
-  test('skips nothing once review.rollback is built', async () => {
-    const { routes } = app.admin.api;
-    const entry = routes.entry('review.rollback');
-    if (entry === undefined) throw new Error('There is no operation review.rollback');
-    const isBuilt = !('unbuilt' in (await routes.load(entry)).handler);
-    expect(isBuilt && waits, 'run: pnpm --filter @superseo/api generate').toBe(false);
   });
 });
 

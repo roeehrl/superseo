@@ -110,7 +110,7 @@ async function budget(ctx: ReadContext, { product_id, campaign_id }: About): Pro
     sql`b.period = 'month' and (b.subject = 'organization' or (b.subject = 'product' and b.product_id = ${product_id})
       or (b.subject = 'campaign' and b.campaign_id = ${campaign_id}))`,
   );
-  const passed = await fitsBudgets(ctx.trx, { productId: product_id, campaignId: campaign_id });
+  const passed = await fitsBudgets(ctx, { productId: product_id, campaignId: campaign_id });
   return {
     check: 'budget',
     passed,

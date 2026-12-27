@@ -16,6 +16,7 @@ import {
   readRules,
   showNoticeDeliveries,
 } from '../../../domain/connected_events/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 type Reaches = (typeof noticeRules)[number]['reaches'];
@@ -54,6 +55,8 @@ export default mainPart(contracts, {
   'notification.delivery_list': {
     async run(ctx, input) {
       const { trx, orgId } = ctx;
+      const { notification_id, product_id } = input;
+      await mustBeThere(ctx, { notification_id, product_id });
       const reader = await readReader(ctx);
       const isAdmin = mainRoleReaches(reader.role, 'admin');
       if (input.membership_id !== undefined && input.membership_id !== reader.membership_id) {

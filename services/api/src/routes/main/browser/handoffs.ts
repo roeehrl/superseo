@@ -12,6 +12,7 @@ import {
   showHandoffs,
 } from '../../../domain/browser/records.ts';
 import { finishSignIn } from '../../../domain/browser/sign-ins.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 export const handoffs = mainPart(contracts, {
@@ -31,6 +32,7 @@ export const handoffs = mainPart(contracts, {
 
   'browser.handoff_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const after = readCursor(input.cursor);
       const productId = input.product_id ?? ctx.productId;
       const rows = await ctx.trx

@@ -78,6 +78,21 @@ const learned = (source_id: string) => ({
 });
 
 describe('product.profile_save', () => {
+  test('keeps of the sources that were read only those that the product has', async () => {
+    const product_id = await newProduct();
+    const source = await buildProductSource(app.build, { org_id, product_id });
+    const foreign = await buildProductSource(app.build, { org_id, product_id: await newProduct() });
+    const run = await buildRun(app.build, { org_id, product_id, agent_type: 'learner', state: 'running' });
+    await app.platformAgent('supervisor', { productId: product_id }).ok('product.profile_save', {
+      product_id,
+      run_id: run.id,
+      ...learned(source.id),
+      sources_read: [source.id, foreign.id],
+    });
+    const [saved] = (await app.audit('product.profile_save')).slice(-1);
+    expect(saved?.details).toMatchObject({ sources_read: [source.id] });
+  });
+
   test('stores what the Learner found, proposes its facts and audiences, and moves the product on', async () => {
     const product_id = await newProduct();
     const source = await buildProductSource(app.build, { org_id, product_id });

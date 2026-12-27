@@ -1,6 +1,7 @@
 /** The run whose result a proposal is. Chapter 16 section 14: only a platform agent brings one. */
 import { refuse } from '@superseo/api-contract/ops';
 import type { ReadContext } from '../../context.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 
 export async function runOf(
   ctx: ReadContext,
@@ -12,16 +13,7 @@ export async function runOf(
   }
   const id = asked ?? ctx.who.run_id;
   if (id === null) return null;
-  const run = await ctx.trx
-    .selectFrom('runs')
-    .select(['id', 'product_id'])
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', id)
-    .executeTakeFirst();
-  if (run === undefined || (run.product_id !== null && run.product_id !== productId)) {
-    throw refuse.notFound('run');
-  }
-  return run.id;
+  return (await runOfProduct(ctx, id, productId)).id;
 }
 
 /** Who proposed a record: the person who asked, or the agent of the run. */

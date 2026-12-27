@@ -13,6 +13,7 @@ import {
   type PlanItemFacts,
   type RevisionFacts,
 } from './conditions.ts';
+import { inOrgOf } from './in-org.ts';
 
 export interface Waits<Action extends string> {
   readonly answer_by: Date;
@@ -48,18 +49,18 @@ export function createWaits(conditions: DecisionConditions = decisionConditions)
   });
   return {
     planItem: async (call: PortCall<Trx>, item: PlanItemFacts) =>
-      waits(call, 'accept', await conditions.planItem(call.trx, item)),
+      waits(call, 'accept', await conditions.planItem(inOrgOf(call), item)),
     campaign: async (call: PortCall<Trx>, campaign: CampaignFacts) =>
-      waits(call, 'accept', await conditions.campaign(call.trx, campaign)),
+      waits(call, 'accept', await conditions.campaign(inOrgOf(call), campaign)),
     /** An audience is decided by itself where no campaign that waits names it, and it costs nothing. */
     audience: async (call: PortCall<Trx>, audience: { readonly product_id: string }) =>
       waits(
         call,
         'accept',
-        await conditions.campaign(call.trx, { ...audience, audience_id: null, venues: [] }),
+        await conditions.campaign(inOrgOf(call), { ...audience, audience_id: null, venues: [] }),
       ),
     revision: async (call: PortCall<Trx>, revision: RevisionFacts) =>
-      waits(call, 'accept', await conditions.revision(call.trx, revision)),
+      waits(call, 'accept', await conditions.revision(inOrgOf(call), revision)),
     /** A lesson of a person or of their coding agent is not the platform's own recommendation (16 §7.3). */
     lesson: async (call: PortCall<Trx>, lesson: { readonly rests_on_outside_text: boolean }) =>
       waits(
@@ -71,7 +72,7 @@ export function createWaits(conditions: DecisionConditions = decisionConditions)
     promptSet: async (
       call: PortCall<Trx>,
       set: { id: string; product_id: string; version: number; created_via_login_id: string | null },
-    ) => waits(call, 'release', await conditions.promptSet(call.trx, set)),
+    ) => waits(call, 'release', await conditions.promptSet(inOrgOf(call), set)),
     /** The fields of one entry of `product_profile.questions`, which is JSON. */
     async question(call: PortCall<Trx>): Promise<OpenQuestionWaits> {
       return {

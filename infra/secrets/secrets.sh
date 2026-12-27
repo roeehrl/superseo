@@ -93,6 +93,8 @@ make_anew() { # <name> ...
   make_missing
 }
 one_at_a_time() {
+  # A new server that loads its secrets first has nothing there yet.
+  mkdir -p "$root"
   exec 9>"$root/lock"
   flock --timeout 900 9 || fail 'A deploy or a backup is still at work'
 }
@@ -167,8 +169,9 @@ finish() { # <name>
   esac
 }
 load() { # What `save` made, from standard input
-  local work dir file name
+  local dir file name
   mkdir -p "$root/infra"
+  # Not local: it is removed at the end of the script, whichever way that comes.
   work="$(mktemp -d "$root/load.XXXXXX")"
   trap 'rm -rf "${work:?}"' EXIT
   tar --extract --directory "$work" --no-same-owner

@@ -100,6 +100,11 @@ test('the headers of infra/web reach the browser, and hold for the app', async (
   expect(problems.heard).toEqual([]);
 });
 
+test('an address that is none says so, and the build names no route of its own', async ({ open }) => {
+  const page = await open(people.dana, { at: '/_sitemap' });
+  await expect(page.getByText('There is no page at this address.')).toBeVisible();
+});
+
 test('what a page does wrong is heard', async ({ chromium, platform }) => {
   const problems = createProblems();
   const page = await createVisitors({ browser: chromium, platform, problems }).open(null, { at: '/sign-in' });

@@ -40,6 +40,7 @@ export async function actorsOf(
             .selectFrom('mcp_logins')
             .innerJoin('mcp_clients', 'mcp_clients.id', 'mcp_logins.client_id')
             .select(['mcp_logins.id', 'mcp_clients.name'])
+            .where('mcp_logins.org_id', '=', ctx.orgId)
             .where('mcp_logins.id', 'in', loginIds)
             .execute()
         ).map((row) => [row.id, row.name] as const),
@@ -49,7 +50,12 @@ export async function actorsOf(
     runIds.length === 0
       ? []
       : (
-          await ctx.trx.selectFrom('runs').select(['id', 'agent_type']).where('id', 'in', runIds).execute()
+          await ctx.trx
+            .selectFrom('runs')
+            .select(['id', 'agent_type'])
+            .where('org_id', '=', ctx.orgId)
+            .where('id', 'in', runIds)
+            .execute()
         ).map((row) => [row.id, row.agent_type] as const),
   );
   return ({ by, via, run }) => {

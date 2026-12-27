@@ -35,7 +35,8 @@ export type Until = (typeof untilWords)[number];
 export interface Followed {
   /** The kinds of record whose events are about it. None: only its operation tells how it stands. */
   readonly records: readonly string[];
-  read(run: ToolRun, id: string): Promise<Answer<unknown>>;
+  /** `orgId`: the organization of the record, which the admin server is told by name. */
+  read(run: ToolRun, id: string, orgId?: string): Promise<Answer<unknown>>;
   state(data: unknown): string | undefined;
   /** `data` is what its operation answered: the state alone does not always say it. */
   settled(state: string, until: Until, data: unknown): boolean;
@@ -129,7 +130,8 @@ export const adminFollowed = {
   },
   job: {
     records: [],
-    read: (run, id) => run.admin('job.get', { job_id: id }, whole),
+    read: (run, id, org_id) =>
+      run.admin('job.get', { job_id: id, ...(org_id === undefined ? {} : { org_id }) }, whole),
     state: stateAt('job'),
     settled: (state) => !jobGoesOn.has(state),
   },
@@ -139,6 +141,8 @@ export interface HoldAsk {
   readonly kind: string;
   readonly followed: Followed;
   readonly id: string;
+  /** Of a job on the admin server. */
+  readonly orgId?: string | undefined;
   readonly until: Until;
   readonly seconds: number;
   /** The number of an event, such as the one the starting call answered with. */
@@ -175,7 +179,7 @@ export async function hold(run: ToolRun, ask: HoldAsk): Promise<Held> {
       const now = host.clock.now().getTime();
       if (last === undefined || heard || now - last.at >= recheckMs) {
         heard = false;
-        const answer = await followed.read(run, id);
+        const answer = await followed.read(run, id, ask.orgId);
         if (answer.status === 'refused') throw new RefusedError(answer.refusal);
         last = { at: now, answer, state: followed.state(dataOf(answer)) ?? null };
       }

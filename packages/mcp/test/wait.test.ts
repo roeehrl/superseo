@@ -220,4 +220,12 @@ test('the admin server watches the platform, or the one customer that was named'
   expect(asked).toEqual([null, product]);
   platform.answers({ 'approval.get': { state: 'rejected' } });
   expect((await use('superseoadmin_wait', { kind: 'approval', id: 'a' })).answer.data.settled).toBe(true);
+  // A job of a customer is named with the customer, for their access log.
+  platform.answers({ 'job.get': { state: 'failed' } });
+  await use('superseoadmin_wait', { kind: 'job', id: '7', org_id: product });
+  await use('superseoadmin_wait', { kind: 'job', id: '8' });
+  expect(platform.calls.filter(({ name }) => name === 'job.get').map(({ input }) => input)).toEqual([
+    { job_id: '7', org_id: product },
+    { job_id: '8' },
+  ]);
 });

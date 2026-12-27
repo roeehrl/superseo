@@ -18,6 +18,7 @@ import { mayLiveInCloud, needsRunner } from '../../../domain/browser/sign-ins.ts
 import { runwayJob } from '../../../domain/runway/consumer.ts';
 import { sealingKeyId } from '../../../domain/secrets/broker/index.ts';
 import { removeVaultEntry, saveVaultEntry, type VaultEntryFacts } from '../../../domain/secrets/vault.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 type Shown = Wire<z.output<typeof vaultEntrySchema>>;
@@ -66,6 +67,7 @@ const kindOf = (kind: string) => kindWords[kind as keyof typeof kindWords];
 export const vault = mainPart(contracts, {
   'browser.vault_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const rows = await ctx.trx
         .selectFrom('vault_entries')
         .select([

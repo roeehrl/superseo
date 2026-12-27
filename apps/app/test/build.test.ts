@@ -1,8 +1,10 @@
 // @vitest-environment node
 /** What the end-to-end tests take for a current build, and how the two apps are configured. */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import admin from '../../admin/app.config.ts';
 import main from '../app.config.ts';
@@ -71,3 +73,19 @@ it.each([
 ])('the %s app has no page that lists its addresses', (_, config) => {
   expect(config.plugins).toContainEqual(['expo-router', { sitemap: false }]);
 });
+
+it.each(['SUPERSEO_API_ORIGIN', 'SUPERSEO_EXPO_PROJECT_ID'])(
+  'the bundler keeps nothing of a build that had another %s',
+  (name) => {
+    const at = fileURLToPath(new URL('../metro.config.js', import.meta.url));
+    // Each build is a program of its own, and one program reads the configuration once.
+    const versionFor = (value: string) =>
+      execFileSync('node', ['-p', `require(${JSON.stringify(at)}).default.cacheVersion`], {
+        encoding: 'utf8',
+        env: { ...process.env, [name]: value },
+      });
+    const one = versionFor('https://one.example');
+    expect(versionFor('https://two.example')).not.toBe(one);
+    expect(versionFor('https://one.example')).toBe(one);
+  },
+);

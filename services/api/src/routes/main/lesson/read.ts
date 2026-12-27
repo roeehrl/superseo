@@ -17,6 +17,7 @@ import {
 } from '../../../domain/instructions/index.ts';
 import { showInsights } from '../../../domain/metrics/insights.ts';
 import { readRuns, showRuns } from '../../../domain/runs/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 const recent = 10;
@@ -90,7 +91,7 @@ export default mainPart(contracts, {
   'lesson.list': {
     async run(ctx, { product_id, scope, state, cursor, limit }) {
       const productId = product_id ?? ctx.productId;
-      if (productId !== null) ctx.inScope(productId);
+      await mustBeThere(ctx, { product_id: productId });
       const mine = sql`(${productId}::uuid is null or l.product_id is null or l.product_id = ${productId}::uuid)
         and (${scope ?? null}::text is null or l.scope = ${scope ?? null})`;
       const rows = await lessonRows(

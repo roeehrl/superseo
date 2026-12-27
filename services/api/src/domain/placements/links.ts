@@ -3,6 +3,7 @@ import { type MainData, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { Trx } from '@superseo/db';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor } from '../../page.ts';
 
 export type ShownLink = Wire<MainData<'link.get'>>;
@@ -62,6 +63,7 @@ export interface LinkFilter {
 
 /** A page of the links of a filter and one more, in the product of the agent that asks. The newest first. */
 export async function listLinks(ctx: ReadContext, filter: LinkFilter): Promise<LinkView[]> {
+  await mustBeThere(ctx, filter);
   const { product_id = ctx.productId, link_id, is_retired } = filter;
   let query = selectLinks(ctx.trx, ctx.orgId).where(
     isAfter('links.created_at', 'links.id', readCursor(filter.cursor)),

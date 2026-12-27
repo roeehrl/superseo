@@ -15,7 +15,7 @@ export default browserEngine(
     busy: /^Stop (?:streaming|generating|answering)$/i,
     limited:
       /^(?:You['’]ve (?:reached|hit) (?:your|our|the) .{0,60}\blimit\b|Too many requests|You['’]re sending messages too quickly)/i,
-    aside: /^(?:Searching(?: the web)?|Searched(?: \d+ (?:sites|websites))?|Thought for .{1,30}|Thinking)[.…]*$/i,
+    aside: /^(?:Search(?:ing|ed)(?: the web| \d+ (?:sites|websites))?|Thought for .{1,30}|Thinking)[.…]*$/i,
     searched: /^Search(?:ing|ed)\b/i,
     silent: 'no',
     query: /^Search(?:ing|ed) (?:the web )?for ["“](.+?)["”]/i,

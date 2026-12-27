@@ -1,4 +1,5 @@
 /** The records that wait for a person's decision and may be decided by default. Chapter 21 section 26. */
+import type { PortCall } from '@superseo/api-contract/ports';
 import type { MainOperationName } from '@superseo/api-contract/registry';
 import type { Trx } from '@superseo/db';
 import type { Values } from './side-fields.ts';
@@ -120,7 +121,12 @@ const hour = 3_600_000;
  * The wait that held for this record: from the time it entered the state it waits in, to `answer_by`. The
  * setting may have changed since, and the record keeps the wait it was asked with.
  */
-export async function waitHoursOf(trx: Trx, table: string, kind: string, row: Values): Promise<number> {
+export async function waitHoursOf(
+  { trx, orgId }: Pick<PortCall<Trx>, 'trx' | 'orgId'>,
+  table: string,
+  kind: string,
+  row: Values,
+): Promise<number> {
   const waitsIn = byTable.get(table)?.waitsIn ?? null;
   const asked =
     waitsIn === null
@@ -128,6 +134,7 @@ export async function waitHoursOf(trx: Trx, table: string, kind: string, row: Va
       : await trx
           .selectFrom('events')
           .select('at')
+          .where('org_id', '=', orgId)
           .where('record_kind', '=', kind)
           .where('record_id', '=', String(row.id))
           .where('state_after', '=', waitsIn)

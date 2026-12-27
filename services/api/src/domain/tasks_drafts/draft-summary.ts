@@ -5,6 +5,7 @@ import type { InputOf } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/draft';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf } from '../release/zone.ts';
 
@@ -14,6 +15,7 @@ const roleOf = (role: string | undefined): AgentTypeKey | null =>
   agentTypeKeys.find((key) => key === role) ?? null;
 
 export async function summarizeDrafts(ctx: ReadContext, input: SummaryInput) {
+  await mustBeThere(ctx, input);
   const zone = await zoneOf(ctx.trx, ctx.orgId);
   const to = localTime(ctx.now, zone).date;
   const from = addDays(to, 1 - input.days);

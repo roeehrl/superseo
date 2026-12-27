@@ -10,6 +10,7 @@ import { type Selectable, sql } from 'kysely';
 import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { pageIn, readPlaceIn } from './cursor.ts';
 import { type Entry, refOf } from './entry.ts';
 import { reachOf } from './listening.ts';
@@ -290,6 +291,7 @@ export interface Wanted {
 const placeShape = z.tuple([z.number(), z.iso.datetime(), z.uuid()]);
 
 export async function listOpportunities(ctx: ReadContext, wanted: Wanted) {
+  await mustBeThere(ctx, wanted);
   const { venue_id, kinds, routes, text_tiers, states, fit, order, limit } = wanted;
   const productId = wanted.product_id ?? ctx.productId;
   const after = readPlaceIn(placeShape, wanted.cursor);

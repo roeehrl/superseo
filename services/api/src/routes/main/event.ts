@@ -4,6 +4,7 @@ import contracts from '@superseo/api-contract/ops/main/event';
 import { mainRoutes } from '../../declare.ts';
 import { eventNameProblem } from '../../domain/connected_events/index.ts';
 import { missedText, newestNumber, readEvents, readerOf } from '../../hub/index.ts';
+import { mustBeThere } from '../../named.ts';
 import deliveries from './event/deliveries.ts';
 import webhooks from './event/webhooks.ts';
 
@@ -16,6 +17,7 @@ export default mainRoutes(contracts, {
 
   'event.list': {
     async run(ctx, { after, limit, names, records, product_id }) {
+      await mustBeThere(ctx, { product_id });
       for (const name of names ?? []) {
         const wrong = eventNameProblem(name);
         if (wrong !== null) throw refuse.invalid('names', wrong);

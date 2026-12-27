@@ -67,6 +67,16 @@ describe('fact.propose', () => {
     expect(
       await agent.refused('fact.propose', { ...proposal, product_id: pad, replaces_fact_id: foreign.id }),
     ).toMatchObject({ reason: 'scope' });
+    // Null is every product, which an agent of one does not speak for. A person does.
+    expect(await agent.refused('fact.propose', { ...proposal, product_id: null })).toMatchObject({
+      reason: 'scope',
+    });
+    const never = { kind: 'phrase' as const, value: 'the only one' };
+    expect(await agent.refused('fact.never_say_propose', { ...never, product_id: null })).toMatchObject({
+      reason: 'scope',
+    });
+    const { id } = await agent.ok('fact.never_say_propose', never as never);
+    expect(await app.find('never_say', id)).toMatchObject({ product_id: pad });
   });
 
   test('refuses a fact with no source, of no product, and a change to one that is not confirmed', async () => {

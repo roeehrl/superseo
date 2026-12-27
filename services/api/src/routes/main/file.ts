@@ -10,11 +10,13 @@ import {
   shown,
 } from '../../domain/org_data/files.ts';
 import { deleteFile, downloadAddress, fileFor, startUpload } from '../../files/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'file.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { kind, state, product_id = ctx.productId } = input;
       let query = listed(ctx).where(isAfter('files.created_at', 'files.id', readCursor(input.cursor)));
       if (kind !== undefined) query = query.where('files.kind', '=', kind);

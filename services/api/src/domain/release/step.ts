@@ -338,14 +338,7 @@ export async function finishReading(
     const verdict = await judgeWaiting(desk, row, reading);
     if (verdict?.outcome === 'release') {
       const { standing, leaves_at } = verdict;
-      const born = await releaseWaiting(
-        desk,
-        row,
-        aboutRow(row),
-        standing,
-        leaves_at,
-        reading,
-      );
+      const born = await releaseWaiting(desk, row, aboutRow(row), standing, leaves_at, reading);
       released.push(born.id);
     } else if (verdict?.outcome === 'wait') {
       await tellPerson(desk, row, { ...verdict.wait, reading });

@@ -126,14 +126,14 @@ describe('collect.search_status', () => {
 
   test('an answer of another form fails and marks nothing', async () => {
     world.answer(() => ({ json: { incidents: [] } }));
-    expect(await world.drive(run())).toMatchObject([{ outcome: 'failed' }]);
+    expect(await world.drive(run())).toMatchObject([{ outcome: 'tried_again' }]);
     expect(await marks()).toEqual([]);
   });
 
   test('a dashboard that is down is asked again later, and one that names a time is waited for', async () => {
     world.answer(() => ({ status: 503 }));
     const [down] = await world.drive(run());
-    expect(down?.outcome).toMatch(/failed|waits/);
+    expect(down?.outcome).toBe('tried_again');
     serve(spam);
     await world.app.clock.advance(day);
     expect(await world.work(kind)).toMatchObject([{ outcome: 'done' }]);

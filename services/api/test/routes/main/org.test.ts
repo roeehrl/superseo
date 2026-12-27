@@ -357,69 +357,82 @@ describe('org.update', () => {
 
 let languages = 0;
 let saved = 0;
-conforms('main', 'org', () => app, {
-  'org.list': () => ({}),
-  'org.get': () => ({}),
-  'org.create': () => ({ name: 'Another organization' }),
-  'org.update': () => {
-    languages += 1;
-    return { default_language: languages % 2 === 1 ? 'fr' : 'en' };
+conforms(
+  'main',
+  'org',
+  () => app,
+  {
+    'org.list': () => ({}),
+    'org.get': () => ({}),
+    'org.create': () => ({ name: 'Another organization' }),
+    'org.update': () => {
+      languages += 1;
+      return { default_language: languages % 2 === 1 ? 'fr' : 'en' };
+    },
+    'org.search': async () => {
+      const product = await buildProduct(app.build, { org_id });
+      await buildDraft(app.build, { org_id, product_id: product.id });
+      return { words: 'note' };
+    },
+    'org.agents_pause': async () => {
+      await setPause('agents', false);
+      return {};
+    },
+    'org.agents_resume': async () => {
+      await setPause('agents', true);
+      return {};
+    },
+    'org.outbound_pause': async () => {
+      await setPause('outbound', false);
+      return {};
+    },
+    'org.outbound_resume': async () => {
+      await setPause('outbound', true);
+      return {};
+    },
+    'org.audit_list': async () => {
+      await buildAuditEntry(app.build, { org_id });
+      return { with_activity: true };
+    },
+    'org.access_list': async () => {
+      await buildAccessEntry(app.build, { org_id });
+      return {};
+    },
+    'org.query_run': async () => {
+      await buildProduct(app.build, { org_id });
+      return { sql: 'select state, count(*) from products group by state' };
+    },
+    'org.query_list': async () => {
+      await buildSavedQuery(app.build, { org_id });
+      return {};
+    },
+    'org.query_save': () => {
+      saved += 1;
+      return { name: `Saved ${saved}`, sql: 'select name from products' };
+    },
+    'org.query_remove': async () => ({ query_id: (await buildSavedQuery(app.build, { org_id })).id }),
+    'org.export_start': () => ({ records: ['drafts'] }),
+    'org.export_list': async () => {
+      await buildFile(app.build, { org_id });
+      return {};
+    },
+    'org.export_schedule_list': async () => {
+      await buildExportSchedule(app.build, { org_id });
+      return {};
+    },
+    'org.export_schedule_set': () => ({ records: ['drafts'], every: 'week' }),
+    'org.data_delete': async () => {
+      await buildChatThread(app.build, { org_id, owner_identity_id: people.dana.identityId });
+      return { data_class: 'chats' };
+    },
+    'org.delete': () => ({}),
   },
-  'org.search': async () => {
-    const product = await buildProduct(app.build, { org_id });
-    await buildDraft(app.build, { org_id, product_id: product.id });
-    return { words: 'note' };
+  {
+    unread: {
+      // The log is append-only and keeps the ids of what is gone (24 section 12), so none of them is looked up.
+      'org.audit_list': Object.fromEntries(
+        ['', 'id', 'membership', 'login', 'run', 'product', 'record'].map((word) => [word, 'it may be gone']),
+      ),
+    },
   },
-  'org.agents_pause': async () => {
-    await setPause('agents', false);
-    return {};
-  },
-  'org.agents_resume': async () => {
-    await setPause('agents', true);
-    return {};
-  },
-  'org.outbound_pause': async () => {
-    await setPause('outbound', false);
-    return {};
-  },
-  'org.outbound_resume': async () => {
-    await setPause('outbound', true);
-    return {};
-  },
-  'org.audit_list': async () => {
-    await buildAuditEntry(app.build, { org_id });
-    return { with_activity: true };
-  },
-  'org.access_list': async () => {
-    await buildAccessEntry(app.build, { org_id });
-    return {};
-  },
-  'org.query_run': async () => {
-    await buildProduct(app.build, { org_id });
-    return { sql: 'select state, count(*) from products group by state' };
-  },
-  'org.query_list': async () => {
-    await buildSavedQuery(app.build, { org_id });
-    return {};
-  },
-  'org.query_save': () => {
-    saved += 1;
-    return { name: `Saved ${saved}`, sql: 'select name from products' };
-  },
-  'org.query_remove': async () => ({ query_id: (await buildSavedQuery(app.build, { org_id })).id }),
-  'org.export_start': () => ({ records: ['drafts'] }),
-  'org.export_list': async () => {
-    await buildFile(app.build, { org_id });
-    return {};
-  },
-  'org.export_schedule_list': async () => {
-    await buildExportSchedule(app.build, { org_id });
-    return {};
-  },
-  'org.export_schedule_set': () => ({ records: ['drafts'], every: 'week' }),
-  'org.data_delete': async () => {
-    await buildChatThread(app.build, { org_id, owner_identity_id: people.dana.identityId });
-    return { data_class: 'chats' };
-  },
-  'org.delete': () => ({}),
-});
+);

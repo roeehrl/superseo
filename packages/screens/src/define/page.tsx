@@ -17,6 +17,7 @@ import { FaultNote } from '../answer/refusal.tsx';
 import { useReadOperation } from '../data/read.ts';
 import { roleReaches } from '../data/use-act.ts';
 import { ownerOf } from '../session/session.ts';
+import { useIsPhoneFrame } from '../shell/page-frame.tsx';
 import { readParams } from './address.ts';
 import { type AppDefinition, type ScreenInfo, screenOf } from './app.ts';
 import type { ScreenDefinition } from './define-screen.ts';
@@ -31,10 +32,12 @@ export const GuardContext = createContext<ComponentType | null>(null);
 
 /** A page of the engine's own: one sentence, and what to do. */
 function PlainPage({ title, children }: { title: string; children: ReactNode }) {
+  // The head of the phone's frame has the title of the page already.
+  const isInFrame = useIsPhoneFrame();
   return (
     <View role="main" style={{ flex: 1, padding: 24, maxWidth: 640 }}>
       <Stack>
-        <Heading level={1}>{title}</Heading>
+        <Heading level={isInFrame ? 2 : 1}>{title}</Heading>
         {children}
       </Stack>
     </View>

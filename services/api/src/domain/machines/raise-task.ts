@@ -25,7 +25,7 @@ export function unblocking(about: Readonly<Record<string, unknown>>): TaskKind {
 
 export async function raiseTask(call: PortCall<Trx>, task: TaskToRaise): Promise<string | null> {
   const { rows } = await sql<{ id: string }>`
-    select id from tasks where record_kind = ${task.record.kind} and record_id = ${task.record.id}
+    select id from tasks where org_id = ${call.orgId} and record_kind = ${task.record.kind} and record_id = ${task.record.id}
       and kind = ${task.kind} and state in ('scheduled', 'preparing', 'needs_person', 'held', 'sending')
     limit 1`.execute(call.trx);
   if (rows.length > 0) return null;

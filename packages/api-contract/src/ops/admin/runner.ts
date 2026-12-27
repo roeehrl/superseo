@@ -63,7 +63,7 @@ export const runnerPolicyShownSchema = runnerPolicySchema.extend({
   changed: z.strictObject({ by: z.string().nullable(), at: timestampSchema }).nullable(),
 });
 
-/** A change that touches one organization names it, and is in that organization's access log. 24 section 12. */
+/** What touches one organization names it, and is in that organization's access log. 24 section 12. */
 const oneRunner = { org_id: idSchema, runner_id: idSchema };
 
 const runnerRangeSchema = z.enum(['24h', '7d', '28d']);
@@ -106,7 +106,12 @@ export default adminContracts('runner', {
   }),
 
   'runner.get': operation({
-    input: z.strictObject({ runner_id: idSchema, range: runnerRangeSchema.default('7d') }),
+    input: z.strictObject({
+      /** Left out for a runner of the platform. One of an organization is named with it. */
+      org_id: idSchema.optional(),
+      runner_id: idSchema,
+      range: runnerRangeSchema.default('7d'),
+    }),
     output: platformRunnerSchema.extend({
       range: runnerRangeSchema,
       heartbeats: z.strictObject({

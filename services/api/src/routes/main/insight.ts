@@ -30,6 +30,8 @@ import {
 } from '../../domain/metrics/insights.ts';
 import { findProduct, mustBeInUse } from '../../domain/products/find.ts';
 import { addDays } from '../../domain/release/zone.ts';
+import { runOfProduct } from '../../domain/runs/of-product.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 async function showOne(ctx: ReadContext, row: InsightRow) {
@@ -65,15 +67,7 @@ async function runOf(ctx: WriteContext, asked: string | null | undefined, produc
   if (own === null) {
     throw refuse.invalid('run_id', 'Only an agent of the platform names a run. Leave it out: you are named.');
   }
-  const run = await ctx.trx
-    .selectFrom('runs')
-    .select(['id', 'product_id', 'parent_run_id'])
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', id)
-    .executeTakeFirst();
-  if (run === undefined || (run.product_id !== null && run.product_id !== productId)) {
-    throw refuse.notFound('run');
-  }
+  const run = await runOfProduct(ctx, id, productId);
   if (id !== own && run.parent_run_id !== own) {
     throw refuse.invalid('run_id', 'Name your own run, or one that you started.');
   }
@@ -148,6 +142,7 @@ const about = ({
 export default mainRoutes(contracts, {
   'insight.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       const { campaign_id, reading_id, surface, kinds, states, confidence, metric } = input;
@@ -281,6 +276,7 @@ export default mainRoutes(contracts, {
         throw refuse.state(replaced.state, 'It is not replaced any more.', 'insight.get');
       }
       if (input.campaign_id != null) await findCampaign(ctx, input.campaign_id, productId);
+      await mustBeThere(ctx, { reading_id: input.reading_id });
       const runId = await runOf(ctx, input.run_id, productId);
 
       // No text holds a number of its own, and each slot is one of the list.

@@ -229,7 +229,9 @@ export async function retirePrompt(ctx: WriteContext, id: string): Promise<Added
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', prompt.product_id)
     .where('state', '!=', 'retired')
-    .where(sql<boolean>`setting <> (select setting from prompt_sets where id = ${changed.id})`)
+    .where(
+      sql<boolean>`setting <> (select setting from prompt_sets where org_id = ${ctx.orgId} and id = ${changed.id})`,
+    )
     .where(sql<boolean>`${prompt.id}::uuid = any(prompt_ids)`)
     .limit(1)
     .executeTakeFirst();

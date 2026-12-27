@@ -12,9 +12,7 @@ const cameShape = z.object({
     z.union([
       z.object({
         type: z.literal('web_search_call'),
-        action: z
-          .object({ query: z.string().optional(), queries: z.array(z.string()).optional() })
-          .nullish(),
+        action: z.object({ query: z.string().optional(), queries: z.array(z.string()).optional() }).nullish(),
       }),
       z.object({
         type: z.literal('message'),
@@ -24,7 +22,9 @@ const cameShape = z.object({
               type: z.literal('output_text'),
               text: z.string(),
               annotations: z
-                .array(z.object({ type: z.string(), url: z.string().optional(), title: z.string().nullish() }))
+                .array(
+                  z.object({ type: z.string(), url: z.string().optional(), title: z.string().nullish() }),
+                )
                 .default([]),
             }),
             z.object({ type: z.literal('refusal'), refusal: z.string() }),

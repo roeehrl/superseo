@@ -4,7 +4,7 @@ import { json } from '@superseo/db';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { adminRoutes } from '../../declare.ts';
-import { staffNames } from '../../domain/fleet/names.ts';
+import { mustName, staffNames } from '../../domain/fleet/names.ts';
 import {
   allRunners,
   countSessions,
@@ -191,6 +191,7 @@ export default adminRoutes(contracts, {
     async run(ctx, input) {
       const row = await allRunners(ctx).where('id', '=', input.runner_id).executeTakeFirst();
       if (row === undefined) throw refuse.notFound('runner');
+      mustName(input.org_id, row.org_id, 'runner');
       const runner = await show(ctx, row);
       const from = new Date(ctx.now.getTime() - ranges[input.range]);
       const started = (await sessionsOn(ctx, [row.id], from)).filter(

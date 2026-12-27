@@ -24,7 +24,7 @@ import {
   mainRoleReaches,
   mainRoles,
 } from '@superseo/api-contract/manifest/access';
-import { agentOperations } from '@superseo/api-contract/manifest/agents';
+import { type AgentTypeKey, agentOperations, agentTypes } from '@superseo/api-contract/manifest/agents';
 import {
   type AdminContractOf,
   type AdminInput,
@@ -44,6 +44,7 @@ import {
 import { buildFact, buildNeverSay, buildProduct } from '@superseo/testing/builders/product';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { LoadedRoute } from '../src/pipeline/routes.ts';
+import { idPlaces, productOf, recordOf, withId } from './records.ts';
 
 type InGroup<Name extends string, Group extends string> = Name extends `${Group}.${string}` ? Name : never;
 type Example<Input> = (app: TestApp) => Input | Promise<Input>;
@@ -73,6 +74,13 @@ export interface ConformOptions {
    * person: at its lowest level an agent acts on what its own person holds, and on nobody else's.
    */
   readonly agentInput?: Readonly<Record<string, Example<unknown>>>;
+  /**
+   * The ids of an operation that are kept or looked for without a record behind them, and why: a filter of a
+   * log, whose record can be gone.
+   */
+  readonly unread?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The ids whose record may be one of another product, and the sentence of the design that says so. */
+  readonly anyProduct?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** Every caller has the same three methods, whatever its server. */
@@ -85,7 +93,29 @@ type AnyCalls = {
   refused(name: string, input: unknown): ReturnType<MainCalls['refused']>;
 };
 
+/** The types of agents that work for one product, the supervisor first. */
+const ofOneProduct: readonly AgentTypeKey[] = agentTypes
+  .filter((type) => type.one_product)
+  .map(({ key }) => key)
+  .sort((a, b) => Number(b === 'supervisor') - Number(a === 'supervisor'));
+/** The one of them that may call it. Undefined: none. */
+const boundAgent = (name: string): AgentTypeKey | undefined =>
+  ofOneProduct.find((type) => (agentOperations(type) as readonly string[]).includes(name));
+
+const nowhere = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
 const uuid = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;
+
+/** The organization that one record is of. What stands in a list is no single record. */
+function organizationOf(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+  const { org_id, ...rest } = data as Record<string, unknown>;
+  if (typeof org_id === 'string') return org_id;
+  for (const value of Object.values(rest)) {
+    const found = organizationOf(value);
+    if (found !== null) return found;
+  }
+  return null;
+}
 
 export function conforms<Of extends Server, Group extends string>(
   server: Of,
@@ -263,8 +293,8 @@ export function conforms<Of extends Server, Group extends string>(
       test('shows an agent of one product nothing of another', async () => {
         const app = getApp();
         const { entry } = route();
-        const may: readonly string[] = agentOperations('supervisor');
-        if (server === 'admin' || entry.effect !== 'READ' || !may.includes(name)) return;
+        const type = boundAgent(name);
+        if (server === 'admin' || entry.effect !== 'READ' || type === undefined) return;
         const org_id = codonic.id;
         const own = await buildProduct(app.build, { org_id });
         // Of another product, and named by no input: a list that shows them did not filter.
@@ -272,7 +302,7 @@ export function conforms<Of extends Server, Group extends string>(
         await buildFact(app.build, { org_id, product_id: other.id });
         await buildNeverSay(app.build, { org_id, product_id: other.id });
         const { product_id: _, ...input } = (await make(app)) as Record<string, unknown>;
-        const agent = app.platformAgent('supervisor', { productId: own.id }) as unknown as AnyCalls;
+        const agent = app.platformAgent(type, { productId: own.id }) as unknown as AnyCalls;
         const seen = JSON.stringify(await agent.call(name, input));
         const products = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
           trx
@@ -283,6 +313,76 @@ export function conforms<Of extends Server, Group extends string>(
             .execute(),
         );
         for (const { id } of products) expect(seen, 'the id of another product').not.toContain(id);
+      });
+
+      test('takes no record of another product from an agent of one', async () => {
+        const app = getApp();
+        const { entry, contract } = route();
+        const type = boundAgent(name);
+        if (server === 'admin' || type === undefined || !isBuiltContract(contract)) return;
+        const org_id = codonic.id;
+        const input = (await make(app)) as Record<string, unknown>;
+        const places = idPlaces(contract, input);
+        const held = await productOf(app, JSON.stringify(input).match(new RegExp(uuid, 'g')) ?? []);
+        const foreign = await buildProduct(app.build, { org_id });
+        const agentOf = (productId: string) => app.platformAgent(type, { productId }) as unknown as AnyCalls;
+        const wrong: string[] = [];
+        const check = async (what: string, calls: AnyCalls, given: unknown): Promise<void> => {
+          const answer = await calls.call(name, given);
+          const reason = answer.status === 'refused' ? answer.refusal.reason : answer.status;
+          if (!['scope', 'not_found', 'invalid', 'never', 'role'].includes(reason))
+            wrong.push(`${what}: ${reason}`);
+        };
+        // What the example names is of another product than this agent's.
+        if (held !== null) await check('the whole input', agentOf(foreign.id), input);
+        const own = agentOf(held ?? (await buildProduct(app.build, { org_id })).id);
+        for (const place of places) {
+          const path = place.path.join('.');
+          if (options.anyProduct?.[name]?.[place.word] !== undefined) continue;
+          const id = await recordOf(app, group, place, foreign.id);
+          if (id !== null) await check(path, own, withId(input, place, id));
+        }
+        // Null is every product, and no agent of one speaks for the others.
+        if (entry.effect !== 'READ' && contract.input.shape.product_id?.safeParse(null).success === true)
+          await check('no product', own, { ...input, product_id: null });
+        expect(wrong).toEqual([]);
+      });
+
+      test('says of an id that names nothing that it is not there', async () => {
+        const app = getApp();
+        const { entry, contract } = route();
+        if (server === 'admin' || !isBuiltContract(contract)) return;
+        const input = (await make(app)) as Record<string, unknown>;
+        const caller = lowest(app, entry);
+        const wrong: string[] = [];
+        for (const place of idPlaces(contract, input)) {
+          if (options.unread?.[name]?.[place.word] !== undefined) continue;
+          const answer = await caller.call(name, withId(input, place, nowhere));
+          if (answer.status !== 'refused') wrong.push(`${place.path.join('.')}: ${answer.status}`);
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      test('leaves a row in the access log of the organization that it touches', async () => {
+        const app = getApp();
+        const { entry } = route();
+        if (server === 'main') return;
+        const rowsOf = () =>
+          app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+            trx.selectFrom('access_log').select('org_id').where('operation', '=', name).execute(),
+          );
+        const input = (await make(app)) as Record<string, unknown>;
+        const before = await rowsOf();
+        const answer = await lowest(app, entry).call(name, input, { confirm: true });
+        expect(['ok', 'pending_approval']).toContain(answer.status);
+        const left = (await rowsOf()).slice(before.length);
+        const named = typeof input.org_id === 'string' ? input.org_id : null;
+        if (named !== null) expect(left).toEqual([{ org_id: named }]);
+        // A record that is read by its id says whose it is, and the log of that organization has the reading.
+        else if (answer.status === 'ok' && entry.effect === 'READ') {
+          const of = organizationOf(answer.data);
+          if (of !== null) expect(left).toEqual([{ org_id: of }]);
+        }
       });
 
       test('shows another organization nothing', async () => {

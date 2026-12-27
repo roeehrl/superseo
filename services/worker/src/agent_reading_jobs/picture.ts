@@ -19,7 +19,13 @@ export interface PictureToTake {
   /** The same for each try of the same reading. */
   readonly key: string;
 }
-export type Picture = { readonly file_id: string } | { readonly ended: SessionEnd } | Later;
+export type Picture =
+  | { readonly file_id: string }
+  /** `isOver`: nothing more is seen with this account before somebody acts. */
+  | { readonly failed: string; readonly isOver: boolean }
+  | Later;
+
+const stopsAll: ReadonlySet<SessionEnd['reason']> = new Set(['nobody_came', 'signed_out', 'no_place']);
 
 async function bytesOf(ctx: JobContext, key: string): Promise<{ body: Buffer; content_type: string }> {
   const file = await ctx.ports.files.get(key);
@@ -29,55 +35,54 @@ async function bytesOf(ctx: JobContext, key: string): Promise<{ body: Buffer; co
   return { body: Buffer.concat(parts), content_type: file.content_type };
 }
 
+/**
+ * A job that comes back begins from its start, so the row of the file says what became of the picture: a second look
+ * at the same reading opens no second session, also where the first one brought nothing.
+ */
 export async function takePicture(ctx: JobContext, asked: PictureToTake): Promise<Picture> {
   const { org_id, product_id, account_id, run_id, address, name, key } = asked;
   const r2_key = orgFileKey(org_id, 'capture', key);
-  const before = await ctx.inOrg(org_id, ({ trx }) =>
-    trx
+  const file = await ctx.inOrg(org_id, async (call) => {
+    const before = await call.trx
       .selectFrom('files')
-      .select(['id', 'state'])
+      .select(['id', 'state', 'failed_reason'])
       .where('org_id', '=', org_id)
       .where('r2_key', '=', r2_key)
-      .executeTakeFirst(),
-  );
-  if (before?.state === 'ready') return { file_id: before.id };
-  const taken = await withSession(
-    ctx,
-    { org_id, product_id, account_id, goal: `Take the picture of ${name}`, key: `picture:${key}` },
-    async (session) => {
-      const page = await session.read({ kind: 'open', address });
-      if (page.wall !== null) return { wall: page.wall, session_id: session.id };
-      return { at: await session.capture('screen') };
-    },
-  );
-  if (isLater(taken)) return taken;
-  if ('ended' in taken) return taken;
-  if ('wall' in taken.done) {
-    const { wall, session_id } = taken.done;
-    const detail = `The page asks for ${wall.replaceAll('_', ' ')} before it shows its numbers.`;
-    return { ended: { reason: 'not_allowed', detail, session_id } };
-  }
-  const { body, content_type } = await bytesOf(ctx, taken.done.at);
-  const file_id = await ctx.inOrg(org_id, async (call) => {
-    if (before !== undefined) return before.id;
+      .executeTakeFirst();
+    if (before !== undefined) return before;
     const id = ctx.ids.next();
     await call.trx
       .insertInto('files')
-      .values({ id, org_id, product_id, run_id, kind: 'capture', name, r2_key, content_type })
+      .values({ id, org_id, product_id, run_id, kind: 'capture', name, r2_key, content_type: 'image/png' })
       .execute();
     await ctx.ports.machines.created(call, { table: 'files', id, state: 'preparing', product_id });
-    return id;
+    return { id, state: 'preparing', failed_reason: null };
   });
-  const { size_bytes } = await ctx.ports.files.put({ key: r2_key, body, content_type });
-  await ctx.inOrg(org_id, (call) =>
-    ctx.ports.machines.transition(call, {
-      table: 'files',
-      id: file_id,
-      from: ['preparing'],
-      to: 'ready',
-      set: { size_bytes },
-    }),
+  if (file.state === 'ready') return { file_id: file.id };
+  if (file.state !== 'preparing') return { failed: file.failed_reason ?? 'It was deleted.', isOver: false };
+  const end = (to: 'ready' | 'failed', set: { size_bytes: number } | { failed_reason: string }) =>
+    ctx.inOrg(org_id, (call) =>
+      ctx.ports.machines.transition(call, { table: 'files', id: file.id, from: ['preparing'], to, set }),
+    );
+  const taken = await withSession(
+    ctx,
+    { org_id, product_id, account_id, goal: `Take the picture of ${name}`, key: `picture:${key}` },
+    async (session): Promise<{ at: string } | { wall: string }> => {
+      const page = await session.read({ kind: 'open', address });
+      return page.wall === null ? { at: await session.capture('screen') } : { wall: page.wall };
+    },
   );
+  if (isLater(taken)) return taken;
+  if ('ended' in taken || 'wall' in taken.done) {
+    const failed =
+      'ended' in taken
+        ? taken.ended.detail
+        : `The page asks for ${('wall' in taken.done ? taken.done.wall : '').replaceAll('_', ' ')} before it shows its numbers.`;
+    await end('failed', { failed_reason: failed });
+    return { failed, isOver: 'ended' in taken && stopsAll.has(taken.ended.reason) };
+  }
+  const { size_bytes } = await ctx.ports.files.put({ key: r2_key, ...(await bytesOf(ctx, taken.done.at)) });
+  await end('ready', { size_bytes });
   await ctx.ports.files.remove(taken.done.at);
-  return { file_id };
+  return { file_id: file.id };
 }

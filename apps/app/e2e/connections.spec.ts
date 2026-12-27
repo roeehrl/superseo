@@ -69,7 +69,9 @@ test('an admin gives a new key, and the connection is healthy again', async ({ o
 
   const page = await open(people.dana, { at: '/connections' });
   const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveText('2 of 3 connections are healthy. Bing Webmaster Tools needs you.');
+  await expect(title).toHaveText(
+    '2 of 3 connections are healthy. Bing Webmaster Tools needs you. LinkedIn lapses first, on Mon 1 Feb.',
+  );
   await expect(page.getByTestId(`connection-${linkedin.id}`)).toBeVisible();
 
   await page.getByTestId('field-api_key').fill('a-key-that-is-wrong');
@@ -79,7 +81,7 @@ test('an admin gives a new key, and the connection is healthy again', async ({ o
 
   await page.getByTestId('field-api_key').fill(key);
   await page.getByTestId('save-credential').click();
-  await expect(title).toHaveText('All 3 connections are healthy.');
+  await expect(title).toHaveText('All 3 connections are healthy. LinkedIn lapses first, on Mon 1 Feb.');
   expect(await platform.app.find('connections', lost.id)).toMatchObject({ state: 'healthy' });
 
   await page.getByRole('link', { name: 'Manage Bing Webmaster Tools' }).click();
@@ -87,7 +89,7 @@ test('an admin gives a new key, and the connection is healthy again', async ({ o
   await page.getByTestId('remove').click();
   await page.getByTestId('confirm-yes').click();
   await expect(page.getByText(/^Bing Webmaster Tools is removed/)).toBeVisible();
-  await expect(title).toHaveText('All 2 connections are healthy.');
+  await expect(title).toHaveText('All 2 connections are healthy. LinkedIn lapses first, on Mon 1 Feb.');
 
   await endsWell(platform, {
     operations: ['connection.reconnect', 'connection.disconnect'],

@@ -505,6 +505,23 @@ describe('task.create', () => {
         { reason: 'not_found' },
       ],
       [{ gates: [await gateOn('connection', missing)] }, { reason: 'not_found' }],
+      // A gate of another key says what it is about too.
+      [
+        {
+          gates: [
+            {
+              key: 'date',
+              says: 'It is old enough.',
+              opens_on: '2027-01-12',
+              record: {
+                kind: 'fact',
+                id: (await buildFact(app.build, { org_id, product_id: other })).id,
+              },
+            },
+          ],
+        },
+        { reason: 'not_found' },
+      ],
     ];
     for (const [more, refusal] of cases) {
       expect(
@@ -1855,7 +1872,14 @@ describe('task.reopen', () => {
 conforms('main', 'task', () => app, {
   'task.list': () => ({}),
   'task.get': async (app) => ({ task_id: (await buildTask(app.build, { org_id, product_id: pad })).id }),
-  'task.create': () => asked(),
+  'task.create': async () => {
+    const { id } = await buildFact(app.build, { org_id, product_id: pad });
+    const record = { kind: 'fact' as const, id };
+    return {
+      ...asked(),
+      gates: [{ key: 'date' as const, says: 'It is old enough.', opens_on: '2027-01-12', record }],
+    };
+  },
   'task.update': async (app) => ({
     task_id: (await buildTask(app.build, { org_id, product_id: pad })).id,
     due_date: '2027-01-15',

@@ -13,11 +13,13 @@ import { createActsOn, createTask } from '../../domain/tasks_drafts/create.ts';
 import { howTasksLeave } from '../../domain/tasks_drafts/leaves.ts';
 import { changedTask, findTask, ownersOf, selectTasks, showTask } from '../../domain/tasks_drafts/tasks.ts';
 import { wholeTask } from '../../domain/tasks_drafts/whole-task.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'task.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { product_id = ctx.productId } = input;
       let query = selectTasks(ctx.trx, ctx.orgId).where(
         isAfter('tasks.created_at', 'tasks.id', readCursor(input.cursor)),

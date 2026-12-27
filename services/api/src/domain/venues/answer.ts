@@ -10,6 +10,7 @@ import type { ReadContext, WriteContext } from '../../context.ts';
 import { readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 import { assertAccount, assertFree, createTask } from '../tasks_drafts/create.ts';
 import { changedTask } from '../tasks_drafts/tasks.ts';
 import { findEntry, isSame } from './entry.ts';
@@ -229,15 +230,7 @@ async function checkScore(ctx: ReadContext, row: Conversation, asked: Asked): Pr
   const blocking = (asked.risks ?? risksShape.parse(row.risks)).find(({ is_blocking }) => is_blocking);
   if (blocking !== undefined)
     throw refuse.state('at risk', `Only a person queues it, because of this: ${blocking.risk}`);
-  if (asked.run_id !== undefined) {
-    const run = await ctx.trx
-      .selectFrom('runs')
-      .select('id')
-      .where('org_id', '=', ctx.orgId)
-      .where('id', '=', asked.run_id)
-      .executeTakeFirst();
-    if (run === undefined) throw refuse.notFound('run');
-  }
+  if (asked.run_id !== undefined) await runOfProduct(ctx, asked.run_id, row.product_id);
   return asked.run_id ?? run_id;
 }
 

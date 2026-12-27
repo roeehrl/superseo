@@ -12,11 +12,13 @@ import {
   showRevisions,
 } from '../../domain/planning/index.ts';
 import { findProduct } from '../../domain/products/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'revision.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       const { campaign_id, reading_id, insight_id, states } = input;

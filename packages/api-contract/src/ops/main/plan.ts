@@ -159,6 +159,57 @@ export const planItemSchema = z.strictObject({
 });
 export type PlanItem = z.infer<typeof planItemSchema>;
 
+/** The records that evidence may point at: the names of their tables in the singular. */
+export const evidenceRecordKindSchema = z.enum([
+  'account',
+  'approval',
+  'asset',
+  'audience',
+  'audit',
+  'audit_finding',
+  'browser_profile',
+  'browser_session',
+  'budget',
+  'campaign',
+  'capture_script',
+  'connection',
+  'draft',
+  'fact',
+  'handoff',
+  'insight',
+  'install_path',
+  'lead',
+  'lead_person',
+  'link',
+  'mail_thread',
+  'mailbox',
+  'metric_source',
+  'opportunity',
+  'org_lesson',
+  'page_set',
+  'placement',
+  'plan',
+  'plan_item',
+  'product',
+  'product_source',
+  'prompt_set',
+  'reading',
+  'revision',
+  'run',
+  'sample_round',
+  'sequence',
+  'site_page',
+  'standing_approval',
+  'store_experiment',
+  'store_listing',
+  'store_review',
+  'task',
+  'tracked_query',
+  'venue',
+  'venue_listing',
+]);
+export type EvidenceRecordKind = z.infer<typeof evidenceRecordKindSchema>;
+
 /** Dated evidence in the words of whoever proposed the item. */
 export const itemEvidenceSchema = z.strictObject({
   what: z.string().trim().min(1).max(1000),
@@ -169,10 +220,7 @@ export const itemEvidenceSchema = z.strictObject({
     .url({ protocol: /^https?$/ })
     .nullable()
     .default(null),
-  record: z
-    .strictObject({ kind: z.string().min(1).max(60), id: idSchema })
-    .nullable()
-    .default(null),
+  record: z.strictObject({ kind: evidenceRecordKindSchema, id: idSchema }).nullable().default(null),
 });
 
 /** Knowledge that a plan rests on. Its title shows at every level, because a plan of the organization uses it (16 §13.2).

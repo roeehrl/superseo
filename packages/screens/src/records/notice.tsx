@@ -1,4 +1,5 @@
 /** One notice, as the bell and the page of notifications show it. Chapter 18a section 3, chapter 28 section 8. */
+import { stateWord } from '@superseo/i18n';
 import { Button, Col, DateInput, Field, ListRow, Row, Tag, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -8,6 +9,7 @@ import { useEngine } from '../define/engine.ts';
 import type { DataOf } from '../define/types.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { UrgencyMark, useLeftWords } from './chips.tsx';
+import { machineOf, wordOfEnd } from './ended.ts';
 
 export type Notice = DataOf<'main', 'notification.list'>['items'][number];
 
@@ -23,12 +25,19 @@ export interface NoticeRowProps {
 export function NoticeRow({ notice, onOpen, last = false, note }: NoticeRowProps) {
   const engine = useEngine();
   const { words } = engine;
-  const { t } = useFrameWords();
+  const { t, locale } = useFrameWords();
   const leftWords = useLeftWords();
   const read = useActOperation('notification.read_mark', { refresh: ['notification.list'] });
-  const { id, urgency, text, product, opens, left, acted, closed, ends_at, is_new } = notice;
+  const { id, urgency, text, product, opens, left, acted, closed, ends_at, is_new, record } = notice;
   const isOpen = acted === null && closed === null;
   const address = opens === null ? null : engine.inside(opens.path);
+  const machine = machineOf(record.kind);
+  // The states of the record are those of its machine: the contract gives them as text.
+  const answer =
+    acted === null || machine === null || record.state === null
+      ? null
+      : stateWord(locale, machine, record.state as never);
+  const end = wordOfEnd(closed?.event ?? null);
   const lines = [
     ...(isOpen && text.if_nobody_acts !== ''
       ? [t('shell.bell.if_nobody', { what: text.if_nobody_acts })]
@@ -41,10 +50,17 @@ export function NoticeRow({ notice, onOpen, last = false, note }: NoticeRowProps
             who: acted.by?.name ?? t('records.somebody'),
             when: words.format.dateTime(acted.at),
           }),
+          ...(answer === null ? [] : [t('shell.bell.now', { state: answer })]),
         ]),
-    ...(closed === null ? [] : [t('shell.bell.closed', { when: words.format.dateTime(closed.at) })]),
+    ...(closed === null
+      ? []
+      : [
+          end === null
+            ? t('shell.bell.closed', { when: words.format.dateTime(closed.at) })
+            : t('shell.bell.closed_by', { what: t(end), when: words.format.dateTime(closed.at) }),
+        ]),
     ...(left?.is_on === true ? [leftWords(left)] : []),
-    ...(notice.record.is_gone ? [t('shell.bell.gone')] : []),
+    ...(record.is_gone ? [t('shell.bell.gone')] : []),
     ...(note === undefined ? [] : [note]),
   ];
   return (

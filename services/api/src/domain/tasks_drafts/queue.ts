@@ -18,6 +18,7 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, weekOf } from '../release/zone.ts';
@@ -339,6 +340,7 @@ async function weekOfWork(ctx: ReadContext, productId: string | null, today: str
 }
 
 export async function readQueue(ctx: ReadContext, input: QueueInput) {
+  await mustBeThere(ctx, { product_id: input.product_id });
   const asked: Asked = {
     productId: input.product_id ?? ctx.productId,
     memberId: input.member_id ?? ctx.who.membership_id,

@@ -16,6 +16,7 @@ import {
   platformOnly,
   showCallers,
 } from '../../../domain/org_data/logged.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 type AuditRow = Selectable<AuditLog>;
@@ -284,6 +285,7 @@ export const logRoutes = mainPart(contracts, {
 
   'org.access_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { cursor, limit, kind, caller_kind, support_session_id, ...range } = input;
       let query = ctx.trx
         .selectFrom('access_log')

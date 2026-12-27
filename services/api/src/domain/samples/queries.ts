@@ -9,6 +9,7 @@ import { type Selectable, sql } from 'kysely';
 import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 import { findProduct, productToChange } from './set.ts';
 
@@ -159,6 +160,7 @@ export async function listQueries(
 ): Promise<Listed> {
   const productId = input.product_id ?? ctx.productId;
   if (productId !== null) await findProduct(ctx, productId);
+  await mustBeThere(ctx, { query_group_id: input.group_id });
   const limit = input.limit ?? 50;
   let query = ctx.trx
     .selectFrom('tracked_queries')

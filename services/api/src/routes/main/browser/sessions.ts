@@ -24,6 +24,7 @@ import {
 } from '../../../domain/browser/records.ts';
 import { leaveSignIn, mayLiveInCloud, needsRunner } from '../../../domain/browser/sign-ins.ts';
 import { deskOf, follow } from '../../../domain/release/desk.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** The tabs of `Accounts`. A session that waits for its turn is under "running". */
@@ -406,6 +407,7 @@ async function close(ctx: WriteContext, input: MainInput<'browser.session_close'
 export const sessions = mainPart(contracts, {
   'browser.session_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const after = readCursor(input.cursor);
       const productId = input.product_id ?? ctx.productId;
       const rows = await ctx.trx

@@ -119,6 +119,7 @@ export async function settleUpload(
   const row = await call.trx
     .selectFrom('files')
     .select(['state', 'r2_key', 'size_bytes', 'content_type', 'created_at'])
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .where('kind', '=', 'upload')
     .executeTakeFirst();

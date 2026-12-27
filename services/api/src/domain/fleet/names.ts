@@ -1,4 +1,5 @@
 /** The names of organizations and of the platform's own people, for answers of the admin server. */
+import { refuse } from '@superseo/api-contract/ops';
 import type { ReadContext } from '../../context.ts';
 
 const present = (ids: readonly (string | null | undefined)[]): string[] => [
@@ -38,4 +39,15 @@ export async function staffNames(
   return new Map(
     rows.flatMap(({ identity_id, email }) => (identity_id === null ? [] : [[identity_id, email]])),
   );
+}
+
+/**
+ * For a record that may be an organization's or the platform's own. The pipeline writes the organization's
+ * access log by what the input names, so the input has to name it (20 section 5, D48).
+ */
+export function mustName(named: string | undefined, orgId: string | null, what: string): void {
+  if (named === undefined && orgId !== null) {
+    throw refuse.invalid('org_id', `This ${what} belongs to an organization. Name it: ${orgId}.`);
+  }
+  if ((named ?? null) !== orgId) throw refuse.notFound(what);
 }

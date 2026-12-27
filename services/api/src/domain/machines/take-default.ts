@@ -29,6 +29,7 @@ import {
   waitHoursOf,
 } from './decision-records.ts';
 import { decisionsPaused, type HardAgents } from './guards.ts';
+import { type InOrg, inOrgOf } from './in-org.ts';
 import { defaultJob, kindOf } from './registry.ts';
 import type { Values } from './side-fields.ts';
 
@@ -82,37 +83,39 @@ export function createDefaults(parts: DefaultsParts) {
 
   async function lock(call: PortCall<Trx>, kind: DecisionKind, id: string): Promise<Values | undefined> {
     const { rows } = await sql<Record<string, unknown>>`
-      select * from ${sql.table(decisionRecords[kind].table)} where id = ${id} for update`.execute(call.trx);
+      select * from ${sql.table(decisionRecords[kind].table)} where org_id = ${call.orgId} and id = ${id} for update`.execute(
+      call.trx,
+    );
     return rows[0];
   }
 
   /** Whether what the default rests on holds now, for a record that is not told to wait. */
-  async function holds(trx: Trx, kind: DecisionKind, row: Values): Promise<boolean> {
+  async function holds(at: InOrg, kind: DecisionKind, row: Values): Promise<boolean> {
     try {
-      return await read(trx, kind, row);
+      return await read(at, kind, row);
     } catch (cause) {
       throw new CannotCheckError(`What the default of ${kind} rests on could not be read`, { cause });
     }
   }
 
-  function read(trx: Trx, kind: DecisionKind, row: Values): Promise<boolean> {
+  function read(at: InOrg, kind: DecisionKind, row: Values): Promise<boolean> {
     const product_id = String(row.product_id);
     switch (kind) {
       case 'plan_item':
-        return conditions.planItem(trx, row as never);
+        return conditions.planItem(at, row as never);
       case 'campaign':
-        return conditions.campaign(trx, {
+        return conditions.campaign(at, {
           id: String(row.id),
           product_id,
           audience_id: String(row.audience_id),
           venues: row.venues as CampaignPlace[],
         });
       case 'audience':
-        return conditions.campaign(trx, { product_id, audience_id: null, venues: [] });
+        return conditions.campaign(at, { product_id, audience_id: null, venues: [] });
       case 'revision':
-        return conditions.revision(trx, row as never);
+        return conditions.revision(at, row as never);
       case 'prompt_set':
-        return conditions.promptSet(trx, row as never);
+        return conditions.promptSet(at, row as never);
       case 'org_lesson':
         return Promise.resolve(row.rests_on_outside_text === false);
       case 'product_profile':
@@ -128,15 +131,15 @@ export function createDefaults(parts: DefaultsParts) {
     if (answerBy === null || answerBy > call.clock.now()) return 'not_due' as const;
     if (await decisionsPaused(call, (row.product_id as string | null) ?? null, hard))
       return 'paused' as const;
-    if (await holds(call.trx, kind, row)) return 'go' as const;
-    await keepWaiting(call.trx, kind, String(row.id));
+    if (await holds(inOrgOf(call), kind, row)) return 'go' as const;
+    await keepWaiting(inOrgOf(call), kind, String(row.id));
     return 'waits' as const;
   }
 
-  async function keepWaiting(trx: Trx, kind: DecisionKind, id: string): Promise<void> {
+  async function keepWaiting(at: InOrg, kind: DecisionKind, id: string): Promise<void> {
     const { table, waitsIn } = decisionRecords[kind];
-    await sql`update ${sql.table(table)} set default_action = 'wait' where id = ${id} and state = ${waitsIn}`.execute(
-      trx,
+    await sql`update ${sql.table(table)} set default_action = 'wait' where org_id = ${at.orgId} and id = ${id} and state = ${waitsIn}`.execute(
+      at.trx,
     );
   }
 
@@ -165,7 +168,7 @@ export function createDefaults(parts: DefaultsParts) {
       throw new Error(`${operation} refused the default of ${kind} ${id}: ${reason}`);
     }
     // Such as a lesson that conflicts with a locked layer: a person has to look at it.
-    await inOrg(orgId, (call) => keepWaiting(call.trx, kind, id));
+    await inOrg(orgId, (call) => keepWaiting(inOrgOf(call), kind, id));
     return 'waits';
   }
 
@@ -195,7 +198,7 @@ export function createDefaults(parts: DefaultsParts) {
         by_default: true,
         default_action: row.default_action,
         answer_by: row.answer_by,
-        default_wait_hours: await waitHoursOf(call.trx, table, record.kind, row),
+        default_wait_hours: await waitHoursOf(call, table, record.kind, row),
         ...extra,
       },
     });
@@ -210,6 +213,7 @@ export function createDefaults(parts: DefaultsParts) {
       const campaign = await call.trx
         .selectFrom('campaigns')
         .select('id')
+        .where('org_id', '=', orgId)
         .where('audience_id', '=', id)
         .where('state', '=', 'proposed')
         .limit(1)
@@ -219,6 +223,7 @@ export function createDefaults(parts: DefaultsParts) {
       await call.trx
         .updateTable('audiences')
         .set({ state: 'confirmed', confirmed_at: now, defaulted_at: now })
+        .where('org_id', '=', orgId)
         .where('id', '=', id)
         .execute();
       await mark(call, 'audience', row);
@@ -231,11 +236,12 @@ export function createDefaults(parts: DefaultsParts) {
       const row = await lock(call, 'prompt_set', id);
       const found = await check(call, 'prompt_set', row);
       if (found !== 'go' || row === undefined) return found === 'go' ? 'answered' : found;
-      const before = await releasedBefore(call.trx, row as never);
+      const before = await releasedBefore(inOrgOf(call), row as never);
       if (before === null) return 'waits';
       const requests = await call.trx
         .selectFrom('approvals')
         .select('id')
+        .where('org_id', '=', orgId)
         .where('state', '=', 'pending')
         .where((eb) =>
           eb.or([
@@ -287,6 +293,7 @@ export function createDefaults(parts: DefaultsParts) {
             ),
           ) as never,
         })
+        .where('org_id', '=', orgId)
         .where('id', '=', id)
         .execute();
       for (const { id: question_id, answer_by } of taken) {

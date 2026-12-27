@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { findAudience } from '../products/index.ts';
 import { budgetItWouldGet, startedBy } from '../runs/engine.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 import { endedStates, readRequests } from '../runs/rows.ts';
 import { dataOf } from '../sources/index.ts';
 
@@ -37,16 +38,7 @@ export async function checkRun(
   productId: string,
   agentType?: 'outreach' | 'sorter',
 ): Promise<void> {
-  const run = await ctx.trx
-    .selectFrom('runs')
-    .select(['product_id', 'agent_type'])
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', runId)
-    .executeTakeFirst();
-  if (run === undefined) throw refuse.notFound('run');
-  if (run.product_id !== null && run.product_id !== productId) {
-    throw refuse.invalid('run_id', 'This run worked for another product.');
-  }
+  const run = await runOfProduct(ctx, runId, productId);
   if (agentType !== undefined && run.agent_type !== agentType) {
     throw refuse.invalid('run_id', `Name a run of the agent ${agentType}.`);
   }

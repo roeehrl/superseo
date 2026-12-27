@@ -166,6 +166,7 @@ async function overrides(ctx: ReadContext, venueId?: string) {
       'venues.post_route as book_post',
       'venues.reply_route as book_reply',
     ])
+    .where('own.org_id', '=', ctx.orgId)
     .where('own.route_set_at', 'is not', null)
     .orderBy('venues.name')
     .orderBy('own.venue_id');
@@ -275,6 +276,7 @@ async function checkAutonomy(ctx: ReadContext, input: AutonomyInput): Promise<vo
     const found = await ctx.trx
       .selectFrom('accounts')
       .select('id')
+      .where('org_id', '=', ctx.orgId)
       .where('id', 'in', input.account_ids)
       .execute();
     if (found.length !== new Set(input.account_ids).size) throw refuse.notFound('account');

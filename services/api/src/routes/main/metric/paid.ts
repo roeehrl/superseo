@@ -76,7 +76,7 @@ async function planOf(ctx: ReadContext, asked: Asked): Promise<Plan> {
         { operation: 'budget.set' },
       );
     }
-    if (!(await fitsBudgets(ctx.trx, { productId: asked.product_id, costMicros: cost_micros }))) {
+    if (!(await fitsBudgets(ctx, { productId: asked.product_id, costMicros: cost_micros }))) {
       throw refuse.budget('The budget of this product or of the organization is spent.', {
         operation: 'budget.set',
       });

@@ -16,6 +16,7 @@ import {
   readReader,
   showNotices,
 } from '../../../domain/connected_events/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** A notice as the caller sees it, also one that reached others and not them. */
@@ -41,6 +42,7 @@ async function showOne(ctx: WriteContext, reader: NoticeReader, id: string) {
 export default mainPart(contracts, {
   'notification.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const reader = await readReader(ctx);
       let query = ctx.trx.selectFrom(reachedNotices(ctx, reader.membership_id).as('n')).selectAll('n');
       if (input.notification_id !== undefined) query = query.where('n.id', '=', input.notification_id);

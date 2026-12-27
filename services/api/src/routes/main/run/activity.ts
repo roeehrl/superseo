@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { mainPart } from '../../../declare.ts';
 import type { RunAgentType } from '../../../domain/runs/rows.ts';
 import { waitOf, waitsForAPerson } from '../../../domain/runs/waits.ts';
+import { mustBeThere } from '../../../named.ts';
 
 const minuteMs = 60_000;
 const usualRangeMs = 120 * minuteMs;
@@ -21,6 +22,7 @@ type Mark = 'approval' | 'handoff' | 'question' | 'post_by_hand' | 'budget' | 'f
 export const activity = mainPart(contracts, {
   'run.activity': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { trx, orgId, now } = ctx;
       const to = input.to === undefined ? now : new Date(input.to);
       const from = input.from === undefined ? new Date(to.getTime() - usualRangeMs) : new Date(input.from);

@@ -244,6 +244,7 @@ contracts of its operations, `packages/api-contract/src/ops/<server>/<group>.ts`
 | `.../<Name>/<Name>.test.tsx` | The tests |
 | `packages/i18n/src/catalog/en/screens/<main or admin>/<Name>.ts` | Its words: `screenWords('<Name>', { ... })` |
 | `apps/<app>/e2e/<words>.spec.ts` | A flow against the real API, where the design has one through this screen |
+| `apps/<app>/e2e/shots/<Name>.ts` | What stands on the page in its picture, where the sample world has none of it: `export default fill`, a `Fill` that makes the rows with the builders |
 
 After a new file, and after a new word: `pnpm --filter @superseo/i18n generate`, then
 `pnpm --filter @superseo/app generate` or `pnpm --filter @superseo/admin generate`. The frame draws the menu, the path,
@@ -255,8 +256,13 @@ takes the operations of the line and no other. What is typed is the contract: `D
 
 - `useRead(operation, input, { events })` names each event that makes it old, as `mcp.login_ended` or `mcp.*`, and
   the stream reads it again. A null input asks nothing. `useReadPages` has `items`, `more`, and in `beside` what
-  the page holds next to its items. Where no event tells of the end of a job, such as a check, `useJobEnd` reads
-  again and says when it is late. No screen has a timer of its own.
+  the page holds next to its items. Where no event tells of the end of a job, such as a check, `useJobEnd` takes the
+  `records` the job works on and reads again when the stream tells of their progress, once more after a minute, and
+  then says that it is late. No screen has a timer of its own, and none reads again and again.
+- What is counted or looked up in a list goes over all of it: `useEveryPage(list)` reads the pages to the last and says
+  when they are all there. A list that a person reads has "Show more" instead.
+- A link to a screen that needs a higher role than this one is a button with `go.way('<Name>', params)`, which gives
+  the address, or the reason why it is off.
 - An act is `<ActButton act={act} input={...} label={...} />`, or with `form={form}` for a `useForm`. It shows every
   answer: the question before a DANGER line, done, let go by a standing approval, waiting for a yes, refused, no
   answer. It asks for the fresh sign-in and the lock of the phone, and says who may press it. Do none of that again.
@@ -314,13 +320,15 @@ not come, and `fixedId` for ids. Tests of your own:
 pnpm --filter @superseo/<app or admin> test <Name>
 pnpm --filter @superseo/<app or admin> typecheck
 bash scripts/screen-shot.sh <Name>            the mockup and the page side by side, in apps/app/dist/shots
+bash scripts/screen-shot.sh --as sam <Name>   as another member, or for an admin screen as one of the staff
 bash scripts/with-lock.sh pnpm --filter @superseo/<app or admin> exec playwright test <words>
 bash scripts/with-lock.sh pnpm --filter @superseo/ui gallery:check [folder]    after a change of packages/ui
 ```
 
 Look at the picture and set right each difference that is not a settled change or sample data. The web build, the
 browser and a whole package of tests run one at a time, through `scripts/with-lock.sh`, which `screen-shot.sh` takes
-itself. An end-to-end test ends with `endsWell`: the audit rows, the events, and no secret in any log.
+itself. The typecheck of an app has its `e2e` folder too, and with it the servers: run it through the lock as well.
+An end-to-end test ends with `endsWell`: the audit rows, the events, and no secret in any log.
 `E2E_BUILD=keep` takes the build that is there, for when only the test changed.
 
 **Drawings and products.** A `Chart`, a diagram, `Lanes` and `Rose` take `form`: `words` where the screen is not drawn
@@ -332,6 +340,9 @@ products by their creation, the archived ones counted: `useProducts` gives it as
 `packages/ui`. No change of `screens.ts`, of `packages/screens` or of another screen. No invented field, and no number
 worked out from half of a list: what the contract does not give is reported to the owner of the operation, and is
 not drawn. No link to a screen that the line does not name.
+
+`apps/<app>/public` holds what a browser asks for by a fixed name. `apps/app/public/sw.js` shows a push and opens it, and
+is no part of the build: it uses only what a browser has. What the platform sends it is written at its top.
 
 ## Implementing a job kind
 
@@ -347,6 +358,8 @@ The kinds, their payloads, schedules and keys are `packages/api-contract/src/man
   while a model or an outside service answers. `ctx.ports` has the same ports as a handler.
 - A job runs at least once: a second run must find its work done. `later(at, why)` waits without using up a try,
   `throw new GiveUpError(...)` ends the tries, and `gaveUp` says what the record is after the last one.
+  A kind with a `gaveUp` has a line in `packages/api-contract/src/ops/admin/job.ts`: what a person does instead of
+  `job.retry`, or that a retry works. A line of `src/schedule/table.ts` has its twin in `clockSchedules` there.
 - A schedule is a line of `src/schedule/table.ts`. A moment that a record holds is a timer of the manifest, and
   `sweep.timers` finds it (`src/schedule/`). The queue is `prepareQueue` of `@superseo/db/queue`: a job with a key
   that waits already is moved to the new time, and one that waits for its next try is left alone.

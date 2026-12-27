@@ -7,6 +7,8 @@ export default screenWords('PhoneNotifications', {
   'title.quiet': 'Nothing has stopped.',
   'new': { one: '{count} new', other: '{count} new' },
   'new.none': 'All read',
+  'one.title': 'The notice you opened',
+  'one.gone': 'This notice is not yours, or it is gone. Your notices are below.',
   stops: 'Stopped, and nobody has acted',
   'stops.about': 'It comes through at any hour',
   rest: 'Newest first',

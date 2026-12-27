@@ -19,6 +19,7 @@ import {
   startExport,
 } from '../../../domain/org_data/exports.ts';
 import { productOfFile } from '../../../domain/org_data/files.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 async function scheduleOf(ctx: WriteContext, id: string) {
@@ -61,6 +62,7 @@ export const exportRoutes = mainPart(contracts, {
 
   'org.export_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { state, schedule_id, product_id = ctx.productId } = input;
       let query = exportRows(ctx).where(isAfter('files.created_at', 'files.id', readCursor(input.cursor)));
       if (state !== undefined) query = query.where('files.state', '=', state);

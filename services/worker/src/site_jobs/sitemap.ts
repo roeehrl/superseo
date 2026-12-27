@@ -1,5 +1,5 @@
 /** The sitemaps of a site, as sitemaps.org describes them: an index, a list with dates, or a plain list. */
-import { textOfPage } from '@superseo/api/domain/browser/page-text';
+import { plain } from './markup.ts';
 
 export interface ReadSitemap {
   /** Other sitemaps that this one names. */
@@ -16,8 +16,8 @@ function inside(piece: string, name: string): string | null {
   const closes = piece.indexOf(`</${name}>`, opens);
   if (closes === -1) return null;
   const text = piece.slice(opens + name.length + 2, closes).trim();
-  const [, plain] = /^<!\[CDATA\[([\s\S]*)\]\]>$/.exec(text) ?? [];
-  return (plain ?? textOfPage(text)).trim();
+  const [, whole] = /^<!\[CDATA\[([\s\S]*)\]\]>$/.exec(text) ?? [];
+  return (whole ?? plain(text)).trim();
 }
 
 /** The moment that the site declares, or null where it is no date. */

@@ -8,6 +8,7 @@ import { listLogins, nameLogin, nameRequest } from '../../domain/access/logins.t
 import { listOperations, operationOf } from '../../domain/access/registry.ts';
 import { listTokens } from '../../domain/access/tokens.ts';
 import { callerParts } from '../../domain/access/whoami.ts';
+import { mustBeThere } from '../../named.ts';
 import {
   approveLogin,
   createScriptToken,
@@ -44,6 +45,7 @@ export default mainRoutes(contracts, {
   'mcp.login_list': {
     async run(ctx, input) {
       const identity_id = whoseOf(ctx, input.identity_id);
+      await mustBeThere(ctx, { login_id: input.login_id });
       const { items, next_cursor } = await listLogins(ctx, {
         ...input,
         server: 'main',
@@ -74,6 +76,7 @@ export default mainRoutes(contracts, {
   'mcp.call_list': {
     async run(ctx, input) {
       const { cursor, limit, ...asked } = input;
+      await mustBeThere(ctx, { login_id: asked.login_id, token_id: asked.token_id });
       const filter = {
         ...asked,
         server: 'main' as const,

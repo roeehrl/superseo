@@ -227,9 +227,10 @@ export function createSweep(parts: SweepParts) {
   }
 
   /** The zones that the people of the organization set. */
-  async function zonesOf(trx: Trx): Promise<string[]> {
+  async function zonesOf(trx: Trx, orgId: string): Promise<string[]> {
     const { rows } = await sql<{ zone: string }>`
-      select time_zone as zone from notification_schedules where time_zone is not null
+      select time_zone as zone from notification_schedules
+        where org_id = ${orgId} and time_zone is not null
       union select time_zone from app.people_of_org() where time_zone is not null`.execute(trx);
     return rows.map(({ zone }) => zone);
   }
@@ -248,7 +249,7 @@ export function createSweep(parts: SweepParts) {
         .select('time_zone')
         .where('id', '=', orgId)
         .executeTakeFirst();
-      return row === undefined ? null : { zone: row.time_zone, zones: await zonesOf(trx) };
+      return row === undefined ? null : { zone: row.time_zone, zones: await zonesOf(trx, orgId) };
     });
     // Deleted since the list of organizations was read.
     if (read === null) return { due: [], failed: [], behind: [] };

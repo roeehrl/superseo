@@ -320,6 +320,24 @@ describe('one connector', () => {
     expect(one.getAllByText(/^Starts again .*13 Jan/)).toHaveLength(2);
   });
 
+  it('says what the provider answered at a check that failed, once, as text from outside', async () => {
+    const said = {
+      from: 'Google Cloud',
+      source: `connector:${google}`,
+      read_at: '2027-01-12T03:10:00.000Z',
+      text: 'invalid_client: the client was disabled',
+    };
+    const other = { ...said, source: `connector:${github}`, text: 'of another' };
+    const old = { ...said, read_at: '2027-01-02T03:10:00.000Z', text: 'of no day here' };
+    await open(google, {
+      'connector.get': ok(details[google] as Detail, { outside: [said, said, other, old] }),
+    });
+    const checks = part('checks');
+    expect(checks.getAllByText(said.text)).toHaveLength(1);
+    expect(checks.queryByText('of another')).toBeNull();
+    expect(checks.queryByText('of no day here')).toBeNull();
+  });
+
   it('says of one that never ran a check, and of who switched one off', async () => {
     const drawn = await open(search);
     expect(page.getByText('No check ran yet.')).not.toBeNull();

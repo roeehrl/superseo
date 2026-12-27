@@ -2959,7 +2959,14 @@ export const screens = [
     address: '/notifications',
     otherAddresses: [],
     sentence: 'Read the notices and get to what each is about, and answer one with "Leave it until".',
-    params: [],
+    params: [
+      {
+        name: 'notice',
+        in: 'query',
+        type: 'id',
+        note: 'The one that a push opened. It stands before the others',
+      },
+    ],
     role: 'viewer',
     actsAs: null,
     powerMode: false,

@@ -16,6 +16,7 @@ import {
 } from '../../../domain/browser/recordings.ts';
 import { findSession, type SessionRow, tellElements } from '../../../domain/browser/records.ts';
 import { downloadAddress, type FoundFile, findFile, logReading } from '../../../files/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** A connected agent's answer is cut at 20,000 characters, and a picture that is cut is none. */
@@ -110,6 +111,7 @@ export const recordings = mainPart(contracts, {
 
   'browser.recording_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const productId = input.product_id ?? ctx.productId;
       const { days } = await keepingOf(ctx);
       const endedAfter = new Date(ctx.now.getTime() - (days ?? 0) * 86_400_000);

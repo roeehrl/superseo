@@ -28,9 +28,13 @@ export interface Site {
   readonly folder: string;
 }
 
+/** The way in, and no part of the site: `/home`, `/index.html`, `/en`. */
+const entrance = /^\/(?:home|index|welcome|[a-z]{2}(?:-[a-z]{2})?|[^/]*\.[a-z]{2,5})$/i;
+
 export function siteOf(address: string, landed: string): Site {
   const { host, pathname } = new URL(address);
-  const folder = pathname.replace(/\/+$/, '');
+  const named = pathname.replace(/\/+$/, '');
+  const folder = entrance.test(named) ? '' : named;
   return { hosts: [...new Set([host, new URL(landed).host])], folder: folder === '' ? '/' : folder };
 }
 
@@ -66,7 +70,8 @@ export function kindOf(address: string, site: Site): PageKind {
   if (/^docs?\./.test(host)) return 'docs';
   const parts = partsOf(address).map((part) => part.toLowerCase());
   const { pathname } = new URL(address);
-  if (parts.length === 0 || pathname.replace(/\/+$/, '') === site.folder) return 'home';
+  if (parts.length === 0 || entrance.test(pathname) || pathname.replace(/\/+$/, '') === site.folder)
+    return 'home';
   for (const [kind, pattern] of kinds) if (parts.some((part) => pattern.test(part))) return kind;
   return 'other';
 }
@@ -104,4 +109,11 @@ export function oneOfEach<Page extends PageOfTemplate>(
     .sort(([a, one], [b, two]) => Number(b === 'home /') - Number(a === 'home /') || two.count - one.count)
     .slice(0, most)
     .map(([template, { page }]) => ({ template, page }));
+}
+
+/** The same for every way of writing one address: with a slash at its end or without, with `www` or without. */
+export function samePage(address: string): string {
+  const { host, pathname, search } = new URL(address);
+  const path = pathname.replace(/\/index\.(?:html?|php)$/i, '').replace(/\/+$/, '');
+  return `${host.replace(/^www\./, '')}${path}${search}`;
 }

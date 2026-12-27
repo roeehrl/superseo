@@ -25,10 +25,7 @@ const spanShape = z.object({
 });
 const none = z.object({ found: z.literal(false) });
 const recordShape = z.union([none, spanShape.extend({ found: z.literal(true) })]);
-const historyShape = z.union([
-  none,
-  z.object({ found: z.literal(true), periods: z.array(spanShape) }),
-]);
+const historyShape = z.union([none, z.object({ found: z.literal(true), periods: z.array(spanShape) })]);
 
 const devices = { phone: 'PHONE', desktop: 'DESKTOP' } as const;
 const measures = ['lcp', 'inp', 'cls'] as const;
@@ -59,7 +56,11 @@ function readBefore({ ctx, org_id, product_id }: CollectorRun): Promise<Readonly
 function patiently(run: CollectorRun) {
   const { clock, signal } = run.ctx;
   let waited = 0;
-  return async function ask<Answer>(method: string, args: unknown, shape: z.ZodType<Answer>): Promise<Answer> {
+  return async function ask<Answer>(
+    method: string,
+    args: unknown,
+    shape: z.ZodType<Answer>,
+  ): Promise<Answer> {
     for (;;) {
       try {
         return await run.ask(method, args, shape);
@@ -97,8 +98,7 @@ export default collectNumbers<readonly Answered[]>({
     ];
     const known = await readBefore(run);
     const { last_ok_at } = run.source;
-    const isLate =
-      last_ok_at === null || run.ctx.now.getTime() - last_ok_at.getTime() > readsAgainAfterMs;
+    const isLate = last_ok_at === null || run.ctx.now.getTime() - last_ok_at.getTime() > readsAgainAfterMs;
     const ask = patiently(run);
     const answers: Answered[] = [];
     for (const of of targets) {
@@ -108,9 +108,7 @@ export default collectNumbers<readonly Answered[]>({
         const args = { target, form_factor };
         const now = await ask('record', args, recordShape);
         const hasPast = isLate || !known.has(keyOf(dimensions));
-        const past = hasPast
-          ? await ask('history', { ...args, periods: historyWeeks }, historyShape)
-          : null;
+        const past = hasPast ? await ask('history', { ...args, periods: historyWeeks }, historyShape) : null;
         answers.push({ dimensions, now, past });
       }
     }

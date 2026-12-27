@@ -146,7 +146,7 @@ test('counts the proposals of its own as decision.list has them, and none of the
   const plan = await buildPlan(app.build, of);
   await buildPlanItem(app.build, { ...of, plan_id: plan.id });
   const listed = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
-    listDecisions(trx, { product_id: id }),
+    listDecisions({ trx, orgId: org_id }, { product_id: id }),
   );
   expect(listed.waiting).toHaveLength(3);
   expect(await waitsOf()).toMatchObject({ decisions: 3, total: 3 });

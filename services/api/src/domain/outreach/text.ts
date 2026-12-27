@@ -4,8 +4,8 @@
  */
 import { refuse } from '@superseo/api-contract/ops';
 import { stepTagSchema } from '@superseo/api-contract/ops/main/outreach';
-import type { ApiCaller } from '@superseo/api-contract/ports';
-import type { Trx } from '@superseo/db';
+import type { ReadContext } from '../../context.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 
 const anyTag = /\{\{([^{}]*)\}\}/g;
 const lineTag = '{{personal_line}}';
@@ -115,28 +115,17 @@ export interface Writer {
  * platform agent may save the text of a run of its own team, whose last model call names the provider.
  */
 export async function writerOf(
-  trx: Trx,
-  orgId: string,
-  caller: ApiCaller,
+  { trx, orgId, caller }: Pick<ReadContext, 'trx' | 'orgId' | 'caller'>,
+  productId: string,
   runId?: string,
 ): Promise<Writer & { readonly run_id: string | null }> {
+  if (runId !== undefined) await runOfProduct({ trx, orgId }, runId, productId);
   if (caller.kind === 'person' || caller.kind === 'person_agent') {
     return { kind: caller.kind, provider: null, run_id: null };
   }
   const own = caller.kind === 'platform_agent' ? caller.runId : null;
   const run = runId ?? own;
   if (run === null) return { kind: 'platform_agent', provider: null, run_id: null };
-  if (runId !== undefined) {
-    const found = await trx
-      .selectFrom('runs')
-      .select('product_id')
-      .where('org_id', '=', orgId)
-      .where('id', '=', runId)
-      .executeTakeFirst();
-    if (found === undefined) throw refuse.notFound('run');
-    const product = caller.kind === 'platform_agent' ? caller.productId : null;
-    if (product !== null && found.product_id !== product) throw refuse.scope();
-  }
   const call = await trx
     .selectFrom('run_steps')
     .select('provider')

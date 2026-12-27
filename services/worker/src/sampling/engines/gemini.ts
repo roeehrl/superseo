@@ -15,7 +15,7 @@ export default browserEngine(
     busy: /^Stop (?:response|generating)$/i,
     limited:
       /^(?:You['’]ve reached your .{0,60}\blimit\b|Too many requests|I['’]m getting a lot of requests right now)/i,
-    aside: /^(?:Show thinking|Just a (?:sec|second)|Searching(?: Google| the web)?|Thinking)[.…]*$/i,
+    aside: /^(?:Show thinking|Just a (?:sec|second)|Search(?:ing|ed)(?: Google| the web)?|Thinking)[.…]*$/i,
     searched: /^(?:Searching|Searched)\b/i,
     // Its page does not say whether it searched when it names no source.
     silent: 'unknown',

@@ -1,6 +1,7 @@
 /** Waiting and watching, on both servers. Chapter 01 section 8. */
 import type { events } from '@superseo/api-contract/manifest/events';
 import type { Server } from '@superseo/api-contract/ops';
+import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { ok } from '../answers.ts';
 import { dataOf, extrasOf } from '../compose.ts';
@@ -100,6 +101,15 @@ export function waitTools(server: Server): readonly Tool[] {
               : 'What the id is of. "handoff": the id of the browser session that waits for a person. "job": the id of the file that an export or another job makes.',
           ),
         id: z.string().min(1).max(100).describe('The id that the starting call answered with.'),
+        ...(admin
+          ? {
+              org_id: idSchema
+                .optional()
+                .describe(
+                  'The organization of the job, which its access log is told by. Leave it out for a job of the platform.',
+                ),
+            }
+          : {}),
         until: z
           .enum(untilWords)
           .default('settled')
@@ -116,10 +126,12 @@ export function waitTools(server: Server): readonly Tool[] {
         seconds: secondsField(longestHoldSeconds),
         ...sizeFields,
       }),
-      async run(run, { kind, id, until, cursor, seconds }) {
+      async run(run, input) {
+        const { kind, id, until, cursor, seconds } = input;
+        const orgId = 'org_id' in input && typeof input.org_id === 'string' ? input.org_id : undefined;
         const followed = kinds[kind];
         if (followed === undefined) throw new Error(`Nothing follows ${kind}`);
-        const held = await hold(run, { kind, followed, id, until, cursor, seconds });
+        const held = await hold(run, { kind, followed, id, orgId, until, cursor, seconds });
         const leaving = admin ? undefined : leavingText(kind, held);
         const again = `Still waiting. Call ${run.tool} again with "cursor": ${held.cursor}.`;
         const show =

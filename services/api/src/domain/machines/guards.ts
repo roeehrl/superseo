@@ -7,6 +7,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import type { MachineTable, PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { type HardSwitches, readSwitches } from '../../pipeline/switches.ts';
+import { type InOrg, inOrgOf } from './in-org.ts';
 import type { Values } from './side-fields.ts';
 import { campaignWentOut, roundOpened, tasksOfPlanItem, tasksOfRevision, taskWentOut } from './went-out.ts';
 
@@ -50,6 +51,7 @@ export async function decisionsPaused(
   const product = await call.trx
     .selectFrom('products')
     .select(['paused', 'state'])
+    .where('org_id', '=', call.orgId)
     .where('id', '=', productId)
     .executeTakeFirst();
   return product !== undefined && (product.paused || product.state === 'archived');
@@ -72,27 +74,27 @@ async function defaultHolds({ call, from, row, hard }: Guarded): Promise<void> {
 }
 
 /** Until when the undo of each kind of decision is open. Throws the refusal when it is closed. */
-export async function undoIsOpen(trx: Trx, table: MachineTable, row: Values, state: string): Promise<void> {
+export async function undoIsOpen(at: InOrg, table: MachineTable, row: Values, state: string): Promise<void> {
   if (row.defaulted_at === null) throw refuse.state(state, 'It was not decided by default.');
   const id = String(row.id);
   switch (table) {
     case 'plan_items':
-      if (await taskWentOut(trx, await tasksOfPlanItem(trx, id))) {
+      if (await taskWentOut(at, await tasksOfPlanItem(at, id))) {
         throw refuse.state(state, 'One of its tasks already went out.', 'plan.item_withdraw');
       }
       return;
     case 'campaigns':
-      if (await campaignWentOut(trx, id)) {
+      if (await campaignWentOut(at, id)) {
         throw refuse.state(state, 'An item of it already left. Pause it, or discard it.', 'campaign.pause');
       }
       return;
     case 'revisions':
-      if (await taskWentOut(trx, await tasksOfRevision(trx, id))) {
+      if (await taskWentOut(at, await tasksOfRevision(at, id))) {
         throw refuse.state(state, 'A task it added already went out.', 'revision.propose');
       }
       return;
     case 'prompt_sets':
-      if (await roundOpened(trx, id)) {
+      if (await roundOpened(at, id)) {
         throw refuse.state(state, 'A round has opened with it.', 'sample.set_release');
       }
       return;
@@ -109,6 +111,7 @@ async function noRunningSequence(
   const running = await call.trx
     .selectFrom('sequences')
     .select('name')
+    .where('org_id', '=', call.orgId)
     .where(column, '=', id)
     .where('state', '=', 'running')
     .limit(1)
@@ -126,6 +129,7 @@ const guards: Partial<Record<MachineTable, Guard>> = {
     const live = await change.call.trx
       .selectFrom('browser_sessions')
       .select('id')
+      .where('org_id', '=', change.call.orgId)
       .where('product_id', '=', id)
       .where('state', 'in', ['starting', 'running', 'handoff', 'closing'])
       .limit(1)
@@ -139,6 +143,7 @@ const guards: Partial<Record<MachineTable, Guard>> = {
     const open = await call.trx
       .selectFrom('tasks')
       .select('title')
+      .where('org_id', '=', call.orgId)
       .where('plan_item_id', '=', String(row.id))
       .where('state', 'in', ['scheduled', 'preparing', 'needs_person', 'held', 'sending'])
       .limit(1)
@@ -168,6 +173,7 @@ const guards: Partial<Record<MachineTable, Guard>> = {
     const audience = await call.trx
       .selectFrom('audiences')
       .select('state')
+      .where('org_id', '=', call.orgId)
       .where('id', '=', String(row.audience_id))
       .executeTakeFirst();
     if (audience?.state !== 'confirmed') {
@@ -221,6 +227,7 @@ const guards: Partial<Record<MachineTable, Guard>> = {
     const mailboxes = await change.call.trx
       .selectFrom('mailboxes')
       .select('id')
+      .where('org_id', '=', change.call.orgId)
       .where('connection_id', '=', String(change.row.id))
       .execute();
     for (const { id } of mailboxes) await noRunningSequence(change, 'mailbox_id', id);
@@ -266,6 +273,7 @@ export const coversSends = (approval: Values): boolean =>
 
 export async function guard(change: Guarded, table: MachineTable): Promise<void> {
   if (change.byDefault) await defaultHolds(change);
-  if (change.operation === 'decision.undo') await undoIsOpen(change.call.trx, table, change.row, change.from);
+  if (change.operation === 'decision.undo')
+    await undoIsOpen(inOrgOf(change.call), table, change.row, change.from);
   await guards[table]?.(change);
 }

@@ -6,6 +6,7 @@ import { type RawBuilder, type Selectable, sql } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
 import { addressSeconds } from '../../files/index.ts';
+import { mustBeThere } from '../../named.ts';
 import { readCursor, toPage } from '../../page.ts';
 import { callerKey } from '../../pipeline/who.ts';
 import { engineName } from './engines.ts';
@@ -118,6 +119,7 @@ function showSample(row: Row, names: Awaited<ReturnType<typeof namesIn>>): Shown
 }
 
 export async function listSamples(ctx: ReadContext, input: MainInput<'sample.list'>): Promise<Listed> {
+  await mustBeThere(ctx, { ...input, cited_source_id: input.source_id });
   const productId = input.product_id ?? ctx.productId;
   if (productId !== null) await findProduct(ctx, productId);
   if (input.from !== undefined && input.to !== undefined && input.from > input.to) {

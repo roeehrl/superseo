@@ -61,6 +61,7 @@ const stop = noticeOf('stop', 'Bing Webmaster Tools lost its access', {
 });
 const asked = noticeOf('asked', 'By Thu 14 Jan: a reply for MrFix');
 const acted = noticeOf('acted', 'A lead replied', {
+  record: { kind: 'approval', id: fixedId('approval', 'acted'), state: 'sent_back', is_gone: false },
   is_new: false,
   can_leave: false,
   acted: { by: lin, at: '2027-01-12T08:30:00.000Z' },
@@ -116,7 +117,44 @@ const row = (id: string) => within(page.getByTestId(`notification-${id}`));
 const title = () => page.getByRole('heading', { level: 1 }).textContent;
 const address = { kind: 'ios', name: 'Sample phone', push_address: 'ExponentPushToken[sample]' } as const;
 
-conformsToList('PhoneNotifications', { answers });
+conformsToList('PhoneNotifications', { params: { notice: stop.id }, answers });
+
+describe('the notice that a push opened', () => {
+  it.each(['mailbox.paused_itself', 'mailbox.access_lost', 'connection.lost', 'pause.started'])(
+    'stands first for %s, and says that the repair is done on a computer',
+    async (event) => {
+      // It is older than the page that was read.
+      const old = noticeOf(`old ${event}`, 'It stopped long ago', { event, urgency: 'stop' });
+      const drawn = await draw(
+        {
+          'notification.list': ({ notification_id }) =>
+            notification_id === old.id
+              ? listOf([old], { new: 0, open: { stop: 1, needs_you: 0 } })
+              : listOf([asked], { new: 0, open: { stop: 1, needs_you: 0 } }, 'more'),
+        },
+        { params: { notice: old.id } },
+      );
+      const opened = within(page.getByTestId('opened'));
+      expect(opened.getByText('It stopped long ago')).not.toBeNull();
+      expect(opened.getByText('The repair is done on a computer.')).not.toBeNull();
+      expect(drawn.address()).toBe(`/notifications?notice=${old.id}`);
+      const rows = page.getAllByTestId(/^notification-/).map((one) => one.dataset.testid);
+      expect(rows).toEqual([old, asked].map(({ id }) => `notification-${id}`));
+    },
+  );
+
+  it('is there once, and says so when it is gone', async () => {
+    const drawn = await draw({}, { params: { notice: asked.id } });
+    expect(page.queryAllByTestId('stops')).toHaveLength(1);
+    drawn.unmount();
+    await draw(
+      { 'notification.list': ({ notification_id }) => (notification_id === undefined ? all : nothing) },
+      { params: { notice: idOf('never') } },
+    );
+    expect(page.getByText('This notice is not yours, or it is gone. Your notices are below.')).not.toBeNull();
+    expect(row(stop.id).getByText('Bing Webmaster Tools lost its access')).not.toBeNull();
+  });
+});
 
 describe('the list', () => {
   it('leads with the stops, which stay on top, and has the rest as the server orders it', async () => {
@@ -144,10 +182,11 @@ describe('the list', () => {
   it('says who acted, who left it, and what is gone, and offers nothing more there', async () => {
     await draw();
     expect(row(acted.id).getByText(/^Lin Park acted on it, /)).not.toBeNull();
+    expect(row(acted.id).getByText('How it stands now: Sent back')).not.toBeNull();
     expect(row(acted.id).queryByRole('button')).toBeNull();
     expect(row(left.id).getAllByText(/Left by Lin Park until .*14 Jan/).length).toBeGreaterThan(0);
     expect(row(gone.id).getByText('What it was about is gone')).not.toBeNull();
-    expect(row(gone.id).getByText(/^It ended .*, and nobody acted on it$/)).not.toBeNull();
+    expect(row(gone.id).getByText(/^Expired, .*\. Nobody acted on it$/)).not.toBeNull();
     expect(row(gone.id).queryByRole('link')).toBeNull();
     expect(row(fyi.id).queryByRole('button')).toBeNull();
   });

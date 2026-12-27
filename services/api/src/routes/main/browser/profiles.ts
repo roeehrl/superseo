@@ -10,6 +10,7 @@ import { findProfile, inUse, type ProfileRow, showProfiles } from '../../../doma
 import { raiseSignIn } from '../../../domain/browser/sign-ins.ts';
 import { runwayJob } from '../../../domain/runway/consumer.ts';
 import { writeEvent } from '../../../hub/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 const why = 'It was reset. The next session needs a fresh sign-in';
@@ -63,6 +64,7 @@ async function resettable(ctx: ReadContext, id: string, lock = false): Promise<P
 export const profiles = mainPart(contracts, {
   'browser.profile_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const rows = await ctx.trx
         .selectFrom('browser_profiles')
         .selectAll()

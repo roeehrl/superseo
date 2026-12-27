@@ -11,6 +11,7 @@ import type { MachinePort, MachineTable, PortCall, Transitioned } from '@superse
 import type { Trx } from '@superseo/db';
 import { type DecisionKind, decisionRecords, isDecisionKind } from './decision-records.ts';
 import { undoIsOpen } from './guards.ts';
+import { type InOrg, inOrgOf } from './in-org.ts';
 import { tasksOfCampaign, tasksOfPlanItem, tasksOfRevision } from './went-out.ts';
 
 export interface Undone {
@@ -37,6 +38,7 @@ async function cancelTasks(
   const approvals = await call.trx
     .selectFrom('approvals')
     .select('id')
+    .where('org_id', '=', call.orgId)
     .where('task_id', 'in', [...ids])
     .where('state', 'in', ['pending', 'approved'])
     .execute();
@@ -52,6 +54,7 @@ async function cancelTasks(
   const drafts = await call.trx
     .selectFrom('drafts')
     .select('id')
+    .where('org_id', '=', call.orgId)
     .where('task_id', 'in', [...ids])
     .where('state', 'in', ['waiting_approval', 'approved'])
     .execute();
@@ -61,6 +64,7 @@ async function cancelTasks(
   const tasks = await call.trx
     .selectFrom('tasks')
     .select('id')
+    .where('org_id', '=', call.orgId)
     .where('id', 'in', [...ids])
     .where('state', 'in', openTasks)
     .execute();
@@ -93,6 +97,7 @@ async function undoCampaign(
   const held = await call.trx
     .selectFrom('campaigns')
     .select(['audience_id', 'defaulted_at'])
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
@@ -100,6 +105,7 @@ async function undoCampaign(
   const sequences = await call.trx
     .selectFrom('sequences')
     .select('id')
+    .where('org_id', '=', call.orgId)
     .where('campaign_id', '=', id)
     .where('state', '=', 'running')
     .execute();
@@ -115,6 +121,7 @@ async function undoCampaign(
     await call.trx
       .updateTable('audiences')
       .set({ state: 'proposed', confirmed_at: null, defaulted_at: null, default_action: 'wait' })
+      .where('org_id', '=', call.orgId)
       .where('id', '=', held.audience_id)
       .where('defaulted_at', '=', held.defaulted_at)
       .where(({ not, exists, selectFrom }) =>
@@ -129,7 +136,7 @@ async function undoCampaign(
       )
       .execute();
   }
-  return [change, await cancelTasks(call, machines, await tasksOfCampaign(call.trx, id))];
+  return [change, await cancelTasks(call, machines, await tasksOfCampaign(inOrgOf(call), id))];
 }
 
 /** An audience has no machine of its own, and is decided by itself only where no campaign waits with it. */
@@ -137,6 +144,7 @@ async function undoAudience(call: PortCall<Trx>, id: string): Promise<number> {
   const row = await call.trx
     .selectFrom('audiences')
     .selectAll()
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
@@ -145,6 +153,7 @@ async function undoAudience(call: PortCall<Trx>, id: string): Promise<number> {
   const campaign = await call.trx
     .selectFrom('campaigns')
     .select('name')
+    .where('org_id', '=', call.orgId)
     .where('audience_id', '=', id)
     .where('state', 'in', ['active', 'paused', 'finished'])
     .limit(1)
@@ -162,6 +171,7 @@ async function undoAudience(call: PortCall<Trx>, id: string): Promise<number> {
       defaulted_at: null,
       default_action: 'wait',
     })
+    .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .execute();
   return call.emit({
@@ -190,7 +200,10 @@ export async function undoDecision(
   switch (record_kind) {
     case 'plan_item': {
       const change = await again(call, machines, 'plan_items', id, 'proposed');
-      return undone(change.event, await cancelTasks(call, machines, await tasksOfPlanItem(call.trx, id)));
+      return undone(
+        change.event,
+        await cancelTasks(call, machines, await tasksOfPlanItem(inOrgOf(call), id)),
+      );
     }
     case 'campaign': {
       const [change, tasks] = await undoCampaign(call, machines, id);
@@ -198,7 +211,10 @@ export async function undoDecision(
     }
     case 'revision': {
       const change = await again(call, machines, 'revisions', id, 'proposed');
-      return undone(change.event, await cancelTasks(call, machines, await tasksOfRevision(call.trx, id)));
+      return undone(
+        change.event,
+        await cancelTasks(call, machines, await tasksOfRevision(inOrgOf(call), id)),
+      );
     }
     case 'org_lesson': {
       // Whoever undoes it takes its rule out of the instructions: domain/instructions/apply-lesson.ts.
@@ -218,15 +234,16 @@ export async function undoDecision(
 
 /** Whether the undo is open, for a list. */
 export async function canUndo(
-  trx: Trx,
+  at: InOrg,
   kind: DecisionKind,
   row: Readonly<Record<string, unknown>>,
 ): Promise<boolean> {
   if (kind === 'product_profile' || row.defaulted_at === null) return false;
   if (kind === 'audience') {
-    const used = await trx
+    const used = await at.trx
       .selectFrom('campaigns')
       .select('id')
+      .where('org_id', '=', at.orgId)
       .where('audience_id', '=', String(row.id))
       .where('state', 'in', ['active', 'paused', 'finished'])
       .limit(1)
@@ -242,7 +259,7 @@ export async function canUndo(
   }[kind];
   if (!undoable.includes(String(row.state))) return false;
   try {
-    await undoIsOpen(trx, decisionRecords[kind].table as MachineTable, row, String(row.state));
+    await undoIsOpen(at, decisionRecords[kind].table as MachineTable, row, String(row.state));
     return true;
   } catch (error) {
     if (error instanceof Error && error.name === 'RefusedError') return false;

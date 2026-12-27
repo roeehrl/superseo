@@ -11,11 +11,13 @@ import {
   showSequences,
   writerOf,
 } from '../../../domain/outreach/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 export const sequences = mainPart(contracts, {
   'outreach.sequence_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const product = input.product_id ?? ctx.productId;
       let mine = ctx.trx.selectFrom('sequences').where('org_id', '=', ctx.orgId);
       if (product !== null) mine = mine.where('product_id', '=', product);
@@ -57,7 +59,7 @@ export const sequences = mainPart(contracts, {
 
   'outreach.sequence_create': {
     async run(ctx, { run_id, ...given }) {
-      const writer = await writerOf(ctx.trx, ctx.orgId, ctx.caller, run_id);
+      const writer = await writerOf(ctx, given.product_id, run_id);
       const id = await makeSequence(ctx, given, writer);
       return sequenceDetail(ctx, await findSequence(ctx, id));
     },
@@ -69,7 +71,7 @@ export const sequences = mainPart(contracts, {
         throw refuse.invalid('sequence_id', 'Give at least one thing to change.');
       }
       const row = await findSequence(ctx, sequence_id, true);
-      const writer = await writerOf(ctx.trx, ctx.orgId, ctx.caller, run_id);
+      const writer = await writerOf(ctx, row.product_id, run_id);
       const changed = await changeSequence(ctx, row, given, writer);
       return { sequence: await sequenceDetail(ctx, await findSequence(ctx, row.id)), ...changed };
     },

@@ -407,6 +407,8 @@ describe('placement.record', () => {
 describe('placement.verify', () => {
   const verify = (placement_id: string) => app.as.member.ok('placement.verify', { placement_id });
   const agent = () => app.platformAgent('supervisor', { productId: pad });
+  const captureFile = (values: object = {}) =>
+    buildFile(app.build, { org_id, kind: 'capture', state: 'ready', ...values });
   const seen = (url: string) => ({
     url,
     passage: { quote: 'It is here', from: 'dana', source: url, read_at: app.clock.now().toISOString() },
@@ -455,7 +457,7 @@ describe('placement.verify', () => {
     }
     // What a member adds is kept, and what the platform saw stays what it is known by.
     const row = await live('listener');
-    const file = await buildFile(app.build, { org_id });
+    const file = await captureFile();
     const capture = { url: row.url, capture_id: file.id };
     await app.as.member.ok('placement.verify', { placement_id: row.id, evidence: capture });
     expect(await app.find('placements', row.id)).toMatchObject({
@@ -497,9 +499,33 @@ describe('placement.verify', () => {
     ).toMatchObject({ reason: 'not_found' });
   });
 
+  test('a capture is a file that is there, and that is of this product or of none', async () => {
+    const row = await placement();
+    const refusedWith = async (values: object) => {
+      const file = await captureFile(values);
+      const evidence = { url: row.url, capture_id: file.id };
+      return app.as.member.refused('placement.verify', { placement_id: row.id, evidence });
+    };
+    expect(await refusedWith({ product_id: other })).toMatchObject({ reason: 'not_found' });
+    expect(await refusedWith({ state: 'preparing' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'file.get' },
+    });
+    expect(await refusedWith({ kind: 'export' })).toMatchObject({
+      reason: 'invalid',
+      field: 'evidence.capture_id',
+    });
+    expect(await app.find('placements', row.id)).toMatchObject({ capture: null });
+    const own = await captureFile({ product_id: pad });
+    await app.as.member.ok('placement.verify', {
+      placement_id: row.id,
+      evidence: { url: row.url, capture_id: own.id },
+    });
+  });
+
   test('one that was not found is live again, with a capture', async () => {
     const row = await placement({ state: 'not_found' });
-    const file = await buildFile(app.build, { org_id });
+    const file = await captureFile();
     await app.as.member.ok('placement.verify', {
       placement_id: row.id,
       evidence: { url: row.url, capture_id: file.id },
@@ -1213,6 +1239,7 @@ conforms('main', 'placement', () => app, {
       placement_id: row.id,
       evidence: {
         url: row.url,
+        capture_id: (await captureFile({ product_id: pad })).id,
         passage: {
           quote: 'It is here',
           from: 'dana',

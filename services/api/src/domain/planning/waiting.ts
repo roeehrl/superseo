@@ -24,7 +24,7 @@ export async function showWaiting(
   why: () => Promise<WaitsBecause[]>,
 ) {
   const defaulted_at = row.defaulted_at?.toISOString() ?? null;
-  const can_undo = defaulted_at !== null && (await canUndo(ctx.trx, kind, { ...row }));
+  const can_undo = defaulted_at !== null && (await canUndo(ctx, kind, { ...row }));
   if (!waitingStates.includes(row.state)) {
     return { answer_by: null, default_action: null, waits_because: [], defaulted_at, can_undo };
   }

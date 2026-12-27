@@ -2,10 +2,11 @@
  * `decision.list`: what waits for a person, with when it will be decided and how, and what was decided by
  * default, with whether that can still be undone. Read from the records themselves. Chapter 21 section 26.
  */
+
 import type { MainOperationName } from '@superseo/api-contract/registry';
-import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { type DecisionKind, decisionKinds, decisionName, decisionRecords } from './decision-records.ts';
+import type { InOrg } from './in-org.ts';
 import { canUndo } from './undo-decision.ts';
 
 interface Listed {
@@ -68,29 +69,29 @@ interface QuestionRow {
 }
 
 /** The open questions of the newest version of each profile. */
-async function openQuestions(trx: Trx, { product_id }: DecisionFilter): Promise<QuestionRow[]> {
+async function openQuestions(at: InOrg, { product_id }: DecisionFilter): Promise<QuestionRow[]> {
   const { rows } = await sql<QuestionRow>`
     select p.id, p.product_id, q ->> 'id' as question_id, q ->> 'question' as question,
       q ->> 'answer_by' as answer_by, q ->> 'defaulted_at' as defaulted_at
     from product_profile p cross join jsonb_array_elements(p.questions) q
-    where q ->> 'answered_at' is null and (${product_id ?? null}::uuid is null or p.product_id = ${product_id ?? null})
-      and p.version = (select max(n.version) from product_profile n where n.product_id = p.product_id)`.execute(
-    trx,
+    where p.org_id = ${at.orgId} and q ->> 'answered_at' is null and (${product_id ?? null}::uuid is null or p.product_id = ${product_id ?? null})
+      and p.version = (select max(n.version) from product_profile n where n.org_id = p.org_id and n.product_id = p.product_id)`.execute(
+    at.trx,
   );
   return rows;
 }
 
-export async function listDecisions(trx: Trx, filter: DecisionFilter = {}): Promise<Decisions> {
+export async function listDecisions(at: InOrg, filter: DecisionFilter = {}): Promise<Decisions> {
   const { product_id = null, defaulted_since = null, limit = 100 } = filter;
   const waiting: WaitingDecision[] = [];
   const defaulted: DefaultedDecision[] = [];
   for (const kind of decisionKinds) {
     const { table, waitsIn, decidedBy, afterwards } = decisionRecords[kind];
     if (waitsIn === null) continue;
-    const mine = sql`(${product_id}::uuid is null or product_id = ${product_id})`;
+    const mine = sql`org_id = ${at.orgId} and (${product_id}::uuid is null or product_id = ${product_id})`;
     const open = await sql<Row>`
       select * from ${sql.table(table)} where state = ${waitsIn} and ${mine}
-      order by answer_by nulls last, id limit ${limit}`.execute(trx);
+      order by answer_by nulls last, id limit ${limit}`.execute(at.trx);
     for (const row of open.rows) {
       const default_action = (row.default_action ?? 'wait') as WaitingDecision['default_action'];
       waiting.push({ ...listed(kind, row), default_action, decided_by: decidedBy });
@@ -98,9 +99,9 @@ export async function listDecisions(trx: Trx, filter: DecisionFilter = {}): Prom
     const taken = await sql<Row>`
       select * from ${sql.table(table)} where defaulted_at is not null and ${mine}
         and (${defaulted_since}::timestamptz is null or defaulted_at >= ${defaulted_since})
-      order by defaulted_at desc, id limit ${limit}`.execute(trx);
+      order by defaulted_at desc, id limit ${limit}`.execute(at.trx);
     for (const row of taken.rows) {
-      const can_undo = await canUndo(trx, kind, row);
+      const can_undo = await canUndo(at, kind, row);
       const operation = can_undo ? 'decision.undo' : afterwards;
       defaulted.push({
         ...listed(kind, row),
@@ -110,7 +111,7 @@ export async function listDecisions(trx: Trx, filter: DecisionFilter = {}): Prom
       });
     }
   }
-  for (const row of await openQuestions(trx, filter)) {
+  for (const row of await openQuestions(at, filter)) {
     const about = {
       record_kind: 'product_profile',
       record_id: row.id,

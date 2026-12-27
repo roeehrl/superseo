@@ -19,6 +19,7 @@ import {
   stopIt,
   wayTo,
 } from '../../../domain/stores/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** What a start or a stop is about, for the autonomy rows of 23 section 15. */
@@ -33,6 +34,7 @@ export default mainPart(contracts, {
     async run(ctx, input) {
       const { product_id, store, source_id, locale, state, limit } = input;
       await findProduct(ctx, product_id);
+      await mustBeThere(ctx, { product_source_id: source_id });
       if (store !== undefined) ctx.show({ store });
       const rows = await ctx.trx
         .selectFrom('store_experiments')

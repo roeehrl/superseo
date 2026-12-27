@@ -750,6 +750,10 @@ describe('venue.opportunity_queue', () => {
       await refused({ fit: 0.9, risks: [{ risk: 'It asks for no tools', is_blocking: true }] }),
     ).toMatchObject({ next: { text: expect.stringContaining('It asks for no tools') } });
     expect(await refused({ fit: 0.9, run_id: missing })).toMatchObject({ reason: 'not_found' });
+    const elsewhere = await product();
+    const foreign = await buildRun(app.build, { org_id, product_id: elsewhere, agent_type: 'listener' });
+    expect(await refused({ fit: 0.9, run_id: foreign.id })).toMatchObject({ reason: 'not_found' });
+    expect(await app.find('opportunities', row.id)).toMatchObject({ state: row.state, scored_run_id: null });
     expect(
       await app.as.member.refused('venue.opportunity_queue', { opportunity_id: row.id, fit: 0.9 }),
     ).toMatchObject({ reason: 'invalid', field: 'fit' });

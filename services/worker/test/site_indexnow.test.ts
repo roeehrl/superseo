@@ -1,6 +1,6 @@
 /** `send.indexnow`: chapter 09 sections 4 and 7. */
 import { refuse } from '@superseo/api-contract/ops';
-import { buildPlacement } from '@superseo/testing/builders/distribution';
+import { buildPlacement } from '@superseo/testing/builders/draft';
 import { buildProductSource } from '@superseo/testing/builders/product';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
@@ -60,7 +60,7 @@ async function asked(more: { readonly withDocs?: boolean } = {}) {
     },
     run: () => world.run(kind, { org_id, placement_id: id }),
     notices: async () =>
-      (await world.app.as.viewer.ok('placement.get', { placement_id: id })).indexnow.map(
+      (await world.app.as.viewer.ok('source.pull_request_get', { placement_id: id })).indexnow.map(
         ({ state, error, origin }) => ({ state, error, origin }),
       ),
   };
@@ -146,13 +146,13 @@ describe('send.indexnow', () => {
     world.browser.serve(file?.url ?? '', refuse.state('out of reach', 'The site did not answer.'));
     world.answer(received);
     let ends = await made.run();
-    expect(ends).toMatchObject([{ outcome: 'failed' }]);
+    expect(ends).toMatchObject([{ outcome: 'tried_again' }]);
     expect(await made.notices()).toMatchObject([{ state: 'queued' }]);
-    for (let tries = 0; tries < 6 && ends[0]?.outcome === 'failed'; tries += 1) {
+    for (let tries = 0; tries < 6 && ends[0]?.outcome === 'tried_again'; tries += 1) {
       await world.app.clock.advance(3 * 60 * minute);
       ends = await world.work(kind);
     }
-    expect(ends).toMatchObject([{ outcome: 'gave_up' }]);
+    expect(ends).toMatchObject([{ outcome: 'failed' }]);
     expect(await made.notices()).toMatchObject([
       { state: 'refused', error: expect.stringContaining('could not be read') },
     ]);
@@ -189,7 +189,7 @@ describe('send.indexnow', () => {
     made.serveKeys();
     world.answer(received);
     await world.app.as.admin.ok('org.outbound_pause', { reason: 'Looking at something' });
-    expect(await made.run()).toMatchObject([{ outcome: 'held' }]);
+    expect(await made.run()).toMatchObject([{ outcome: 'waits' }]);
     expect(world.asked).toEqual([]);
     expect(await made.notices()).toMatchObject([{ state: 'queued' }]);
     await world.app.as.owner.ok('org.outbound_resume', {});

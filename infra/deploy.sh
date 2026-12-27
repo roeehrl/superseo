@@ -144,11 +144,11 @@ install_timers() {
     echo 'There is no systemd for /opt/superseo here, so nothing starts the nightly backup and the watching' >&2
     return
   fi
+  # What the watching needs on the server itself. The backup tells it of its success.
+  bash "$live/metrics/host/install.sh"
   install -m 644 "$live/backup/superseo-backup.service" "$live/backup/superseo-backup.timer" /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now superseo-backup.timer
-  # What the watching needs on the server itself.
-  bash "$live/metrics/host/install.sh"
 }
 # What nothing can go back to any more: files of old releases, and their images, which are large.
 clean() {

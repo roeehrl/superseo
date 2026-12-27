@@ -87,10 +87,11 @@ export function createFramesOf(deps: { files: FileStore; machines: MachinePort<T
     const { file_id, product_id } = asset;
     if (file_id === null)
       return none('This video is only an address. Upload its file, so that its frames can be read.');
-    const file = await open(({ trx }) =>
+    const file = await open(({ trx, orgId }) =>
       trx
         .selectFrom('files')
         .select(['r2_key', 'content_type'])
+        .where('org_id', '=', orgId)
         .where('id', '=', file_id)
         .where('state', '=', 'ready')
         .executeTakeFirst(),

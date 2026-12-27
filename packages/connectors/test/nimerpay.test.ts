@@ -148,7 +148,7 @@ describe('the paid plan', () => {
     );
     const args = { customer: null, organization, price: 'price_team' };
     const answer = await run(
-      connector.writes['change_subscription'].run(context, args, { key: 'the-approval' }),
+      connector.writes.change_subscription.run(context, args, { key: 'the-approval' }),
     );
     expect(answer).toEqual({ ...paid, needs_card: true, customer });
     const keys = played.asked.map(({ headers }) => headers.get('idempotency-key'));
@@ -158,12 +158,12 @@ describe('the paid plan', () => {
 
   test('a customer who pays for nothing is answered too', async () => {
     const { context, run } = at(['GET', `customers/${customer}/subscription`, nothing]);
-    expect(await run(connector.reads['subscription'].run(context, { customer }))).toEqual(nothing);
+    expect(await run(connector.reads.subscription.run(context, { customer }))).toEqual(nothing);
   });
 
   test('an end that did not end the plan is no answer', async () => {
     const { context, run } = at(['DELETE', `customers/${customer}/subscription`, paid]);
-    const work = connector.writes['end_subscription'].run(context, { customer }, { key: 'k' });
+    const work = connector.writes.end_subscription.run(context, { customer }, { key: 'k' });
     await expect(run(work)).rejects.toMatchObject({ kind: 'unexpected_answer' });
   });
 
@@ -177,11 +177,9 @@ describe('the paid plan', () => {
       422,
     ]);
     const args = { customer, organization, price: 'price_gone' };
-    const work = connector.writes['change_subscription'].run(context, args, { key: 'k' });
+    const work = connector.writes.change_subscription.run(context, args, { key: 'k' });
     await expect(run(work)).rejects.toMatchObject({ kind: 'invalid', code: 'price_unknown', happened: 'no' });
-    expect(connector.writes['change_subscription'].args.safeParse({ ...args, price: null }).success).toBe(
-      false,
-    );
+    expect(connector.writes.change_subscription.args.safeParse({ ...args, price: null }).success).toBe(false);
   });
 });
 
@@ -191,7 +189,7 @@ test('a cursor that NimerPay did not give is invalid, and the next page is asked
     ['GET', `customers/${customer}/invoices?limit=50&cursor=before-102`, { invoices: [], next_cursor: null }],
     ['GET', `customers/${customer}/invoices?limit=50&cursor=made-up`, wrong, undefined, 400],
   );
-  const list = connector.reads['invoices'];
+  const list = connector.reads.invoices;
   const next = list.args.parse({ customer, cursor: 'before-102' });
   expect(await run(list.run(context, next))).toEqual({ invoices: [], next_cursor: null });
   const work = list.run(context, list.args.parse({ customer, cursor: 'made-up' }));
@@ -200,10 +198,10 @@ test('a cursor that NimerPay did not give is invalid, and the next page is asked
 
 test('the address of the page is in no raw file, and works only over https', async () => {
   const { context, run, played } = at(['POST', `customers/${customer}/portal_sessions`, page]);
-  expect(await run(connector.reads['portal_session'].run(context, { customer }))).toEqual(page);
+  expect(await run(connector.reads.portal_session.run(context, { customer }))).toEqual(page);
   expect(played.asked[0]?.headers.get('authorization')).toBe(`Bearer ${app.api_key}`);
   const plain = { ...page, url: 'http://billing.nimerpay.com/s/made-up' };
   const other = at(['POST', `customers/${customer}/portal_sessions`, plain]);
-  const work = connector.reads['portal_session'].run(other.context, { customer });
+  const work = connector.reads.portal_session.run(other.context, { customer });
   await expect(other.run(work)).rejects.toMatchObject({ kind: 'unexpected_answer' });
 });

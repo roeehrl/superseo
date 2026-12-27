@@ -32,7 +32,7 @@ export interface LoginFilter {
 }
 
 /** What each login called: how often, how often in vain, and the last time. */
-async function callsOf(ctx: ReadContext, loginIds: readonly string[]) {
+async function callsOf(ctx: ReadContext, loginIds: readonly string[], org_id: string | undefined) {
   if (loginIds.length === 0) return new Map<string, never>();
   const counts = await ctx.trx
     .selectFrom('mcp_calls')
@@ -41,6 +41,7 @@ async function callsOf(ctx: ReadContext, loginIds: readonly string[]) {
       sql<string>`count(*)`.as('total'),
       sql<string>`count(*) filter (where outcome = 'refused')`.as('refused'),
     ])
+    .$if(org_id !== undefined, (query) => query.where('org_id', '=', org_id ?? ''))
     .where('login_id', 'in', loginIds)
     .groupBy('login_id')
     .execute();
@@ -48,6 +49,7 @@ async function callsOf(ctx: ReadContext, loginIds: readonly string[]) {
     .selectFrom('mcp_calls')
     .distinctOn('login_id')
     .select(['login_id', 'at', 'tool', 'operation', 'outcome'])
+    .$if(org_id !== undefined, (query) => query.where('org_id', '=', org_id ?? ''))
     .where('login_id', 'in', loginIds)
     .orderBy('login_id')
     .orderBy('at', 'desc')
@@ -128,6 +130,7 @@ export async function listLogins(ctx: ReadContext, filter: LoginFilter) {
   const calls = await callsOf(
     ctx,
     rows.map(({ id }) => id),
+    org_id,
   );
   const named = await peopleAt(
     ctx,
@@ -197,6 +200,8 @@ export async function nameLogin(ctx: WriteContext, login_id: string): Promise<vo
     .select(['client.name', 'login.identity_id'])
     .where('login.id', '=', login_id)
     .where('login.server', '=', ctx.server)
+    // A login of the admin server belongs to no organization.
+    .$if(ctx.server === 'main', (query) => query.where('login.org_id', '=', ctx.orgId))
     .executeTakeFirst();
   // `mcp.login_end` itself says that there is none.
   if (login === undefined) return;

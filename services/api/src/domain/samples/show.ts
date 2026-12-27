@@ -80,7 +80,7 @@ export async function showSet(ctx: ReadContext, set: SetRow, prices?: Prices): P
       default_action: set.default_action as ShownSet['release']['default_action'],
       released_at: set.released_at?.toISOString() ?? null,
       defaulted_at: set.defaulted_at?.toISOString() ?? null,
-      can_undo: await canUndo(ctx.trx, 'prompt_set', set),
+      can_undo: await canUndo(ctx, 'prompt_set', set),
       return_note: await returnNote(ctx, set),
     },
     round_cost_micros: cost.micros,

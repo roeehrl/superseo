@@ -27,53 +27,68 @@ const withSource = async () => {
   return id;
 };
 
-conforms('main', 'product', () => app, {
-  'product.list': async () => {
-    await product();
-    return {};
+conforms(
+  'main',
+  'product',
+  () => app,
+  {
+    'product.list': async () => {
+      await product();
+      return {};
+    },
+    'product.get': async () => ({ product_id: await product() }),
+    'product.register': () => ({ name: 'Pad', links: ['https://pad.example'] }),
+    'product.links_check': () => ({ links: ['https://pad.example'] }),
+    'product.diagram_get': async () => {
+      const id = await product();
+      await buildAudience(app.build, { org_id, product_id: id });
+      return { product_id: id, diagram: 'relationships' as const };
+    },
+    'product.update': async () => ({ product_id: await product(), name: `Pad ${app.build.next()}` }),
+    'product.learn': async () => ({ product_id: await withSource() }),
+    'product.profile_get': async () => {
+      const id = await product();
+      await buildProductProfile(app.build, { org_id, product_id: id });
+      return { product_id: id };
+    },
+    'product.profile_save': async () => {
+      const id = await product({ state: 'profile_proposed' });
+      return { product_id: id, one_line: 'A pad for sketches' };
+    },
+    'product.question_answer': async () => {
+      const id = await product({ state: 'planned' });
+      await buildProductProfile(app.build, {
+        org_id,
+        product_id: id,
+        questions: json([{ id: 'q1', question: 'Does it run on Windows?', choices: ['Yes', 'No'] }]) as never,
+      });
+      return { product_id: id, question_id: 'q1', answer: 'Yes', fact: 'It runs on Windows' };
+    },
+    'product.profile_confirm': async () => {
+      const id = await product({ state: 'profile_proposed' });
+      await buildProductProfile(app.build, {
+        org_id,
+        product_id: id,
+        version: 1,
+        proposed_type: 'store_app',
+      });
+      const { proposed } = await app.as.viewer.ok('product.profile_get', { product_id: id });
+      return { product_id: id, version: 1, fingerprint: proposed.fingerprint };
+    },
+    'product.pause': async () => ({ product_id: await product({ state: 'planned' }) }),
+    'product.resume': async () => ({
+      product_id: await product({ state: 'planned', paused: true, paused_at: app.build.at() }),
+    }),
+    'product.archive': async () => ({ product_id: await product({ state: 'planned' }) }),
+    'product.restore': async () => ({ product_id: await product({ state: 'archived' }) }),
+    'product.delete': async () => ({ product_id: await product({ state: 'archived' }) }),
   },
-  'product.get': async () => ({ product_id: await product() }),
-  'product.register': () => ({ name: 'Pad', links: ['https://pad.example'] }),
-  'product.links_check': () => ({ links: ['https://pad.example'] }),
-  'product.diagram_get': async () => {
-    const id = await product();
-    await buildAudience(app.build, { org_id, product_id: id });
-    return { product_id: id, diagram: 'relationships' as const };
+  {
+    // A person may take a source away while the run reads it, so one that is gone is left out of the record.
+    unread: { 'product.profile_save': { sources_read: 'it is left out' } },
+    anyProduct: { 'product.profile_save': { sources_read: 'it is left out' } },
   },
-  'product.update': async () => ({ product_id: await product(), name: `Pad ${app.build.next()}` }),
-  'product.learn': async () => ({ product_id: await withSource() }),
-  'product.profile_get': async () => {
-    const id = await product();
-    await buildProductProfile(app.build, { org_id, product_id: id });
-    return { product_id: id };
-  },
-  'product.profile_save': async () => {
-    const id = await product({ state: 'profile_proposed' });
-    return { product_id: id, one_line: 'A pad for sketches' };
-  },
-  'product.question_answer': async () => {
-    const id = await product({ state: 'planned' });
-    await buildProductProfile(app.build, {
-      org_id,
-      product_id: id,
-      questions: json([{ id: 'q1', question: 'Does it run on Windows?', choices: ['Yes', 'No'] }]) as never,
-    });
-    return { product_id: id, question_id: 'q1', answer: 'Yes', fact: 'It runs on Windows' };
-  },
-  'product.profile_confirm': async () => {
-    const id = await product({ state: 'profile_proposed' });
-    await buildProductProfile(app.build, { org_id, product_id: id, version: 1, proposed_type: 'store_app' });
-    const { proposed } = await app.as.viewer.ok('product.profile_get', { product_id: id });
-    return { product_id: id, version: 1, fingerprint: proposed.fingerprint };
-  },
-  'product.pause': async () => ({ product_id: await product({ state: 'planned' }) }),
-  'product.resume': async () => ({
-    product_id: await product({ state: 'planned', paused: true, paused_at: app.build.at() }),
-  }),
-  'product.archive': async () => ({ product_id: await product({ state: 'planned' }) }),
-  'product.restore': async () => ({ product_id: await product({ state: 'archived' }) }),
-  'product.delete': async () => ({ product_id: await product({ state: 'archived' }) }),
-});
+);
 
 describe('product.list', () => {
   test('gives the newest first, in pages, and leaves out the archived', async () => {

@@ -448,6 +448,20 @@ describe('agent.get', () => {
       id: orchestrator,
       product: null,
     });
+    // The product of a supervisor is its own, and the Orchestrator has none.
+    const mine = { agent_id: supervisor.id, product_id: product.id };
+    expect(await app.as.viewer.ok('agent.get', mine)).toMatchObject({ id: supervisor.id });
+    const { product: another } = await team('Another');
+    for (const asked of [
+      { agent_id: supervisor.id, product_id: another.id },
+      { agent_id: orchestrator, product_id: product.id },
+      { agent_type: 'orchestrator' as const, product_id: product.id },
+    ]) {
+      expect(await app.as.viewer.refused('agent.get', asked), JSON.stringify(asked)).toMatchObject({
+        ...invalid,
+        field: 'product_id',
+      });
+    }
     const bare = await buildProduct(app.build, { org_id });
     expect(
       await app.as.viewer.refused('agent.get', { agent_type: 'supervisor', product_id: bare.id }),

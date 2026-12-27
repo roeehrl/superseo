@@ -233,6 +233,12 @@ secrets() {
     same "$name has one line again" 1 "$(grep -c . "$dir/secrets/$name")"
   done
   same 'the secret itself was not touched' "$before" "$(sql --command "select encode(ciphertext, 'hex') from provider_keys")"
+  # What `save` and `load` send through age, which asks a person for the passphrase.
+  bash "$repo/infra/secrets/secrets.sh" --on-server-save >"$dir/saved.tar"
+  SUPERSEO_ROOT="$dir/other" bash "$repo/infra/secrets/secrets.sh" --on-server-load <"$dir/saved.tar" >/dev/null
+  same 'the settings came back' '' "$(diff "$SUPERSEO_ROOT/infra/.env" "$dir/other/infra/.env")"
+  same 'nothing readable was left beside them' 'infra lock' "$(cd "$dir/other" && echo *)"
+  rm "$dir/saved.tar"
   gives 0 bash "$repo/infra/secrets/secrets.sh" change database_url_api
   gives 0 bash "$repo/infra/secrets/secrets.sh" change postgres_password
   gives 0 bash "$repo/infra/secrets/secrets.sh" change redis_url
@@ -295,7 +301,7 @@ switches() {
   title 'The hard form of a kill switch, which outlives a deploy'
   gives 0 bash "$repo/infra/deploy.sh" --switch AGENTS off
   same 'the worker knows it' off "$(compose exec -T worker printenv AGENTS | tr -d '\r')"
-  gives 0 bash "$repo/infra/deploy.sh" first --unmerged
+  gives 0 bash "$repo/infra/deploy.sh" second
   same 'and after a deploy' off "$(compose exec -T worker printenv AGENTS | tr -d '\r')"
   gives 0 bash "$repo/infra/deploy.sh" --switch AGENTS on
   same 'it is on again' on "$(compose exec -T worker printenv AGENTS | tr -d '\r')"

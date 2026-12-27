@@ -264,8 +264,7 @@ On a phone, send it the file and trust it in its settings.
    infra/backup/restore.sh --sending-on
    ```
 
-   With the old volume there was no restore, so you change the line `OUTBOUND=off` in `/opt/superseo/infra/.env` back to
-   `OUTBOUND=on`, and then: `ssh superseo 'cd /opt/superseo/infra && docker compose up --detach --wait'`.
+   With the old volume there was no restore, and it is `infra/deploy.sh --switch OUTBOUND on`.
 
 ## 8. Afterwards (15 minutes)
 

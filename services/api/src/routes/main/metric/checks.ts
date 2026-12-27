@@ -10,12 +10,14 @@ import { exportRows } from '../../../domain/metrics/export.ts';
 import { windowOf } from '../../../domain/metrics/index.ts';
 import { mostRowsInFile, rowsAsFile } from '../../../domain/org_data/rows-file.ts';
 import { findProduct } from '../../../domain/products/find.ts';
+import { mustBeThere } from '../../../named.ts';
 
 const placeSchema = z.tuple([z.iso.date(), z.uuid()]);
 
 export default mainPart(contracts, {
   'metric.check_list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { campaign_id, task_id, placement_id, check, results, from, to, limit } = input;
       if (from !== undefined && to !== undefined && from > to) {
         throw refuse.invalid('to', 'The period ends before it begins.');

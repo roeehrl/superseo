@@ -11,15 +11,16 @@
  * When its run ends the reading is read, also where the Analyst had nothing to say. A run that failed is made again
  * on a later day.
  */
-import type { PortCall } from '@superseo/api-contract/ports';
-import { collector } from '@superseo/api-contract/manifest/collectors';
+import { collectorOf } from '@superseo/api/domain/machines/finders';
+import { type CollectorKey, collector } from '@superseo/api-contract/manifest/collectors';
 import { RefusedError } from '@superseo/api-contract/ops';
+import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
-import { startInCall } from '../agent_runs/index.ts';
 import { blockDays, openBlocks, settleDays } from '../agent_reading_jobs/blocks.ts';
 import { asSupervisor } from '../agent_reading_jobs/supervisor.ts';
+import { startInCall } from '../agent_runs/index.ts';
 import { addDays, localTime } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import { defineJob, type Later, later } from '../define.ts';
@@ -100,7 +101,8 @@ async function readScreens(ctx: JobContext, { org_id, product_id }: Payload, rea
         { metric_source_id: id },
       );
       if (answer.status === 'ok') waits = true;
-      else ctx.log.info({ metric_source_id: id, answer: answer.status }, 'A screen is not read for the reading');
+      else
+        ctx.log.info({ metric_source_id: id, answer: answer.status }, 'A screen is not read for the reading');
     } else if (state === 'queued' || state === 'running') {
       waits ||= ctx.clock.now().getTime() - created_at.getTime() < screensMostMs;
     }
@@ -114,11 +116,14 @@ async function missingMetrics(
   product_id: string,
   { block_end }: Reading,
 ): Promise<string[]> {
-  const { rows } = await sql<{ kind: string }>`
-    select distinct 'collect.' || s.source as kind from metric_sources s
+  const { rows } = await sql<{ source: string }>`
+    select distinct s.source from metric_sources s
     where s.org_id = ${orgId} and s.product_id = ${product_id} and s.is_on and s.state <> 'ok'
       and (s.last_ok_at is null or s.last_ok_at < ${addDays(block_end, 1)}::date)`.execute(trx);
-  const metrics = rows.flatMap((row) => collector(row.kind as Parameters<typeof collector>[0]).stores.metrics);
+  const metrics = rows.flatMap(({ source }) => {
+    const key = collectorOf(source);
+    return key === null ? [] : collector(key as CollectorKey).stores.metrics;
+  });
   return [...new Set<string>(metrics)].sort();
 }
 
@@ -144,7 +149,11 @@ async function start(
 }
 
 /** At a reading the block before is read once more, for what moved behind its insights (15 section 5). */
-async function readBefore(ctx: JobContext, payload: Payload, { block_start }: Reading): Promise<Later | null> {
+async function readBefore(
+  ctx: JobContext,
+  payload: Payload,
+  { block_start }: Reading,
+): Promise<Later | null> {
   const before = { product_id: payload.product_id, block_start: addDays(block_start, -blockDays) };
   const answer = await start(ctx, payload, async (begin, call) => {
     const reading = await readingOf(call, before);

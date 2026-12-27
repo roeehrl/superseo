@@ -6,12 +6,7 @@ import { z } from 'zod';
 import type { Point } from '../collecting/index.ts';
 
 export type ScreenKey =
-  | 'ai_groups'
-  | 'manual_actions'
-  | 'links'
-  | 'ai_citations'
-  | 'play_listing'
-  | 'experiment';
+  'ai_groups' | 'manual_actions' | 'links' | 'ai_citations' | 'play_listing' | 'experiment';
 
 /** One of the four consoles. An account belongs to a console when its place in the rulebook has the host. */
 export interface Console {
@@ -92,19 +87,17 @@ const shapes = {
     listing_click_rate: z.strictObject({ day: date, percent: z.number().min(0).max(100) }).nullable(),
     peer_benchmarks: z.array(z.strictObject({ day: date, measure: words, band: words })).max(50),
   }),
-  experiment: z
-    .strictObject({
-      verdict: z.enum(['better', 'worse', 'none']),
-      words: z.string().trim().min(1).max(4_000),
-      figures_until: date,
-      current: z.strictObject({ visitors: count.nullable(), installs: count.nullable() }).nullable(),
-      variant: z.strictObject({ visitors: count.nullable(), installs: count.nullable() }).nullable(),
-      difference_percent: z
-        .strictObject({ low: z.number(), high: z.number() })
-        .refine(({ low, high }) => low <= high, { error: 'The lower end first' })
-        .nullable(),
-    })
-    .strict(),
+  experiment: z.strictObject({
+    verdict: z.enum(['better', 'worse', 'none']),
+    words: z.string().trim().min(1).max(4_000),
+    figures_until: date,
+    current: z.strictObject({ visitors: count.nullable(), installs: count.nullable() }).nullable(),
+    variant: z.strictObject({ visitors: count.nullable(), installs: count.nullable() }).nullable(),
+    difference_percent: z
+      .strictObject({ low: z.number(), high: z.number() })
+      .refine(({ low, high }) => low <= high, { error: 'The lower end first' })
+      .nullable(),
+  }),
 } as const satisfies Record<ScreenKey, z.ZodType>;
 export type ScreenValue<Key extends ScreenKey = ScreenKey> = z.output<(typeof shapes)[Key]>;
 
@@ -148,8 +141,7 @@ export const goalOf = (key: ScreenKey, { host, name }: Console, subject: string)
   ].join('\n');
 
 export type Understood<Key extends ScreenKey> =
-  | { readonly value: ScreenValue<Key> }
-  | { readonly wrong: string };
+  { readonly value: ScreenValue<Key> } | { readonly wrong: string };
 
 /** What the Operator found, as data. A day that is still to come is nobody's reading. */
 export function understand<Key extends ScreenKey>(
@@ -223,12 +215,14 @@ const points: PointsOf = {
             value: Number((listing_click_rate.percent / 100).toFixed(6)),
           },
         ]),
-    ...once(peer_benchmarks, ({ day, measure }) => `${day} ${measure}`).map(({ day, measure, band: text }) => ({
-      metric: 'play.benchmarks',
-      day,
-      text,
-      dimensions: { measure },
-    })),
+    ...once(peer_benchmarks, ({ day, measure }) => `${day} ${measure}`).map(
+      ({ day, measure, band: text }) => ({
+        metric: 'play.benchmarks',
+        day,
+        text,
+        dimensions: { measure },
+      }),
+    ),
   ],
 };
 

@@ -6,6 +6,7 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { mustBeThere } from '../../named.ts';
 import { appliesTo, traitsOf } from '../knowledge/search.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf, weekOf } from '../release/zone.ts';
@@ -22,6 +23,7 @@ type Mutable<Of> = {
 const isOpen = (state: string): boolean => (openStates as readonly string[]).includes(state);
 
 export async function readCalendar(ctx: ReadContext, input: CalendarInput) {
+  await mustBeThere(ctx, { product_id: input.product_id });
   const zone = await zoneOf(ctx.trx, ctx.orgId);
   const today = localTime(ctx.now, zone).date;
   const from = input.from ?? weekOf(today);

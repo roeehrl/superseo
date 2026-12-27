@@ -3,6 +3,7 @@ import { job } from '@superseo/api-contract/manifest/jobs';
 import { type TimerKey, timers } from '@superseo/api-contract/manifest/timers';
 import type { QueuedJob } from '@superseo/api-contract/ports';
 import { SAMPLE_NOW } from '@superseo/api-contract/primitives';
+import { DummyDriver, Kysely, PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { heldOverPace, launchNotMade } from '../tasks_drafts/hold-reasons.ts';
 import { finders, type StoredTime } from './finders.ts';
@@ -1222,6 +1223,26 @@ describe('the sweep', () => {
     expect(swept.failed).toMatchObject([{ timer: 'invitation_expiry', record_id: bad }]);
     expect((await world.row('invitations', good)).state).toBe('expired');
     expect((await world.row('invitations', bad)).state).toBe('open');
+  });
+
+  it('names the organization in the query of every timer', () => {
+    const when = whenOf(orgId, 'Europe/Berlin', due, ago(minute));
+    const compiler = new Kysely<unknown>({
+      dialect: {
+        createAdapter: () => new PostgresAdapter(),
+        createDriver: () => new DummyDriver(),
+        createIntrospector: (db) => new PostgresIntrospector(db),
+        createQueryCompiler: () => new PostgresQueryCompiler(),
+      },
+    });
+    for (const finder of finders) {
+      const { sql: text, parameters } = finder.query(when).compile(compiler);
+      const own = [...text.matchAll(/(?:org_id|\bo\.id) = \$(\d+)/g)].map(
+        ([, n]) => parameters[Number(n) - 1],
+      );
+      expect(own, finder.timer).toContain(orgId);
+      expect(new Set(own), finder.timer).toEqual(new Set([orgId]));
+    }
   });
 
   it('knows which timers look back to the sweep before, and so have to be kept when they fail', () => {

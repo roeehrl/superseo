@@ -825,6 +825,12 @@
         "x-agents": "yes",
         "parameters": [
           {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
             "name": "job_id",
             "in": "query",
             "required": true,
@@ -1654,6 +1660,8 @@
                           "retention.purge",
                           "metric.ops_snapshot",
                           "collect.search_status",
+                          "connector.health_check",
+                          "playbook.watch",
                           "run.analyst_daily",
                           "run.audit",
                           "research.scan",
@@ -1664,6 +1672,7 @@
                           "collect.store_reviews",
                           "collect.store_listing",
                           "collect.store_ratings",
+                          "store.experiment_follow",
                           "collect.github_activity",
                           "collect.community_profile",
                           "collect.security_scorecard",

@@ -39,8 +39,14 @@ export default apiEngine({
     const came = cameShape.safeParse(answer);
     const first = came.data?.candidates[0];
     if (!came.success || first === undefined) return null;
-    const { webSearchQueries = [], groundingChunks = [], groundingSupports = [] } = first.groundingMetadata ?? {};
-    const pointed = new Set(groundingSupports.flatMap(({ groundingChunkIndices = [] }) => groundingChunkIndices));
+    const {
+      webSearchQueries = [],
+      groundingChunks = [],
+      groundingSupports = [],
+    } = first.groundingMetadata ?? {};
+    const pointed = new Set(
+      groundingSupports.flatMap(({ groundingChunkIndices = [] }) => groundingChunkIndices),
+    );
     return {
       text: first.content.parts
         .filter(({ thought }) => thought !== true)

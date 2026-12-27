@@ -16,6 +16,7 @@ import {
   type ThreadRecord,
 } from '../../../domain/conversations/index.ts';
 import { readRuns, readSteps, showRuns, takeOutsideOfText } from '../../../domain/runs/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { readCursor, toPage } from '../../../page.ts';
 
 /** A pattern that finds the words as they are written. */
@@ -130,15 +131,7 @@ async function readLoaded(ctx: ReadContext, thread: ThreadRecord) {
 export default mainPart(contracts, {
   'chat.thread_list': {
     async run(ctx, input) {
-      if (input.product_id !== undefined) {
-        const product = await ctx.trx
-          .selectFrom('products')
-          .select('id')
-          .where('org_id', '=', ctx.orgId)
-          .where('id', '=', input.product_id)
-          .executeTakeFirst();
-        if (product === undefined) throw refuse.notFound('product');
-      }
+      await mustBeThere(ctx, input);
       const after = readCursor(input.cursor);
       const mine = ctx.who.identity_id;
       const words = input.search === undefined ? null : containing(input.search);

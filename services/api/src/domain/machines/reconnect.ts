@@ -16,16 +16,16 @@ export interface ConnectionUse {
 
 /** The columns of `ConnectionUse` for the row `c` of `connections`. */
 export const connectionUse: RawBuilder<unknown> = sql`c.provider,
-  exists (select from mailboxes m where m.connection_id = c.id) as has_mailbox,
-  exists (select from metric_sources m where m.connection_id = c.id) as has_numbers,
-  exists (select from product_sources s where s.connection_id = c.id and s.store is not null) as has_store,
-  exists (select from accounts a where a.connection_id = c.id) as has_account`;
+  exists (select from mailboxes m where m.org_id = c.org_id and m.connection_id = c.id) as has_mailbox,
+  exists (select from metric_sources m where m.org_id = c.org_id and m.connection_id = c.id) as has_numbers,
+  exists (select from product_sources s where s.org_id = c.org_id and s.connection_id = c.id and s.store is not null) as has_store,
+  exists (select from accounts a where a.org_id = c.org_id and a.connection_id = c.id) as has_account`;
 
 /** The product whose task it is: one that uses the connection, or the oldest one. */
 export const connectionProduct: RawBuilder<unknown> = sql`(select p.id as product_id from products p
-  where p.state <> 'archived'
-  order by exists (select from metric_sources m where m.connection_id = c.id and m.product_id = p.id)
-      or exists (select from product_sources s where s.connection_id = c.id and s.product_id = p.id) desc,
+  where p.org_id = c.org_id and p.state <> 'archived'
+  order by exists (select from metric_sources m where m.org_id = c.org_id and m.connection_id = c.id and m.product_id = p.id)
+      or exists (select from product_sources s where s.org_id = c.org_id and s.connection_id = c.id and s.product_id = p.id) desc,
     p.created_at limit 1)`;
 
 /** The kind of the task, by what the connection is used for. */
@@ -48,7 +48,7 @@ export async function raiseReconnect(
 ): Promise<string | null> {
   const { rows } = await sql<ConnectionUse & { product_id: string }>`
     select ${connectionUse}, p.product_id from connections c join lateral ${connectionProduct} p on true
-    where c.id = ${lost.id}`.execute(call.trx);
+    where c.org_id = ${call.orgId} and c.id = ${lost.id}`.execute(call.trx);
   const use = rows[0];
   if (use === undefined) return null;
   return raiseTask(call, {

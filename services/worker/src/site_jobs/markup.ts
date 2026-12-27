@@ -50,6 +50,10 @@ interface Tag {
   readonly inner: string | null;
 }
 
+/** Text with its signs written out. A sign that opens nothing is made harmless first, so it is read only once. */
+export const plain = (text: string): string =>
+  text.includes('&') || text.includes('<') ? textOfPage(text.replaceAll('<', '&lt;')) : text.trim();
+
 const holdsText: ReadonlySet<string> = new Set(['script', 'style', 'title', 'textarea']);
 const isSpace = (sign: string | undefined): boolean => sign !== undefined && /\s/.test(sign);
 const nameEnd = /[\s/>]/g;
@@ -62,6 +66,8 @@ function next(pattern: RegExp, text: string, at: number): number {
   return pattern.exec(text)?.index ?? text.length;
 }
 
+const none: ReadonlyMap<string, string> = new Map();
+
 function* tagsOf(markup: string): Generator<Tag> {
   const lower = markup.toLowerCase();
   let at = 0;
@@ -72,6 +78,7 @@ function* tagsOf(markup: string): Generator<Tag> {
       const end = markup.indexOf('-->', from + 4);
       if (end === -1) return;
       at = end + 3;
+      yield { name: '!--', closes: false, attributes: none, from, to: at, inner: null };
       continue;
     }
     const closes = markup[from + 1] === '/';
@@ -108,7 +115,7 @@ function* tagsOf(markup: string): Generator<Tag> {
           place = close;
         }
       }
-      if (!attributes.has(key)) attributes.set(key, value.includes('&') ? textOfPage(value) : value.trim());
+      if (!attributes.has(key)) attributes.set(key, plain(value));
     }
     if (place >= markup.length) return;
     let to = place + 1;
@@ -124,7 +131,7 @@ function* tagsOf(markup: string): Generator<Tag> {
   }
 }
 
-const most = { links: 1_000, headings: 20, structured: 20, tags: 200, text: 200, json: 20_000 } as const;
+const most = { links: 3_000, headings: 20, structured: 20, tags: 200, text: 200, json: 20_000 } as const;
 /** Below this many characters a page of scripts has said nothing yet. */
 const littleText = 200;
 
@@ -154,34 +161,51 @@ const parsed = (text: string): { is_valid: boolean; types: string[] } => {
 
 /** Parts that stand around the text of a page, so that a new link in the footer changes no page. */
 const around: ReadonlySet<string> = new Set(['nav', 'footer', 'aside', 'time', 'header']);
+/** What no reader sees as text. */
+const unseen: ReadonlySet<string> = new Set(['noscript', 'template', 'svg']);
+const inLine: ReadonlySet<string> = new Set(
+  '!-- a abbr b bdi bdo cite code data del em font i ins kbd label mark q s samp small span strong sub sup time u var wbr'.split(
+    ' ',
+  ),
+);
+
+/** The text of a part of the page, without the elements that `leavesOut` names. One walk over its tags. */
+function textOf(
+  markup: string,
+  tags: readonly Tag[],
+  { from = 0, to = markup.length }: { from?: number; to?: number },
+  leavesOut: (tag: Tag) => boolean = () => false,
+): string {
+  const pieces: string[] = [];
+  let at = from;
+  let cut: { readonly name: string; depth: number } | null = null;
+  for (const tag of tags) {
+    if (tag.from < from) continue;
+    if (tag.from >= to) break;
+    if (cut === null) pieces.push(markup.slice(at, tag.from), inLine.has(tag.name) ? '' : '\n');
+    // What a script holds is behind the tag, and no text.
+    at = tag.to + (tag.inner !== null && tag.name !== 'textarea' ? tag.inner.length : 0);
+    if (cut !== null) {
+      if (tag.name !== cut.name) continue;
+      cut.depth += tag.closes ? -1 : 1;
+      if (cut.depth === 0) cut = null;
+    } else if (!tag.closes && (unseen.has(tag.name) || leavesOut(tag))) cut = { name: tag.name, depth: 1 };
+  }
+  if (cut === null) pieces.push(markup.slice(Math.min(at, to), to));
+  return plain(pieces.join(''));
+}
 
 /** The main text of the page, which a changed date, a menu and a footer leave as it was. */
 function mainText(markup: string, tags: readonly Tag[]): string {
   const opens = tags.find(({ name, closes }) => name === 'main' && !closes);
   const ends = tags.findLast(({ name, closes }) => name === 'main' && closes);
   const hasMain = opens !== undefined && ends !== undefined && ends.from > opens.to;
-  const [from, to] = hasMain ? [opens.to, ends.from] : [0, markup.length];
-  let text = '';
-  let at = from;
-  let cut: { name: string; depth: number; from: number } | null = null;
   let articles = 0;
-  for (const tag of tags) {
-    if (tag.from < from || tag.from >= to) continue;
-    if (cut !== null) {
-      if (tag.name !== cut.name) continue;
-      cut.depth += tag.closes ? -1 : 1;
-      if (cut.depth > 0) continue;
-      text += `${markup.slice(at, cut.from)}\n`;
-      at = tag.to;
-      cut = null;
-      continue;
-    }
-    if (tag.name === 'article') articles += tag.closes ? -1 : 1;
+  return textOf(markup, tags, hasMain ? { from: opens.to, to: ends.from } : {}, (tag) => {
+    if (tag.name === 'article') articles += 1;
     // A header inside the text holds its heading.
-    const isOfText = tag.name === 'header' && (hasMain || articles > 0);
-    if (!tag.closes && around.has(tag.name) && !isOfText) cut = { name: tag.name, depth: 1, from: tag.from };
-  }
-  return textOfPage(text + markup.slice(at, to));
+    return around.has(tag.name) && !(tag.name === 'header' && (hasMain || articles > 0));
+  });
 }
 
 /** Reads the page. `url` is where it stands: its links are relative to that, or to its own base. */
@@ -201,23 +225,24 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
   let language: string | null = null;
   let hasScripts = false;
   let isInDrawing = 0;
+  let anchors = 0;
 
   tags.forEach((tag, index) => {
     const { name, closes, attributes, inner } = tag;
     if (name === 'svg') isInDrawing += closes ? -1 : 1;
     if (closes) return;
     const value = (key: string) => attributes.get(key) ?? '';
-    const textUntil = (...ends: string[]): string => {
-      const end = tags.slice(index + 1, index + most.tags).find((one) => ends.includes(one.name));
-      return textOfPage(markup.slice(tag.to, Math.min(end?.from ?? markup.length, tag.to + 5_000)))
-        .replace(/\s+/g, ' ')
-        .slice(0, most.text);
+    const textUntil = (name: string): string => {
+      const inside = tags.slice(index + 1, index + most.tags);
+      const end = inside.find((one) => one.name === name);
+      const to = Math.min(end?.from ?? markup.length, tag.to + 5_000);
+      return textOf(markup, inside, { from: tag.to, to }).replace(/\s+/g, ' ').slice(0, most.text);
     };
     if (value('itemtype') !== '') marked.microdata.add(value('itemtype').split('/').at(-1) ?? '');
     if (value('typeof') !== '') marked.rdfa.add(value('typeof'));
     if (name === 'html') language = value('lang') || value('xml:lang') || null;
     // A drawing has titles of its own.
-    else if (name === 'title' && isInDrawing <= 0) titles.push(textOfPage(inner ?? '').slice(0, 1_000));
+    else if (name === 'title' && isInDrawing <= 0) titles.push(plain(inner ?? '').slice(0, 1_000));
     else if (name === 'h1' && headings.length < most.headings) headings.push(textUntil('h1'));
     else if (name === 'script') {
       if (/^application\/ld\+json/i.test(value('type'))) {
@@ -239,7 +264,8 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
       if (rel.includes('alternate') && value('hreflang') !== '' && hreflang.length < most.tags) {
         hreflang.push({ language: value('hreflang'), url: address });
       }
-    } else if (name === 'a' && attributes.has('href') && links.size < most.links) {
+    } else if (name === 'a' && attributes.has('href') && anchors < most.links) {
+      anchors += 1;
       const address = pageAddress(value('href'), from);
       if (address === null) return;
       const picture = tags
@@ -257,7 +283,7 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
     if (types.length > 0) structured.push({ form, types, is_valid: true, text: null });
   }
   const [title = null] = titles;
-  const characters = textOfPage(markup).length;
+  const characters = textOf(markup, tags, {}).length;
   const main = mainText(markup, tags).replace(dates, '').replace(/\s+/g, ' ').trim();
   return {
     title,

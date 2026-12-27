@@ -64,7 +64,8 @@ case "${1:-}" in
     ;;
   --on-server-sending)
     one_at_a_time
-    grep -qx 'reconciled yes' "$root/restored" 2>/dev/null ||
+    [ -e "$root/restored" ] || fail 'No restore turned it off. Otherwise: infra/deploy.sh --switch OUTBOUND on'
+    grep -qx 'reconciled yes' "$root/restored" ||
       fail 'The reconciling job has not run since the restore, so what went out already would go out again'
     set_setting OUTBOUND on "$root/infra/.env"
     # shellcheck disable=SC2119  # All of it, whatever this script was given.

@@ -30,7 +30,9 @@ interface Measured {
 
 /** Of the page or of one run, and not of the provider: the others are measured all the same. */
 const isOfOnePage = (error: unknown): error is ConnectorError =>
-  isConnectorError(error, 'invalid') || (isConnectorError(error, 'unavailable') && error.retry_at === null);
+  isConnectorError(error) &&
+  ['invalid', 'unavailable', 'timeout'].includes(error.kind) &&
+  error.retry_at === null;
 
 export default collectNumbers<readonly Measured[]>({
   kind: 'collect.pagespeed',

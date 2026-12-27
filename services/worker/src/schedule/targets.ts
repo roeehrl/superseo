@@ -106,7 +106,7 @@ export const storeTerms = queries(true);
 
 export const accounts = list(
   () => sql<{ id: string }>`
-    select a.id from accounts a where a.removed_at is null and a.connection_id is not null order by a.id`,
+    select a.id from accounts a where a.removed_at is null order by a.id`,
   ({ id }) => ({ id, payload: { account_id: id } }),
 );
 

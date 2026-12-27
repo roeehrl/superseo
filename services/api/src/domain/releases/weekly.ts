@@ -399,7 +399,7 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
   );
   const stopped = await stopsIn(ctx, week, standingRows);
 
-  const decisions = await listDecisions(ctx.trx, {
+  const decisions = await listDecisions(ctx, {
     product_id: productId ?? undefined,
     defaulted_since: week.from,
     limit: 1000,

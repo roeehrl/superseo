@@ -3,6 +3,7 @@ import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/placement';
 import { type JsonObject, json } from '@superseo/db';
 import type { WriteContext } from '../../context.ts';
+import { runOfProduct } from '../runs/of-product.ts';
 import { addressKey, postAddress } from './address.ts';
 import { findPlacement, type PlacementView } from './placements.ts';
 
@@ -17,15 +18,7 @@ async function runOf(ctx: WriteContext, named: string | undefined, productId: st
     return null;
   }
   if (named === undefined || named === caller.runId) return caller.runId;
-  const run = await ctx.trx
-    .selectFrom('runs')
-    .select('product_id')
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', named)
-    .executeTakeFirst();
-  if (run === undefined || (run.product_id !== null && run.product_id !== productId))
-    throw refuse.notFound('run');
-  return named;
+  return (await runOfProduct(ctx, named, productId)).id;
 }
 
 /** The address read back has to be the one of the placement. */
@@ -36,11 +29,18 @@ async function assertEvidence(ctx: WriteContext, row: PlacementView, evidence: V
   if (evidence.capture_id === undefined) return;
   const file = await ctx.trx
     .selectFrom('files')
-    .select('id')
+    .select(['kind', 'state', 'product_id'])
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', evidence.capture_id)
     .executeTakeFirst();
-  if (file === undefined) throw refuse.notFound('file');
+  if (file === undefined || (file.product_id !== null && file.product_id !== row.product_id))
+    throw refuse.notFound('file');
+  if (file.kind !== 'capture' && file.kind !== 'upload')
+    throw refuse.invalid(
+      'evidence.capture_id',
+      'Give a picture of the page: a capture, or an uploaded file.',
+    );
+  if (file.state !== 'ready') throw refuse.state(file.state, 'Give a picture that is there.', 'file.get');
 }
 
 export async function verifyPlacement(ctx: WriteContext, input: VerifyInput): Promise<void> {

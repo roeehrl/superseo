@@ -14,7 +14,10 @@ const cameShape = z.object({
         name: z.string(),
         input: z.object({ query: z.string().optional() }),
       }),
-      z.object({ type: z.literal('web_search_tool_result'), content: z.union([z.array(found), z.object({})]) }),
+      z.object({
+        type: z.literal('web_search_tool_result'),
+        content: z.union([z.array(found), z.object({})]),
+      }),
       z.object({ type: z.string() }),
     ]),
   ),

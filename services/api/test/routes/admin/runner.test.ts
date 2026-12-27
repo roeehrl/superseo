@@ -117,7 +117,9 @@ describe('runner.list', () => {
     const page = await app.staff.scoped.ok('runner.list', {});
     expect(labels(page)).not.toContain('Rack 2');
     expect(page.counts).toMatchObject({ enrolled: 2, off: 0, refused_for_age: 0 });
-    expect(await app.staff.scoped.refused('runner.get', { runner_id: theirs.id })).toMatchObject({
+    expect(
+      await app.staff.scoped.refused('runner.get', { org_id: tidewater.id, runner_id: theirs.id }),
+    ).toMatchObject({
       reason: 'not_found',
     });
   });
@@ -154,7 +156,7 @@ describe('runner.get', () => {
       waits_for: 'account',
     });
 
-    const got = await app.staff.support.ok('runner.get', { runner_id: ours.id });
+    const got = await app.staff.support.ok('runner.get', { org_id: codonic.id, runner_id: ours.id });
     expect(got).toMatchObject({
       range: '7d',
       sessions_today: { total: 3, running: 0, held: 1, finished: 1, stopped: 1, failed: 0 },
@@ -183,10 +185,36 @@ describe('runner.get', () => {
     for (const secret of ['a-private-handle', account.id, venue.id, 'A private goal', 'site.example']) {
       expect(text).not.toContain(secret);
     }
-    const wide = await app.staff.support.ok('runner.get', { runner_id: ours.id, range: '28d' });
+    const wide = await app.staff.support.ok('runner.get', {
+      org_id: codonic.id,
+      runner_id: ours.id,
+      range: '28d',
+    });
     expect(wide.sessions_in_range).toMatchObject({ total: 5, failed: 1 });
-    const day = await app.staff.support.ok('runner.get', { runner_id: ours.id, range: '24h' });
+    const day = await app.staff.support.ok('runner.get', {
+      org_id: codonic.id,
+      runner_id: ours.id,
+      range: '24h',
+    });
     expect(day).toMatchObject({ sessions_in_range: { total: 3 }, heartbeats: { online_percent: 75 } });
+  });
+
+  test('is told whose runner it is, and says so in the access log of that organization', async () => {
+    const rows = () =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx.selectFrom('access_log').select('org_id').where('operation', '=', 'runner.get').execute(),
+      );
+    const before = await rows();
+    expect(await app.staff.support.refused('runner.get', { runner_id: ours.id })).toMatchObject({
+      reason: 'invalid',
+      field: 'org_id',
+      next: { text: expect.stringContaining(codonic.id) },
+    });
+    const wrong = { org_id: tidewater.id, runner_id: ours.id };
+    expect(await app.staff.support.refused('runner.get', wrong)).toMatchObject({ reason: 'not_found' });
+    expect(await rows()).toEqual(before);
+    await app.staff.support.ok('runner.get', { org_id: codonic.id, runner_id: ours.id });
+    expect((await rows()).slice(before.length)).toEqual([{ org_id: codonic.id }]);
   });
 
   test('does not find one that is not there', async () => {
@@ -259,9 +287,11 @@ describe('runner.policy_set', () => {
       changed: { by: staff.owner.email, at: at(0).toISOString() },
     });
     expect(await app.staff.support.ok('runner.policy_get', {})).toEqual(policy);
-    expect(await app.staff.support.ok('runner.get', { runner_id: old.id })).toMatchObject({
-      no_work: { reason: 'too_old' },
-    });
+    expect(await app.staff.support.ok('runner.get', { org_id: codonic.id, runner_id: old.id })).toMatchObject(
+      {
+        no_work: { reason: 'too_old' },
+      },
+    );
     const [audited] = (await app.audit('runner.policy_set')).slice(-1);
     expect(audited).toMatchObject({
       record_name: 'runner.policy',
@@ -402,7 +432,7 @@ describe('runner.refuse', () => {
 
 conforms('admin', 'runner', () => app, {
   'runner.list': () => ({}),
-  'runner.get': () => ({ runner_id: ours.id }),
+  'runner.get': () => ({ org_id: codonic.id, runner_id: ours.id }),
   'runner.policy_get': () => ({}),
   'runner.policy_set': () => ({ early_days: 9 }),
   'runner.channel_set': async () => ({ ...(await runner()), update_channel: 'early' as const }),

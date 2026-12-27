@@ -335,6 +335,12 @@
         "x-agents": "yes",
         "parameters": [
           {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
             "name": "runner_id",
             "in": "query",
             "required": true,

@@ -18,11 +18,13 @@ import {
   recheckDraft,
   wouldOverride,
 } from '../../domain/tasks_drafts/settle-draft.ts';
+import { mustBeThere } from '../../named.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 export default mainRoutes(contracts, {
   'draft.list': {
     async run(ctx, input) {
+      await mustBeThere(ctx, input);
       const { product_id = ctx.productId } = input;
       let query = selectDrafts(ctx.trx, ctx.orgId).where(
         isAfter('drafts.created_at', 'drafts.id', readCursor(input.cursor)),

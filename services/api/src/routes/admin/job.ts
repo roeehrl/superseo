@@ -20,7 +20,7 @@ import {
   recordIdOfJob,
   showJobs,
 } from '../../domain/fleet/jobs.ts';
-import { orgNames } from '../../domain/fleet/names.ts';
+import { mustName, orgNames } from '../../domain/fleet/names.ts';
 import { findUnreached, readNotifier } from '../../domain/fleet/notifier.ts';
 import { readChanged, readSchedules, schedulesKey, writeChanged } from '../../domain/fleet/schedules.ts';
 import { holdSetting } from '../../domain/fleet/settings.ts';
@@ -41,7 +41,7 @@ async function showJob(ctx: ReadContext, row: JobRow) {
   return shown;
 }
 
-/** The job that a change is about, which names the organization of the job. */
+/** The job that a call is about, which names the organization of the job. */
 async function findJob(
   ctx: ReadContext,
   input: { readonly org_id?: string | undefined; readonly job_id: string },
@@ -49,14 +49,6 @@ async function findJob(
   const row = await readJob(ctx, input.job_id);
   mustName(input.org_id, row.org_id, 'job');
   return row;
-}
-
-/** The pipeline writes the organization's access log by what the input names, so the input has to name it. */
-function mustName(named: string | undefined, orgId: string | null, what: string): void {
-  if (named === undefined && orgId !== null) {
-    throw refuse.invalid('org_id', `This ${what} belongs to an organization. Name it: ${orgId}.`);
-  }
-  if ((named ?? null) !== orgId) throw refuse.notFound(what);
 }
 
 const forget = (ctx: WriteContext, jobId: string) =>
@@ -164,7 +156,7 @@ export default adminRoutes(contracts, {
 
   'job.get': {
     async run(ctx, input) {
-      const row = await readJob(ctx, input.job_id);
+      const row = await findJob(ctx, input);
       const known = isJobKind(row.kind) ? job(row.kind) : null;
       return {
         ...(await showJob(ctx, row)),

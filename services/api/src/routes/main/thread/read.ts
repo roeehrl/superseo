@@ -13,6 +13,7 @@ import {
   type ThreadRow,
 } from '../../../domain/leads/index.ts';
 import { findProduct } from '../../../domain/products/index.ts';
+import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
 /** What stands first in the Inbox. The cursor keeps one order, so each group lies a thousand years apart. */
@@ -29,6 +30,7 @@ export const reading = mainPart(contracts, {
       const productId = input.product_id ?? ctx.productId;
       if (productId !== null) await findProduct(ctx, productId);
       if (input.lead_id !== undefined) await findLead(ctx, input.lead_id);
+      await mustBeThere(ctx, { mailbox_id: input.mailbox_id, sequence_id: input.sequence_id });
       const conditions: RawBuilder<unknown>[] = [sql`t.org_id = ${ctx.orgId}`];
       if (productId !== null) conditions.push(sql`l.product_id = ${productId}`);
       if (input.mailbox_id !== undefined) conditions.push(sql`t.mailbox_id = ${input.mailbox_id}`);

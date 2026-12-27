@@ -1,4 +1,5 @@
 /** Starting, stopping and copying runs. Chapter 21 section 15, chapter 22 sections 1.2 and 1.6. */
+
 import {
   forkRun,
   type RunDeps,
@@ -25,6 +26,7 @@ import {
   readRuns,
   showRuns,
 } from '../../../domain/runs/rows.ts';
+import { mustBeThere } from '../../../named.ts';
 
 type StartedRun = z.infer<typeof runStartedSchema>;
 
@@ -181,6 +183,7 @@ async function askedOf(ctx: ReadContext, input: MainInput<'run.start'>): Promise
     throw refuse.invalid('own_type_id', 'Only a run of the type custom names an own subagent type.');
   }
   if (productId !== null) await needProduct(ctx, productId);
+  await mustBeThere(ctx, { venue_id: input.venue_id });
   if (input.campaign_id !== undefined) await needCampaign(ctx, input.campaign_id, productId);
   return {
     orgId: ctx.orgId,

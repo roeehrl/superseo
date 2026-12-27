@@ -43,6 +43,9 @@ import { createFilesSite } from './files.ts';
 import { createGooglePage, type GooglePage } from './google.ts';
 import { deployedHeaders } from './web-headers.ts';
 
+/** A public key of web push that nobody holds the other half of (RFC 8292). A browser refuses one that is none. */
+const webPushKey = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4';
+
 /** The people who sign in: `people` and `staff` of @superseo/testing/world. */
 export interface Someone {
   readonly identityId: string;
@@ -56,6 +59,9 @@ export interface PlatformOptions extends Pick<TestAppOptions, 'environment' | 'f
   /** Which web builds are served. Both, when it is left out. */
   readonly builds?: readonly AppName[];
 }
+
+/** What a file of `e2e/shots` gives by default: the records that its screen shows in its picture. */
+export type Fill = (platform: Platform) => Promise<void>;
 
 export interface PlatformFakes {
   readonly mail: ReturnType<typeof createFakePlatformMail>;
@@ -236,6 +242,7 @@ async function started(
       api: apiOf[name],
       files: origins.files,
       uploads: origins.files,
+      webPushKey,
     });
     const port = await listening(web);
     closing.push(async () => {

@@ -1,18 +1,19 @@
 /** The notices on a phone: `/notifications`. Chapter 18b section 6.8. */
-import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { type Notice, NoticeRow } from '@superseo/screens/records';
 import { PhonePage } from '@superseo/screens/shell';
 import { Card, Empty, List, Row, Text } from '@superseo/ui';
 import { PushHere } from './parts/push.tsx';
 
-const { useAct, useReadPages } = screenHooks('PhoneNotifications');
+const { useAct, useParams, useRead, useReadPages } = screenHooks('PhoneNotifications');
 
 /** What a person sets right on a computer: the phone has no setup (18b section 6.0). */
 const onComputer: ReadonlySet<string> = new Set([
   'mailbox.paused_itself',
   'mailbox.access_lost',
   'connection.lost',
+  'pause.started',
 ]);
 
 const isOpenStop = ({ urgency, acted, closed }: Notice) =>
@@ -38,8 +39,29 @@ function Rows({ notices, label }: { notices: readonly Notice[]; label: string })
   );
 }
 
+/** The one that a push was about. It stands before all others, also where it is on no page that was read. */
+function Opened({ id }: { id: string }) {
+  const { t } = useWords();
+  const read = useRead('notification.list', { notification_id: id }, { events: ['notice.*'] });
+  return (
+    <Card title={t('phoneNotifications.one.title')} level={2} body="flush" anchor="opened">
+      <Reading read={read}>
+        {({ items }) =>
+          items.length === 0 ? (
+            <Empty icon="bell">{t('phoneNotifications.one.gone')}</Empty>
+          ) : (
+            <Rows notices={items} label={t('phoneNotifications.one.title')} />
+          )
+        }
+      </Reading>
+    </Card>
+  );
+}
+
 function PhoneNotifications() {
   const { t } = useWords();
+  const [params] = useParams();
+  const opened = params.notice ?? null;
   // What was done about its record changes a notice too, and that has the event of the notice.
   const list = useReadPages('notification.list', { limit: 50 }, { events: ['notice.*'] });
   const readAll = useAct('notification.read_mark', {
@@ -74,6 +96,7 @@ function PhoneNotifications() {
 
   return (
     <PhonePage title={title} sub={counts === null ? undefined : said}>
+      {opened === null ? null : <Opened key={opened} id={opened} />}
       <ListReading
         read={list}
         empty={
@@ -82,7 +105,8 @@ function PhoneNotifications() {
           </Card>
         }
       >
-        {(items) => {
+        {(all) => {
+          const items = all.filter(({ id }) => id !== opened);
           const stops = items.filter(isOpenStop);
           const rest = items.filter((one) => !isOpenStop(one));
           return (

@@ -5,7 +5,7 @@
 import { sql } from 'kysely';
 import type { WriteContext } from '../context.ts';
 
-type Ending = Pick<WriteContext, 'trx' | 'caller' | 'now' | 'transition' | 'server'>;
+type Ending = Pick<WriteContext, 'trx' | 'orgId' | 'caller' | 'now' | 'transition' | 'server'>;
 
 /** The person's active logins and tokens in the organization of the call, or on the admin server. */
 async function endAgents(ctx: Ending, identityId: string): Promise<{ logins: number; tokens: number }> {
@@ -56,6 +56,7 @@ export async function endAccessOfMember(
   const member = await trx
     .selectFrom('memberships')
     .select(['identity_id', 'state'])
+    .where('org_id', '=', ctx.orgId)
     .where('id', '=', membershipId)
     .executeTakeFirstOrThrow();
   if (member.state !== 'removed') throw new Error('Remove the membership first: its sessions end after that');
