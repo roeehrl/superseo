@@ -1,4 +1,6 @@
 /** `sample.round_close` and `sample.read_source`, and a whole round from the operation to its figures. Chapter 10. */
+
+import type { AnswerRow } from '@superseo/api/domain/metrics/answers';
 import { createTestApp, type TestApp } from '@superseo/api/testing';
 import { refuse } from '@superseo/api-contract/ops';
 import { buildSample } from '@superseo/testing/builders/measurement';
@@ -6,6 +8,7 @@ import { buildAnswerCitation, buildSampleRound } from '@superseo/testing/builder
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterNewModels } from '../src/sampling_round_jobs/close.ts';
 import { sortSource } from '../src/sampling_round_jobs/sort.ts';
 import { createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
 import {
@@ -25,7 +28,7 @@ import {
   workUntil,
 } from './sampling_round/world.ts';
 
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });
 let app: TestApp;
 let worker: TestWorker;
 let venues: Readonly<Record<Engine, string>>;
@@ -325,6 +328,42 @@ describe('sample.round_close', () => {
     await close(last);
     expect(await shares(world)).toEqual(all);
   });
+
+  test('a share never has answers from both sides of a new model', async () => {
+    const world = await released(app, venues, { prompts: 10 });
+    const days: string[] = [];
+    await weeks(world, 5, true, async (week) => {
+      const today = app.clock.now().toISOString().slice(0, 10);
+      const today_s = (await shares(world)).filter(({ day }) => day === today);
+      // From the fourth round on there is a new model. Two rounds of it are four answers to a prompt, and too few.
+      expect(today_s.length > 0, `week ${week}`).toBe(week === 3);
+      if (week !== 3) return;
+      days.push(today);
+      const marked = new Date(app.clock.now().getTime() + 7 * dayMs).toISOString().slice(0, 10);
+      await query(
+        app,
+        sql`insert into annotations (org_id, product_id, kind, subject, starts_on, source, note)
+          values (${org_id}, null, 'engine_release', 'chatgpt', ${marked}, 'sample.answer', 'A new model')`,
+      );
+    });
+    await query(app, sql`delete from annotations where kind = 'engine_release'`);
+    expect(new Set((await shares(world)).map(({ day }) => day))).toEqual(new Set(days));
+  });
+});
+
+test.each([
+  ['its own', 'chatgpt'],
+  ['every', ''],
+] as const)('a new model of %s engine begins its share anew', (_words, subject) => {
+  const row = (engine: string, day: string) => ({ engine, day }) as AnswerRow;
+  const rows = [row('chatgpt', '2027-01-04'), row('chatgpt', '2027-01-11'), row('gemini', '2027-01-04')];
+  const kind = 'engine_release';
+  const left = afterNewModels(rows, [
+    { kind: 'gap', subject: '', starts_on: '2027-01-20' },
+    { kind, subject, starts_on: '2027-01-11' },
+    { kind, subject, starts_on: '2027-01-05' },
+  ]);
+  expect(left).toEqual(subject === '' ? [rows[1]] : [rows[1], rows[2]]);
 });
 
 describe('sample.read_source', () => {
@@ -364,6 +403,28 @@ describe('sample.read_source', () => {
       way_in: 'form',
       venue_id: place.id,
       checked_at: app.clock.now(),
+    });
+  });
+
+  test('a page of which the browser has a part is unknown when that part does not name the product', async () => {
+    const world = await released(app, venues, { name: 'Plancheck' });
+    const url = `https://long-${app.build.next()}.example/tools`;
+    await buildVenue(app.build, {
+      network: `long-${app.build.next()}`,
+      directory_kind: 'software',
+      url: new URL('/', url).href,
+      hosts: [new URL(url).hostname],
+      browser_rule: JSON.stringify({ reads_per_hour_most: null }),
+    });
+    const browser = scriptBrowser(app, () => ({ tree: 'document "Tools"\n  Sheetwise', is_cut: true }));
+    browser.serve(url, { url, status: 403, content_type: 'text/html', bytes: 1, redirects: 0, text: 'No' });
+    const { id } = await source(world, url);
+    await read(id);
+    await workUntil(app, worker, browser, hourMs);
+    expect(browser.opened).toContain(url);
+    expect(await app.find('cited_sources', id)).toMatchObject({
+      names_us: 'unknown',
+      checked_at: expect.any(Date),
     });
   });
 

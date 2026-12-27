@@ -113,12 +113,15 @@ export async function seedInsights(kit: Kit): Promise<void> {
     surface: 'answers',
     kind: 'segment',
     sentence:
-      'How-to questions name MrFix. Best-of questions do not. Over all prompts it was named in {named} of the answers, and in {earlier} the window before.',
+      'How-to questions name MrFix. Best-of questions do not. Answers brought {visits} visits to the site, and {earlier} in the window before.',
     slots: await slotsFor(kit, {
-      named: ['answers.named', products.mrfix, 'now'],
-      earlier: ['answers.named', products.mrfix, 'before'],
+      visits: ['site.sessions_ai', products.mrfix, 'now'],
+      earlier: ['site.sessions_ai', products.mrfix, 'before'],
     }),
-    evidence: [referenceOf(kit, 'answers.named', products.mrfix)],
+    evidence: [
+      referenceOf(kit, 'answers.named', products.mrfix),
+      referenceOf(kit, 'site.sessions_ai', products.mrfix),
+    ],
     confidence: 'measured',
     confidence_reason: 'The ranges are far apart, and all four engines show the same gap.',
     mechanism:

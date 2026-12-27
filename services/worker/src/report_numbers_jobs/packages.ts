@@ -107,6 +107,38 @@ export const homebrewShape = z.object({
 
 const metric = 'pkg.downloads';
 
+/** npm has every day from this one on. */
+export const firstNpmDay = '2015-01-10';
+/** npm is asked for these days again each time. */
+const npmAgainDays = 365;
+
+/** The days that are kept of a package. */
+export interface KeptSpan {
+  readonly first: string;
+  readonly last: string;
+}
+
+/** The first time everything that npm has, chapter 15 section 4.1. Then a year, or all that came since. */
+export function npmSince(kept: KeptSpan | null, today: string): string {
+  if (kept === null) return firstNpmDay;
+  const [from = kept.last] = [addDays(today, -npmAgainDays), kept.last].sort();
+  const [, since = from] = [from, kept.first].sort();
+  return since;
+}
+
+/**
+ * npm says 0 for every day before a package was there. Its count begins with its first download, and a package that nobody
+ * fetched yet has its last day alone.
+ */
+export function fromFirstDownload(days: readonly { day: string; downloads: number }[]) {
+  const at = days.findIndex(({ downloads }) => downloads > 0);
+  return days.slice(at === -1 ? -1 : at);
+}
+
+/** What Homebrew names a formula or a cask by, of its own lists or of a tap. */
+const brewName = /^(?:[\w.-]+\/[\w.-]+\/)?[\w.@+-]+$/;
+export const isBrewName = (name: string): boolean => name.length <= 200 && brewName.test(name);
+
 export interface Counted {
   readonly registry: Registry;
   readonly points: readonly Point[];
@@ -118,7 +150,8 @@ export const dailyPoints = (name: string, days: readonly { day: string; download
 
 /**
  * Homebrew gives no count of a day: only what the last 30, 90 and 365 days add up to, each day anew. So each is a
- * reading with its period, and the count of the day itself is withheld: rolling counts are never added up over days.
+ * reading with its period, which is read as a last reading. The count of the day itself is a row that is withheld: it holds
+ * the place of the day's number, so that whoever asks for one never gets rolling counts that were added up.
  */
 export function homebrewPoints(answer: z.infer<typeof homebrewShape>): {
   points: Point[];

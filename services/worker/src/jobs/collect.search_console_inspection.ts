@@ -3,6 +3,9 @@
  * Chapter 09 section 4, chapter 15 sections 7.1 and 11.2. It is read for new and changed pages and for pages with an
  * open finding. Google answers 2,000 a day for a site, so new pages go first and the rest goes on the next day.
  *
+ * An address that Google refuses is not read by that: it stays due, is asked for once a day and after the others, and
+ * its place among the 2,000 is in the settings of the source.
+ *
  * Each hundred is kept as it comes: what was read has cost a part of the day, whatever happens to the run.
  */
 import type { PortCall } from '@superseo/api-contract/ports';
@@ -12,7 +15,8 @@ import { z } from 'zod';
 import { isIndexed } from '../api.ts';
 import { type CollectorRun, collectNumbers, type Point } from '../collecting/index.ts';
 import { type Later, later } from '../define.ts';
-import { goOnAt } from '../search_numbers_jobs/rows.ts';
+import { isOfProperty } from '../search_numbers_jobs/property.ts';
+import { goOnAt, putSettings } from '../search_numbers_jobs/rows.ts';
 
 /** The day on which Google's quotas begin. */
 const zone = 'America/Los_Angeles';
@@ -37,15 +41,11 @@ const inspectShape = z.object({
   continue_at: z.iso.datetime().nullable(),
 });
 
-/** Whether an address is one of the property: of the domain with its subdomains, or under the prefix. */
-export function isOfProperty(property: string, address: string): boolean {
-  if (!URL.canParse(address)) return false;
-  const { host, protocol } = new URL(address);
-  if (protocol !== 'https:' && protocol !== 'http:') return false;
-  if (!property.startsWith('sc-domain:')) return address.startsWith(property);
-  const domain = property.slice('sc-domain:'.length);
-  return host === domain || host.endsWith(`.${domain}`);
-}
+const settingsShape = z.object({
+  /** The addresses that Google refused by themselves, each with the day of the last time. */
+  refused: z.array(z.object({ url: z.string(), day: z.iso.date() })).catch([]),
+});
+const refusedOf = (settings: unknown) => settingsShape.parse(settings).refused;
 
 /** The pages to look at, in the order that matters, and how many of the day's inspections are used. */
 async function toInspect({ trx, orgId }: PortCall<Trx>, run: CollectorRun) {
@@ -70,13 +70,33 @@ async function toInspect({ trx, orgId }: PortCall<Trx>, run: CollectorRun) {
   // The quota is the site's, and more than one product can have its pages there.
   const { rows: used } = await sql<{ url: string }>`
     select p.url from site_pages p where p.org_id = ${orgId} and ${checkedToday}`.execute(trx);
+  const sources = await trx
+    .selectFrom('metric_sources')
+    .select(['id', 'settings'])
+    .where('org_id', '=', orgId)
+    .where('source', '=', source.source)
+    .execute();
   const isOurs = ({ url }: { url: string }) => isOfProperty(source.target, url);
-  return { due: rows.filter(isOurs).map(({ url }) => url), used: used.filter(isOurs).length };
+  const refusedToday = sources
+    .flatMap(({ settings }) => refusedOf(settings))
+    .filter((one) => one.day === days.to && isOurs(one));
+  const refused = new Map(
+    sources
+      .filter(({ id }) => id === source.id)
+      .flatMap(({ settings }) => refusedOf(settings).map(({ url, day }) => [url, day])),
+  );
+  const due = rows.filter((page) => isOurs(page) && refused.get(page.url) !== days.to).map(({ url }) => url);
+  return {
+    due: [...due.filter((url) => !refused.has(url)), ...due.filter((url) => refused.has(url))],
+    used: used.filter(isOurs).length + refusedToday.length,
+  };
 }
 
 type Inspected = z.infer<typeof inspectShape>;
 
-async function keepPages({ trx, orgId, clock }: PortCall<Trx>, productId: string, answer: Inspected) {
+async function keepPages(call: PortCall<Trx>, run: CollectorRun, answer: Inspected) {
+  const { trx, orgId, clock } = call;
+  const { product_id: productId, source, days } = run;
   const now = clock.now();
   for (const page of answer.pages) {
     await trx
@@ -92,19 +112,20 @@ async function keepPages({ trx, orgId, clock }: PortCall<Trx>, productId: string
       .where('url', '=', page.url)
       .execute();
   }
-  if (answer.failed.length === 0) return;
-  // Google refused these by themselves. They keep what was known, and do not come first again tomorrow.
-  await trx
-    .updateTable('site_pages')
-    .set({ index_checked_at: now })
+  const held = await trx
+    .selectFrom('metric_sources')
+    .select('settings')
     .where('org_id', '=', orgId)
-    .where('product_id', '=', productId)
-    .where(
-      'url',
-      'in',
-      answer.failed.map(({ url }) => url),
-    )
-    .execute();
+    .where('id', '=', source.id)
+    .forUpdate()
+    .executeTakeFirst();
+  const before = refusedOf(held?.settings ?? {});
+  const seen = new Set([...answer.pages, ...answer.failed].map(({ url }) => url));
+  const refused = [
+    ...answer.failed.map(({ url }) => ({ url, day: days.to })),
+    ...before.filter(({ url }) => !seen.has(url)),
+  ].slice(0, mostOfDay);
+  if (before.length + refused.length > 0) await putSettings(call, source.id, { refused });
 }
 
 /** Every page that was read since the last good run: also those of a try that was cut short. */
@@ -128,7 +149,7 @@ export default collectNumbers<Answer>({
   kind: 'collect.search_console_inspection',
   zone,
   async read(run): Promise<Answer | Later> {
-    const { ctx, org_id, product_id, source, days } = run;
+    const { ctx, org_id, source, days } = run;
     const { due, used } = await ctx.inOrg(org_id, (call) => toInspect(call, run));
     const room = Math.max(0, mostOfDay - used);
     const now = due.slice(0, room);
@@ -136,7 +157,7 @@ export default collectNumbers<Answer>({
     for (let at = 0; at < now.length; at += mostOfCall) {
       const urls = now.slice(at, at + mostOfCall);
       const answer = await run.ask('inspect', { site_url: source.target, urls }, inspectShape);
-      await ctx.inOrg(org_id, (call) => keepPages(call, product_id, answer));
+      await ctx.inOrg(org_id, (call) => keepPages(call, run, answer));
       for (const { url, reason } of answer.failed) {
         ctx.log.warn({ url, reason }, 'Google does not inspect this address');
       }

@@ -6,7 +6,15 @@ import type { WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import type { Carrier, Placed } from '../sending/index.ts';
 import { folded, networks, type Outgoing, wordsOf } from './networks.ts';
-import { cannot, networkName, type Picture, picturesOf, recordPost, type TextPayload } from './shared.ts';
+import {
+  cannot,
+  networkName,
+  type Picture,
+  type Posted,
+  picturesOf,
+  recordPost,
+  type TextPayload,
+} from './shared.ts';
 
 export interface Post {
   readonly payload: TextPayload;
@@ -146,7 +154,7 @@ export async function findPost(
   orgId: string,
   post: Post,
   since: Date,
-): Promise<Placed | null | 'cannot_say'> {
+): Promise<Posted | null | 'cannot_say'> {
   const { payload } = post;
   const shown = networks[payload.venue.network]?.shown;
   const words = folded(wordsOf(payload));

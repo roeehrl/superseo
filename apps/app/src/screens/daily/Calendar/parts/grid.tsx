@@ -1,35 +1,46 @@
 /** The same days as a month, as a week and as a list. */
 import { useWords } from '@superseo/screens/define';
-import { Card, Cols, Panel, Stack, Table, Text } from '@superseo/ui';
+import { Card, Col, Cols, Panel, Row, Rule, Stack, Text, useTheme } from '@superseo/ui';
 import type { Beside } from './context.ts';
 import { type Calendar, type Day, isEmpty, marksOf, noonOf, type View, weeksOf } from './days.ts';
 import { OneDay } from './items.tsx';
 
-const wordsOf = (day: Day | undefined): string =>
-  day === undefined ? '' : [...day.tasks, ...day.leaving].map(({ title }) => title).join(', ');
-
+/** Weeks under each other, and in each its seven days beside each other. A narrow page has the days alone. */
 function Month({ data, beside }: { data: Calendar; beside: Beside }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const weeks = weeksOf(data.days);
   const [first] = weeks;
+  if (width !== 'wide')
+    return (
+      <Card label={t('calendar.month.label')}>
+        <Days data={data} beside={beside} />
+      </Card>
+    );
   return (
-    <Table
-      label={t('calendar.month.label')}
-      minWidth={980}
-      rows={weeks}
-      keyOf={([day]) => day?.date ?? ''}
-      columns={(first ?? []).map(({ date }, place) => ({
-        key: String(place),
-        head: format.day(noonOf(date)).split(' ')[0] ?? '',
-        text: (week: readonly Day[]) => wordsOf(week[place]),
-        cell: (week: readonly Day[]) => {
-          const day = week[place];
-          return day === undefined ? null : (
-            <OneDay day={day} marks={marksOf(day.date, beside.zone, beside)} beside={beside} />
-          );
-        },
-      }))}
-    />
+    <Card label={t('calendar.month.label')} body="flush">
+      <Row gap={8} padX={16} padY={8}>
+        {(first ?? []).map(({ date }) => (
+          <Col key={date} grow>
+            <Text size="tiny" weight={600} tone="faint">
+              {format.day(noonOf(date)).split(' ')[0] ?? ''}
+            </Text>
+          </Col>
+        ))}
+      </Row>
+      {weeks.map((week) => (
+        <Stack key={week[0]?.date} gap={0}>
+          <Rule />
+          <Row gap={8} align="start" padX={16} padY={12}>
+            {week.map((day) => (
+              <Col key={day.date} grow>
+                <OneDay day={day} marks={marksOf(day.date, beside.zone, beside)} beside={beside} isCompact />
+              </Col>
+            ))}
+          </Row>
+        </Stack>
+      ))}
+    </Card>
   );
 }
 

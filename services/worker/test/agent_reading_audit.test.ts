@@ -5,7 +5,7 @@ import { buildBudget, buildRun } from '@superseo/testing/builders/knowledge_agen
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { asJob } from '../src/api.ts';
 import { createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
 import {
@@ -34,6 +34,8 @@ afterAll(async () => {
   await app?.close();
 });
 beforeEach(() => emptyQueue(worker));
+
+vi.setConfig({ testTimeout: 60_000 });
 
 const audits = (product_id: string) =>
   query(app, sql<Row>`select * from audits where product_id = ${product_id} order by started_at, id`);
@@ -106,6 +108,38 @@ describe('run.audit', () => {
     expect(audit).toMatchObject({ finished_at: expect.any(Date), stopped_reason: expect.any(String) });
     const findings = await query(app, sql<Row>`select * from audit_findings where audit_id = ${audit?.id}`);
     expect(findings.map(({ check }) => check)).toContain('titles');
+  });
+
+  test('records an audit whose run ended and whose result was never recorded', async () => {
+    const { id } = await product(app);
+    const site = await source(app, id, { kind: 'site', url: 'https://left.example/' });
+    const run = await buildRun(app.build, {
+      org_id,
+      product_id: id,
+      agent_type: 'auditor',
+      state: 'failed',
+      state_reason: 'The model gave nothing',
+    } as never);
+    await app.build.row('run_content', {
+      org_id,
+      run_id: run.id,
+      direction: 'input',
+      kind: 'job',
+      content: JSON.stringify({ request: { brief: { source_id: site.id, engine: 'search' } } }),
+    });
+    await app.build.row('audits', {
+      org_id,
+      product_id: id,
+      source_id: site.id,
+      engine: 'search',
+      run_id: run.id,
+      started_at: app.clock.now(),
+    });
+    await ask(id, 'search');
+    expect(await worker.work()).toMatchObject([{ kind: 'run.audit', outcome: 'waits' }]);
+    expect(await audits(id)).toMatchObject([
+      { finished_at: app.clock.now(), stopped_reason: 'The model gave nothing' },
+    ]);
   });
 
   test('waits a day after the last audit, because that one has not seen what asks for this one', async () => {

@@ -563,31 +563,34 @@ export async function recordAudit(
   return { audit_id: audit.id, opened, fixed };
 }
 
-/** What an Auditor's run stored as its result: `{ audit: { findings } }`. */
-const returnedSchema = z.object({
-  audit: z.object({
-    findings: z.array(
-      z.object({
-        check: z.string().min(1),
-        result: findingResultSchema,
-        result_reason: z.string().nullish(),
-        severity: z.string(),
-        what: z.string(),
-        evidence: z.object({
-          address: z.string(),
-          passage: z
-            .object({ quote: z.string(), from: z.string(), source: z.string(), read_at: z.string() })
-            .nullable(),
-          screenshot_file_id: z.uuid().nullable(),
-        }),
-        template: z.string().nullish(),
-        fix: findingFixSchema.nullable(),
-        asset_id: z.uuid().optional(),
+/** What an Auditor returns. */
+const auditSchema = z.object({
+  findings: z.array(
+    z.object({
+      check: z.string().min(1),
+      result: findingResultSchema,
+      result_reason: z.string().nullish(),
+      severity: z.string(),
+      what: z.string(),
+      evidence: z.object({
+        address: z.string(),
+        passage: z
+          .object({ quote: z.string(), from: z.string(), source: z.string(), read_at: z.string() })
+          .nullable(),
+        screenshot_file_id: z.uuid().nullable(),
       }),
-    ),
-    pages_read: z.int().nonnegative().nullish(),
-  }),
+      template: z.string().nullish(),
+      fix: findingFixSchema.nullable(),
+      asset_id: z.uuid().optional(),
+    }),
+  ),
+  pages_read: z.int().nonnegative().nullish(),
 });
+/** The engine keeps the results of a run by their names, and one that ended early keeps the last answer alone. */
+const returnedSchema = z.union([
+  z.object({ values: z.object({ audit: auditSchema }) }).transform(({ values }) => values.audit),
+  z.object({ value: auditSchema }).transform(({ value }) => value),
+]);
 
 /**
  * For whoever ends a run, in the transaction that ends it: records the audit of an Auditor's run from what the run
@@ -618,9 +621,12 @@ export async function recordAuditRun(
     .where('is_shadow', '=', false)
     .orderBy('created_at')
     .execute();
-  const contentOf = (kind: string) =>
-    pieces.findLast((piece) => piece.kind === kind)?.content as Record<string, unknown> | undefined;
-  const request = contentOf('job')?.request as { brief?: unknown } | undefined;
+  // The words of the job that the model read are a piece of the kind `job` too. Only what was asked has a request.
+  const [request] = pieces.flatMap(({ kind, content }) =>
+    kind === 'job' && content !== null && typeof content === 'object' && 'request' in content
+      ? [content.request as { brief?: unknown }]
+      : [],
+  );
   const brief = briefSchema.safeParse(request?.brief);
   if (!brief.success) return null;
   const source = await trx
@@ -631,7 +637,7 @@ export async function recordAuditRun(
     .where('id', '=', brief.data.source_id)
     .executeTakeFirst();
   if (source === undefined) return null;
-  const returned = returnedSchema.safeParse(contentOf('result'));
+  const returned = returnedSchema.safeParse(pieces.findLast(({ kind }) => kind === 'result')?.content);
   const complete = run.state === 'done' && !run.partial && returned.success;
   const asSupervisor: PlatformAgentCaller = {
     kind: 'platform_agent',
@@ -659,9 +665,9 @@ export async function recordAuditRun(
               run.state_reason ??
               (returned.success ? 'It stopped before its end.' : 'The run ended and gave no result.'),
           }),
-      pages_read: returned.success ? (returned.data.audit.pages_read ?? null) : null,
+      pages_read: returned.success ? (returned.data.pages_read ?? null) : null,
       findings: returned.success
-        ? returned.data.audit.findings.map((one) => ({
+        ? returned.data.findings.map((one) => ({
             ...one,
             result_reason: one.result_reason ?? null,
             template: one.template ?? null,

@@ -71,6 +71,12 @@ interface Start {
   readonly asks_person: boolean;
 }
 
+/**
+ * The model of the round that `s` is a run of: the one that answered it, or, where another one did, the one that it
+ * says it differs from. So an answer of a smaller model never passes for the model of its round.
+ */
+const roundModel = sql<string | null>`coalesce(s.setting ->> 'round_model', s.setting ->> 'model')`;
+
 /** What the engine did in this round and in the last hour, over all the products of the organization. */
 async function engineSoFar(call: OrgCall, run: Run, gapMs: number) {
   const now = call.clock.now();
@@ -83,16 +89,19 @@ async function engineSoFar(call: OrgCall, run: Run, gapMs: number) {
     same_prompt_at: Date | null;
     has_begun: boolean;
     model_name: string | null;
+    has_own_answer: boolean;
   }>`
     select count(*) filter (where s.asked_at > ${anHourAgo})::integer as last_hour,
       min(s.asked_at) filter (where s.asked_at > ${anHourAgo}) as oldest,
       max(s.asked_at) filter (where s.failed_reason = 'rate_limited') as limited_at,
       max(s.asked_at) filter (where s.round_id = ${run.round_id} and s.prompt_id = ${run.prompt_id}
         and s.id <> ${run.id} and s.asked_at > ${new Date(now.getTime() - gapMs)}) as same_prompt_at,
-      coalesce(bool_or(s.round_id = ${run.round_id} and s.adapter_version is not null), false) as has_begun,
-      (array_agg(s.setting ->> 'model' order by s.asked_at)
-        filter (where s.round_id = ${run.round_id} and s.state = 'ok' and s.setting ->> 'model' is not null))[1]
-        as model_name
+      coalesce(bool_or(s.round_id = ${run.round_id} and s.adapter_version is not null
+        and s.setting -> 'at_canary' is null), false) as has_begun,
+      (array_agg(${roundModel} order by s.asked_at)
+        filter (where s.round_id = ${run.round_id} and ${roundModel} is not null))[1] as model_name,
+      coalesce(bool_or(s.round_id = ${run.round_id} and s.state = 'ok' and s.setting ->> 'model' is not null
+        and s.setting -> 'round_model' is null), false) as has_own_answer
     from samples s where s.org_id = ${org_id} and s.kind = 'ai_answer' and s.engine = ${run.engine}
       and s.interface = ${run.interface} and s.asked_at is not null
       and (s.round_id = ${run.round_id} or s.asked_at > ${anHourAgo})`.execute(call.trx);
@@ -246,33 +255,46 @@ interface Came {
   readonly session_id: string | null;
   readonly cost_micros: number;
   readonly asked_at: Date;
+  /** The model that the round has, by its answers or by its canary. */
+  readonly round_model: string | null;
 }
 /** The engine cannot be read in this round at all. */
 interface Gone {
   readonly gone: string;
   readonly failed: FailedReason;
+  /** What was paid before it was known. */
+  readonly cost_micros?: number;
 }
 
 type AskOnce = (question: Question, isCanary: boolean) => Promise<AskedAnswer>;
 
-/** The canary first, where the engine has not read it yet, and then the prompt in a conversation of its own. */
+/**
+ * The canary first, where the engine has not read it yet, and then the prompt in a conversation of its own. The model
+ * that answers the canary is the round's until an answer says so, so that a round never begins with a smaller one.
+ */
 async function askInOrder(
   { question, needs_canary, access }: Start,
   ask: AskOnce,
-): Promise<Pick<Came, 'answer' | 'at_canary'>> {
+): Promise<Pick<Came, 'answer' | 'at_canary' | 'round_model'>> {
+  let round_model = question.model_name;
   if (needs_canary) {
     const read = await ask(
       { ...question, prompt: canary.prompt, model_name: null, key: `${question.key}:canary` },
       true,
     );
-    if ('failed' in read) return { answer: read, at_canary: true };
+    if ('failed' in read) return { answer: read, at_canary: true, round_model };
     // A results page may have no overview for it. That the page was told apart is what is asked there.
     if (access.engine !== 'ai_overviews' && !canary.answer.test(read.text)) {
       const detail = 'The canary question was not answered where the adapter reads';
-      return { answer: { failed: 'interface_changed', detail }, at_canary: true };
+      return { answer: { failed: 'interface_changed', detail }, at_canary: true, round_model };
     }
+    round_model ??= read.model_name;
   }
-  return { answer: await ask(question, false), at_canary: false };
+  return {
+    answer: await ask({ ...question, model_name: round_model }, false),
+    at_canary: false,
+    round_model,
+  };
 }
 
 const endedAs: Readonly<Record<Exclude<SessionEnd['reason'], 'not_allowed' | 'nobody_came'>, FailedReason>> =
@@ -282,6 +304,25 @@ const endedAs: Readonly<Record<Exclude<SessionEnd['reason'], 'not_allowed' | 'no
     stopped: 'timeout',
     failed: 'timeout',
   };
+
+type ConnectorErrorKind = ConnectorError['kind'];
+/**
+ * What a refusal of the connector is for the round. No entry: it is no refusal of the reading, and the job is tried
+ * again. The words are those beside the engine's name in the round.
+ */
+const refusals: Readonly<Partial<Record<ConnectorErrorKind, Gone>>> = {
+  credential_refused: { gone: 'not_connected', failed: 'signed_out' },
+  connection_lost: { gone: 'not_connected', failed: 'signed_out' },
+  not_connected: { gone: 'not_connected', failed: 'signed_out' },
+  app_refused: { gone: 'app_refused', failed: 'signed_out' },
+  forbidden: { gone: 'forbidden', failed: 'signed_out' },
+  not_selected: { gone: 'not_selected', failed: 'signed_out' },
+  paused: { gone: 'paused', failed: 'signed_out' },
+  connector_off: { gone: 'connector_off', failed: 'signed_out' },
+  budget_spent: { gone: 'budget_spent', failed: 'rate_limited' },
+};
+/** The provider refuses this one request. The next prompt may be taken. */
+const refusesOne: ReadonlySet<ConnectorErrorKind> = new Set(['invalid', 'not_found']);
 
 async function converse(ctx: JobContext, of: RunOf, start: Start): Promise<Came | Gone | Later> {
   const { run, access, question, venue_id } = start;
@@ -301,31 +342,38 @@ async function converse(ctx: JobContext, of: RunOf, start: Start): Promise<Came 
   if (adapter.access === 'api') {
     let cost_micros = 0;
     try {
-      const came = await askInOrder(start, (one, isCanary) =>
-        adapter.ask(one, {
-          clock,
-          signal,
-          keep: keepFor(isCanary),
-          async call(method, args) {
-            const read = await ctx.ports.connectors.host.read(of.org_id, {
-              provider: access.engine,
-              connection_id: access.connection_id,
-              method,
-              args,
-              keep_raw: false,
-              signal,
-            });
-            cost_micros += read.cost_micros;
-            return read.answer;
-          },
-        }),
-      );
+      const askOnce: AskOnce = async (one, isCanary) => {
+        try {
+          return await adapter.ask(one, {
+            clock,
+            signal,
+            keep: keepFor(isCanary),
+            async call(method, args) {
+              const read = await ctx.ports.connectors.host.read(of.org_id, {
+                provider: access.engine,
+                connection_id: access.connection_id,
+                method,
+                args,
+                keep_raw: false,
+                signal,
+              });
+              cost_micros += read.cost_micros;
+              return read.answer;
+            },
+          });
+        } catch (error) {
+          if (!(error instanceof ConnectorError) || !refusesOne.has(error.kind)) throw error;
+          return { failed: 'interface_changed', detail: error.message };
+        }
+      };
+      const came = await askInOrder(start, askOnce);
       return { ...came, session_id: null, cost_micros, asked_at };
     } catch (error) {
-      if (!(error instanceof ConnectorError)) throw error;
+      const refused = error instanceof ConnectorError ? refusals[error.kind] : undefined;
+      if (refused === undefined) throw error;
       // A refused key is written on its connection by the host. It is not asked again in this round.
-      ctx.log.warn({ engine: access.engine, reason: error.kind }, 'The API of an engine refuses the round');
-      return { gone: 'not_connected', failed: 'signed_out' };
+      ctx.log.warn({ engine: access.engine, reason: refused.gone }, 'The API of an engine refuses the round');
+      return { ...refused, cost_micros };
     }
   }
 
@@ -380,7 +428,15 @@ async function converse(ctx: JobContext, of: RunOf, start: Start): Promise<Came 
   if (reason === 'not_allowed') return { gone: 'not_allowed', failed: 'interface_changed' };
   if (reason === 'nobody_came') return { gone: 'challenged', failed: 'challenged' };
   const answer = { failed: endedAs[reason], detail };
-  return { answer, at_canary: false, session_id, cost_micros: 0, asked_at };
+  return {
+    answer,
+    // No page was read, the canary's as little as the prompt's.
+    at_canary: start.needs_canary,
+    session_id,
+    cost_micros: 0,
+    asked_at,
+    round_model: question.model_name,
+  };
 }
 
 /* ---------------------------------------------------------------------------------------- what it leaves */
@@ -413,25 +469,19 @@ async function endTry(
   return null;
 }
 
-/** An engine that answers with another model than the last round has a mark on its figures from that day on. */
+/**
+ * An engine whose round has another model than the round before it has a mark on its figures from that day on. Only
+ * the models of rounds are compared: an answer that was kept out of the headline says nothing of a new model.
+ */
 async function markNewModel(call: OrgCall, run: Run, model: string, at: Date): Promise<void> {
   const org_id = orgOf(call);
-  const before = await call.trx
-    .selectFrom('samples')
-    .select(['asked_at'])
-    .select(sql<string | null>`setting ->> 'model'`.as('model'))
-    .where('org_id', '=', org_id)
-    .where('kind', '=', 'ai_answer')
-    .where('engine', '=', run.engine)
-    .where('interface', '=', 'consumer')
-    .where('state', '=', 'ok')
-    .where('id', '<>', run.id)
-    .where(sql<boolean>`setting ->> 'model' is not null`)
-    .orderBy('asked_at', 'desc')
-    .orderBy('id', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  if (before?.model == null || before.asked_at === null || before.model === model) return;
+  const { rows } = await sql<{ model: string }>`
+    select (array_agg(${roundModel} order by s.asked_at))[1] as model from samples s
+    where s.org_id = ${org_id} and s.kind = 'ai_answer' and s.engine = ${run.engine} and s.interface = 'consumer'
+      and s.state = 'ok' and s.round_id <> ${run.round_id} and ${roundModel} is not null
+    group by s.round_id order by min(s.asked_at) desc limit 1`.execute(call.trx);
+  const [before] = rows;
+  if (before === undefined || before.model === model) return;
   const today = at.toISOString().slice(0, 10);
   const marked = await call.trx
     .selectFrom('annotations')
@@ -456,6 +506,20 @@ async function markNewModel(call: OrgCall, run: Run, model: string, at: Date): P
     .execute();
 }
 
+/** The setting of the set, with the place that the session had: an answer of the cloud is no answer of the runner. */
+async function settingAsRead(call: OrgCall, { setting }: SetRow, sessionId: string | null) {
+  const session =
+    sessionId === null
+      ? undefined
+      : await call.trx
+          .selectFrom('browser_sessions')
+          .select('place')
+          .where('org_id', '=', orgOf(call))
+          .where('id', '=', sessionId)
+          .executeTakeFirst();
+  return { ...(setting as Record<string, unknown>), ...(session?.place ? { place: session.place } : {}) };
+}
+
 async function keepAnswer(
   ctx: JobContext,
   call: OrgCall,
@@ -478,7 +542,7 @@ async function keepAnswer(
   const so_far = await engineSoFar(call, run, 0);
   const isOther =
     so_far.model_name !== null && answer.model_name !== null && so_far.model_name !== answer.model_name;
-  if (access.by === 'consumer' && answer.model_name !== null && !isOther) {
+  if (access.by === 'consumer' && answer.model_name !== null && !isOther && !so_far.has_own_answer) {
     await markNewModel(call, run, answer.model_name, came.asked_at);
   }
   await ctx.ports.machines.transition(call, {
@@ -490,9 +554,10 @@ async function keepAnswer(
       asked_at: came.asked_at,
       sampled_at: came.asked_at,
       setting: json({
-        ...(set.setting as Record<string, unknown>),
+        ...(await settingAsRead(call, set, came.session_id)),
         signed_in: access.by === 'consumer' && isSignedIn(access.engine),
         model: answer.model_name,
+        ...(isOther ? { round_model: so_far.model_name } : {}),
       }),
       searched: answer.searched,
       fanout_queries: json(answer.fanout_queries),
@@ -540,11 +605,15 @@ async function finish(ctx: JobContext, of: RunOf, start: Start, came: Came | Gon
     // It was closed over in the meantime, or an earlier try of this job wrote it.
     if (round === undefined || run === undefined || run.state !== start.run.state) return null;
     if ('gone' in came) {
+      const { cost_micros = 0 } = came;
+      if (cost_micros > 0) {
+        await failRuns(call, ctx, [run], came.failed, { cost_micros: Number(run.cost_micros) + cost_micros });
+      }
       await leaveOut(call, ctx, round, run.engine, { reason: came.gone, failed: came.failed });
       await settle(call, round);
       return null;
     }
-    const { answer, at_canary, session_id, cost_micros, asked_at } = came;
+    const { answer, at_canary, session_id, cost_micros, asked_at, round_model } = came;
     if (!('failed' in answer)) {
       await keepAnswer(ctx, call, { start, round, run, came, answer });
       return null;
@@ -553,13 +622,20 @@ async function finish(ctx: JobContext, of: RunOf, start: Start, came: Came | Gon
       asked_at,
       browser_session_id: session_id,
       cost_micros: Number(run.cost_micros) + cost_micros,
-      ...(at_canary ? {} : { adapter_version: start.access.adapter?.version ?? null }),
+      adapter_version: start.access.adapter?.version ?? null,
+      setting: json({
+        ...(await settingAsRead(call, start.set, session_id)),
+        // Told apart from a prompt that failed: by these the failures of an adapter are counted.
+        ...(at_canary ? { at_canary: true } : {}),
+        ...(answer.failed === 'setting_mismatch' && round_model !== null ? { round_model } : {}),
+      }),
     };
     ctx.log.warn(
       { round_id: round.id, engine: run.engine, reason: answer.failed, detail: answer.detail, at_canary },
       'A run gave no answer',
     );
     if (at_canary && answer.failed === 'interface_changed') {
+      await failRuns(call, ctx, [run], 'interface_changed', set);
       await leaveOut(call, ctx, round, run.engine, {
         reason: 'interface_changed',
         failed: 'interface_changed',

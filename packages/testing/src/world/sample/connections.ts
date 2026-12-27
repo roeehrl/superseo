@@ -206,7 +206,7 @@ export async function seedConnections(kit: Kit, places: Places): Promise<void> {
     state_at: moment(0, '06:02'),
     state_reason: 'YouTube answers slowly. The last three checks took more than 20 seconds.',
     capabilities: works('upload', 'reply'),
-    quota: { used: 300, limit: 10_000 },
+    quota: { used: 0.03 },
     quota_read_at: moment(0, '06:02'),
   });
   const month = kit.now.toISOString().slice(0, 7);
@@ -219,7 +219,7 @@ export async function seedConnections(kit: Kit, places: Places): Promise<void> {
     external_name: '@codonic',
     can_write: true,
     capabilities: works('listen', 'post'),
-    quota: { used: 1_680, paid: { month, spent_micros: 8_400_000 } },
+    quota: { paid: { month, spent_micros: 8_400_000 } },
     quota_read_at: moment(0, '08:30'),
     last_used_at: moment(0, '08:30'),
   });
@@ -246,7 +246,7 @@ export async function seedConnections(kit: Kit, places: Places): Promise<void> {
     await connect(key, 36, by, {
       provider: 'gmail',
       kind: 'mail',
-      label: address,
+      label: 'Gmail',
       external_id: address,
       external_name: address,
       scopes: ['gmail.send', 'gmail.readonly'],
@@ -430,7 +430,13 @@ async function seedRunners(kit: Kit): Promise<void> {
     release_key_id: 'release-2026',
     signature_ok: true,
     release_installed_at: moment(3, '02:10'),
-    last_update: { version: '0.9.4', at: moment(3, '02:10').toISOString() },
+    last_update: {
+      version: '0.9.4',
+      at: moment(3, '02:10').toISOString(),
+      stayed: true,
+      took_seconds: 38,
+      back_to: null,
+    },
     enrolled_at: moment(29, '10:12'),
     created_at: moment(29, '10:10'),
     last_seen_at: kit.at(-20_000),

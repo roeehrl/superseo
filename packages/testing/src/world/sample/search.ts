@@ -20,7 +20,7 @@ import {
 import { buildInstallPath } from '../../builders/stores_oss.ts';
 import { fixedId } from '../../ids.ts';
 import { codonic, people } from '../index.ts';
-import { files, products, runs, sources, tasks } from './ids.ts';
+import { facts, files, products, runs, sources, tasks } from './ids.ts';
 import type { Kit } from './kit.ts';
 import { byDay } from './numbers.ts';
 import type { Places } from './venues.ts';
@@ -649,7 +649,7 @@ async function seedOpenSource(kit: Kit, places: Places): Promise<void> {
       'registry',
       'listed',
       'https://github.com/codonic/homebrew-tap',
-      { version: '0.8.2' },
+      { version: { text: '0.8.2', against: 'agrees', fact_id: null } },
     ],
     ['hopsesh', places.alternativeto, 'directory', 'submitted', null, {}],
     ['mrfix', places.g2, 'review_site', 'submitted', null, {}],
@@ -659,7 +659,13 @@ async function seedOpenSource(kit: Kit, places: Places): Promise<void> {
       'review_site',
       'listed',
       'https://www.capterra.com/p/mrfix',
-      { tagline: 'Plan reviews for small studios' },
+      {
+        tagline: {
+          text: 'Plan reviews for small studios',
+          against: 'agrees',
+          fact_id: facts.studios_3_to_20,
+        },
+      },
     ],
     [
       'mrfix',
@@ -667,7 +673,7 @@ async function seedOpenSource(kit: Kit, places: Places): Promise<void> {
       'directory',
       'out_of_date',
       'https://www.saashub.com/mrfix',
-      { tagline: 'Drawing checks' },
+      { tagline: { text: 'Drawing checks', against: 'differs', fact_id: null } },
     ],
     ['pad', places.alternativeto, 'directory', 'absent', null, {}],
     ['pad', places.product_hunt, 'directory', 'rejected', null, {}],

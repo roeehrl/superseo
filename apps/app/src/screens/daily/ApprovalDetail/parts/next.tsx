@@ -24,7 +24,7 @@ export function AfterYes({ request }: { request: Request }) {
                     key: 'leaves',
                     when: format.dateTime(after.leaves_at),
                     title: t('approvalDetail.next.leaves'),
-                    detail: after.says,
+                    detail: t('approvalDetail.next.leaves_about'),
                   },
                 ]),
             ...(nobody === null

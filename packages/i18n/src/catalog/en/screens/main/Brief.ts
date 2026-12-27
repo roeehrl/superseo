@@ -86,7 +86,6 @@ export default screenWords('Brief', {
   'words.check_about':
     'Runs the checks that are code, with no model. A check points at a phrase and says why. It never rewrites one.',
   'words.empty': 'Write something first',
-  'words.checking': 'Checking your text',
   'words.passes': 'No check of code found something that has to change.',
   'words.problems': {
     one: 'One thing to look at',

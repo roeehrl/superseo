@@ -227,6 +227,7 @@ export default screenWords('ApprovalDetail', {
 
   // What follows
   'next.title': 'After you approve',
+  'next.leaves_about': 'This item leaves, and nothing else does.',
   'next.leaves': 'It leaves',
   'next.nobody': 'If nobody answers',
   'since.title': 'Since it was asked',

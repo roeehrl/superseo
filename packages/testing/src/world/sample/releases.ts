@@ -6,6 +6,7 @@
 import { buildApproval, buildLink, buildPlacement, buildStandingApproval } from '../../builders/draft.ts';
 import { buildLinkClick } from '../../builders/measurement.ts';
 import { buildWrittenDraft, type WrittenDraft } from '../../builders/sample_drafts.ts';
+import { buildOpportunity } from '../../builders/venue.ts';
 import { fixedId } from '../../ids.ts';
 import { codonic, loginIdOf, people } from '../index.ts';
 import {
@@ -135,7 +136,7 @@ export async function seedDrafts(kit: Kit, places: Places): Promise<void> {
                 flag: 'reviewer_note',
                 words: 'MrFix finds what is wrong in a plan set',
                 text: 'The opening reads like an advert. Start with the thing that goes wrong, then say who you are.',
-                rule: { id: 'reviewer', version: 1 },
+                rule: { id: 'reviewer', version: '1' },
                 level: 'fail',
                 can_override: true,
               },
@@ -176,7 +177,7 @@ export async function seedDrafts(kit: Kit, places: Places): Promise<void> {
                 flag: 'no_fact',
                 words: 'cuts review time in half',
                 text: 'No confirmed fact says this. Remove it, or add the fact with its source.',
-                rule: { id: 'fact_sheet', version: 1 },
+                rule: { id: 'fact_sheet', version: '1' },
                 level: 'fail',
                 can_override: false,
               },
@@ -448,7 +449,7 @@ export async function seedDrafts(kit: Kit, places: Places): Promise<void> {
                 flag: 'no_fact',
                 words: '$49 for each seat',
                 text: 'No price is on the fact sheet',
-                rule: { id: 'fact_sheet', version: 1 },
+                rule: { id: 'fact_sheet', version: '1' },
                 level: 'fail',
                 can_override: false,
               },
@@ -1115,7 +1116,7 @@ export async function seedApprovals(kit: Kit, places: Places, written: readonly 
   await buildApproval(kit, {
     id: approvals.export_all,
     org_id,
-    operation: 'data.export',
+    operation: 'org.export_start',
     kind: 'breakpoint',
     breakpoint: 'export_everything',
     waits_because: 'breakpoint',
@@ -1232,7 +1233,7 @@ export async function seedMailApprovals(kit: Kit, places: Places): Promise<void>
     draft_version_id: versionOf('vindfang_answer'),
     record_kind: 'mail_thread',
     record_id: mailThreads.vindfang,
-    operation: 'thread.answer',
+    operation: 'thread.reply_send',
     standing_kind: 'email_answer',
     venue_id: places.buyers,
     mailbox_id: mailboxes.dana_reach,
@@ -1263,7 +1264,7 @@ export async function seedMailApprovals(kit: Kit, places: Places): Promise<void>
     draft_version_id: versionOf('studio_formats'),
     record_kind: 'mail_thread',
     record_id: mailThreads.linje_nord,
-    operation: 'thread.answer',
+    operation: 'thread.reply_send',
     standing_kind: 'email_answer',
     venue_id: places.buyers,
     mailbox_id: mailboxes.dana_reach,
@@ -1697,4 +1698,66 @@ export async function seedPlacements(kit: Kit, places: Places): Promise<void> {
       left -= some;
     }
   }
+}
+
+/** What people wrote under what went out. Chapter 13 section 3.4, `placement.reply_list`. */
+export async function seedReplies(kit: Kit, places: Places): Promise<void> {
+  const { moment } = kit;
+  const said = async (
+    key: string,
+    placement: keyof typeof placements,
+    product_id: string,
+    venue_id: string,
+    at: Date,
+    reply_kind: string,
+    extract: string,
+    values: Partial<Parameters<typeof buildOpportunity>[1]> = {},
+  ) =>
+    buildOpportunity(kit, {
+      id: fixedId('opportunity', key),
+      org_id,
+      product_id,
+      venue_id,
+      placement_id: placements[placement],
+      origin: 'reply',
+      kind: 'reply',
+      reply_kind,
+      url: `https://place.example/replies/${key.replaceAll(' ', '-')}`,
+      conversation_key: `reply:${key}`,
+      extract,
+      author_handle: 'asks-a-lot',
+      language: 'en',
+      posted_at: at,
+      seen_at: at,
+      created_at: at,
+      ...values,
+    });
+  await said(
+    'reply lag',
+    'reddit_answer',
+    products.pad,
+    places.ipad,
+    moment(4, '09:20'),
+    'question',
+    'Does the pressure survive on a hotel network, or do I need my own router?',
+  );
+  await said(
+    'reply thanks',
+    'bluesky_reply',
+    products.hopsesh,
+    places.bluesky,
+    moment(0, '06:31'),
+    'thanks',
+    'That did it, thank you. Two machines, one session.',
+    { state: 'answered' },
+  );
+  await said(
+    'reply moderator',
+    'mastodon_note',
+    products.hopsesh,
+    places.mastodon,
+    moment(3, '16:38'),
+    'moderator_note',
+    'We take down posts that tell people what to install. Notes about what you changed are welcome.',
+  );
 }

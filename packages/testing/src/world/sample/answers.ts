@@ -177,6 +177,7 @@ export async function seedAnswersOf(kit: Kit, given: Sampled): Promise<void> {
             round_id,
             engine,
             run_no: run,
+            in_headline: prompt.kind !== 'brand',
             setting: { country: given.country, language: 'en', signed_in: engine !== 'perplexity' },
             sampled_at,
             created_at: sampled_at,

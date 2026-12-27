@@ -4,9 +4,10 @@
  * `source.audit_start`. What an Auditor returns is recorded when its run ends (../agent_reading_jobs/consumer.ts).
  *
  * A source is audited once a day at most. An audit that began before the release that asks for this one has not seen
- * it, so the work waits until the day is over, and is not left out.
+ * it, so the work waits until the day is over, and is not left out. An audit whose run ended and whose result was not
+ * recorded then is recorded first.
  */
-import { enginesOf, runningAudit } from '@superseo/api/sources';
+import { enginesOf, recordAuditRun, runningAudit } from '@superseo/api/sources';
 import { RefusedError } from '@superseo/api-contract/ops';
 import { auditEngineSchema } from '@superseo/api-contract/ops/main/source';
 import { sql } from 'kysely';
@@ -21,6 +22,17 @@ export default defineJob({
   kind: 'run.audit',
   payload: z.object({ org_id: z.uuid(), product_id: z.uuid(), engine: auditEngineSchema }),
   async run(ctx, { org_id, product_id, engine }) {
+    await ctx.inOrg(org_id, async (call) => {
+      const { rows } = await sql<{ run_id: string }>`
+        select a.run_id from audits a join runs r on r.org_id = a.org_id and r.id = a.run_id
+        where a.org_id = ${org_id} and a.product_id = ${product_id} and a.engine = ${engine}
+          and a.finished_at is null and r.state in ('done', 'failed', 'stopped', 'stopped_budget')
+        order by a.started_at`.execute(call.trx);
+      for (const { run_id } of rows) {
+        if ((await recordAuditRun(call, ctx.ports.machines, run_id)) === null)
+          ctx.log.error({ org_id, run_id }, 'An audit could not be recorded');
+      }
+    });
     const kinds = Object.keys(enginesOf).filter((kind) => enginesOf[kind]?.includes(engine));
     try {
       // All of them start or none does: a second try would take the audits of the first for those of somebody else.

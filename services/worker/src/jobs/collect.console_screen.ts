@@ -8,14 +8,13 @@
  * and its numbers keep their last day. A screen that could not be read holds up no other.
  */
 import { hostsOf, readPlaces } from '@superseo/api/domain/browser/places';
-import { actOf, follow } from '@superseo/api/domain/release/desk';
-import { letGo } from '@superseo/api/domain/tasks_drafts/let-go';
 import { raiseTask } from '@superseo/api/machines';
 import { experimentDays, recordResult } from '@superseo/api/stores';
 import { orgFileKey, type PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { isListed } from '@superseo/guardrails/browser';
 import { sql } from 'kysely';
+import { holdSearch, shownActions } from '../agent_reading_jobs/manual-action.ts';
 import { takePicture } from '../agent_reading_jobs/picture.ts';
 import {
   type Console,
@@ -27,6 +26,7 @@ import {
   understand,
 } from '../agent_reading_jobs/screens.ts';
 import { asSupervisor } from '../agent_reading_jobs/supervisor.ts';
+import { closeTasks } from '../agent_reading_jobs/tasks.ts';
 import { runOf } from '../agent_runs/index.ts';
 import { addDays } from '../api.ts';
 import { annotate, type CollectorRun, collectNumbers, UnreadableError } from '../collecting/index.ts';
@@ -37,15 +37,13 @@ import { isLater, type OperatorFound, readWithOperator } from '../reading/index.
 import { openRunOf, putSettings } from '../search_numbers_jobs/rows.ts';
 
 const kind = 'collect.console_screen';
+const actionTitle = 'Search Console reports an action against the site';
 const hour = 3_600_000;
 const triesMost = 3;
 /** A person who could not take the hand-off within its hour may come some hours later. */
 const afterLapseMs = 4 * hour;
 /** How long a reading waits for its first Operator before a person is told what holds it. */
 const startsWithinMs = 48 * hour;
-/** Why the tasks of search stand still, as the calendar shows it (09 section 9). */
-const actionReason = 'Search Console shows a manual action or a security issue.';
-
 interface Experiment {
   readonly id: string;
   readonly locale: string;
@@ -72,30 +70,38 @@ interface Missed {
 interface Answer {
   readonly read: readonly Read[];
   readonly missed: readonly Missed[];
+  /** A manual action is shown that no thread could tell of. */
+  readonly isUntold: boolean;
 }
 
 const nameOf = ({ console, screen, experiment }: Work): string =>
   `${console.name}, ${screen.replaceAll('_', ' ')}${experiment === null ? '' : ` ${experiment.element}`}`;
 const today = (ctx: JobContext): string => ctx.clock.now().toISOString().slice(0, 10);
 
+/** The account of a source, and the consoles that it can open. */
+async function consolesOf({ trx, orgId }: PortCall<Trx>, accountId: string | null) {
+  const account =
+    accountId === null
+      ? undefined
+      : await trx
+          .selectFrom('accounts')
+          .select(['id', 'venue_id'])
+          .where('org_id', '=', orgId)
+          .where('id', '=', accountId)
+          .where('removed_at', 'is', null)
+          .executeTakeFirst();
+  if (account === undefined) return { account, own: [] };
+  const hosts = (await readPlaces({ trx }, [account.venue_id])).flatMap(hostsOf);
+  return { account, own: consoles.filter(({ host }) => isListed(host, hosts)) };
+}
+
 /** The screens that this account can show of this product. */
 function plan(run: CollectorRun): Promise<{ run_id: string; since: Date; account_id: string; all: Work[] }> {
   const { ctx, org_id, product_id, source, account_id } = run;
   return ctx.inOrg(org_id, async (call) => {
     const { trx } = call;
-    const account =
-      account_id === null
-        ? undefined
-        : await trx
-            .selectFrom('accounts')
-            .select(['id', 'venue_id'])
-            .where('org_id', '=', org_id)
-            .where('id', '=', account_id)
-            .where('removed_at', 'is', null)
-            .executeTakeFirst();
+    const { account, own } = await consolesOf(call, account_id);
     if (account === undefined) throw new GiveUpError('The source names no account that is signed in there');
-    const hosts = (await readPlaces({ trx }, [account.venue_id])).flatMap(hostsOf);
-    const own = consoles.filter(({ host }) => isListed(host, hosts));
     if (own.length === 0) throw new GiveUpError('The place of its account is none of the consoles');
     const sources = await trx
       .selectFrom('product_sources')
@@ -212,13 +218,17 @@ async function readScreen(
   }
 }
 
-/** A manual action stops the tasks of search, and the supervisor asks a person (09 section 9). */
+/**
+ * A manual action stops the tasks of search, and the supervisor asks a person (09 section 9), once for each that is
+ * new. `chat.thread_open` makes the event of the `stop` notice from this subject. True: nobody could be told so.
+ */
 async function tellOfAction(
-  { ctx, org_id, product_id }: CollectorRun,
+  { ctx, org_id, product_id, source }: CollectorRun,
   { operator_run_id, value }: Read<'manual_actions'>,
-) {
+): Promise<boolean> {
   const { manual_actions: actions, security_issues: issues } = value;
-  if (actions.length + issues.length === 0) return;
+  const known = new Set(shownActions(source.settings));
+  if (shownActions({ manual_actions: value }).every((one) => known.has(one))) return false;
   const answer = await ctx.routes.asAgent(
     { org_id, run_id: operator_run_id, agent_type: 'supervisor', product_id },
     'manual_action',
@@ -226,13 +236,13 @@ async function tellOfAction(
     {
       subject: 'search.manual_action',
       anchor: { kind: 'product', id: product_id },
-      title: 'Search Console reports an action against the site',
-      body: `Search Console shows ${actions.length} manual actions and ${issues.length} security issues for the site. The tasks of search are held until it shows none. Only a person can read the report, decide what is done about it and ask Google to look again: open Search Console, then Security and manual actions.`,
+      title: actionTitle,
+      body: `On ${value.day} Search Console showed ${actions.length} manual actions and ${issues.length} security issues for the site. The tasks of search are held until it shows none. Only a person can read the report, decide what is done about it and ask Google to look again: open Search Console, then Security and manual actions.`,
     },
   );
-  if (answer.status !== 'ok') {
-    ctx.log.error({ org_id, product_id, answer }, 'Nobody was told of a manual action');
-  }
+  if (answer.status === 'ok') return false;
+  ctx.log.error({ org_id, product_id, answer }, 'No thread tells of a manual action');
+  return true;
 }
 
 async function readAll(run: CollectorRun): Promise<Answer | Later> {
@@ -275,8 +285,8 @@ async function readAll(run: CollectorRun): Promise<Answer | Later> {
       account_id,
       run_id: operator_run_id,
       address,
-      name: `${nameOf(work)}, ${today(ctx)}.png`,
-      key: `${folder}/${name}.png`,
+      name: `${nameOf(work)}, ${today(ctx)}`,
+      key: `${folder}/${name}`,
     });
     if (isLater(picture)) return picture;
     // Before anything reads it: also what makes no sense is kept, with the picture it was read from.
@@ -313,37 +323,9 @@ async function readAll(run: CollectorRun): Promise<Answer | Later> {
     if (over !== null) throw new GiveUpError(over);
     throw new UnreadableError(missed.map(({ work, why }) => `${nameOf(work)}: ${why}`).join('. '));
   }
-  for (const one of read) {
-    if (one.work.screen === 'manual_actions') await tellOfAction(run, one as Read<'manual_actions'>);
-  }
-  return { read, missed };
-}
-
-/** The tasks of search stand still while an action is shown, and go on when it is gone. */
-async function holdSearch(call: PortCall<Trx>, product_id: string, isShown: boolean): Promise<void> {
-  const desk = actOf(call);
-  const tasks = await call.trx
-    .selectFrom('tasks')
-    .select('id')
-    .where('org_id', '=', call.orgId)
-    .where('product_id', '=', product_id)
-    .where('engine', '=', 'search')
-    .where('state', '=', isShown ? 'scheduled' : 'held')
-    .$if(!isShown, (query) => query.where('held_reason', '=', actionReason))
-    .orderBy('id')
-    .execute();
-  for (const { id } of tasks) {
-    if (!isShown) await letGo(desk, id, [actionReason]);
-    else {
-      await follow(desk, 'tasks', id, {
-        from: ['scheduled'],
-        to: 'held',
-        set: { held_reason: actionReason },
-        event: 'task.held',
-        params: { reason: actionReason },
-      });
-    }
-  }
+  let isUntold = false;
+  for (const one of read.filter(isOf('manual_actions'))) isUntold = await tellOfAction(run, one);
+  return { read, missed, isUntold };
 }
 
 /** A link that is known stays as it is, with the task that earned it, and was seen once more. */
@@ -423,44 +405,32 @@ async function recordExperiment(
   return true;
 }
 
-const taskKindOf = (isStore: boolean) => (isStore ? 'stores.console_read' : 'measure.repair');
+const taskKinds = ['stores.console_read', 'measure.repair'] as const;
+/** A task of the product and not of the source, whose own tasks end when its screens are read. */
+const actionTask = 'search.site_fix';
 
-/** The number falls back to a person, once while the task is open (11 section 9). */
-const askPerson = (
+/** The number falls back to a person, once while the task is open (11 section 9). The console says whose work it is. */
+async function askPerson(
   call: PortCall<Trx>,
-  product_id: string,
-  sourceId: string,
-  isStore: boolean,
+  source: { readonly id: string; readonly product_id: string },
+  accountId: string | null,
   reason: string,
-) =>
-  raiseTask(call, {
-    product_id,
-    kind: taskKindOf(isStore),
+): Promise<void> {
+  const { own } = await consolesOf(call, accountId);
+  const isStore = own.length > 0 && own.every((console) => console.of !== 'site');
+  await raiseTask(call, {
+    product_id: source.product_id,
+    kind: taskKinds[isStore ? 0 : 1],
     title: 'A number on the screen of a console could not be read',
     reason: reason.slice(0, 1_000),
-    record: { kind: 'metric_source', id: sourceId },
+    record: { kind: 'metric_source', id: source.id },
   });
-
-async function closeTasks(call: PortCall<Trx>, sourceId: string): Promise<void> {
-  const tasks = await call.trx
-    .selectFrom('tasks')
-    .select('id')
-    .where('org_id', '=', call.orgId)
-    .where('record_kind', '=', 'metric_source')
-    .where('record_id', '=', sourceId)
-    .where('kind', 'in', [taskKindOf(true), taskKindOf(false)])
-    .where('state', '=', 'needs_person')
-    .execute();
-  for (const { id } of tasks) {
-    await follow(actOf(call), 'tasks', id, { from: ['needs_person'], to: 'done', event: 'task.done' });
-  }
 }
 
 const isOf =
   <Key extends ScreenKey>(key: Key) =>
   (one: Read): one is Read<Key> =>
     one.work.screen === key;
-const isStore = ({ console }: Work): boolean => console.of !== 'site';
 
 const collect = collectNumbers<Answer>({
   kind,
@@ -474,11 +444,23 @@ const collect = collectNumbers<Answer>({
       return pointsOf(work.screen, value).map((point) => ({ ...point, raw_row: row }));
     });
   },
-  async also(call, { read, missed }, { ctx, product_id, source }) {
+  async also(call, { read, missed, isUntold }, { ctx, product_id, source, account_id }) {
     for (const { value } of read.filter(isOf('manual_actions'))) {
       const isShown = value.manual_actions.length + value.security_issues.length > 0;
-      await holdSearch(call, product_id, isShown);
       await putSettings(call, source.id, { manual_actions: value });
+      await holdSearch(call, product_id, isShown);
+      const record = { kind: 'product', id: product_id };
+      if (!isShown) await closeTasks(call, record, [actionTask]);
+      if (isUntold) {
+        await raiseTask(call, {
+          product_id,
+          kind: actionTask,
+          title: actionTitle,
+          reason:
+            'The tasks of search are held until Search Console shows none. Open Security and manual actions there, and decide what is done.',
+          record,
+        });
+      }
     }
     for (const { value } of read.filter(isOf('links'))) await keepLinks(call, product_id, value);
     if (read.some(isOf('play_listing'))) await markBreak(call, product_id);
@@ -492,10 +474,9 @@ const collect = collectNumbers<Answer>({
       await sql`update metric_sources set next_run_at = least(next_run_at, ${next})
         where org_id = ${call.orgId} and id = ${source.id}`.execute(call.trx);
     }
-    const [first] = missed;
-    if (first === undefined) return closeTasks(call, source.id);
+    if (missed.length === 0) return closeTasks(call, { kind: 'metric_source', id: source.id }, taskKinds);
     const reason = missed.map(({ work, why }) => `${nameOf(work)}: ${why}`).join('. ');
-    await askPerson(call, product_id, source.id, isStore(first.work), reason);
+    await askPerson(call, { id: source.id, product_id }, account_id, reason);
   },
 }) as unknown as JobDefinition<{ org_id: string; metric_source_id: string; account_id?: string }>;
 
@@ -507,22 +488,13 @@ export default {
     await ctx.inOrg(payload.org_id, async (call) => {
       const source = await call.trx
         .selectFrom('metric_sources')
-        .select(['id', 'product_id'])
+        .select(['id', 'product_id', sql<string | null>`settings ->> 'account_id'`.as('account_id')])
         .where('org_id', '=', payload.org_id)
         .where('id', '=', payload.metric_source_id)
         .executeTakeFirst();
       if (source === undefined) return;
-      const sites = await call.trx
-        .selectFrom('product_sources')
-        .select('id')
-        .where('org_id', '=', payload.org_id)
-        .where('product_id', '=', source.product_id)
-        .where('kind', '=', 'store_listing')
-        .where('removed_at', 'is', null)
-        .limit(1)
-        .execute();
       const reason = isPlain ? error.message : 'The console could not be read';
-      await askPerson(call, source.product_id, source.id, sites.length > 0, reason);
+      await askPerson(call, source, payload.account_id ?? source.account_id, reason);
     });
   },
 } satisfies JobDefinition<{

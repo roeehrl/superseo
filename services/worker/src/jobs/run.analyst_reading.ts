@@ -3,15 +3,17 @@
  * chapter 21 section 25. The sweep queues it on `readings.due_on`, and ../agent_reading_jobs/consumer.ts when a run
  * of the reading ends. On the day:
  *
- *   1  the row of the block that has begun meanwhile is made
+ *   1  the row of the next block is made
  *   2  the screens that no API reads are read once more
  *   3  a source that is late holds the reading, at most seven days. Then it is made without the source, and says so
  *   4  one run reads the block, and one reads the block before once more
  *
- * When its run ends the reading is read, also where the Analyst had nothing to say. A run that failed is made again
- * on a later day.
+ * When its run ends the reading is read, also where the Analyst had nothing to say. A run that failed or was stopped
+ * is made again the next day. After two weeks of that a person is told, and it is tried once a week, so that no block
+ * is left without its reading. The second reading of a block is tried again for as long, and is left out then.
  */
 import { collectorOf } from '@superseo/api/domain/machines/finders';
+import { raiseTask } from '@superseo/api/machines';
 import { type CollectorKey, collector } from '@superseo/api-contract/manifest/collectors';
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
@@ -19,18 +21,26 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { blockDays, openBlocks, settleDays } from '../agent_reading_jobs/blocks.ts';
+import { checksOf, testsOf } from '../agent_reading_jobs/seen.ts';
 import { asSupervisor } from '../agent_reading_jobs/supervisor.ts';
-import { startInCall } from '../agent_runs/index.ts';
+import { closeTasks } from '../agent_reading_jobs/tasks.ts';
+import { runOf, startInCall } from '../agent_runs/index.ts';
 import { addDays, localTime } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import { defineJob, type Later, later } from '../define.ts';
 
 const kind = 'run.analyst_reading';
 const minute = 60_000;
+const day = 24 * 60 * minute;
 /** A console that a person has to let us into is not waited for longer. Its source is late then. */
 const screensMostMs = 24 * 60 * minute;
 /** A run that fails is made again each day until so many days after the reading had to be made at the latest. */
 const triesDays = 7;
+/** And then once in so many days. */
+const laterDays = 7;
+const failedStates: ReadonlySet<string> = new Set(['failed', 'stopped', 'stopped_budget']);
+/** Whom to ask why a block has no reading. */
+const askKind = 'measure.repair';
 
 const payloadSchema = z.object({ org_id: z.uuid(), product_id: z.uuid(), reading_id: z.uuid() });
 type Payload = z.infer<typeof payloadSchema>;
@@ -70,12 +80,45 @@ async function readingOf(
 const setReading = (
   { trx, orgId }: PortCall<Trx>,
   id: string,
-  values: { due_on?: string; run_id?: string | null; read_again_run_id?: string; missing_metrics?: string[] },
+  values: {
+    due_on?: string;
+    run_id?: string | null;
+    read_again_run_id?: string | null;
+    missing_metrics?: string[];
+  },
 ) => trx.updateTable('readings').set(values).where('org_id', '=', orgId).where('id', '=', id).execute();
 
 /** The day on which the block had settled, and the last one on which a late source is waited for. */
 const settledOn = ({ block_end }: Reading): string => addDays(block_end, settleDays);
 const latestOn = ({ block_end }: Reading): string => addDays(block_end, 2 * settleDays);
+const lastDailyTry = (reading: Reading): string => addDays(latestOn(reading), triesDays);
+
+/** The reading could not be made today. */
+async function makeLater(call: PortCall<Trx>, product_id: string, reading: Reading): Promise<void> {
+  const { id, today, block_start, block_end } = reading;
+  const isLong = today >= lastDailyTry(reading);
+  await setReading(call, id, { run_id: null, due_on: addDays(today, isLong ? laterDays : 1) });
+  if (!isLong) return;
+  await raiseTask(call, {
+    product_id,
+    kind: askKind,
+    title: `The numbers of ${block_start} to ${block_end} could not be read`,
+    reason:
+      'The Analyst could not finish this reading, day after day. Look at its last runs and at the budget for agents. It is tried once a week until it is read.',
+    record: { kind: 'reading', id },
+  });
+}
+
+/** What the Analyst is given: the block, and what was looked at in it that is no number. */
+async function briefFor(call: PortCall<Trx>, product_id: string, reading: Reading) {
+  const window = { from: reading.block_start, to: reading.block_end };
+  return {
+    reading_id: reading.id,
+    window,
+    checks: await checksOf(call, product_id, window),
+    tests: await testsOf(call, product_id, window),
+  };
+}
 
 /**
  * The numbers of a screen come once a week, and on a reading day (04 section 5). Each source is asked once for a
@@ -148,38 +191,50 @@ async function start(
   }
 }
 
-/** At a reading the block before is read once more, for what moved behind its insights (15 section 5). */
-async function readBefore(
-  ctx: JobContext,
-  payload: Payload,
-  { block_start }: Reading,
-): Promise<Later | null> {
-  const before = { product_id: payload.product_id, block_start: addDays(block_start, -blockDays) };
+/**
+ * Once the reading of a block is begun, the block before is read once more, for what moved behind its insights
+ * (15 section 5). `block_start` is that of the block to read again. A day has one try.
+ */
+async function readAgain(ctx: JobContext, payload: Payload, block_start: string): Promise<Later | null> {
+  const { product_id } = payload;
+  const nextDay = (because: string) => later(new Date(ctx.clock.now().getTime() + day), because);
+  let isTried = false;
   const answer = await start(ctx, payload, async (begin, call) => {
-    const reading = await readingOf(call, before);
+    const reading = await readingOf(call, { product_id, block_start });
     if (reading?.state !== 'read' || reading.read_again_run_id !== null) return;
+    const next = await readingOf(call, { product_id, block_start: addDays(block_start, blockDays) });
+    if (next === undefined || (next.state === 'due' && next.run_id === null)) return;
+    if (next.today > lastDailyTry(next)) return;
+    const key = `${kind}:${reading.id}:again:${reading.today}`;
+    if ((await runOf(call, key)) !== null) {
+      isTried = true;
+      return;
+    }
     const run_id = await begin(
       {
-        reading_id: reading.id,
-        window: { from: reading.block_start, to: reading.block_end },
+        ...(await briefFor(call, product_id, reading)),
         question:
           'This block was read four weeks ago, and its sources may have revised it since. Which values behind its insights moved outside what the insight said? Say it for each of them, and nothing where none moved.',
       },
-      `${kind}:${reading.id}:again`,
+      key,
     );
     await setReading(call, reading.id, { read_again_run_id: run_id });
   });
+  if (isTried) return nextDay('The block before is read again tomorrow');
   if (answer === null) return null;
   if ('waits' in answer) return answer.waits;
-  ctx.log.info({ ...before, because: answer.refused }, 'The block before is not read again');
-  return null;
+  ctx.log.info(
+    { product_id, block_start, because: answer.refused },
+    'The block before waits for the next day',
+  );
+  return nextDay(answer.refused);
 }
 
 /** Makes the reading that is due. */
 async function make(ctx: JobContext, payload: Payload, reading: Reading): Promise<Later | null> {
   const { org_id, product_id, reading_id } = payload;
-  const tomorrow = addDays(reading.today, 1);
-  const move = () => ctx.inOrg(org_id, (call) => setReading(call, reading_id, { due_on: tomorrow }));
+  const move = () =>
+    ctx.inOrg(org_id, (call) => setReading(call, reading_id, { due_on: addDays(reading.today, 1) }));
   if (['registered', 'archived'].includes(reading.product_state)) {
     await move();
     return null;
@@ -196,16 +251,13 @@ async function make(ctx: JobContext, payload: Payload, reading: Reading): Promis
   const answer = await start(ctx, payload, async (begin, call) => {
     const now = await readingOf(call, { id: reading_id });
     if (now?.state !== 'due' || now.run_id !== null) return;
-    const run_id = await begin(
-      { reading_id, window: { from: now.block_start, to: now.block_end } },
-      `${kind}:${reading_id}:${now.today}`,
-    );
+    const run_id = await begin(await briefFor(call, product_id, now), `${kind}:${reading_id}:${now.today}`);
     await setReading(call, reading_id, { run_id, missing_metrics });
   });
-  if (answer === null) return readBefore(ctx, payload, reading);
+  if (answer === null) return readAgain(ctx, payload, addDays(reading.block_start, -blockDays));
   if ('waits' in answer) return answer.waits;
-  ctx.log.warn({ reading_id, because: answer.refused }, 'The reading waits for the next day');
-  await move();
+  ctx.log.warn({ reading_id, because: answer.refused }, 'The reading waits for a later day');
+  await ctx.inOrg(org_id, (call) => makeLater(call, product_id, reading));
   return null;
 }
 
@@ -213,7 +265,10 @@ async function make(ctx: JobContext, payload: Payload, reading: Reading): Promis
 async function close(ctx: JobContext, { org_id, product_id, reading_id }: Payload): Promise<void> {
   await ctx.inOrg(org_id, async (call) => {
     const reading = await readingOf(call, { id: reading_id });
-    if (reading === undefined || reading.state === 'read_again') return;
+    if (reading === undefined) return;
+    // An insight that its run saved has marked it before this.
+    if (reading.state !== 'due') await closeTasks(call, { kind: 'reading', id: reading_id }, [askKind]);
+    if (reading.state === 'read_again') return;
     const isFirst = reading.state === 'due';
     const run_id = isFirst ? reading.run_id : reading.read_again_run_id;
     if (run_id === null) return;
@@ -231,12 +286,11 @@ async function close(ctx: JobContext, { org_id, product_id, reading_id }: Payloa
         from: [reading.state],
         to: isFirst ? 'read' : 'read_again',
       });
-    } else if (isFirst && ['failed', 'stopped_budget'].includes(run.state)) {
-      if (reading.today >= addDays(latestOn(reading), triesDays)) {
-        ctx.log.error({ reading_id, run_id, run: run.state }, 'The block could not be read');
-        return;
-      }
-      await setReading(call, reading_id, { run_id: null, due_on: addDays(reading.today, 1) });
+      if (isFirst) await closeTasks(call, { kind: 'reading', id: reading_id }, [askKind]);
+    } else if (failedStates.has(run.state)) {
+      ctx.log.warn({ reading_id, run_id, run: run.state }, 'A block could not be read');
+      if (isFirst) await makeLater(call, product_id, reading);
+      else await setReading(call, reading_id, { read_again_run_id: null });
     }
   });
 }
@@ -256,15 +310,17 @@ export default defineJob({
       return (await make(ctx, payload, reading)) ?? undefined;
     }
     await close(ctx, payload);
-    if (reading.read_again_run_id !== null) return undefined;
-    return (await readBefore(ctx, payload, reading)) ?? undefined;
+    // Its own second reading, where that failed before, and the one of the block before it.
+    const own = await readAgain(ctx, payload, reading.block_start);
+    const before = await readAgain(ctx, payload, addDays(reading.block_start, -blockDays));
+    return own === null || (before !== null && before.later < own.later) ? (before ?? undefined) : own;
   },
   /** The sweep finds a reading that is due every minute, so one that fails for good is looked at once a day. */
-  async gaveUp(ctx, { org_id, reading_id }) {
+  async gaveUp(ctx, { org_id, product_id, reading_id }) {
     await ctx.inOrg(org_id, async (call) => {
       const reading = await readingOf(call, { id: reading_id });
       if (reading?.state !== 'due' || reading.run_id !== null || reading.due_on > reading.today) return;
-      await setReading(call, reading_id, { due_on: addDays(reading.today, 1) });
+      await makeLater(call, product_id, reading);
     });
   },
 });

@@ -5,6 +5,7 @@
  */
 import { adapters } from '@superseo/api/connections';
 import { SecretDoesNotOpen } from '@superseo/api/domain/secrets/index';
+import { isOwnInstance } from '@superseo/api-contract/manifest/providers';
 import { type CheckDay, checkDaySchema } from '@superseo/api-contract/ops/admin/connector';
 import type { CheckedApp } from '@superseo/connectors';
 import { sql } from 'kysely';
@@ -52,7 +53,8 @@ export default defineJob({
     const { host } = ctx.ports.connectors;
     const read = async (): Promise<AppFacts | null> => {
       const app = (await readApps(ctx)).find(({ id }) => id === connector_id);
-      return app === undefined || !app.is_enabled || !app.has_credential ? null : app;
+      if (app === undefined || !app.is_enabled) return null;
+      return app.has_credential || isOwnInstance(app.provider) ? app : null;
     };
     const app = await read();
     if (app === null) return;
@@ -93,6 +95,13 @@ export default defineJob({
         );
       }
     });
+    if (found.health === 'failing' && isOwnInstance(app.provider)) {
+      // Nobody else is told: no connection is lost by it, and what waits for a search only waits (25 section 9).
+      ctx.log.warn(
+        { alert: 'own_instance_failing', level_of_alert: 'warn', provider: app.provider, why: found.detail },
+        'A service that the platform runs itself does not do its work',
+      );
+    }
     ctx.log.info({ provider: app.provider, host: app.host, health: found.health }, 'A connector');
   },
 });

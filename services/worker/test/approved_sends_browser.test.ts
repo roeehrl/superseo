@@ -1,8 +1,16 @@
 /** An approved item that leaves through a browser session. Chapter 19 sections 7 and 10, chapter 21 section 14. */
-import { buildBrowserSession } from '@superseo/testing/builders/connections_browser';
+import { json } from '@superseo/db';
+import {
+  buildBrowserSession,
+  buildHandoff,
+  buildRecording,
+} from '@superseo/testing/builders/connections_browser';
+import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { storeWorld } from '../../api/test/routes/main/store/world.ts';
 import { scriptBrowser } from '../src/testing.ts';
+import { briefOf } from './agent_reading/world.ts';
 import { createWorld, minute, org_id, type World } from './approved_sends/world.ts';
 
 // Several minutes of the clock pass in one test, with a database behind each of them.
@@ -128,5 +136,109 @@ describe('an item of the browser', () => {
     await world.send(id);
     expect(await world.stateOf('approvals', id)).toBe('void');
     expect(await sessionsOf(id)).toEqual([]);
+  });
+
+  /** The page asked for a person during the write, as `browser.act` leaves it. */
+  async function handedOff(reason: string) {
+    const browser = scriptBrowser(app, () => ({ tree: 'x' }));
+    said('A person has to pass the check', 'needs_person');
+    const made = await form();
+    await world.queued(made.id);
+    expect(own(await world.work())).toMatchObject([{ outcome: 'waits' }]);
+    const [session] = await sessionsOf(made.id);
+    const session_id = String(session?.id);
+    const now = app.clock.now();
+    await world.query(sql`update browser_sessions set state = 'handoff', place = 'cloud', waits_for = null,
+      starting_at = ${now}, running_at = ${now}, deadline_at = ${new Date(now.getTime() + 60 * minute)}
+      where id = ${session_id}`);
+    const handoff = await buildHandoff(app.build, { org_id, session_id, reason: 'captcha', state: 'taken' });
+    await world.query(sql`update approvals set refused_at = ${now}, refused_reason = ${reason}
+      where id = ${made.id}`);
+    app.clock.advance(minute);
+    expect(own(await world.work()), 'it waits as long as the person works').toMatchObject([
+      { outcome: 'waits' },
+    ]);
+    app.clock.advance(minute);
+    expect(own(await world.work())).toMatchObject([{ outcome: 'waits' }]);
+    await world.query(
+      sql`update handoffs set state = 'returned', ended_at = ${app.clock.now()} where id = ${handoff.id}`,
+    );
+    await world.query(sql`update browser_sessions set state = 'running' where id = ${session_id}`);
+    return { ...made, browser, session_id };
+  }
+
+  test('goes on in the same session once the person has handed it back', async () => {
+    const { id, session_id, task } = await handedOff('The page asked for something that a person has to do');
+    said('It is submitted', 'goal_met');
+    app.clock.advance(minute);
+    expect(own(await world.work())).toMatchObject([{ outcome: 'waits' }]);
+    expect(await world.approval(id)).toMatchObject({ refused_at: null, refused_reason: null });
+    const run = await world.only(
+      sql<{ id: string }>`select id from runs where trigger_detail ->> 'key' = ${`send.approved:${id}:1`}`,
+    );
+    expect(await briefOf(app, run.id)).toMatchObject({ session_id, approval_id: id });
+    expect(await sessionsOf(id), 'no second session is opened').toHaveLength(1);
+    await world.query(sql`update approvals set state = 'used', sends_done = 1, used_at = ${app.clock.now()}
+      where id = ${id}`);
+    app.clock.advance(minute);
+    expect(own(await world.work())).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.stateOf('tasks', task.id)).not.toBe('needs_person');
+  });
+
+  test.each([
+    ['in a signed-in session, whose write has the key of the item', true],
+    ['on the open web, whose write has a key of its own', false],
+  ])('is not submitted a second time after a press %s', async (_name, isKeyed) => {
+    const reason = 'It was pressed, and nobody knows yet whether it was sent. A person looks on the site';
+    const { id, session_id, task, version } = await handedOff(reason);
+    const at = app.clock.now().toISOString();
+    const line = {
+      n: 1,
+      at,
+      by: 'agent',
+      what: 'press',
+      address: null,
+      outcome: 'failed',
+      reason: 'No answer',
+      cost_micros: 0,
+      frame: null,
+      once: isKeyed ? id : 'the hash of the page and its fields',
+      write: isKeyed ? null : { approval_id: id, draft_version_id: version.id, submits: true },
+    };
+    await buildRecording(app.build, { org_id, session_id, action_log: json([line]) as never });
+    app.clock.advance(minute);
+    await world.work();
+    expect(await world.approval(id)).toMatchObject({ state: 'approved', refused_reason: reason });
+    expect(await world.stateOf('tasks', task.id)).toBe('needs_person');
+    const runs = await world.query(
+      sql`select id from runs where trigger_detail ->> 'key' = ${`send.approved:${id}:1`}`,
+    );
+    expect(runs).toEqual([]);
+  });
+
+  test('that started an experiment in the console of Google Play makes it run', async () => {
+    const stores = storeWorld(app);
+    const of = await stores.listed('google_play');
+    const { id: play } = await buildVenue(app.build, { network: 'google_play', name: 'Google Play' });
+    await stores.signedIn(play);
+    const { id: experiment } = await stores.planned(of);
+    const id = await stores.ask('store.experiment_start', experiment);
+    await app.approve(id);
+    expect((await app.runApproved(id)).status).toBe('ok');
+    expect((await world.approval(id)).route).toBe('browser');
+    const at = app.clock.now();
+    await world.query(sql`update approvals set state = 'used', sends_done = 1, used_at = ${at}, leaves_at = ${at}
+      where id = ${id}`);
+    await world.send(id);
+    expect(await app.find('store_experiments', experiment)).toMatchObject({
+      state: 'running',
+      start_approval_id: id,
+      started_at: at,
+    });
+    expect(await world.eventsOf(experiment)).toContain('experiment.started');
+    await world.send(id);
+    expect((await world.eventsOf(experiment)).filter((name) => name === 'experiment.started')).toHaveLength(
+      1,
+    );
   });
 });

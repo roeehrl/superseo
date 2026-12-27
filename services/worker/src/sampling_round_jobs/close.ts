@@ -6,11 +6,13 @@
 
 import { type AnswerRow, answerRows, itemDimension, shareIn } from '@superseo/api/domain/metrics/answers';
 import { addDays, localTime } from '@superseo/api/domain/release/zone';
+import { type Mark, marksIn } from '@superseo/api/metrics';
 import { answerSampling } from '@superseo/api-contract/manifest/metrics';
 import { sql } from 'kysely';
 import { type Point, writePoints } from '../collecting/points.ts';
 import type { JobContext } from '../context.ts';
 import { type Later, later } from '../define.ts';
+import { contextFor } from '../operation-context.ts';
 import {
   closesAtLatest,
   countRuns,
@@ -21,6 +23,7 @@ import {
   type OrgCall,
   orgOf,
   type Round,
+  retireReplaced,
   runsLeft,
 } from './rounds.ts';
 import { readSortingWorld, sortSource } from './sort.ts';
@@ -49,10 +52,12 @@ export async function closeRound(
       .where('org_id', '=', org_id)
       .where('id', '=', round.id)
       .execute();
+    // A version that a newer one replaced while this round went on is asked no more.
+    await retireReplaced(call, ctx, now.prompt_set_id);
     await foldSources(call, round, now);
     if (now.state === 'closed' && now.trigger === 'schedule') {
       await endPilots(ctx, call, round);
-      await writeShares(call, now);
+      await writeShares(ctx, call, now);
     }
     return undefined;
   });
@@ -189,7 +194,24 @@ export function sharePoints(rows: readonly AnswerRow[], day: string): Point[] {
   return points;
 }
 
-async function writeShares(call: OrgCall, round: Round): Promise<void> {
+/**
+ * The answers since the last new model of each engine. A new model starts a new baseline, and the two sides of its mark
+ * are never in one figure: chapter 10 section 7.3. The marks come with the latest first.
+ */
+export function afterNewModels(
+  rows: readonly AnswerRow[],
+  marks: readonly Pick<Mark, 'kind' | 'subject' | 'starts_on'>[],
+): AnswerRow[] {
+  return rows.filter(({ engine, day }) => {
+    const mark = marks.find(
+      ({ kind, subject }) =>
+        kind === answerSampling.new_model_annotation && (subject === '' || subject === engine),
+    );
+    return mark === undefined || day >= mark.starts_on;
+  });
+}
+
+async function writeShares(ctx: JobContext, call: OrgCall, round: Round): Promise<void> {
   const org_id = orgOf(call);
   const { time_zone } = await call.trx
     .selectFrom('organizations')
@@ -197,15 +219,19 @@ async function writeShares(call: OrgCall, round: Round): Promise<void> {
     .where('id', '=', org_id)
     .executeTakeFirstOrThrow();
   const to = localTime(round.closed_at ?? call.clock.now(), time_zone).date;
+  const days = { from: addDays(to, 1 - answerSampling.rounds_per_block * 7), to };
   const rows = await answerRows(call.trx, {
     orgId: org_id,
     timeZone: time_zone,
-    days: { from: addDays(to, 1 - answerSampling.rounds_per_block * 7), to },
+    days,
     productIds: [round.product_id],
   });
+  const marks = (await marksIn(contextFor(call, ctx), days, round.product_id)).filter(
+    ({ starts_on }) => starts_on >= days.from,
+  );
   await writePoints(
     call,
     { product_id: round.product_id, kind: 'sample.answer', time_zone },
-    sharePoints(rows, to),
+    sharePoints(afterNewModels(rows, marks), to),
   );
 }

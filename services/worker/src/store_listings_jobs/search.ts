@@ -26,7 +26,7 @@ import {
   searchAddress,
   searchPageVersion,
 } from './search-page.ts';
-import { type Listing, type OrgCall, readListing } from './source.ts';
+import { type Listing, type OrgCall, placeOf, readListing } from './source.ts';
 import { atDepth, type Term, tryAgain } from './term.ts';
 import { readAtVendor } from './vendor-reading.ts';
 
@@ -49,14 +49,6 @@ function failedBecause({ reason, session_id, detail }: SessionEnd): Seen {
   if (reason === 'not_allowed') throw new GiveUpError(detail);
   return { failed: reason === 'nobody_came' ? 'challenged' : 'timeout', session_id };
 }
-
-/** The place of the rulebook whose pages these are. The most general one, where it has more of the store. */
-const placeOf = (ctx: JobContext, orgId: string, store: SearchedStore): Promise<string | null> =>
-  ctx.inOrg(orgId, async ({ trx }) => {
-    const { rows } = await sql<{ id: string }>`
-      select id from venues where network = ${store} order by created_at, id limit 1`.execute(trx);
-    return rows[0]?.id ?? null;
-  });
 
 async function readOnPage(
   ctx: JobContext,

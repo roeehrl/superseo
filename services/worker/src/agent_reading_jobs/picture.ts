@@ -14,9 +14,9 @@ export interface PictureToTake {
   readonly account_id: string;
   readonly run_id: string;
   readonly address: string;
-  /** What the picture shows, for the name of the file. */
+  /** What the picture shows, for the name of the file. Its ending follows from what the browser gives. */
   readonly name: string;
-  /** The same for each try of the same reading. */
+  /** The same for each try of the same reading, and so without an ending. */
   readonly key: string;
 }
 export type Picture =
@@ -53,14 +53,17 @@ export async function takePicture(ctx: JobContext, asked: PictureToTake): Promis
     const id = ctx.ids.next();
     await call.trx
       .insertInto('files')
-      .values({ id, org_id, product_id, run_id, kind: 'capture', name, r2_key, content_type: 'image/png' })
+      .values({ id, org_id, product_id, run_id, kind: 'capture', name, r2_key, content_type: 'image/jpeg' })
       .execute();
     await ctx.ports.machines.created(call, { table: 'files', id, state: 'preparing', product_id });
     return { id, state: 'preparing', failed_reason: null };
   });
   if (file.state === 'ready') return { file_id: file.id };
   if (file.state !== 'preparing') return { failed: file.failed_reason ?? 'It was deleted.', isOver: false };
-  const end = (to: 'ready' | 'failed', set: { size_bytes: number } | { failed_reason: string }) =>
+  const end = (
+    to: 'ready' | 'failed',
+    set: { size_bytes: number; content_type: string; name: string } | { failed_reason: string },
+  ) =>
     ctx.inOrg(org_id, (call) =>
       ctx.ports.machines.transition(call, { table: 'files', id: file.id, from: ['preparing'], to, set }),
     );
@@ -81,8 +84,11 @@ export async function takePicture(ctx: JobContext, asked: PictureToTake): Promis
     await end('failed', { failed_reason: failed });
     return { failed, isOver: 'ended' in taken && stopsAll.has(taken.ended.reason) };
   }
-  const { size_bytes } = await ctx.ports.files.put({ key: r2_key, ...(await bytesOf(ctx, taken.done.at)) });
-  await end('ready', { size_bytes });
+  // The browser says what kind of picture it gives, and the file says the same wherever it is opened.
+  const { body, content_type } = await bytesOf(ctx, taken.done.at);
+  const { size_bytes } = await ctx.ports.files.put({ key: r2_key, body, content_type });
+  const ending = content_type === 'image/jpeg' ? 'jpg' : content_type.split('/')[1];
+  await end('ready', { size_bytes, content_type, name: `${name}.${ending}` });
   await ctx.ports.files.remove(taken.done.at);
   return { file_id: file.id };
 }

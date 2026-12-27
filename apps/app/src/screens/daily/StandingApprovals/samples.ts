@@ -202,13 +202,15 @@ export const releasedOf = (more: Partial<Released>): Released => ({
   written_to: [],
   ...more,
 });
-export const releases = (items: readonly Released[]) =>
-  ok({
+export const releases = (items: readonly Released[]) => {
+  const { length: left } = items;
+  return ok({
     items,
     next_cursor: null,
     standing_approval: { id: ids.bluesky, kind: 'post_api' as const, sentence: working.sentence },
-    counts: { left: items.length, leaves_later: 0, cancelled: 0, held: 0 },
+    counts: { left, leaves_later: 0, cancelled: 0, held: 0 },
   });
+};
 
 const productOf = (id: string, key: string, name: string) =>
   record(productRowSchema, { id, key, name, state: 'planned' });

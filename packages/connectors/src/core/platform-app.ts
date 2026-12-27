@@ -45,6 +45,8 @@ export interface QuotaReading {
 }
 
 export interface AppCheck {
+  /** What a person of the platform should know though it answers. */
+  readonly note?: string;
   /** What the provider itself says. Empty where it says nothing: then the host's own count is what there is. */
   readonly quotas: readonly QuotaReading[];
 }
@@ -55,7 +57,8 @@ export interface PlatformApp extends Omit<Speaker, 'provider' | 'hosts' | 'limit
   readonly hosts: Connector['hosts'];
   /** Of the adapter that shares its pace with the check. Left out: a check takes from none. */
   readonly limits?: Connector['limits'];
-  readonly credential: AppCredential;
+  /** Null: the platform runs the service itself (`own_instance`), and there is no credential. */
+  readonly credential: AppCredential | null;
   /** Whether the provider knows the app and its secret, with calls that cost next to nothing. Throws when not. */
   check(context: ConnectorContext): Promise<AppCheck>;
 }
@@ -82,7 +85,8 @@ export type AppQuota =
 export interface OpenedApp {
   readonly provider: string;
   readonly host: string;
-  readonly credential: string;
+  /** Null where the app has none. */
+  readonly credential: string | null;
   readonly previous: string | null;
 }
 
@@ -120,11 +124,11 @@ export function createPlatformApps(options: HostOptions, engine: Engine) {
   const appOf = (provider: string): PlatformApp | undefined =>
     connectors.find(({ platform_app }) => platform_app?.key === provider)?.platform_app;
 
-  async function tried(app: PlatformApp, host: string, credential: string, signal?: AbortSignal) {
+  async function tried(app: PlatformApp, host: string, credential: string | null, signal?: AbortSignal) {
     const read = readApp(credential) ?? {};
     const speaker: Speaker = { ...app, provider: app.key, limits: app.limits ?? [] };
     const refused = (text: string) => new ConnectorError('app_refused', text, { provider: app.key });
-    const missing = missingParts(app.credential, read);
+    const missing = app.credential === null ? [] : missingParts(app.credential, read);
     if (missing.length > 0) throw refused(`The credential lacks these parts: ${missing.join(', ')}`);
     for (let again = false; ; again = true) {
       const made = createContext(parts, speaker, {
@@ -155,9 +159,11 @@ export function createPlatformApps(options: HostOptions, engine: Engine) {
       call: PortCall<Trx>,
       { provider, host = '' }: { readonly provider: string; readonly host?: string },
     ): Promise<OpenedApp | null> {
-      if (appOf(provider) === undefined) return null;
+      const app = appOf(provider);
+      if (app === undefined) return null;
       const row = await secrets.openPlatformApp(call, { provider, ...(host === '' ? {} : { host }) });
-      if (row === null || !row.is_enabled || row.credential === null) return null;
+      if (row === null || !row.is_enabled) return null;
+      if (row.credential === null && app.credential !== null) return null;
       return { provider, host, credential: row.credential, previous: row.previous };
     },
 
@@ -178,6 +184,7 @@ export function createPlatformApps(options: HostOptions, engine: Engine) {
       let said: AppCheck = { quotas: [] };
       try {
         said = await tried(app, host, credential, signal);
+        detail = said.note ?? null;
       } catch (error) {
         if (!(error instanceof ConnectorError) || error.kind === 'cancelled') throw error;
         health = 'failing';

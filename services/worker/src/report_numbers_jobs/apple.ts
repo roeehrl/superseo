@@ -8,9 +8,12 @@
  *
  * https://developer.apple.com/documentation/analytics-reports/data-completeness-corrections
  */
+import type { PortCall } from '@superseo/api-contract/ports';
+import type { Trx } from '@superseo/db';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { addDays } from '../api.ts';
-import type { Point } from '../collecting/index.ts';
+import type { CollectorRun, Point } from '../collecting/index.ts';
 import { createTally, type Kept, type Split, type Subject } from './splits.ts';
 
 const arrival = {
@@ -62,6 +65,8 @@ const metricsOf = {
   downloads: ['appstore.first_downloads'],
   sessions: ['appstore.sessions', 'appstore.kept_7d'],
 } as const satisfies Record<Kind, readonly string[]>;
+export const reportKinds = ['discovery', 'downloads', 'sessions'] as const satisfies readonly Kind[];
+export const awaitedShape = z.array(z.enum(reportKinds)).catch([]);
 export const appleMetrics: readonly string[] = Object.values(metricsOf).flat();
 
 /** The days after which Apple calls a day complete: a file of the 12th has the 9th to its end. */
@@ -160,4 +165,60 @@ export function applePoints(subject: Subject, days: AppleDays, kept: readonly Ke
     isOpen: (metric, day, split) =>
       day > addDays(dayOf(metric, day, split)?.made_on ?? day, -completeAfter[reportOf(metric)]),
   });
+}
+
+export type LastDays = Readonly<Partial<Record<Kind, string>>>;
+
+/** The last day that is kept of some reports. One that has none yet is left out. */
+export async function lastDaysOf(
+  { trx, orgId }: PortCall<Trx>,
+  { product_id }: Pick<CollectorRun, 'product_id'>,
+  subject: Subject,
+  kinds: readonly Kind[],
+): Promise<LastDays> {
+  const { rows } = await sql<{ metric: string; day: string }>`
+    select metric_key as metric, max(day)::text as day from metric_snapshots
+    where org_id = ${orgId} and product_id = ${product_id} and source = 'appstore_reports'
+      and metric_key = any(${kinds.flatMap((kind) => [...metricsOf[kind]])}::text[])
+      and dimensions ->> ${subject.dimension} = ${subject.name}
+    group by metric_key`.execute(trx);
+  return Object.fromEntries(
+    kinds.flatMap((kind) => {
+      const last = rows
+        .flatMap(({ metric, day }) => ((metricsOf[kind] as readonly string[]).includes(metric) ? [day] : []))
+        .sort()
+        .at(-1);
+      return last === undefined ? [] : [[kind, last]];
+    }),
+  );
+}
+
+/**
+ * The days that no report has, between the last that was kept and the first that a report brings again. Each report
+ * comes back at its own time: `left` are those that did not yet. One mark for all of them where they lost the same days.
+ */
+export function gapsOf(awaited: readonly Kind[], lastDays: LastDays, days: AppleDays) {
+  const left: Kind[] = [];
+  const lost: { kind: Kind; from: string; to: string }[] = [];
+  for (const kind of awaited) {
+    const last = lastDays[kind];
+    const [first] = [...days.values()]
+      .flatMap(({ report, day }) => (report === kind && (last === undefined || day > last) ? [day] : []))
+      .sort();
+    if (first === undefined) {
+      left.push(kind);
+      continue;
+    }
+    if (last === undefined) continue;
+    const [from, to] = [addDays(last, 1), addDays(first, -1)];
+    if (from <= to) lost.push({ kind, from, to });
+  }
+  const [one] = lost;
+  const isOne =
+    lost.length === reportKinds.length && lost.every(({ from, to }) => from === one?.from && to === one.to);
+  const gaps =
+    isOne && one !== undefined
+      ? [{ subject: 'appstore_reports', from: one.from, to: one.to }]
+      : lost.flatMap(({ kind, from, to }) => metricsOf[kind].map((subject) => ({ subject, from, to })));
+  return { gaps, left };
 }

@@ -13,7 +13,7 @@ import { annotate } from '../collecting/marks.ts';
 import type { JobContext } from '../context.ts';
 import { contextFor } from '../operation-context.ts';
 import { type Access, accessTo, queueOf, type SetRow } from './access.ts';
-import { hour, type OrgCall, orgOf, type Round } from './rounds.ts';
+import { hour, type OrgCall, orgOf, type Round, retireReplaced } from './rounds.ts';
 
 const week = 7 * 24 * hour;
 /** The words of `sample.schedule_get`, so that the grid gives the reason that the schedule gave before. */
@@ -188,7 +188,7 @@ async function openRound(
   }
   await machines.transition(call, { table: 'sample_rounds', id: round.id, to: 'open', set: set_ });
   for (const one of ready) await planEngine(call, { set, round, access: one, asked });
-  await retireOlder(ctx, call, set);
+  await retireReplaced(call, ctx, set.id);
   if (round.trigger === 'schedule') await markNewBaseline(call, set, round);
   ctx.log.info(
     { round_id: round.id, runs: planned, hours: hoursOf(asked, pacingOf(set)), skipped_engines },
@@ -278,25 +278,6 @@ async function planEngine(
       queue: queueOf(org_id, access),
       run_at: sampled_at,
     });
-  }
-}
-
-/** The versions before this one are asked no more, and a yes that no released version rests on is used up. */
-async function retireOlder({ ports }: JobContext, call: OrgCall, set: SetRow): Promise<void> {
-  const org_id = orgOf(call);
-  const { rows } = await sql<{ id: string; approval_id: string | null }>`
-    select o.id, o.approval_id from prompt_sets o join prompt_sets n on n.id = ${set.id}
-    where o.org_id = ${org_id} and o.product_id = n.product_id and o.setting = n.setting
-      and o.version < n.version and o.state = 'released' order by o.version`.execute(call.trx);
-  for (const { id } of rows)
-    await ports.machines.transition(call, { table: 'prompt_sets', id, to: 'retired' });
-  for (const approval of new Set(rows.flatMap(({ approval_id }) => approval_id ?? []))) {
-    const { rows: used } = await sql<{ id: string }>`
-      select a.id from approvals a where a.org_id = ${org_id} and a.id = ${approval} and a.state = 'approved'
-        and not exists (select from prompt_sets o where o.approval_id = a.id and o.state = 'released')`.execute(
-      call.trx,
-    );
-    for (const { id } of used) await ports.machines.transition(call, { table: 'approvals', id, to: 'used' });
   }
 }
 

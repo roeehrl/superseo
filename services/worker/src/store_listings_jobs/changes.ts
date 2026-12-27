@@ -11,7 +11,7 @@ import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import { contextFor } from '../operation-context.ts';
 import type { Fields } from './public-page.ts';
-import { type Listing, type OrgCall, orgOf, sameText } from './source.ts';
+import { type AnyListing, type OrgCall, orgOf, sameText } from './source.ts';
 
 /** A placement of a change to this listing. */
 export interface Sent {
@@ -31,7 +31,7 @@ const looksBackDays = 180;
 /** The changes that were sent to this listing or typed in there, the newest first. */
 export async function sentChanges(
   { trx, orgId, clock }: OrgCall,
-  { id, product_id, store }: Listing,
+  { id, product_id, store }: AnyListing,
 ): Promise<Sent[]> {
   const { rows } = await sql<Sent>`
     select p.id, p.state, p.posted_at, p.task_id, coalesce(l.locale, a.payload ->> 'language', v.language) as locale,
@@ -56,14 +56,14 @@ export async function sentChanges(
 }
 
 /** The payload says `description`, and Google Play has a short and a full one. */
-const nameIn = ({ store }: Pick<Listing, 'store'>, field: string): string =>
+const nameIn = ({ store }: Pick<AnyListing, 'store'>, field: string): string =>
   store === 'google_play' && field === 'description' ? 'full_description' : field;
 /** No field of a listing, or one that the pictures of the change stand for. */
 const noText: ReadonlySet<string> = new Set(['screenshots', 'previews', 'new_version']);
 
 /** The words that a change puts into each field, by the name that a reading has for it. */
 export function wordsOf(
-  listing: Pick<Listing, 'store'>,
+  listing: Pick<AnyListing, 'store'>,
   { fields }: Pick<Sent, 'fields'>,
 ): Map<string, string> {
   return new Map(
@@ -92,7 +92,7 @@ const mediaOf = (fields: Readonly<Record<string, unknown>>): string =>
  * are others than before the change was sent.
  */
 export function isShown(
-  listing: Pick<Listing, 'store'>,
+  listing: Pick<AnyListing, 'store'>,
   sent: Sent,
   now: Fields,
   before: Readonly<Record<string, unknown>> | null,
@@ -127,7 +127,7 @@ export async function markListing(
 /** The store shows what was sent: the placement is live, and the numbers get their mark. */
 export async function goLive(
   call: OrgCall,
-  listing: Listing,
+  listing: AnyListing,
   sent: Sent,
   shown: { readonly locale: string; readonly day: string },
 ): Promise<void> {
@@ -153,10 +153,13 @@ const words = (field: string): string => field.replaceAll('_', ' ');
 export const listOf = (fields: readonly string[]): string =>
   new Intl.ListFormat('en', { type: 'conjunction' }).format(fields.map(words));
 
+/** The mark that spoils the result of one experiment has the experiment as its subject. */
+export const disturbedSubject = (experimentId: string): string => `store_experiment:${experimentId}`;
+
 /** Somebody changed it in the store itself. A test that runs there is not read as one of two equal halves. */
 export async function changedOutside(
   call: OrgCall,
-  listing: Listing,
+  listing: AnyListing,
   at: { readonly locale: string; readonly day: string; readonly note: string },
 ): Promise<void> {
   const mark = {
@@ -180,6 +183,7 @@ export async function changedOutside(
   await markListing(call, {
     ...mark,
     kind: 'experiment_disturbed',
+    subject: disturbedSubject(running.id),
     note: `The listing changed while an experiment ran on it, so its result is not used. ${at.note}`,
   });
 }
@@ -191,7 +195,7 @@ export async function changedOutside(
 export async function refusedByStore(
   ctx: JobContext,
   call: OrgCall,
-  listing: Listing,
+  listing: AnyListing,
   sent: Sent,
   reason: string,
 ): Promise<void> {

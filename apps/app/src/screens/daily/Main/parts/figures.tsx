@@ -83,12 +83,18 @@ function OneValue({ value, product }: { value: Value; product: Product | undefin
 
 function OneShare({ share, product }: { share: Share; product: Product | undefined }) {
   const { t, format } = useWords();
-  const { value, low, high, base, state_text, window } = share;
+  const { value, low, high, count, base, state_text, window } = share;
   return (
     <Stack gap={2}>
       <ProductName product={product} />
       {value === null ? (
-        <MissingNumber gone={{ gap: 'not_in_yet', ...(state_text === null ? {} : { why: state_text }) }} />
+        // Too few for a share. How many of how many is known all the same.
+        <>
+          {base === 0 ? null : (
+            <Text>{t('main.figure.of', { named: format.number(count), count: base })}</Text>
+          )}
+          <MissingNumber gone={{ gap: 'not_in_yet', ...(state_text === null ? {} : { why: state_text }) }} />
+        </>
       ) : (
         <Sounding
           value={value}
@@ -133,75 +139,75 @@ export function Figures({
   const shares = useRead('sample.share', { ...of, by: 'engine' }, { events: ['round.*'] });
   const productOf = (id: string | null) =>
     products.length < 2 ? undefined : products.find((one) => one.id === id);
+  const named = (
+    <Card title={t('main.figure.named')} level={2} anchor="figure-answers.named">
+      <Reading read={shares}>
+        {({ items }) => {
+          const across = items.filter(({ engine, metric }) => engine === null && metric === 'answers.named');
+          return across.length === 0 ? (
+            <Text size="small" tone="dim">
+              {t('main.figure.not_sampled')}
+            </Text>
+          ) : (
+            <Stack gap={12}>
+              {across.map((share) => (
+                <OneShare key={share.product_id} share={share} product={productOf(share.product_id)} />
+              ))}
+            </Stack>
+          );
+        }}
+      </Reading>
+    </Card>
+  );
   return (
     <Stack gap={8}>
-      <Cols min={240}>
-        <Card title={t('main.figure.named')} level={2} anchor="figure-answers.named">
-          <Reading read={shares}>
-            {({ items }) => {
-              const across = items.filter(
-                ({ engine, metric }) => engine === null && metric === 'answers.named',
-              );
-              return across.length === 0 ? (
-                <Text size="small" tone="dim">
-                  {t('main.figure.not_sampled')}
-                </Text>
-              ) : (
-                <Stack gap={12}>
-                  {across.map((share) => (
-                    <OneShare key={share.product_id} share={share} product={productOf(share.product_id)} />
-                  ))}
-                </Stack>
-              );
-            }}
-          </Reading>
-        </Card>
-        <Reading read={values}>
-          {({ items }) => {
-            const inUse = (metric: string) =>
-              items.filter(
-                (one) => one.metric === metric && one.state !== 'not_connected' && one.state !== 'turned_off',
-              );
-            // A surface that nobody connected keeps one line, with the way to connect it.
-            const shown = (metric: string) => {
-              const used = inUse(metric);
-              return used.length > 0 ? used : items.filter((one) => one.metric === metric).slice(0, 1);
-            };
-            const names = (metric: string) => items.find((one) => one.metric === metric)?.name;
-            const cards = [
-              'search.clicks',
-              ...reached.filter((metric) => inUse(metric).length > 0),
-              'conversations.started',
-            ];
-            return (
-              <>
-                {cards.map((key) => {
-                  const name = names(key);
-                  return name === undefined ? null : (
-                    <Card
-                      key={key}
-                      title={name}
-                      level={2}
-                      note={t('main.figure.days')}
-                      anchor={`figure-${key}`}
-                    >
-                      <Stack gap={12}>
-                        {shown(key).map((value) => (
-                          <OneValue
-                            key={`${value.product_id} ${JSON.stringify(value.dimensions)}`}
-                            value={value}
-                            product={productOf(value.product_id)}
-                          />
-                        ))}
-                      </Stack>
-                    </Card>
-                  );
-                })}
-              </>
+      {values.state === 'ready' ? null : <Cols min={240}>{named}</Cols>}
+      <Reading read={values}>
+        {({ items }) => {
+          const inUse = (metric: string) =>
+            items.filter(
+              (one) => one.metric === metric && one.state !== 'not_connected' && one.state !== 'turned_off',
             );
-          }}
-        </Reading>
-      </Cols>
+          // A surface that nobody connected keeps one line, with the way to connect it.
+          const shown = (metric: string) => {
+            const used = inUse(metric);
+            return used.length > 0 ? used : items.filter((one) => one.metric === metric).slice(0, 1);
+          };
+          const names = (metric: string) => items.find((one) => one.metric === metric)?.name;
+          const cards = [
+            'search.clicks',
+            ...reached.filter((metric) => inUse(metric).length > 0),
+            'conversations.started',
+          ];
+          return (
+            <Cols min={240}>
+              {named}
+              {cards.map((key) => {
+                const name = names(key);
+                return name === undefined ? null : (
+                  <Card
+                    key={key}
+                    title={name}
+                    level={2}
+                    note={t('main.figure.days')}
+                    anchor={`figure-${key}`}
+                  >
+                    <Stack gap={12}>
+                      {shown(key).map((value) => (
+                        <OneValue
+                          key={`${value.product_id} ${JSON.stringify(value.dimensions)}`}
+                          value={value}
+                          product={productOf(value.product_id)}
+                        />
+                      ))}
+                    </Stack>
+                  </Card>
+                );
+              })}
+            </Cols>
+          );
+        }}
+      </Reading>
       <Row>
         <Link href={go.to('Numbers', {})}>{t('main.figure.all')}</Link>
       </Row>

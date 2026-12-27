@@ -42,6 +42,8 @@ const schema = z.discriminatedUnion('ROUTE_TABLE', [
     ...shared,
     MAIL_REPORT_SECRET_FILE: file,
     WEBPUSH_PUBLIC_KEY: z.string().min(1),
+    /** The SearXNG that searches the open web (22 section 17). It is the service of the stack, unless this says another. */
+    WEB_SEARCH_ORIGIN: origin.default('http://searxng:8080'),
   }),
   z.strictObject({ ROUTE_TABLE: z.literal('admin'), ...shared }),
 ]);

@@ -11,10 +11,11 @@ import { type Carrier, leave } from '../sending/index.ts';
 import { keyOf } from '../sending/leave.ts';
 import { writtenUnder } from '../sending/outcome.ts';
 import { sendByBrowser } from './browser.ts';
+import { endDoubt } from './doubt.ts';
 import { startCarrier, stopCarrier } from './experiments.ts';
 import { answerCarrier, noteCarrier } from './mails.ts';
 import { postCarrier, pullRequestCarrier } from './posts.ts';
-import { handBack, type TextPayload } from './shared.ts';
+import { handBack, howToAnswer, sayUnknown, type TextPayload } from './shared.ts';
 import { isStore, storeCarrier } from './stores.ts';
 
 export { findAtStore, nameAtStore } from './experiments.ts';
@@ -64,9 +65,15 @@ export async function sendApproved(ctx: JobContext, item: Item): Promise<Later |
   const row = await readRow(ctx, item);
   // Its organization, or what it was about, is gone.
   if (row === undefined) return undefined;
+  if (row.sending_since !== null && row.refused_at !== null) {
+    // Nobody knew whether it left. A person looked and said it, or else it is looked up once more.
+    if (await endDoubt(ctx, row)) return undefined;
+  }
   if (row.route === 'browser') return sendByBrowser(ctx, item);
   const end = await leave(ctx, item, carrierFor(row));
   if ('later' in end) return end;
+  if (end.end === 'unknown')
+    await ctx.inOrg(item.org_id, (call) => sayUnknown(call, row, `${end.reason} ${howToAnswer}`));
   ctx.log.info(
     { org_id: item.org_id, approval_id: item.approval_id, end: end.end },
     'The item was looked at',

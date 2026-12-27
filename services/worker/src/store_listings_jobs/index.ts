@@ -11,7 +11,7 @@
  */
 export { experimentPayload, followExperiment } from './experiment.ts';
 export { listingUnread, readStoreListing } from './listing.ts';
-export { readRatings } from './ratings.ts';
-export { readReviews } from './reviews.ts';
+export { ratingsUnread, readRatings } from './ratings.ts';
+export { readReviews, reviewsUnread } from './reviews.ts';
 export { readStoreSearch, searchPayload } from './search.ts';
 export { listingPayload } from './source.ts';

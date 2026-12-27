@@ -6,8 +6,10 @@ import { raiseTask } from '@superseo/api/machines';
 import { replyDays } from '@superseo/api/placements';
 import type { ApprovalRow } from '@superseo/api/release';
 import type { TextPayload } from '@superseo/api/releases';
-import type { FileStore } from '@superseo/api-contract/ports';
+import type { TaskKind } from '@superseo/api-contract/manifest/task-kinds';
+import type { FileStore, PortCall } from '@superseo/api-contract/ports';
 import { ConnectorError } from '@superseo/connectors';
+import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { deskFor, markRefused, type WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
@@ -118,6 +120,9 @@ const listingKinds: Readonly<Record<string, string>> = {
   'communities.directory_submission': 'directory',
 };
 
+/** What was posted, and when: the provider's own time, for an item that is found there afterwards. */
+export type Posted = Omit<Placed, 'parent_placement_id'> & { readonly posted_at?: Date | null };
+
 /**
  * The placement of an item, and what follows from it as from a post that a person records: the conversation is
  * answered, the thread under it is read for 14 days, and what waited for a launch goes on.
@@ -125,9 +130,11 @@ const listingKinds: Readonly<Record<string, string>> = {
 export async function recordPost(
   ctx: WriteContext,
   row: ApprovalRow,
-  placed: Omit<Placed, 'parent_placement_id'>,
+  { posted_at = null, ...placed }: Posted,
 ): Promise<string> {
   const { trx, orgId, now } = ctx;
+  // The clock of a provider may be ahead of ours.
+  const at = posted_at !== null && posted_at < now ? posted_at : now;
   const desk = actOf(ctx.port);
   const task =
     row.task_id === null
@@ -145,10 +152,20 @@ export async function recordPost(
     ...placed,
     parent_placement_id: task?.origin === 'reply' ? task.placement_id : null,
   });
+  if (at < now) {
+    // The limits of a place count it on the day it was posted. The looks at it count from now on (21 section 9).
+    await trx
+      .updateTable('placements')
+      .set({ posted_at: at })
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .where('approval_id', '=', row.id)
+      .execute();
+  }
   if (placed.is_shared_url !== true) {
     await trx
       .updateTable('placements')
-      .set({ replies_until: new Date(now.getTime() + replyDays * day) })
+      .set({ replies_until: new Date(at.getTime() + replyDays * day) })
       .where('org_id', '=', orgId)
       .where('id', '=', id)
       .where('replies_until', 'is', null)
@@ -185,12 +202,48 @@ export async function recordPost(
   );
   await trx
     .updateTable('product_venues')
-    .set({ last_activity_at: sql<Date>`greatest(last_activity_at, ${now}::timestamptz)` })
+    .set({ last_activity_at: sql<Date>`greatest(last_activity_at, ${at}::timestamptz)` })
     .where('org_id', '=', orgId)
     .where('product_id', '=', product_id)
     .where('venue_id', '=', venue_id)
     .execute();
   return id;
+}
+
+/** The kind of the task that asks a person about an item which has none of its own. */
+export const kindFor = ({
+  mailbox_id,
+  record_kind,
+}: Pick<ApprovalRow, 'mailbox_id' | 'record_kind'>): TaskKind =>
+  mailbox_id !== null
+    ? 'outreach.unsorted'
+    : record_kind === 'store_experiment'
+      ? 'stores.listing_experiment'
+      : 'communities.venue_review';
+
+/** How a person answers an item that nobody knows the end of. `approved_sends_jobs/doubt.ts` hears it. */
+export const howToAnswer =
+  'If it is there, record its address, or mark the task as done. If it is not, skip the task: then it can be asked for again.';
+
+/**
+ * The words on an item that may be at its provider. It stays marked as sending, so that it is never sent blindly,
+ * and `approval.get` and the task say what is not known.
+ */
+export async function sayUnknown(
+  { trx, clock }: PortCall<Trx>,
+  { org_id, id }: Pick<ApprovalRow, 'id' | 'org_id'>,
+  reason: string,
+): Promise<void> {
+  await trx
+    .updateTable('approvals')
+    .set({ refused_at: clock.now(), refused_reason: reason })
+    .where('org_id', '=', org_id)
+    .where('id', '=', id)
+    .where('state', '=', 'approved')
+    .where('sending_since', 'is not', null)
+    // The first time counts: what a person says of it is newer than that.
+    .where('refused_at', 'is', null)
+    .execute();
 }
 
 /**
@@ -200,10 +253,11 @@ export async function recordPost(
 export async function handBack(
   ctx: JobContext,
   row: Pick<ApprovalRow, 'id' | 'org_id'>,
-  reason: string,
+  why: string,
   { keepsMark = false }: { readonly keepsMark?: boolean } = {},
 ): Promise<void> {
   const { ports, hard } = ctx;
+  const reason = keepsMark ? `${why} ${howToAnswer}` : why;
   await ctx.inOrg(row.org_id, async (call) => {
     const desk = deskFor(call, ports.machines, hard);
     const now = await desk.trx
@@ -214,7 +268,8 @@ export async function handBack(
       .forUpdate()
       .executeTakeFirst();
     if (now?.state !== 'approved') return;
-    if (!keepsMark) await markRefused(desk, row.id, reason);
+    if (keepsMark) await sayUnknown(call, row, reason);
+    else await markRefused(desk, row.id, reason);
     const task =
       now.task_id === null
         ? undefined
@@ -241,12 +296,7 @@ export async function handBack(
     await raiseTask(call, {
       product_id: now.product_id,
       campaign_id: now.campaign_id,
-      kind:
-        now.mailbox_id !== null
-          ? 'outreach.unsorted'
-          : now.record_kind === 'store_experiment'
-            ? 'stores.listing_experiment'
-            : 'communities.venue_review',
+      kind: kindFor(now),
       title: 'Something you approved did not leave',
       reason,
       record: { kind: 'approval', id: now.id },

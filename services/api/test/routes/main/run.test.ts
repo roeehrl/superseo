@@ -320,10 +320,15 @@ describe('run.list', () => {
     };
     const working = await askedRun(app, {}, { ...turn, state: 'running' });
     const queued = await askedRun(app, {}, { ...turn, state: 'queued' });
-    const free = await askedRun(app, {}, { product_id, state: 'queued' });
+    const theirs = await askedRun(app, {}, { product_id, state: 'queued' });
+    const { id: other_id } = await buildProduct(app.build, { org_id });
+    const free = await askedRun(app, {}, { product_id: other_id, state: 'queued' });
     const { items } = await app.as.viewer.ok('run.list', { product_id });
-    const row = (id: string) => items.find((item) => item.id === id);
+    const others = await app.as.viewer.ok('run.list', { product_id: other_id });
+    const row = (id: string) => [...items, ...others.items].find((item) => item.id === id);
     expect(row(queued.id)).toMatchObject({ queued_for: 'a_free_place', paused_by: 'agent' });
+    // A run of a subagent waits with the supervisor of its product.
+    expect(row(theirs.id)).toMatchObject({ queued_for: 'a_worker', paused_by: 'agent' });
     expect(row(free.id)).toMatchObject({ queued_for: 'a_worker', paused_by: null });
     expect(row(working.id)).toMatchObject({ queued_for: null, paused_by: 'agent' });
   });

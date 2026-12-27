@@ -3,6 +3,7 @@
  * no adapter could sign in with, before it takes the place of one that works. Chapter 18b section 5.7, chapter 24
  * section 8.
  */
+import { isOwnInstance } from '@superseo/api-contract/manifest/providers';
 import { refuse } from '@superseo/api-contract/ops';
 import type { Adapters } from './adapters.ts';
 
@@ -14,7 +15,7 @@ export interface AppPart {
 export interface AppParts {
   /** What one plain text is, where the app takes one. Null: it takes named parts alone. */
   readonly text: { readonly says: string; readonly fits: RegExp } | null;
-  /** Empty: whatever its adapter reads. */
+  /** Empty: whatever its adapter reads. With no text either: it takes no credential at all. */
   readonly parts: readonly AppPart[];
 }
 
@@ -36,7 +37,6 @@ const byApp: Readonly<Record<string, AppParts>> = {
   threads: { text: null, parts: oauthClient },
   product_hunt: { text: oneKey, parts: needed('developer_token') },
   stack_exchange: { text: oneKey, parts: needed('api_key') },
-  web_search: { text: oneKey, parts: needed('api_key') },
   store_rank_vendor: {
     text: { says: '`login:password`', fits: /^[^:]+:.+$/s },
     parts: needed('login', 'password'),
@@ -45,6 +45,7 @@ const byApp: Readonly<Record<string, AppParts>> = {
 
 /** An app with a consent page has the two parts of an OAuth client, also where it is not named above. */
 export function partsOf(app: string, known: Adapters): AppParts {
+  if (isOwnInstance(app)) return { text: null, parts: [] };
   const named = byApp[app];
   if (named !== undefined) return named;
   const hasConsent = [...known.values()].some(

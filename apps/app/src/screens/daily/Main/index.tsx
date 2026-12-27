@@ -12,11 +12,14 @@ import {
   MainAside,
   Note,
   PageHead,
+  ProductDot,
+  productColor,
   Segments,
   Stack,
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { byPlace } from '../ApprovalDetail/parts/request.ts';
 import { dayIn } from '../Calendar/parts/days.ts';
 import { Ask, type Asked } from './parts/ask.tsx';
 import { AgentsAtWork, ThisWeek } from './parts/beside.tsx';
@@ -38,7 +41,7 @@ function Main() {
   const [told, setTold] = useState<{ says: string; reopen: Task | null } | null>(null);
 
   const products = useProducts();
-  const all = products.state === 'ready' ? products.data.items : [];
+  const all = products.state === 'ready' ? byPlace(products.data.items) : [];
   const product = all.find((one) => one.key === key);
   const product_id = product?.id;
   const isReady = key === null || products.state === 'ready' || products.state === 'failed';
@@ -71,6 +74,7 @@ function Main() {
       : until === null
         ? t('main.title.nothing')
         : designPhrases(locale).runsAloneUntil(format.day(until));
+  const stop = runway.state === 'ready' ? runway.data.first_stop : null;
   const isNew = products.state === 'ready' && all.length === 0;
 
   return (
@@ -78,7 +82,11 @@ function Main() {
       <PageHead
         eyebrow={format.day(now.toISOString())}
         title={title}
-        sub={t('main.sub')}
+        sub={
+          stop === null
+            ? t('main.sub')
+            : t('main.sub_stop', { day: format.day(stop.at), stream: stop.name, move: stop.move.words })
+        }
         actions={
           <>
             <Button
@@ -94,7 +102,11 @@ function Main() {
                 onChange={(next) => setParams({ product: next === '' ? null : next })}
                 options={[
                   { value: '', label: t('main.all') },
-                  ...all.map((one) => ({ value: one.key, label: one.name })),
+                  ...all.map((one) => ({
+                    value: one.key,
+                    label: one.name,
+                    lead: <ProductDot color={productColor(one.place)} />,
+                  })),
                 ]}
                 anchor="products"
               />
@@ -160,7 +172,7 @@ function Main() {
         width="wide"
         aside={
           <Stack>
-            <Decided since={since} product_id={product_id} />
+            <Decided since={since} from={dayIn(since, zone)} product_id={product_id} />
             <AgentsAtWork product_id={product_id} />
             <ThisWeek
               calendar={calendar}
@@ -172,7 +184,13 @@ function Main() {
         }
       >
         <Stack gap={24}>
-          <WentOut standing={standing} since={since} from={dayIn(since, zone)} product_id={product_id} />
+          <WentOut
+            products={all}
+            standing={standing}
+            since={since}
+            from={dayIn(since, zone)}
+            product_id={product_id}
+          />
           <Queue
             read={queue}
             calendar={calendar}

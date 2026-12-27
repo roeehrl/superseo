@@ -99,7 +99,7 @@ export type CrawlState = z.infer<typeof stateSchema>;
 const nameOf = (sourceId: string, name: string) => `customer_site/${sourceId}/${name}.json`;
 const stateKey = (orgId: string, sourceId: string) => orgFileKey(orgId, 'raw', nameOf(sourceId, 'crawl'));
 
-async function readJson<Value>(
+export async function readJson<Value>(
   files: FileStore,
   key: string,
   shape: z.ZodType<Value>,
@@ -112,7 +112,7 @@ async function readJson<Value>(
   // A file in an older form is as good as none: the next crawl is a whole one.
   return read.success ? read.data : null;
 }
-const writeJson = (files: FileStore, key: string, value: unknown) =>
+export const writeJson = (files: FileStore, key: string, value: unknown) =>
   files.put({ key, body: Buffer.from(JSON.stringify(value)), content_type: 'application/json' });
 
 export const readState = async (files: FileStore, orgId: string, sourceId: string): Promise<CrawlState> =>
@@ -120,6 +120,11 @@ export const readState = async (files: FileStore, orgId: string, sourceId: strin
 
 export const writeState = (files: FileStore, orgId: string, sourceId: string, state: CrawlState) =>
   writeJson(files, stateKey(orgId, sourceId), state);
+
+const partKey = (orgId: string, sourceId: string, started_at: string, n: number): string => {
+  const name = `${started_at.replace(/\D/g, '')}-${String(n).padStart(4, '0')}`;
+  return orgFileKey(orgId, 'raw', nameOf(sourceId, name));
+};
 
 /** A slice that was cut writes the same file when it comes again. */
 export async function writePart(
@@ -129,10 +134,19 @@ export async function writePart(
   at: { readonly started_at: string; readonly n: number },
   pages: readonly CrawledPage[],
 ): Promise<string> {
-  const name = `${at.started_at.replace(/\D/g, '')}-${String(at.n).padStart(4, '0')}`;
-  const key = orgFileKey(orgId, 'raw', nameOf(sourceId, name));
+  const key = partKey(orgId, sourceId, at.started_at, at.n);
   await writeJson(files, key, pages);
   return key;
+}
+
+/** The files of a crawl that nobody goes on with. The last slice may have been cut before its place was written. */
+export async function removeParts(
+  files: FileStore,
+  orgId: string,
+  sourceId: string,
+  { started_at, parts }: Pick<Running, 'started_at' | 'parts'>,
+): Promise<void> {
+  for (const key of [...parts, partKey(orgId, sourceId, started_at, parts.length)]) await files.remove(key);
 }
 
 export interface Crawl extends Omit<Kept, 'seen' | 'parts' | 'last_started_at'> {

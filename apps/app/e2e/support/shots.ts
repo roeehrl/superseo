@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type Browser, chromium, type Page } from '@playwright/test';
 import { codonic, people, staff } from '../../../../packages/testing/src/world/index.ts';
+import { sampleIds } from '../../../../packages/testing/src/world/sample/index.ts';
 import { adminScreens } from '../../../admin/src/gui/screens.ts';
 import { screens } from '../../src/gui/screens.ts';
 import type { AppName } from './addresses.ts';
@@ -34,7 +35,12 @@ interface Target {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { night: { type: 'boolean', default: false }, as: { type: 'string' }, at: { type: 'string' } },
+  options: {
+    night: { type: 'boolean', default: false },
+    sample: { type: 'boolean', default: false },
+    as: { type: 'string' },
+    at: { type: 'string' },
+  },
 });
 
 function find(name: string): Target {
@@ -60,9 +66,27 @@ const recordOf = {
   thread: 'mail_threads',
 } as const;
 
+/** The records that the mockups show, where the sample world is there: always the same ones. */
+const sampleRecordOf: Readonly<Record<Exclude<keyof typeof recordOf, 'venue'>, string>> = {
+  approval: sampleIds.approvals.linkedin_post,
+  draft: sampleIds.drafts.linkedin_post,
+  standing: sampleIds.standing.hopsesh_bluesky,
+  product: 'mrfix',
+  lead: sampleIds.leads.vindfang,
+  sequence: sampleIds.sequences.nordic,
+  revision: sampleIds.revisions.move_effort,
+  run: sampleIds.runs.answers_moved,
+  session: sampleIds.sessions.console_read,
+  thread: sampleIds.mailThreads.vindfang,
+};
+
 async function withRecord(platform: Platform, address: string): Promise<string> {
   let filled = address;
   for (const [whole, param = ''] of address.matchAll(/\[(\w+)\]/g)) {
+    if (withSample && Object.hasOwn(sampleRecordOf, param)) {
+      filled = filled.replace(whole, sampleRecordOf[param as keyof typeof sampleRecordOf]);
+      continue;
+    }
     const table = Object.entries(recordOf).find(([name]) => name === param)?.[1];
     if (table === undefined) throw new Error(`Which record is [${param}]? Say the address with --at`);
     const row = await platform.app.owner.transaction(
@@ -76,6 +100,15 @@ async function withRecord(platform: Platform, address: string): Promise<string> 
             .orderBy('created_at')
             .executeTakeFirst();
           return found?.key;
+        }
+        if (table === 'venues' && withSample) {
+          // The place of the mockup. The rulebook is the platform's own, so its ids are not those of the sample.
+          const found = await trx
+            .selectFrom('venues')
+            .select('id')
+            .where('name', '=', 'Hacker News')
+            .executeTakeFirst();
+          return found?.id;
         }
         const found = await trx
           .selectFrom(table as 'approvals')
@@ -144,10 +177,15 @@ function visitorOf({ name, app }: Target): Someone {
   return found;
 }
 
-/** The records of one screen, where its folder has a file for it: `e2e/shots/<Name>.ts`. */
-async function fillFor({ name, app }: Target, platform: Platform): Promise<void> {
-  const file = at(`../../../${app}/e2e/shots/${name}.ts`);
-  if (!existsSync(file)) return;
+const fillOf = ({ name, app }: Target): string => at(`../../../${app}/e2e/shots/${name}.ts`);
+
+/**
+ * The records of one screen, where its folder has a file for it: `e2e/shots/<Name>.ts`. It makes products and work
+ * of its own, so it is for the organizations as they begin, and not for the sample world.
+ */
+async function fillFor(target: Target, platform: Platform): Promise<void> {
+  const file = fillOf(target);
+  if (withSample || !existsSync(file)) return;
   const { default: fill } = (await import(file)) as { default: Fill };
   await fill(platform);
 }
@@ -160,6 +198,8 @@ const targets = positionals.map((name) => {
   const target = find(name);
   return { ...target, someone: visitorOf(target) };
 });
+/** One platform serves every picture of a call, so one screen without a file of its own asks for the sample. */
+const withSample = values.sample || targets.some((target) => !existsSync(fillOf(target)));
 mkdirSync(folder, { recursive: true });
 /** The four screens whose night is drawn have a mockup of it. The others are drawn by the same rule. */
 const mockupOf = ({ name }: Target) => (values.night ? `${name}Night` : name);
@@ -173,7 +213,7 @@ const mockups = JSON.parse(
 const apps = [...new Set(targets.map(({ app }) => app))];
 prepareServices();
 prepareBuilds(apps);
-const platform = await startPlatform({ builds: apps });
+const platform = await startPlatform({ builds: apps, sample: withSample });
 let failed = 0;
 try {
   const browser = await chromium.launch(browserOptions(platform.edge));

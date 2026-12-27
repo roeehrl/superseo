@@ -24,6 +24,7 @@ export function argumentsOf(schema: z.ZodType): string[] {
 
 function connects(connector: Connector): string {
   const { connect, app, credential_place } = connector;
+  if (connector.own_instance === true) return 'With nothing: the platform runs an instance of its own';
   // Such as the readers of a public page that count by the key of whoever asks.
   if (app !== undefined && (connect.kind === 'none' || credential_place === 'provider_apps')) {
     return `With the platform's own credential (\`${app}\`), set in the admin app`;

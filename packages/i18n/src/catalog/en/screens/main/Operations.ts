@@ -126,7 +126,6 @@ export default screenWords('Operations', {
   'one.level': 'Agent level needed',
   'one.route': 'Route',
   'one.open': 'Open the screen',
-  'one.screen_in_page': 'It is part of every page.',
   'one.never': 'No agent can do this',
   'type.list': 'list of {of}',
   'type.or': '{first} or {second}',

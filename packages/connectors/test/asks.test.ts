@@ -370,12 +370,9 @@ describe('what the platform reads for itself', () => {
     args: { query: 'collaborative code pads', limit: 5 },
   };
   const results = () => ({
-    type: 'search',
-    query: { original: 'collaborative code pads', more_results_available: false },
-    web: {
-      type: 'search',
-      results: [{ title: 'Pads', url: 'https://forum.example/a', description: 'Of code' }],
-    },
+    query: 'collaborative code pads',
+    results: [{ title: 'Pads', url: 'https://forum.example/a', content: 'Of code' }],
+    unresponsive_engines: [],
   });
   const used = async () =>
     (
@@ -384,7 +381,7 @@ describe('what the platform reads for itself', () => {
     ).rows;
 
   test('is answered, and is the use of no organization', async () => {
-    setting.apps.set('web_search@', app('marker-search-key'));
+    setting.apps.set('web_search@', app('', { credential: null }));
     setting.provider(results);
     // By the number that some callers still give, and by none.
     for (const reader of [null, nobody]) {
@@ -450,13 +447,10 @@ describe('what cannot be written down after an answer', () => {
   };
 
   test('fails no read, and is told to the log', async () => {
-    setting.apps.set('web_search@', app('marker-search-key'));
+    setting.apps.set('web_search@', app('', { credential: null }));
     const id = await connect();
     await blocked(async () => {
-      setting.provider(() => ({
-        type: 'search',
-        query: { original: 'pads', more_results_available: false },
-      }));
+      setting.provider(() => ({ query: 'pads', results: [], unresponsive_engines: [] }));
       const request = {
         provider: 'web_search',
         connection_id: null,

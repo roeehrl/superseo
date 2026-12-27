@@ -36,6 +36,7 @@ export {
 export {
   type ConnectorFacts,
   connectorPage,
+  canBeChecked,
   connectorsInUse,
   connectorsWithoutCredential,
   findConnector,

@@ -1,7 +1,8 @@
 /**
  * Tells the IndexNow engines which addresses a change touched. Chapter 09 sections 4, 5.3 and 7. A person or an
  * agent asked for it by `source.indexnow_submit`, which holds back an address that was told in the last ten minutes.
- * Each site is one notice with an answer of its own on the placement. "Received" means that and nothing more.
+ * Each site is one notice with an answer of its own on the placement. "Received" means that and nothing more. A notice
+ * that was held looks again at what was told since, and waits its ten minutes (src/site_jobs/told.ts).
  *
  * The key file is looked at first: the engines take a notice for the proof that this file gives, and answer a site
  * without it long after with nothing.
@@ -12,13 +13,14 @@ import type { JobContext } from '../context.ts';
 import { defineJob, type Later, later } from '../define.ts';
 import { isLater, readPage } from '../reading/index.ts';
 import { type OrgCall, type OwnWrite, type ProviderWrite, refuseWrite, writeOnce } from '../sending/index.ts';
+import { tellAgainAt } from '../site_jobs/told.ts';
 
 interface Payload {
   readonly org_id: string;
   readonly placement_id: string;
 }
 type Notice = NoticeToSubmit['notices'][number];
-const argsSchema = z.object({ key: z.string(), key_location: z.url() });
+const argsSchema = z.object({ key: z.string(), key_location: z.url(), urls: z.array(z.string()) });
 
 const waiting = (call: OrgCall, placementId: string): Promise<readonly Notice[]> =>
   indexNowToSubmit(call, placementId).then((found) => found?.notices ?? []);
@@ -78,6 +80,15 @@ export default defineJob<Payload>({
     for (const notice of notices) {
       const { source_id, asked_at } = notice;
       try {
+        const { urls } = argsSchema.parse(notice.write.args);
+        const { key } = notice.write;
+        const again = await ctx.inOrg(org_id, (call) =>
+          tellAgainAt({ ...call, orgId: org_id }, { placement_id, source_id, asked_at, urls, key }),
+        );
+        if (again !== null) {
+          comeBack(later(again, 'The engines were told of an address less than ten minutes ago'));
+          continue;
+        }
         const fault = await keyFault(ctx, org_id, notice);
         if (isLater(fault)) comeBack(fault);
         else if (fault !== null) {

@@ -203,7 +203,8 @@ const reading = collectNumbers<readonly Candidate[]>({
       ? readBing(run, settings.data.request)
       : readPaid(run, settings.data);
   },
-  // Chapter 27 has no field for a volume. It is in the raw file, and the lineage of the run leads there.
+  // A volume is a number of a query and none of the product, and chapter 27 gives `search_queries` no field for it.
+  // So it orders the candidates here, and stays in the raw file of the run alone.
   points: () => [],
   also: (call, keywords, { product_id }) =>
     putQueries(call, product_id, 'keyword_data', candidatesOf(keywords)),

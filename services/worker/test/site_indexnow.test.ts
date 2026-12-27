@@ -14,7 +14,7 @@ beforeAll(async () => {
   world = await createWorld();
 }, 60_000);
 beforeEach(() => world.reset());
-afterAll(() => world?.close());
+afterAll(() => world?.close(), 60_000);
 
 /** A change that is merged and live, asked for as a person does: the first time gives the key, the second queues. */
 async function asked(more: { readonly withDocs?: boolean } = {}) {
@@ -66,6 +66,130 @@ async function asked(more: { readonly withDocs?: boolean } = {}) {
   };
 }
 const received = () => ({ status: 200 });
+
+/** Another merged change of the same product that touches these addresses. */
+async function another(product_id: string, urls: readonly string[], values: object = {}) {
+  const { app } = world;
+  const { version_id, venue_id } = await buildChange(
+    app,
+    { product_id },
+    { files: urls.map((url, at) => ({ path: `content/${at}.md`, before: null, after: 'B', url })) },
+  );
+  return buildPlacement(app.build, {
+    org_id,
+    product_id,
+    venue_id,
+    route: 'pull_request',
+    pr_state: 'merged',
+    state: 'live',
+    live_verified_at: app.build.at(),
+    verified_by: 'api',
+    draft_version_id: version_id,
+    ...values,
+  });
+}
+
+describe('an address is not told twice within ten minutes', () => {
+  test.each([
+    ['answers with a fault', () => ({ status: 500 })],
+    [
+      'gives no answer',
+      () => {
+        throw new TypeError('fetch failed');
+      },
+    ],
+  ])('also when nobody knows whether the engine that %s took it', async (_name, answer) => {
+    const made = await asked();
+    made.serveKeys();
+    world.answer(answer);
+    await world.drive(made.run());
+    expect(await made.notices()).toMatchObject([
+      { state: 'refused', error: expect.stringContaining('Nobody knows whether') },
+    ]);
+    const first = world.asked.length;
+    expect(first).toBeGreaterThan(0);
+    world.answer(received);
+    await world.app.clock.advance(minute);
+    expect(await made.submit()).toMatchObject({ sites: [{ state: 'queued' }] });
+    const [held] = await made.run();
+    expect(held).toMatchObject({ outcome: 'waits' });
+    expect(world.asked).toHaveLength(0);
+    await world.app.clock.advance(13 * minute);
+    expect(await world.work(kind)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked).toHaveLength(1);
+    expect((await made.notices()).map(({ state }) => state).sort()).toEqual(['received', 'refused']);
+  });
+
+  test('two notices that a pause held do not leave together', async () => {
+    const made = await asked();
+    made.serveKeys();
+    world.answer(received);
+    const { app } = world;
+    const second = await another(made.product_id, made.urls);
+    await app.as.admin.ok('org.outbound_pause', { reason: 'Looking at something' });
+    expect(await made.run()).toMatchObject([{ outcome: 'waits' }]);
+    await app.clock.advance(11 * minute);
+    await app.as.member.ok('source.indexnow_submit', { placement_id: second.id });
+    await world.run(kind, { org_id, placement_id: second.id });
+    await app.as.owner.ok('org.outbound_resume', {});
+    await app.clock.advance(minute);
+    await world.work(kind);
+    await world.work(kind);
+    expect(world.asked.length).toBeLessThanOrEqual(1);
+    for (let left = 60; left > 0 && world.asked.length < 1; left -= 1) {
+      await app.clock.advance(minute);
+      await world.work(kind);
+    }
+    expect(world.asked).toHaveLength(1);
+    const told = app.clock.now().getTime();
+    expect(await made.notices()).toMatchObject([{ state: 'received' }]);
+    for (let left = 60; left > 0 && world.asked.length < 2; left -= 1) {
+      await app.clock.advance(minute);
+      await world.work(kind);
+    }
+    expect(world.asked).toHaveLength(2);
+    expect(app.clock.now().getTime() - told).toBeGreaterThanOrEqual(10 * minute);
+    const row = await app.find('placements', second.id);
+    expect(row).toMatchObject({ indexnow_notices: [{ state: 'received' }] });
+  });
+
+  test('a notice of other addresses is not held by it', async () => {
+    const made = await asked();
+    made.serveKeys();
+    world.answer(received);
+    await made.run();
+    const second = await another(made.product_id, [made.at('/prices')]);
+    await world.app.as.member.ok('source.indexnow_submit', { placement_id: second.id });
+    expect(await world.run(kind, { org_id, placement_id: second.id })).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked).toHaveLength(2);
+  });
+});
+
+test('from a merged change that the platform sees live to the notice, with nobody asking', async () => {
+  const site = await world.site();
+  const key = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  await world.inOrg(sql`update product_sources set indexnow_key = ${key} where id = ${site.source_id}`);
+  world.browser.serve(
+    site.at(`/${key}.txt`),
+    webPage(site.at(`/${key}.txt`), key, { content_type: 'text/plain' }),
+  );
+  world.answer(received);
+  const url = site.at('/guide');
+  const { id } = await another(site.product_id, [url], {
+    url: 'https://github.com/codonic/pad/pull/9',
+    pr_number: 9,
+    state: 'recorded',
+    live_verified_at: null,
+    verified_by: null,
+  });
+  await world.run('placement.check_live', { org_id, placement_id: id });
+  expect(await world.app.find('placements', id)).toMatchObject({ state: 'live' });
+  await world.work(kind);
+  expect(world.asked.map(({ body }) => body.urlList)).toEqual([[url]]);
+  expect(await world.app.find('placements', id)).toMatchObject({
+    indexnow_notices: [{ state: 'received', urls: [url] }],
+  });
+});
 
 describe('send.indexnow', () => {
   test('checks the key file, tells the engines once and says "received" on the placement', async () => {

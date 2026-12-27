@@ -284,16 +284,17 @@ export async function createWorld(options: Pick<TestWorkerOptions, 'environment'
     return connection_id;
   }
   /** A single note that is asked for. */
-  async function note() {
+  async function note(before?: () => Promise<void>) {
     const product = await buildProduct(app.build, { org_id, state: 'planned' });
     const [venue] = await query(sql<{ id: string }>`select id from venues where network = 'email' limit 1`);
     const drafted = await noteDraft(app, product.id, venue?.id ?? (await mailVenue(app)).id);
     await mailboxOf(drafted.mailbox);
+    await before?.();
     const asked = await app.as.member.call('outreach.note_send', { draft_version_id: drafted.version.id });
     return { ...drafted, asked };
   }
   /** An answer to what somebody wrote in a thread, that is asked for. */
-  async function answer() {
+  async function answer(before?: () => Promise<void>) {
     const product = await buildProduct(app.build, { org_id, state: 'planned' });
     const [venue] = await query(sql<{ id: string }>`select id from venues where network = 'email' limit 1`);
     const venue_id = venue?.id ?? (await mailVenue(app)).id;
@@ -316,13 +317,21 @@ export async function createWorld(options: Pick<TestWorkerOptions, 'environment'
         label: isOurs ? 'SENT' : 'INBOX',
       });
     }
+    await before?.();
     const asked = await app.as.member.call('thread.reply_send', { thread_id: one.thread.id });
     return { ...one, asked };
   }
   /** A text for a place of a network, with an account there that is connected. */
   async function post(
     network: string,
-    given: { venue?: object; draft?: object; credential?: Record<string, string>; task?: object } = {},
+    given: {
+      venue?: object;
+      draft?: object;
+      credential?: Record<string, string>;
+      task?: object;
+      /** What happens when everything is there and nothing is asked for yet. */
+      before?: () => Promise<void>;
+    } = {},
   ) {
     const provider = network as 'dev_to';
     made += 1;
@@ -363,6 +372,7 @@ export async function createWorld(options: Pick<TestWorkerOptions, 'environment'
       { task_id: task.id, account_id: account.id, ...given.draft },
       { venue_id: place.id, title: `A plain editor ${made}` },
     );
+    await given.before?.();
     const asked = await app.as.member.call('approval.request', { draft_version_id: version.id });
     return { place, account, task, draft, version, connection_id, asked };
   }

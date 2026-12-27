@@ -80,7 +80,20 @@ const shapes = {
     day: date,
     citations: count,
     pages: z.array(z.strictObject({ page: address, citations: count })).max(200),
-    grounding_queries: z.array(z.strictObject({ query: words, citations: count })).max(200),
+    grounding_queries: z
+      .array(
+        z.strictObject({
+          query: words,
+          citations: count,
+          intent: words.nullable(),
+          topic: words.nullable(),
+          /** Of all the citations for this phrase, whoever's they are. */
+          share_percent: z.number().min(0).max(100).nullable(),
+        }),
+      )
+      .max(200),
+    intents: z.array(z.strictObject({ intent: words, citations: count })).max(50),
+    topics: z.array(z.strictObject({ topic: words, citations: count })).max(200),
   }),
   play_listing: z.strictObject({
     days: z.array(z.strictObject({ day: date, install_clicks: count })).max(100),
@@ -116,8 +129,8 @@ const asks: Record<ScreenKey, { readonly read: string; readonly like: string }> 
     like: '{"day":"2027-01-10","links":[{"from_url":"https://…","to_url":"https://…"}]}',
   },
   ai_citations: {
-    read: 'Open AI Performance for the last 28 days and read the total of the citations, the cited pages and the grounding queries, each with its citations, at most 200 of each. "day" is the last day that the report covers.',
-    like: '{"day":"2027-01-10","citations":120,"pages":[{"page":"https://…","citations":40}],"grounding_queries":[{"query":"…","citations":12}]}',
+    read: 'Open AI Performance for the last 28 days and read the total of the citations, the cited pages and the grounding queries, each with its citations, at most 200 of each. Of each grounding query read also the intent and the topic that the report gives it and the citation share of the site, or null for what is not shown. Then read the intents and the topics that the report shows with a number of citations of their own, and give empty lists where it shows none. "day" is the last day that the report covers.',
+    like: '{"day":"2027-01-10","citations":120,"pages":[{"page":"https://…","citations":40}],"grounding_queries":[{"query":"…","citations":12,"intent":"…","topic":"…","share_percent":18.5}],"intents":[{"intent":"…","citations":60}],"topics":[{"topic":"…","citations":25}]}',
   },
   play_listing: {
     read: 'Open the performance of the store listing for the last 28 days. Read the install clicks of each day, the click rate of the listing with the last day it covers, or null where none is shown, and each comparison with a peer group: what is measured and the band, in the words of the page.',
@@ -185,7 +198,7 @@ const points: PointsOf = {
         text: `${from}-${to}%`,
         dimensions: { query_group: group },
       })),
-  ai_citations: ({ day, citations, pages, grounding_queries }) => [
+  ai_citations: ({ day, citations, pages, grounding_queries, intents, topics }) => [
     { metric: 'bing.ai_citations', day, value: citations },
     ...once(pages, ({ page }) => page).map(({ page, citations: value }) => ({
       metric: 'bing.ai_citations',
@@ -199,6 +212,27 @@ const points: PointsOf = {
       value,
       dimensions: { grounding_query: query },
     })),
+    ...once(intents, ({ intent }) => intent).map(({ intent, citations: value }) => ({
+      metric: 'bing.ai_citations',
+      day,
+      value,
+      dimensions: { intent },
+    })),
+    ...once(topics, ({ topic }) => topic).map(({ topic, citations: value }) => ({
+      metric: 'bing.ai_citations',
+      day,
+      value,
+      dimensions: { topic },
+    })),
+    // What the report says of a phrase and is no count of citations is kept as words, so that no sum takes it in.
+    ...once(grounding_queries, ({ query }) => query).flatMap(({ query, intent, topic, share_percent }) =>
+      Object.entries({ intent, topic, share: share_percent === null ? null : `${share_percent}%` }).flatMap(
+        ([says, text]) =>
+          text === null
+            ? []
+            : [{ metric: 'bing.ai_citations', day, text, dimensions: { grounding_query: query, says } }],
+      ),
+    ),
   ],
   play_listing: ({ days, listing_click_rate, peer_benchmarks }) => [
     ...once(days, ({ day }) => day).map(({ day, install_clicks: value }) => ({

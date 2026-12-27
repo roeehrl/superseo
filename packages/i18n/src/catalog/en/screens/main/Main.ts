@@ -3,6 +3,7 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('Main', {
   'title.nothing': 'Nothing runs alone now.',
+  sub_stop: 'The first stop is {day}: {stream}. {move}',
   sub: 'What runs alone and until when, what went out by itself, and what would move faster with you.',
   horizon: 'Runs alone until',
   told: 'You are told at once if anything stops, and 3 days before a standing approval ends. A day with no person is a normal day.',
@@ -39,8 +40,9 @@ export default screenWords('Main', {
   'went.all': 'All that went out by itself',
   'went.placements': 'All placements',
   'went.no_standing': 'Nothing goes out by itself yet. Each item waits for a yes.',
+  'went.of': '{product} on {place}',
   'went.in_all': { one: '{count} in all', other: '{count} in all' },
-  'went.none_since': 'Nothing since {day}.',
+  'went.none_since': 'nothing since {day}',
   'went.left_under': 'Left under: {standing}',
   'went.later_under': 'Has not left yet, under: {standing}',
   'went.left': 'left {at}',
@@ -235,6 +237,16 @@ export default screenWords('Main', {
   'decided.taken': 'Decided since yesterday',
   'decided.none': 'Nothing was decided without you since {day}.',
   'decided.next': 'Decided next, if nobody answers',
+  'decided.accepted': 'Nobody answered, so the platform accepted it.',
+  'decided.applied': 'Nobody answered, so the platform applied it.',
+  'decided.released': 'Nobody answered, so the platform let it go out.',
+  'decided.wrote_without': 'Nobody answered, so the platform wrote without the claim.',
+  'decided.accept': 'If nobody answers by then, the platform accepts it.',
+  'decided.apply': 'If nobody answers by then, the platform applies it.',
+  'decided.release': 'If nobody answers by then, the platform lets it go out.',
+  'decided.write_without': 'If nobody answers by then, the platform writes without the claim.',
+  'decided.part': 'Showing {shown} of {of}',
+  'decided.whole': 'Show all',
   'decided.open': 'Open it',
 
   // Figures
@@ -242,6 +254,7 @@ export default screenWords('Main', {
   'figure.named_in': '{name} is named in {share} of {count} answers',
   'figure.range': '{low} to {high}',
   'figure.sampled': 'Sampled answers',
+  'figure.of': { one: '{named} of {count} answer', other: '{named} of {count} answers' },
   'figure.answers': { one: '{count} answer', other: '{count} answers' },
   'figure.not_sampled': 'No answer is sampled yet.',
   'figure.days': '28 days',

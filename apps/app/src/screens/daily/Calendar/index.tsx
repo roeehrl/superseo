@@ -11,12 +11,15 @@ import {
   Link,
   MainAside,
   PageHead,
+  ProductDot,
+  productColor,
   Row,
   Segments,
   Stack,
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { byPlace } from '../ApprovalDetail/parts/request.ts';
 import { ByTheHour, DatedChanges, Ends, Moved, Readings, RoomLeft } from './parts/beside.tsx';
 import type { Beside } from './parts/context.ts';
 import {
@@ -77,7 +80,7 @@ function Calendar() {
   const view: View = asked ?? 'month';
 
   const products = useProducts();
-  const all = products.state === 'ready' ? products.data.items : [];
+  const all = products.state === 'ready' ? byPlace(products.data.items) : [];
   const product = all.find((one) => one.key === key);
   const isReady = key === null || products.state === 'ready' || products.state === 'failed';
   const of = product === undefined ? {} : { product_id: product.id };
@@ -183,7 +186,11 @@ function Calendar() {
             onChange={(next) => setParams({ product: next === '' ? null : next })}
             options={[
               { value: '', label: t('calendar.all') },
-              ...all.map((one) => ({ value: one.key, label: one.name })),
+              ...all.map((one) => ({
+                value: one.key,
+                label: one.name,
+                lead: <ProductDot color={productColor(one.place)} />,
+              })),
             ]}
             anchor="products"
           />

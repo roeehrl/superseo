@@ -134,7 +134,7 @@ export async function readRepository(
       repository,
       connection_id,
       added_at: source.created_at,
-      ...asksOf(ctx, org_id, { provider: 'github', connection_id }),
+      ...asksOf(ctx, org_id, { provider: 'github', connection_id, keep_raw: false }),
     }),
   );
 }

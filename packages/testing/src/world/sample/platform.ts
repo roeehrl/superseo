@@ -4,6 +4,7 @@
  * 19. The knowledge that waits for review is in `learning.ts`.
  */
 import { createHash } from 'node:crypto';
+import { json } from '@superseo/db';
 import { sql } from 'kysely';
 import {
   buildEvalRun,
@@ -14,6 +15,7 @@ import {
 } from '../../builders/knowledge_agents.ts';
 import {
   buildAbuseFlag,
+  buildAuditEntry,
   buildCustomerNote,
   buildFeatureSwitch,
   buildJobAck,
@@ -41,10 +43,91 @@ const digest = (words: string): string => createHash('sha256').update(words).dig
 
 export async function seedPlatform(kit: Kit, places: Places): Promise<void> {
   await seedTrust(kit);
+  await seedProviderApps(kit);
   await seedReleases(kit);
   await seedPlaybooks(kit);
   await seedEvaluations(kit);
   await seedChangedRules(kit, places);
+}
+
+/**
+ * The platform's own applications at the providers, as they are once their keys were typed. The rows are those of
+ * the seed `50_provider_apps.ts`. What stands for a key opens nothing: only the server's master key seals one.
+ */
+async function seedProviderApps({ trx, now, moment, day, ahead }: Kit): Promise<void> {
+  const week = (failures: Readonly<Record<number, { at: Date; what: string }>>) =>
+    [6, 5, 4, 3, 2, 1, 0].map((ago) => {
+      const failed = failures[ago];
+      return {
+        day: day(ago),
+        checks: ago === 0 ? 54 : 144,
+        failures: failed === undefined ? [] : [{ at: failed.at.toISOString(), what: failed.what }],
+      };
+    });
+  const quota = (name: string, used: number, limit: number, unit: string) => ({
+    name,
+    used,
+    limit,
+    unit,
+    resets_at: ahead(1, '08:00').toISOString(),
+    top: [{ org_id: codonic.id, used: Math.round(used * 0.8) }],
+  });
+  const apps: readonly (readonly [
+    provider: string,
+    set: number,
+    took: number,
+    quotas: ReturnType<typeof quota>[],
+    failures?: Parameters<typeof week>[0],
+  ])[] = [
+    [
+      'google',
+      71,
+      212,
+      [
+        quota('Search Console', 1_240, 50_000, 'rows today'),
+        quota('Analytics', 3_100, 200_000, 'tokens today'),
+        quota('YouTube', 2_350, 10_000, 'units today'),
+      ],
+    ],
+    ['github', 71, 96, [quota('GitHub', 412, 5_000, 'requests this hour')]],
+    ['x', 43, 180, [], { 3: { at: moment(3, '03:12'), what: 'It answered 503' } }],
+    [
+      'linkedin',
+      4,
+      240,
+      [quota('LinkedIn', 22, 500, 'calls today')],
+      { 4: { at: moment(4, '10:20'), what: 'The secret was refused with 401' } },
+    ],
+    ['mastodon', 36, 1_900, [quota('Mastodon', 31, 300, 'requests in 5 minutes')]],
+    ['youtube', 71, 140, []],
+    ['product_hunt', 36, 310, [quota('Product Hunt', 41, 900, 'points this hour')]],
+    ['push', 57, 88, []],
+    ['mail', 57, 104, [quota('Mail', 112, 10_000, 'messages this month')]],
+    ['files', 71, 61, []],
+  ];
+  for (const [provider, set, last_check_ms, quota_use, failures = {}] of apps) {
+    const stand_in = createHash('sha256').update(`sample key of ${provider}`).digest();
+    await trx
+      .updateTable('provider_apps')
+      .set({
+        ciphertext: stand_in,
+        wrapped_key: stand_in,
+        master_key_id: 'sample',
+        set_at: moment(set, '10:26'),
+        set_by: owner,
+        health: 'answering',
+        last_checked_at: new Date(now.getTime() - 4 * minute),
+        last_check_ms,
+        recent_checks: json(week(failures)),
+        quota_use: json(quota_use),
+        quota_read_at: quota_use.length === 0 ? null : new Date(now.getTime() - 4 * minute),
+      })
+      .where('provider', '=', provider)
+      .where('host', '=', '')
+      // A key that somebody typed stays.
+      .where('ciphertext', 'is', null)
+      .execute();
+  }
 }
 
 async function seedTrust(kit: Kit): Promise<void> {
@@ -153,7 +236,7 @@ async function seedTrust(kit: Kit): Promise<void> {
     org_id: tidewater.id,
     organization: tidewater.name,
     what: 'Every row and every file of the organization',
-    counts: [{ what: 'products', count: 1 }],
+    counts: [{ kind: 'products', row_count: 1, size_bytes: null }],
   };
   await buildPlatformApproval(kit, {
     operation: 'customer.delete',
@@ -222,6 +305,30 @@ async function seedTrust(kit: Kit): Promise<void> {
       value,
       set_by: owner,
       created_at: moment(80, '09:00'),
+    });
+  }
+  for (const [days, time, operation, effect, about_org_id, reason] of [
+    [29, '10:00', 'kill.outbound', 'DANGER', null, 'A drill: nothing goes out for half an hour'],
+    [29, '10:29', 'kill.outbound', 'DANGER', null, 'The drill is over'],
+    [16, '15:05', 'abuse.flag_resolve', 'WRITE', codonic.id, 'It stayed inside its cap'],
+    [9, '10:00', 'abuse.limit_set', 'DANGER', codonic.id, 'The week of a launch'],
+    [3, '08:02', 'model.shadow_start', 'DANGER', null, 'A cheaper writer'],
+    [0, '08:50', 'support.view_as_start', 'DANGER', codonic.id, 'What a Member sees on Approvals'],
+  ] as const) {
+    await buildAuditEntry(kit, {
+      org_id: null,
+      about_org_id,
+      app: 'admin',
+      at: moment(days, time),
+      operation,
+      effect,
+      caller_kind: 'person',
+      identity_id: owner,
+      person_name: staff.owner.name,
+      channel: 'app',
+      outcome: 'ok',
+      reason,
+      created_at: moment(days, time),
     });
   }
   // A drill of four weeks ago: it was pulled, and put back.
@@ -557,10 +664,8 @@ async function seedChangedRules(kit: Kit, places: Places): Promise<void> {
     trigger: 'removal',
     result: 'tightened',
     diff: {
-      gets_removed: {
-        from: 'A post that is only an advertisement.',
-        to: 'A weekly note that tells people what to install.',
-      },
+      before: { gets_removed: 'A post that is only an advertisement.' },
+      after: { gets_removed: 'A weekly note that tells people what to install.' },
     },
     applied_provisionally: true,
     applied_at: moment(3, '17:00'),

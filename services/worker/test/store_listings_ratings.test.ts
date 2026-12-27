@@ -1,12 +1,13 @@
 /** `collect.store_ratings`: the rating in each territory. Chapter 11 section 4.3, chapter 15 section 7.4. */
 import { ConnectorError } from '@superseo/connectors';
-import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { hour } from './approved_sends/world.ts';
 import { applePage } from './store_listings/pages.ts';
 import { createWorld, type World } from './store_listings/world.ts';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const kind = 'collect.store_ratings';
+const day = 24 * hour;
 let world: World;
 let app: World['app'];
 beforeAll(async () => {
@@ -120,4 +121,82 @@ test('nothing is estimated where no connection reads it, and each failure has it
     });
     expect(await world.run(kind, of.payload)).toMatchObject([{ outcome }]);
   }
+});
+
+describe('more countries than Apple tells in one go', () => {
+  const countries = 'de fr it es pt nl be at ch se no dk fi pl cz hu ro gr ie gb ca mx br ar'.split(' ');
+  const followed = async (connected: boolean) => {
+    const of = await world.listing('app_store', { connected });
+    for (const country of countries) await track(of, country);
+    return of;
+  };
+
+  test('are all asked for over the connection, a part at a time', async () => {
+    const of = await followed(true);
+    let isBusy = true;
+    const calls = world.script('app_store_connect', {
+      ratings: ({ territories }: { territories: string[] }) => {
+        // Apple is asked too often in the middle, and takes calls again after a minute.
+        if (territories.length < 20 && isBusy) {
+          isBusy = false;
+          const retry_at = new Date(app.clock.now().getTime() + 60_000);
+          throw new ConnectorError('rate_limited', 'Slowly', { provider: 'app_store_connect', retry_at });
+        }
+        return { ratings: territories.map((territory) => ({ territory, rating: 4 })) };
+      },
+    });
+    expect(await world.run(kind, of.payload)).toMatchObject([{ outcome: 'done' }]);
+    expect(calls.map(({ args }) => (args as { territories: string[] }).territories.length)).toEqual([
+      20, 5, 5,
+    ]);
+    expect((await world.ratings(of.product_id)).map(([territory]) => territory).sort()).toEqual(
+      ['us', ...countries].map((one) => one.toUpperCase()).sort(),
+    );
+  });
+
+  test('are all read on their public pages', async () => {
+    const of = await followed(false);
+    for (const country of ['us', ...countries])
+      world.serve(`https://apps.apple.com/${country}/app/id${of.item_id}`, applePage({ rating: 4.1 }));
+    expect(await world.run(kind, of.payload)).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.ratings(of.product_id)).toHaveLength(25);
+  });
+});
+
+test('the days without a rating are a gap, which the next reading ends', async () => {
+  const of = await world.listing('app_store');
+  const lost = () =>
+    world.script('app_store_connect', {
+      ratings: new ConnectorError('connection_lost', 'The key was withdrawn', {
+        provider: 'app_store_connect',
+      }),
+    });
+  const first = today();
+  lost();
+  await world.run(kind, of.payload);
+  const gaps = () => world.rows('annotations', of.product_id);
+  expect(await gaps()).toMatchObject([
+    {
+      kind: 'gap',
+      subject: 'store_ratings',
+      starts_on: first,
+      ends_on: first,
+      note: 'Not read from the App Store: The key was withdrawn',
+    },
+  ]);
+  app.clock.advance(day);
+  const second = today();
+  await world.reset();
+  lost();
+  await world.run(kind, of.payload);
+  app.clock.advance(day);
+  await world.reset();
+  lost();
+  await world.run(kind, of.payload);
+  // It is read later on the third day: that day has its rating, and the two before it are lost.
+  world.script('app_store_connect', { ratings: { ratings: [{ territory: 'US', rating: 4.6 }] } });
+  await world.run(kind, of.payload);
+  expect(await gaps()).toMatchObject([{ starts_on: first, ends_on: second }]);
+  // Only the reviews of Google Play are forgotten, and are told to the people who run the platform.
+  expect(world.alerts()).toEqual([]);
 });

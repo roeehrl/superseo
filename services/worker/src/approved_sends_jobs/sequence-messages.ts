@@ -65,7 +65,7 @@ async function recordStep(ctx: WriteContext, { id, position }: DueMessage, sent:
   const moved = await follow(desk, 'sequence_messages', id, {
     from: ['planned', 'retrying'],
     to: 'sent',
-    set: { gmail_message_id, rfc_message_id },
+    set: { gmail_message_id, rfc_message_id, sent_at },
   });
   if (moved === null) return;
   const enrollment_id = String(moved.enrollment_id);

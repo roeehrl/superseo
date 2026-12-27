@@ -689,7 +689,7 @@ async function seedTasks(kit: Kit, places: Places): Promise<void> {
         kind: 'question',
         fit: 0.82,
         scored_at: moment(0, '08:41'),
-        reasons: list(['It asks what the product does']),
+        reasons: list([{ reason: 'It asks what the product does', evidence: null }]),
         risks: list([]),
         route: 'by_hand',
         text_tier: 'assisted_draft',

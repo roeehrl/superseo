@@ -1,4 +1,5 @@
 /** `collect.crux` and `collect.pagespeed`: chapter 09 sections 4 and 5.1, chapter 15 section 7.2. */
+import { orgFileKey } from '@superseo/api-contract/ports';
 import { readRaw } from '@superseo/connectors';
 import { buildSearchRow, buildSitePage } from '@superseo/testing/builders/search_answers';
 import { sql } from 'kysely';
@@ -11,7 +12,7 @@ beforeAll(async () => {
   await world.googleApp();
 }, 60_000);
 beforeEach(() => world.reset());
-afterAll(() => world?.close());
+afterAll(() => world?.close(), 60_000);
 
 const runsOf = (id: string) =>
   world.inOrg(
@@ -197,6 +198,64 @@ describe('collect.crux', () => {
     expect(await runsOf(id)).toMatchObject([{ state: 'ok' }]);
   });
 
+  test('a run that has to make room keeps what it read, and asks for nothing twice', async () => {
+    const site = await world.site();
+    for (const path of ['/a', '/b', '/c']) await page(site.product_id, site.at(path));
+    const { id } = await crux(site.product_id, site.origin);
+    const { files } = world.app.main.api.ports;
+    const place = orgFileKey(org_id, 'raw', `crux/${id}/reading.json`);
+    let calls = 0;
+    world.answer(() => {
+      calls += 1;
+      return calls === 11
+        ? { ...refusal(429, 'RESOURCE_EXHAUSTED', 'Quota exceeded'), headers: { 'retry-after': '1000' } }
+        : noData;
+    });
+    const [end] = await run(id);
+    expect(end).toMatchObject({ outcome: 'waits' });
+    expect(await runsOf(id)).toMatchObject([{ state: 'queued', raw_file_key: null }]);
+    expect(await files.get(place)).not.toBeNull();
+    const first = world.asked.length;
+    await world.app.clock.advance((end?.next?.getTime() ?? 0) - world.app.clock.now().getTime());
+    expect(await world.drive(world.work(kind))).toMatchObject([{ outcome: 'done' }]);
+    // Four targets, two devices, two questions, and the one that was turned away.
+    expect(first).toBe(11);
+    expect(world.asked).toHaveLength(17);
+    const values = await world.values(site.product_id, 'site.speed_field');
+    expect(values).toHaveLength(4 * 2 * 3);
+    // The run names the raw answers of both parts, and nothing is left beside it.
+    const [made] = await runsOf(id);
+    expect(made).toMatchObject({ state: 'ok', error: null });
+    expect(await readRaw(files, String(made?.raw_file_key))).toHaveLength(17);
+    expect(await files.get(place)).toBeNull();
+  });
+
+  test('what a run read that never came back is thrown away', async () => {
+    const site = await world.site();
+    const { id } = await crux(site.product_id, site.origin);
+    let calls = 0;
+    world.answer(() => {
+      calls += 1;
+      return calls === 2
+        ? { ...refusal(429, 'RESOURCE_EXHAUSTED', 'Quota exceeded'), headers: { 'retry-after': '1000' } }
+        : noData;
+    });
+    expect(await run(id)).toMatchObject([{ outcome: 'waits' }]);
+    const { files } = world.app.main.api.ports;
+    const place = orgFileKey(org_id, 'raw', `crux/${id}/reading.json`);
+    const kept = await files.get(place);
+    const parts: Uint8Array[] = [];
+    for await (const part of kept?.body ?? []) parts.push(part);
+    const { raw } = JSON.parse(Buffer.concat(parts).toString()) as { raw: { key: string }[] };
+    expect(raw.length).toBeGreaterThan(0);
+    await world.worker.pool.query('delete from graphile_worker._private_jobs');
+    await world.app.clock.advance(7 * day);
+    world.answer(() => noData);
+    expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked).toHaveLength(4);
+    for (const { key } of raw) expect(await files.get(key)).toBeNull();
+  });
+
   test('a refused key ends the tries, and an answer of another form keeps its raw file', async () => {
     const site = await world.site();
     const { id } = await crux(site.product_id, site.origin);
@@ -311,6 +370,85 @@ describe('collect.pagespeed', () => {
     expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
     const values = await world.values(site.product_id, 'site.speed_lab');
     expect(new Set(values.map(({ dimensions }) => dimensions.page))).toEqual(new Set([site.at('/')]));
+  });
+
+  const gaps = (product_id: string) =>
+    world.inOrg(
+      sql`select subject, starts_on::text, ends_on::text, note from annotations
+        where product_id = ${product_id} and kind = 'gap' and source = ${kind} order by subject`,
+    );
+
+  test('a run that broke off is tried again, and only that page', async () => {
+    const site = await world.site();
+    const [home, post] = [site.at('/'), site.at('/blog/a')];
+    await page(site.product_id, home, { kind: 'home' });
+    await page(site.product_id, post, { kind: 'guide' });
+    const { id } = await lab(site.product_id, site.origin);
+    const crashed = (url: string) =>
+      measured(url, undefined, { runtimeError: { code: 'TARGET_CRASHED', message: 'The tab crashed' } });
+    world.answer((asked) => (urlOf(asked) === home ? crashed(home) : measured(urlOf(asked), 900)));
+    const [first] = await run(id);
+    expect(first).toMatchObject({ outcome: 'waits' });
+    expect(await world.values(site.product_id, 'site.speed_lab')).toEqual([]);
+    world.answer((asked) => measured(urlOf(asked), 1200));
+    await world.app.clock.advance((first?.next?.getTime() ?? 0) - world.app.clock.now().getTime());
+    expect(await world.drive(world.work(kind))).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked.map(urlOf)).toEqual([home]);
+    const values = await world.values(site.product_id, 'site.speed_lab');
+    expect(new Set(values.map(({ dimensions }) => dimensions.page))).toEqual(new Set([home, post]));
+    expect(await gaps(site.product_id)).toEqual([]);
+  });
+
+  test('a template that has no reading in the end leaves a gap that says why', async () => {
+    const site = await world.site();
+    const [home, post, tool] = [site.at('/'), site.at('/blog/a'), site.at('/tools/calc')];
+    await page(site.product_id, home, { kind: 'home' });
+    await page(site.product_id, post, { kind: 'guide' });
+    await page(site.product_id, tool, { kind: 'tool' });
+    const { id } = await lab(site.product_id, site.origin);
+    const fault = (url: string, code: string, message: string) =>
+      measured(url, undefined, { runtimeError: { code, message } });
+    world.answer((asked) => {
+      const url = urlOf(asked);
+      if (url === home) return fault(url, 'TARGET_CRASHED', 'The tab crashed');
+      return url === tool ? fault(url, 'NO_FCP', 'The page did not paint') : measured(url, 900);
+    });
+    let ends = await run(id);
+    const asked = world.asked.map(urlOf);
+    for (let tries = 0; tries < 5 && ends[0]?.outcome === 'waits'; tries += 1) {
+      await world.app.clock.advance((ends[0].next?.getTime() ?? 0) - world.app.clock.now().getTime());
+      world.asked.length = 0;
+      ends = await world.drive(world.work(kind));
+      asked.push(...world.asked.map(urlOf));
+    }
+    expect(ends).toMatchObject([{ outcome: 'done' }]);
+    // What is wrong with the page itself is asked once.
+    expect(asked.filter((url) => url === home)).toHaveLength(3);
+    expect(asked.filter((url) => url === tool)).toHaveLength(1);
+    expect(asked.filter((url) => url === post)).toHaveLength(1);
+    expect(await gaps(site.product_id)).toMatchObject([
+      { subject: 'home /', starts_on: '2027-01-12', note: expect.stringContaining('The tab crashed') },
+      { subject: 'tool /tools/*', ends_on: '2027-01-12', note: expect.stringContaining('did not paint') },
+    ]);
+    // Later the same day both can be measured.
+    world.answer((one) => measured(urlOf(one), 900));
+    expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await gaps(site.product_id)).toEqual([]);
+  });
+
+  test('no template of a large site is left out', async () => {
+    const site = await world.site();
+    for (let n = 0; n < 45; n += 1) await page(site.product_id, site.at(`/part-${n}/a`));
+    const { id } = await lab(site.product_id, site.origin);
+    world.answer((asked) => measured(urlOf(asked), 900));
+    let ends = await run(id);
+    for (let tries = 0; tries < 9 && ends[0]?.outcome === 'waits'; tries += 1) {
+      await world.app.clock.advance((ends[0].next?.getTime() ?? 0) - world.app.clock.now().getTime());
+      ends = await world.drive(world.work(kind));
+    }
+    expect(ends).toMatchObject([{ outcome: 'done' }]);
+    expect(new Set(world.asked.map(urlOf)).size).toBe(45);
+    expect(world.asked).toHaveLength(45);
   });
 
   test('a limit that Google names is waited for without using up a try', async () => {

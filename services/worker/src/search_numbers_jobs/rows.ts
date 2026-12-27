@@ -15,7 +15,8 @@ export interface SearchRow {
   readonly page: string | null;
   readonly country: string | null;
   readonly device: string | null;
-  readonly clicks: number;
+  /** Null: the engine counts no clicks there. That is not a click count of 0. */
+  readonly clicks: number | null;
   readonly impressions: number;
   readonly position: number | null;
 }
@@ -60,7 +61,7 @@ function oneOfEach(rows: readonly SearchRow[]): (SearchRow & { raw_row: number }
     const weighed = placed.reduce((sum, one) => sum + (one.position ?? 0) * one.impressions, 0);
     found.set(key, {
       ...held,
-      clicks: held.clicks + row.clicks,
+      clicks: held.clicks === null && row.clicks === null ? null : (held.clicks ?? 0) + (row.clicks ?? 0),
       impressions,
       position: weight === 0 ? (placed[0]?.position ?? null) : weighed / weight,
     });
@@ -82,6 +83,8 @@ export async function putRows(
   { isPart = false }: { readonly isPart?: boolean } = {},
 ): Promise<number> {
   const now = clock.now();
+  // `search_rows.clicks` takes no null. Where it does, the clicks are to be written as they are.
+  const clicks = sql`coalesce(r.clicks, 0)`;
   const startsAt = `${of.date}T00:00:00Z`;
   const kept = oneOfEach(rows);
   for (let at = 0; at < kept.length; at += batch) {
@@ -89,7 +92,7 @@ export async function putRows(
       insert into search_rows (org_id, product_id, source, date, day_starts_at, search_type, scope, query, page,
         country, device, clicks, impressions, position, data_state, collector_run_id, raw_row, fetched_at)
       select ${orgId}, ${of.product_id}, ${of.source}, ${of.date}::date, ${startsAt}::timestamptz,
-        ${of.search_type}, ${of.scope}, r.query, r.page, r.country, r.device, r.clicks, r.impressions, r.position,
+        ${of.search_type}, ${of.scope}, r.query, r.page, r.country, r.device, ${clicks}, r.impressions, r.position,
         ${of.data_state}, ${of.run_id}::uuid, r.raw_row, ${now}
       from jsonb_to_recordset(${JSON.stringify(kept.slice(at, at + batch))}::jsonb) as r(query text, page text,
         country text, device text, clicks bigint, impressions bigint, position numeric, raw_row integer)

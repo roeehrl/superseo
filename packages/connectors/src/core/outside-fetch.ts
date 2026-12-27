@@ -61,6 +61,20 @@ export interface OutsideFetchOptions {
   readonly ca?: string;
 }
 
+/**
+ * The `fetch` for a service that the platform runs itself, such as its search. It calls the origin of `address` and
+ * nothing else, wherever that lies, and no other connector is given it: theirs still reaches public addresses alone.
+ */
+export function createInstanceFetch(address: string): typeof fetch {
+  const { origin } = new URL(address);
+  const dispatcher = new Agent({ connect: { timeout: 10_000 } });
+  return (async (input: string | URL, init: RequestInit = {}) => {
+    const url = new URL(String(input));
+    if (url.origin !== origin) throw new BlockedAddress(url.host);
+    return undiciFetch(url, { ...(init as object), redirect: 'manual', dispatcher });
+  }) as unknown as typeof fetch;
+}
+
 /** Follows no redirect and keeps no cookie: src/core/http.ts decides about the first. */
 export function createOutsideFetch(options: OutsideFetchOptions = {}): typeof fetch {
   const { mayCall = isPublicIp, ca } = options;

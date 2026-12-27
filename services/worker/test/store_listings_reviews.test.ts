@@ -353,3 +353,144 @@ test('a store that is away is tried again, and one that refuses the key is not',
   no('credential_refused');
   expect(await world.run(kind, of.payload)).toMatchObject([{ outcome: 'failed' }]);
 });
+
+// These let weeks pass, after which nobody is signed in any more.
+describe('reviews of the App Store', () => {
+  test('are all read again each week, however long ago the newest was written', async () => {
+    const of = await world.listing('app_store');
+    sorts({});
+    const old = (more: object = {}) =>
+      apple('old', { written_at: new Date(Date.UTC(2026, 10, 10)).toISOString(), ...more });
+    const quiet = apple('new', { written_at: new Date(Date.UTC(2026, 11, 20)).toISOString() });
+    let shown = old();
+    const calls = world.script('app_store_connect', {
+      reviews: ({ since }: { since?: string }) => ({
+        reviews: since === undefined ? [quiet, shown] : [quiet],
+        next_cursor: null,
+      }),
+    });
+    await world.run(kind, of.payload);
+    shown = old({ stars: 1, body: 'Worse with each version' });
+    for (let days = 0; days < 7; days += 1) {
+      app.clock.advance(day);
+      await world.run(kind, of.payload);
+    }
+    // The first one had no day to begin from, and the last one comes a week after it.
+    expect(calls.map(({ args }) => 'since' in (args as object))).toEqual([
+      false,
+      ...Array.from({ length: 6 }, () => true),
+      false,
+    ]);
+    const rows = await world.rows('store_reviews', of.product_id);
+    expect(rows.find(({ external_review_id }) => external_review_id === 'old')).toMatchObject({
+      stars: 1,
+      body: 'Worse with each version',
+      changed_at: app.clock.now(),
+    });
+  });
+
+  test('changes a review each time that its author edits it', async () => {
+    const of = await world.listing('app_store');
+    const written_at = at(-day);
+    const edits = [
+      { stars: 1, body: 'It crashes', kind: 'fault' },
+      { stars: 2, body: 'It crashes less', kind: 'fault' },
+      { stars: 5, body: 'All is well now', kind: 'praise' },
+    ];
+    for (const { kind: is, ...edit } of edits) {
+      app.clock.advance(4 * hour);
+      sorts({ kind: is });
+      world.script('app_store_connect', applePage(apple('r1', { ...edit, written_at })));
+      await world.run(kind, of.payload);
+      expect(await world.rows('store_reviews', of.product_id)).toMatchObject([
+        { ...edit, kind: is, sorted_at: app.clock.now() },
+      ]);
+    }
+    expect((await world.rows('store_reviews', of.product_id))[0]?.changed_at).toEqual(app.clock.now());
+  });
+});
+
+describe('days on which the reviews could not be read', () => {
+  const lost = async (of: { payload: object }, store: 'google_play' | 'app_store') => {
+    await world.reset();
+    const provider = store === 'google_play' ? 'google_play' : 'app_store_connect';
+    const no = new ConnectorError('credential_refused', 'No', { provider });
+    world.script(provider, { reviews: no, review_file: no });
+    await world.run(kind, of.payload as Record<string, unknown>);
+  };
+  const gaps = (of: { product_id: string }) => world.rows('annotations', of.product_id);
+  const date = () => app.clock.now().toISOString().slice(0, 10);
+
+  test('are told where the store forgets them, and a gap until the files give them back', async () => {
+    const of = await world.listing('google_play');
+    sorts({});
+    const first = date();
+    const before = world.alerts().length;
+    await lost(of, 'google_play');
+    app.clock.advance(day);
+    await lost(of, 'google_play');
+    expect(await gaps(of)).toMatchObject([
+      { kind: 'gap', subject: 'store_reviews', starts_on: first, ends_on: date() },
+    ]);
+    expect(world.alerts().slice(before)).toMatchObject([
+      {
+        alert: 'collector_missed_day',
+        level_of_alert: 'warn',
+        product_source_id: of.source_id,
+        expires_after_days: 7,
+      },
+      { alert: 'collector_missed_day' },
+    ]);
+    // No file is read at this time of the day, but for the days that are missing.
+    expect(app.clock.now().getUTCHours()).toBeGreaterThan(4);
+    await world.reset();
+    const calls = world.script('google_play', {
+      reviews: { reviews: [play('g1')], next_cursor: null },
+      review_file: { generation: '1', updated_at: null, reviews: [] },
+    });
+    await buildStoreReview(app.build, {
+      org_id,
+      product_id: of.product_id,
+      product_source_id: of.source_id,
+      external_review_id: 'known',
+      written_at: new Date(at(-day)),
+      last_seen_at: app.clock.now(),
+      kind: 'praise',
+    });
+    await world.run(kind, of.payload);
+    expect(calls.filter(({ method }) => method === 'review_file')).toHaveLength(2);
+    expect(await gaps(of)).toEqual([]);
+  });
+
+  test('stay a gap where no file is there, as far as the store has forgotten them', async () => {
+    const of = await world.listing('google_play');
+    sorts({});
+    const first = date();
+    for (let days = 0; days < 9; days += 1) {
+      await lost(of, 'google_play');
+      app.clock.advance(day);
+    }
+    await world.reset();
+    world.script('google_play', {
+      reviews: { reviews: [], next_cursor: null },
+      review_file: new ConnectorError('forbidden', 'No bucket', { provider: 'google_play' }),
+    });
+    await world.run(kind, of.payload);
+    expect(await gaps(of)).toMatchObject([
+      { starts_on: first, ends_on: new Date(at(-7 * day)).toISOString().slice(0, 10) },
+    ]);
+  });
+
+  test('are no loss at a store that keeps them, which tells nobody', async () => {
+    const of = await world.listing('app_store');
+    sorts({});
+    const before = world.alerts().length;
+    await lost(of, 'app_store');
+    expect(await gaps(of)).toMatchObject([{ kind: 'gap' }]);
+    expect(world.alerts()).toHaveLength(before);
+    await world.reset();
+    world.script('app_store_connect', applePage(apple('r1')));
+    await world.run(kind, of.payload);
+    expect(await gaps(of)).toEqual([]);
+  });
+});

@@ -134,7 +134,7 @@ export default screenWords('Approvals', {
     other: '{count} standing approvals paused, because the people who gave them may no longer approve.',
   },
   'all.title': 'If you approve all of them',
-  'all.nothing': 'No task in the calendar waits for a yes.',
+  'all.nothing': 'No request here has a day in the calendar.',
   'all.about': 'By the day of its task. What has no task leaves when its request says.',
   'bound.title': 'What a yes is bound to',
   'bound.text': 'The final text, every character',

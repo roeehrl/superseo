@@ -146,7 +146,8 @@ const placeOf = (counted: { weighted: string | number | null; positioned: string
 async function unclicked(trx: Trx, of: Of, source: string, days: Days): Promise<Set<string>> {
   const { rows } = await sql<{ page: string; clicks: string; impressions: string }>`
     select page, sum(clicks) as clicks, sum(impressions) as impressions from search_rows
-    where ${wholePages(of, source, days, 'generative_ai')} and query is null group by page`.execute(trx);
+    where org_id = ${of.orgId} and ${wholePages(of, source, days, 'generative_ai')} and query is null
+    group by page`.execute(trx);
   const sum = (key: 'clicks' | 'impressions') => rows.reduce((all, row) => all + Number(row[key]), 0);
   // Where the source counts no click there at all, it does not say that nobody clicked (26, test 6).
   if (sum('clicks') === 0) return new Set();

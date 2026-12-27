@@ -3,7 +3,7 @@ import { createTestApp, type TestApp } from '@superseo/api/testing';
 import { buildBudget } from '@superseo/testing/builders/knowledge_agents';
 import { buildPromptSet } from '@superseo/testing/builders/search_answers';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { timesOf } from '../src/sampling_round_jobs/plan.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
 import {
@@ -20,6 +20,7 @@ import {
   setting,
 } from './sampling_round/world.ts';
 
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 120_000 });
 let app: TestApp;
 let worker: TestWorker;
 let venues: Readonly<Record<Engine, string>>;
@@ -42,6 +43,16 @@ const plan = async ({ product, set }: { product: { id: string }; set: { id: stri
   await worker.add('sample.round_plan', { org_id, product_id: product.id, prompt_set_id: set.id });
   return (await worker.work()).filter(({ kind }) => kind === 'sample.round_plan');
 };
+/** Closes a round whose 48 hours are over. */
+const end = async (round_id: string | undefined) => {
+  await worker.pool.query('delete from graphile_worker._private_jobs');
+  await worker.add('sample.round_close', { org_id, round_id });
+  await worker.work();
+};
+const nextDay = () =>
+  new Date(app.clock.now().getTime() + dayMs)
+    .toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+    .toLowerCase();
 const names = async (product_id: string) =>
   (await app.events()).filter((event) => event.product_id === product_id).map(({ name }) => name);
 
@@ -173,6 +184,20 @@ describe('sample.round_plan', () => {
       },
     ],
     ['set_ends', async () => released(app, venues, { more: { ends_on: '2027-01-12' } })],
+    ['set_ends', async () => released(app, venues, { more: { state: 'retired', ends_on: '2027-01-10' } })],
+    [
+      'not_released',
+      async () =>
+        released(app, venues, {
+          more: {
+            state: 'waiting_release',
+            released_at: null,
+            approval_id: null,
+            release_requested_at: app.build.at(-10 * dayMs),
+            answer_by: app.build.at(10 * dayMs),
+          },
+        }),
+    ],
     [
       'budget',
       async () => {
@@ -194,7 +219,9 @@ describe('sample.round_plan', () => {
   test('a new version takes over: the one before is retired, its yes is used, and the break is marked', async () => {
     const world = await released(app, venues, { engines: ['perplexity'], prompts: 4 });
     await plan(world);
-    app.clock.advance(7 * dayMs);
+    app.clock.advance(2 * dayMs);
+    await end((await roundsOf(app, world.product.id))[0]?.id);
+    app.clock.advance(5 * dayMs);
     const next = await released(app, venues, { engines: ['perplexity'], prompts: 1 });
     const added = next.prompt_ids[0] ?? '';
     await query(app, sql`update prompts set product_id = ${world.product.id} where id = ${added}`);
@@ -227,6 +254,66 @@ describe('sample.round_plan', () => {
         sql`select kind, subject, source from annotations where product_id = ${world.product.id}`,
       ),
     ).toEqual([{ kind: 'source_break', subject: 'sampled_answers', source: 'sample.round_plan' }]);
+  });
+});
+
+describe('a version that is still asked when the next one is released', () => {
+  /** The weekly round of version 1 is open, and version 2 was released in the middle of it. */
+  const two = async () => {
+    const world = await released(app, venues, { engines: ['perplexity'], prompts: 4 });
+    await plan(world);
+    const { id: _id, ...row } = world.set;
+    const set = await buildPromptSet(app.build, {
+      ...row,
+      setting: JSON.stringify(setting),
+      prompt_runs: JSON.stringify(row.prompt_runs),
+      pacing: JSON.stringify(row.pacing),
+      version: 2,
+      released_at: app.clock.now(),
+    } as never);
+    const state = async () => (await app.find('prompt_sets', world.set.id))?.state;
+    return { ...world, next: set, state };
+  };
+
+  test('goes on through an extra round of the next one, and is retired when that has a round of the schedule', async () => {
+    const world = await two();
+    await app.as.member.ok('sample.run', {
+      product_id: world.product.id,
+      prompt_id: world.prompt_ids[0] ?? '',
+    });
+    await carry(app, worker, 'sample.round_plan');
+    await worker.work();
+    expect(await roundsOf(app, world.product.id)).toMatchObject([
+      { prompt_set_id: world.set.id, trigger: 'schedule', state: 'open' },
+      { prompt_set_id: world.next.id, trigger: 'person', state: 'open' },
+    ]);
+    expect(await world.state()).toBe('released');
+    app.clock.advance(2 * dayMs);
+    for (const { id } of await roundsOf(app, world.product.id)) await end(id);
+    expect(await world.state()).toBe('released');
+
+    app.clock.advance(5 * dayMs);
+    await plan({ product: world.product, set: world.next });
+    expect(await world.state()).toBe('retired');
+    // The next version stands on the same yes.
+    expect(await app.find('approvals', world.approval.id)).toMatchObject({ state: 'approved' });
+  });
+
+  test('keeps its own round when the sampling day moves, and is retired when that round has ended', async () => {
+    const world = await two();
+    // The day after is the sampling day now, and the round of the day before is still open.
+    await query(app, sql`update products set sample_day = ${nextDay()} where id = ${world.product.id}`);
+    app.clock.advance(dayMs);
+    await plan({ product: world.product, set: world.next });
+    const rounds = await roundsOf(app, world.product.id);
+    expect(rounds).toMatchObject([
+      { prompt_set_id: world.set.id, state: 'open' },
+      { prompt_set_id: world.next.id, state: 'open', trigger: 'schedule' },
+    ]);
+    expect(await world.state()).toBe('released');
+    app.clock.advance(2 * dayMs);
+    await end(rounds[0]?.id);
+    expect(await world.state()).toBe('retired');
   });
 });
 

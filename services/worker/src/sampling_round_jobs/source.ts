@@ -4,7 +4,7 @@
  */
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
-import { isLater, readPage } from '../reading/index.ts';
+import { isLater, type ReadPage, readPage } from '../reading/index.ts';
 import { matchOwn } from './names.ts';
 import { productNames } from './read.ts';
 import type { OrgCall } from './rounds.ts';
@@ -38,6 +38,13 @@ async function findSource(call: OrgCall, { org_id, cited_source_id }: SourceOf) 
     .where('product.state', '<>', 'archived')
     .executeTakeFirst();
 }
+
+/**
+ * Whether the whole page was read, so that a name which is not in it is not on the page. A page of the browser comes in
+ * parts, and one that does not say that it is whole may name the product further down.
+ */
+const isWhole = (page: ReadPage & { readonly is_cut?: boolean }): boolean =>
+  page.is_cut === undefined ? page.by === 'fetch' : !page.is_cut;
 
 export async function readSource(ctx: JobContext, of: SourceOf): Promise<Later | undefined> {
   const about = await ctx.inOrg(of.org_id, async (call) => {
@@ -75,7 +82,7 @@ export async function readSource(ctx: JobContext, of: SourceOf): Promise<Later |
       .updateTable('cited_sources')
       .set({
         ...sorted,
-        names_us: says === 'unclear' ? 'unknown' : says,
+        names_us: says === 'yes' ? 'yes' : says === 'no' && page.ok && isWhole(page) ? 'no' : 'unknown',
         checked_at: call.clock.now(),
       })
       .where('org_id', '=', of.org_id)

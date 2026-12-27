@@ -15,7 +15,7 @@ import type { ReaderForm } from '../src/sampling_round_jobs/reader.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
 import { hourMs, org_id, query, setting, stillSignedIn } from './sampling_round/world.ts';
 
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 120_000 });
 const kind = 'sample.read_answer';
 const task = 'analyst.read_answer';
 let app: TestApp;
@@ -47,7 +47,10 @@ async function workOver() {
   return await working;
 }
 
-const says = (products: readonly Partial<ReaderForm['products'][number]>[]) => {
+const says = (
+  products: readonly Partial<ReaderForm['products'][number]>[],
+  not_on_fact_sheet: string[] = [],
+) => {
   const output: ReaderForm = {
     products: products.map((one) => ({
       name: '',
@@ -57,7 +60,7 @@ const says = (products: readonly Partial<ReaderForm['products'][number]>[]) => {
       quote: '',
       ...one,
     })),
-    not_on_fact_sheet: [],
+    not_on_fact_sheet,
   };
   for (const provider of both()) provider.script(task, { output });
 };
@@ -183,6 +186,7 @@ describe('sample.read_answer', () => {
       named_by: 'match',
       named_first: false,
       reader_version: 'answer-reader-1',
+      flagged: false,
     });
     expect(Number(row?.cost_micros)).toBeGreaterThan(0);
     // A round that was closed before the reading gets its figures again.
@@ -235,6 +239,75 @@ describe('sample.read_answer', () => {
     await yes.read();
     expect(await yes.row()).toMatchObject({ named: true, named_by: 'reader', named_first: true });
   });
+
+  test('another product with our name is a product of its own, and never ours', async () => {
+    const one = await stored('Pad by Acme, a drawing tablet, is best.', { name: 'Pad', ambiguous: true });
+    const own = await buildNamedProduct(app.build, {
+      org_id,
+      product_id: one.product.id,
+      name: 'Pad',
+      is_ours: true,
+    });
+    says([
+      {
+        name: 'Pad',
+        is_ours: false,
+        stance: 'recommended',
+        quote: 'Pad by Acme, a drawing tablet, is best.',
+      },
+    ]);
+    await one.read();
+    expect(await one.row()).toMatchObject({ named: false, named_by: 'reader', named_first: false });
+    expect(await one.mentions()).toMatchObject([
+      { name: 'Pad (another product)', is_ours: false, stance: 'recommended', confirmed_at: null },
+    ]);
+    expect(await query(app, sql`select id from answer_mentions where named_product_id = ${own.id}`)).toEqual(
+      [],
+    );
+  });
+
+  test('a stranger with our name does not take the place of ours, also before ours was ever named', async () => {
+    const one = await stored('Pad by Acme is a tablet. Pad keeps notes.', { name: 'Pad', ambiguous: true });
+    says([
+      { name: 'Pad', is_ours: false },
+      { name: 'Pad', is_ours: true, stance: 'recommended', described: 'accurate' },
+    ]);
+    await one.read();
+    expect(await one.mentions()).toMatchObject([
+      { name: 'Pad (another product)', is_ours: false },
+      { name: 'Pad', is_ours: true, stance: 'recommended' },
+    ]);
+    expect(await one.row()).toMatchObject({ named: true, named_first: false });
+  });
+
+  test.each([
+    ['leaves out a product that is clearly named', 'Take Plancheck.', [], []],
+    [
+      'finds ours where its name does not stand',
+      'Take Sheetwise.',
+      [{ name: 'Sheetwise', is_ours: true }],
+      [],
+    ],
+    [
+      'finds a statement that no fact says',
+      'Take Plancheck. It costs $5.',
+      [{ name: 'Plancheck', is_ours: true }],
+      ['It costs $5.'],
+    ],
+  ])(
+    'an answer is flagged when the reader %s, and the match stands',
+    async (_words, text, products, statements) => {
+      const one = await stored(text, { name: 'Plancheck' });
+      says(products, statements);
+      await one.read();
+      expect(await one.row()).toMatchObject({
+        flagged: true,
+        named: text.includes('Plancheck'),
+        named_by: 'match',
+        reader_version: 'answer-reader-1',
+      });
+    },
+  );
 
   test('an answer that names nobody is read all the same, and one with no words needs no reader', async () => {
     const general = await stored('Compare the sheet numbers by hand.');

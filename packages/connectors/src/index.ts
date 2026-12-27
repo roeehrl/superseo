@@ -8,6 +8,7 @@ export {
   createContext,
   createMintCache,
   type MadeContext,
+  type OwnInstance,
 } from './core/context.ts';
 export type { SecretAt, SecretFacts, StoredSlot } from './core/credentials.ts';
 export type { ConnectorSecrets, HostOptions, PlatformAppRow } from './core/engine.ts';
@@ -37,7 +38,7 @@ export { type JwtToSign, signJwt } from './core/jwt.ts';
 export { loadConnectors } from './core/load.ts';
 export { missingAdapters, neededProviders } from './core/needed.ts';
 export * from './core/oauth.ts';
-export { createOutsideFetch, isPublicIp } from './core/outside-fetch.ts';
+export { createInstanceFetch, createOutsideFetch, isPublicIp } from './core/outside-fetch.ts';
 export type { ProviderLimit } from './core/pace.ts';
 export { type Page, type ReadPages, readPages } from './core/pages.ts';
 export { createConnectorPort, refusalOf } from './core/port.ts';

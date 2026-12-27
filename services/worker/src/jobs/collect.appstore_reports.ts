@@ -4,23 +4,30 @@
  *
  * The standing request for reports is made once, by a person who connects with a key of the role Admin. Apple stops one
  * that nobody reads, and deletes each file after 35 days. A request that is missing or stopped is an alert and a task:
- * no key that is kept can start it again. What Apple leaves out because of few people is withheld and never a zero.
+ * no key that is kept can start it again. The days for which Apple made no report until then are marked as a gap. What
+ * Apple leaves out because of few people is withheld and never a zero.
  */
 import { isConnectorError } from '@superseo/connectors';
-import { type CollectorRun, collectNumbers } from '../collecting/index.ts';
+import { annotate, type CollectorRun, collectNumbers } from '../collecting/index.ts';
 import { GiveUpError } from '../define.ts';
 import {
   type AppleDays,
   appleMetrics,
   applePoints,
+  awaitedShape,
   filesShape,
+  gapsOf,
+  type LastDays,
+  lastDaysOf,
   newestOfEachDay,
   type ReadFile,
+  reportKinds,
   reportShape,
   reports,
 } from '../report_numbers_jobs/apple.ts';
 import { askForRepair, repaired } from '../report_numbers_jobs/attention.ts';
 import { type Kept, keptOf, type Subject, spanOf } from '../report_numbers_jobs/splits.ts';
+import { putSettings } from '../search_numbers_jobs/rows.ts';
 
 const kind = 'collect.appstore_reports';
 
@@ -52,18 +59,25 @@ async function tell(run: CollectorRun, trouble: Trouble): Promise<void> {
     },
     'Apple makes no analytics reports for an app',
   );
-  await run.ctx.inOrg(run.org_id, (call) =>
-    askForRepair(call, run, {
+  await run.ctx.inOrg(run.org_id, async (call) => {
+    await askForRepair(call, run, {
       title: 'Start the App Store reports again',
       reason: `${said[trouble]}. ${next}. ${restored}.`,
-    }),
-  );
+    });
+    await putSettings(call, run.source.id, { reports_awaited: reportKinds });
+  });
 }
+
+/** The reports that brought no new day yet since Apple was found to make none. */
+const awaitedIn = ({ source }: CollectorRun) =>
+  awaitedShape.parse((source.settings as { reports_awaited?: unknown }).reports_awaited ?? []);
 
 interface Answer {
   readonly days: AppleDays;
   readonly kept: readonly Kept[];
   readonly is_running: boolean;
+  /** Of each report that is awaited, the last day that was kept before this run. */
+  readonly last_days: LastDays;
 }
 
 export default collectNumbers<Answer>({
@@ -98,10 +112,31 @@ export default collectNumbers<Answer>({
     const span = spanOf([...days.values()].map(({ day }) => day));
     const kept =
       span === null ? [] : await run.ctx.inOrg(run.org_id, (call) => keptOf(call, run, which(run), span));
-    return { days, kept, is_running: trouble === null };
+    const awaited = trouble === null ? awaitedIn(run) : [];
+    const last_days =
+      awaited.length === 0
+        ? {}
+        : await run.ctx.inOrg(run.org_id, (call) => lastDaysOf(call, run, subjectOf(run), awaited));
+    return { days, kept, is_running: trouble === null, last_days };
   },
   points: ({ days, kept }, run) => applePoints(subjectOf(run), days, kept),
-  async also(call, { is_running }, run) {
-    if (is_running) await repaired(call, run);
+  async also(call, { days, is_running, last_days }, run) {
+    if (!is_running) return;
+    await repaired(call, run);
+    const awaited = awaitedIn(run);
+    if (awaited.length === 0) return;
+    const { gaps, left } = gapsOf(awaited, last_days, days);
+    for (const { subject, from, to } of gaps) {
+      await annotate(call, {
+        product_id: run.product_id,
+        kind: 'gap',
+        subject,
+        starts_on: from,
+        ends_on: to,
+        source: kind,
+        note: 'Apple made no analytics reports for these days, because it had stopped them or nobody had started them',
+      });
+    }
+    await putSettings(call, run.source.id, { reports_awaited: left });
   },
 });

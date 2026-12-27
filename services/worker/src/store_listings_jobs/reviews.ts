@@ -14,10 +14,12 @@ import { storeName } from '@superseo/api/stores';
 import { isConnectorError } from '@superseo/connectors';
 import { sql } from 'kysely';
 import { z } from 'zod';
+import { addDays, localTime } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
 import { type Asks, orWait } from '../github_jobs/reading.ts';
 import { contextFor } from '../operation-context.ts';
+import { closeGaps, markUnread, openGap } from './gaps.ts';
 import { sortReviews } from './sorting.ts';
 import {
   askStore,
@@ -29,7 +31,10 @@ import {
   sameText,
 } from './source.ts';
 
+const kind = 'collect.store_reviews';
 const day = 86_400_000;
+/** What the API of Google Play remembers. */
+const apiKeepsDays = 7;
 const weekMs = 7 * day;
 /** How long after a reply of ours its review is asked for by itself, where the lists do not hold it any more. */
 const replyLooksMs = 30 * day;
@@ -52,6 +57,8 @@ export interface ReadReview {
   readonly reply?: { readonly text: string; readonly at: Date | null; readonly is_public: boolean } | null;
   /** The moment of `written_at` is that of the last change, because the source gives no other. */
   readonly is_last_change?: boolean;
+  /** The review as its store has it now, with no date of a change: whatever differs was edited since the last look. */
+  readonly is_as_it_is?: boolean;
 }
 
 const text = z.string().nullish();
@@ -111,6 +118,7 @@ const ofApple = (one: z.infer<typeof appleReview>): ReadReview => ({
   app_version: null,
   written_at: new Date(one.written_at),
   changed_at: null,
+  is_as_it_is: true,
   reply:
     one.reply === null
       ? null
@@ -152,10 +160,14 @@ async function pages<Page extends { next_cursor?: string | null | undefined }>(
 /** What is stored of the reviews of a listing, as far as the next reading depends on it. */
 async function standing({ trx, orgId, clock }: OrgCall, { id }: Listing) {
   const { rows } = await sql<{ newest: Date | null; whole_at: Date | null }>`
-    select max(written_at) as newest,
-      -- Only a whole reading sees the old ones, but for those that are asked for because of our reply.
-      max(last_seen_at) filter (where placement_id is null and written_at < last_seen_at - ${weekMs * 2} * interval '1 millisecond') as whole_at
-    from store_reviews where org_id = ${orgId} and product_source_id = ${id}`.execute(trx);
+    select n.newest,
+      -- Older than what any other run asks for, but for those that are asked for because of our reply. So only a
+      -- whole reading sees them. Where there is none, the whole list is as short as its last week.
+      max(r.last_seen_at) filter (where r.placement_id is null
+        and r.written_at < n.newest - ${weekMs} * interval '1 millisecond') as whole_at
+    from store_reviews r, (select max(written_at) as newest from store_reviews
+      where org_id = ${orgId} and product_source_id = ${id}) n
+    where r.org_id = ${orgId} and r.product_source_id = ${id} group by n.newest`.execute(trx);
   const { newest = null, whole_at = null } = rows[0] ?? {};
   const now = clock.now();
   return { newest, is_whole_due: whole_at === null || now.getTime() - whole_at.getTime() >= weekMs, now };
@@ -179,19 +191,33 @@ async function answered({ trx, orgId, clock }: OrgCall, { id }: Listing): Promis
   return rows.map(({ external_review_id }) => external_review_id);
 }
 
-/** The API's last week, and once a day the files. A store account without its bucket has the API alone. */
+interface FromStore {
+  readonly read: ReadReview[];
+  /** The first day whose reviews this reading has for sure. Null: every day. */
+  readonly from: string | null;
+}
+
+/**
+ * The API's last week, and the files once a day and after days that nobody could read. A store account without its
+ * bucket has the API alone.
+ */
 async function readPlay(
   ctx: JobContext,
   asks: Asks,
   package_name: string,
-  at: { readonly now: Date; readonly is_first: boolean },
-): Promise<ReadReview[]> {
+  at: { readonly now: Date; readonly today: string; readonly is_first: boolean; readonly gap: string | null },
+): Promise<FromStore> {
   const read: ReadReview[] = [];
-  if (at.is_first || at.now.getUTCHours() < 4) {
-    const months = Array.from({ length: at.is_first ? monthsAtFirst : 2 }, (_, back) =>
+  let from = addDays(at.today, 1 - apiKeepsDays);
+  if (at.is_first || at.gap !== null || at.now.getUTCHours() < 4) {
+    const [year = 0, month = 1] = (at.gap ?? at.today).split('-').map(Number);
+    const since = (at.now.getUTCFullYear() - year) * 12 + at.now.getUTCMonth() + 1 - month;
+    const length = at.is_first ? monthsAtFirst : Math.min(monthsAtFirst, Math.max(2, since + 1));
+    const months = Array.from({ length }, (_, back) =>
       new Date(Date.UTC(at.now.getUTCFullYear(), at.now.getUTCMonth() - back, 1)).toISOString().slice(0, 7),
-    );
-    for (const month of months.reverse()) {
+    ).reverse();
+    from = `${months[0]}-01`;
+    for (const month of months) {
       try {
         const file = await asks.ask('review_file', { package_name, month }, playFile);
         for (const one of file.reviews) {
@@ -218,32 +244,36 @@ async function readPlay(
         if (isConnectorError(error, 'not_found')) continue;
         if (!isConnectorError(error, 'forbidden')) throw error;
         ctx.log.info({ reason: error.message }, 'The files of reviews cannot be read, and the API is');
+        from = addDays(at.today, 1 - apiKeepsDays);
         break;
       }
     }
   }
   const found = await pages(asks, 'reviews', { package_name }, playPage);
-  return [...read, ...found.flatMap(({ reviews }) => reviews.map(ofPlay))];
+  return { read: [...read, ...found.flatMap(({ reviews }) => reviews.map(ofPlay))], from };
 }
 
-async function readStore(ctx: JobContext, orgId: string, listing: Listing): Promise<ReadReview[]> {
+async function readStore(ctx: JobContext, orgId: string, listing: Listing): Promise<FromStore> {
   const asks = askStore(ctx, orgId, listing);
   const { item_id, store } = listing;
-  const { newest, is_whole_due, now, replied } = await ctx.inOrg(orgId, async (call) => ({
+  const { newest, is_whole_due, now, replied, gap } = await ctx.inOrg(orgId, async (call) => ({
     ...(await standing(call, listing)),
     replied: await answered(call, listing),
+    gap: await openGap(call, listing, kind),
   }));
   const since =
     newest === null || is_whole_due ? {} : { since: new Date(newest.getTime() - weekMs).toISOString() };
   let read: ReadReview[];
+  let from: string | null = null;
   if (store === 'google_play') {
-    read = await readPlay(ctx, asks, item_id, { now, is_first: newest === null });
+    const today = localTime(now, listing.time_zone).date;
+    ({ read, from } = await readPlay(ctx, asks, item_id, { now, today, is_first: newest === null, gap }));
   } else if (store === 'app_store') {
     const found = await pages(asks, 'reviews', { app_id: item_id, ...since }, applePage);
     read = found.flatMap(({ reviews }) => reviews.map(ofApple));
   } else {
     const found = await pages(asks, 'reviews', { item_id, ...since }, chromePage);
-    return found.flatMap(({ reviews }) =>
+    read = found.flatMap(({ reviews }) =>
       reviews.map((one) => ({
         external_review_id: one.external_review_id,
         territory: null,
@@ -254,8 +284,10 @@ async function readStore(ctx: JobContext, orgId: string, listing: Listing): Prom
         app_version: null,
         written_at: new Date(one.written_at),
         changed_at: null,
+        is_as_it_is: true,
       })),
     );
+    return { read, from };
   }
   const seen = new Set(
     read.flatMap(({ external_review_id, reply }) => (reply === undefined ? [] : external_review_id)),
@@ -272,7 +304,7 @@ async function readStore(ctx: JobContext, orgId: string, listing: Listing): Prom
       if (!isConnectorError(error, 'not_found') && !isConnectorError(error, 'invalid')) throw error;
     }
   }
-  return read;
+  return { read, from };
 }
 
 type Stored = Awaited<ReturnType<typeof storedOf>>[number];
@@ -290,14 +322,17 @@ const storedOf = ({ trx, orgId }: OrgCall, { product_id, store }: Listing, ids: 
 const lastChange = ({ changed_at, written_at }: Pick<Stored, 'changed_at' | 'written_at'>): number =>
   (changed_at ?? written_at).getTime();
 
-/** What a reading changes in a row that is there. Its kind is empty again where the words are others. */
+/**
+ * What a reading changes in a row that is there. Its kind is empty again where the words are others. Only a source
+ * that dates its changes, as a file of Google Play, can be older than the row.
+ */
 export function updateOf(row: Stored, read: ReadReview, now: Date) {
-  const isNewer = lastChange(read) >= lastChange(row);
+  const isNewer = read.is_as_it_is === true || lastChange(read) >= lastChange(row);
   const isEdited =
     isNewer &&
     (row.stars !== read.stars || !sameText(row.title, read.title) || !sameText(row.body, read.body));
   const changed_at = isEdited
-    ? lastChange(read) > row.written_at.getTime()
+    ? lastChange(read) > (read.is_as_it_is === true ? lastChange(row) : row.written_at.getTime())
       ? new Date(lastChange(read))
       : now
     : (row.changed_at ?? read.changed_at);
@@ -390,7 +425,7 @@ async function keep(
     if (one.stars < 1 || one.stars > 5) continue;
     let row = rows.get(one.external_review_id);
     if (row === undefined) {
-      const { reply, is_last_change: _, ...values } = one;
+      const { reply, is_last_change: _, is_as_it_is: __, ...values } = one;
       const isShown = reply?.is_public === true;
       row = await call.trx
         .insertInto('store_reviews')
@@ -434,7 +469,7 @@ export async function readReviews(ctx: JobContext, of: ListingPayload): Promise<
     return undefined;
   }
   return orWait(ctx, async () => {
-    const read = await readStore(ctx, of.org_id, listing);
+    const { read, from } = await readStore(ctx, of.org_id, listing);
     // From the oldest, so that a first reading that breaks off is not taken for a whole one.
     const inOrder = read
       .map((one, at) => ({ one, at }))
@@ -443,7 +478,27 @@ export async function readReviews(ctx: JobContext, of: ListingPayload): Promise<
     for (let at = 0; at < inOrder.length; at += atOnce) {
       await ctx.inOrg(of.org_id, (call) => keep(ctx, call, listing, inOrder.slice(at, at + atOnce)));
     }
+    await ctx.inOrg(of.org_id, (call) => closeGaps(call, listing, kind, from));
     await sortReviews(ctx, of.org_id, listing);
     return undefined;
   });
+}
+
+/**
+ * After the last try. Google Play forgets a review a week after its last change, and with it the only days on which
+ * it takes a reply through its API, so the first missed day is told (11 section 4.3).
+ */
+export async function reviewsUnread(ctx: JobContext, of: ListingPayload, error: unknown): Promise<void> {
+  const listing = await markUnread(ctx, of, kind, error);
+  if (listing?.store !== 'google_play') return;
+  ctx.log.error(
+    {
+      alert: 'collector_missed_day',
+      level_of_alert: 'warn',
+      ...of,
+      store: listing.store,
+      expires_after_days: apiKeepsDays,
+    },
+    'The reviews of Google Play were not read, and it forgets them after a week',
+  );
 }

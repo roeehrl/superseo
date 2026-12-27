@@ -98,7 +98,6 @@ export default screenWords('Chats', {
 
   // A run under a message
   'run.title': 'What it did',
-  'run.figures': '{operations} · {time} · {cost}',
   'run.operations': { one: '1 operation', other: '{count} operations' },
   'run.work': 'Show work',
   'run.queued': 'It waits for its turn.',

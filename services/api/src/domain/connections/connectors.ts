@@ -4,7 +4,9 @@
  */
 import {
   connectionHealth,
+  isOwnInstance,
   isProviderKey,
+  ownInstances,
   type ProviderKey,
   provider,
   providers,
@@ -93,11 +95,16 @@ export const connectorsWithoutCredential = async (ctx: ReadContext): Promise<Con
       order by f.provider, f.host`.execute(ctx.trx)
   ).rows;
 
-/** Every one that is switched on and holds a key. */
+/** There is something to check: it holds a key, or the platform runs it itself and it needs none. */
+export const canBeChecked = ({ provider: key, has_credential }: ConnectorFacts): boolean =>
+  has_credential || isOwnInstance(key);
+
+/** Every one that is switched on and can be checked. */
 export const connectorsInUse = async (ctx: ReadContext): Promise<ConnectorFacts[]> =>
   (
     await sql<ConnectorFacts>`
-      select * from app.provider_app_facts() f where f.is_enabled and f.has_credential
+      select * from app.provider_app_facts() f
+      where f.is_enabled and (f.has_credential or f.provider = any (${ownInstances}::text[]))
       order by f.provider, f.host`.execute(ctx.trx)
   ).rows;
 
@@ -203,7 +210,8 @@ export async function showConnectors(ctx: ReadContext, all: readonly ConnectorFa
   const known = await adapters();
   const shown = [];
   for (const facts of all) {
-    if (facts.health === 'failing' && facts.health_detail !== null) {
+    // One that answers can have a word to say too, such as which search engines did not.
+    if (facts.health_detail !== null) {
       ctx.outside({
         from: facts.name,
         source: `connector:${facts.id}`,

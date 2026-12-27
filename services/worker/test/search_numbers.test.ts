@@ -244,7 +244,7 @@ describe('collect.search_console', () => {
     await world.collect(kind, id);
     expect(await world.values(product_id, 'search.clicks_branded')).toMatchObject([{ value: '7' }]);
     expect(await world.values(product_id, 'search.clicks_unbranded')).toMatchObject([{ value: '2' }]);
-    expect((await app.find('metric_sources', id))?.settings).toEqual({ branded_by: 'names' });
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({ branded_by: 'names' });
 
     // Once Google gives its own, the series says that it broke, and does not go back.
     world.answer(searchConsole(numbers));
@@ -481,13 +481,133 @@ describe('collect.search_console_inspection', () => {
         : { json: inspected(url) };
     });
     expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
-    expect(await app.find('site_pages', bad.id)).toMatchObject({
-      index_state: null,
-      index_checked_at: app.clock.now(),
-    });
+    expect(await app.find('site_pages', bad.id)).toMatchObject({ index_state: null, index_checked_at: null });
     expect(await world.values(product_id, 'search.indexed')).toMatchObject([
       { dimensions: { page: 'https://codonic.dev/good' } },
     ]);
+  });
+});
+
+describe('collect.search_console_inspection, an address that is refused', () => {
+  const kind = 'collect.search_console_inspection';
+  beforeEach(() => world.inOrg(sql`delete from site_pages where org_id = ${org_id}`));
+  const urls = () => world.asked.map(({ body }) => String(body.inspectionUrl));
+  const refusal = googleError(400, 'INVALID_ARGUMENT', 'Request contains an invalid argument', 'badRequest');
+
+  test('a changed page that Google refused has no reading of today, stays due, and goes last', async () => {
+    const { app } = world;
+    const { id, product_id } = await google('search_console_inspection', {
+      values: { last_ok_at: new Date('2027-01-11T12:00:00Z') },
+    });
+    const checked = new Date('2027-01-08T12:00:00Z');
+    const changed = await buildSitePage(app.build, {
+      org_id,
+      product_id,
+      url: 'https://codonic.dev/changed',
+      index_state: 'Submitted and indexed',
+      index_checked_at: checked,
+      created_at: new Date('2026-10-01T00:00:00Z'),
+      content_changed_at: new Date('2027-01-11T00:00:00Z'),
+    });
+    world.answer(() => refusal);
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.values(product_id, 'search.indexed')).toEqual([]);
+    expect(await app.find('site_pages', changed.id)).toMatchObject({ index_checked_at: checked });
+    // Once a day is enough.
+    world.answer(() => undefined);
+    await world.collect(kind, id);
+    expect(world.asked).toEqual([]);
+
+    app.clock.set('2027-01-13T09:00:00Z');
+    await buildSitePage(app.build, { org_id, product_id, url: 'https://codonic.dev/zz-new' });
+    world.answer(({ body }) => ({ json: indexed(String(body.inspectionUrl)) }));
+    await world.collect(kind, id);
+    expect(urls()).toEqual(['https://codonic.dev/zz-new', 'https://codonic.dev/changed']);
+    expect(await world.values(product_id, 'search.indexed')).toMatchObject([
+      { day: '2027-01-13', dimensions: { page: 'https://codonic.dev/changed' } },
+      { day: '2027-01-13' },
+    ]);
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({ refused: [] });
+  });
+
+  test('a refusal has cost one of the 2,000 of the day', async () => {
+    const { id, product_id } = await google('search_console_inspection', {
+      values: { settings: json({ refused: [{ url: 'https://codonic.dev/bad', day: '2027-01-12' }] }) },
+    });
+    await world.inOrg(sql`
+      insert into site_pages (org_id, product_id, url, index_state, index_checked_at, created_at)
+      select ${org_id}, ${product_id}, 'https://codonic.dev/read/' || n, 'Submitted and indexed',
+        '2027-01-12T08:30:00Z', '2026-10-01T00:00:00Z' from generate_series(1, 1999) n`);
+    await buildSitePage(world.app.build, { org_id, product_id, url: 'https://codonic.dev/new' });
+    world.answer(() => undefined);
+    await world.collect(kind, id);
+    expect(world.asked).toEqual([]);
+  });
+});
+
+describe('collect.search_console, another property', () => {
+  const kind = 'collect.search_console';
+  const former: SiteNumbers = {
+    'web overall': {
+      '2026-11-01': { total: [9, 90, 5], branded: [1, 8] },
+      '2026-12-20': {
+        total: [2, 100, 9],
+        branded: [1, 1],
+        rows: { query: [[['of the former'], 2, 100, 9]] },
+      },
+      '2026-12-22': { total: [3, 100, 9], rows: { query: [[['of the former'], 3, 100, 9]] } },
+    },
+  };
+  const next: SiteNumbers = {
+    'web overall': {
+      '2026-12-20': { total: [400, 4_000, 3], rows: { query: [[['of the new one'], 400, 4_000, 3]] } },
+      '2027-01-10': { total: [500, 5_000, 3] },
+    },
+  };
+
+  test('its whole history is read, the former numbers among it are taken back, and a mark is set', async () => {
+    const { app } = world;
+    const { id, product_id, connection_id } = await google('search_console');
+    world.answer(searchConsole(former));
+    await world.collect(kind, id);
+
+    app.clock.set('2027-01-12T10:00:00Z');
+    const other = 'sc-domain:other.example';
+    await world.inOrg(sql`update connections set selected_resources = array[${other}],
+      granted_resources = ${json([{ ref: other, name: other, kind: 'site' }])} where id = ${connection_id}`);
+    await app.as.admin.ok('metric.source_set', { metric_source_id: id, target: other });
+    const whole = searchConsole(next, { hasSplit: false });
+    // The first run of it breaks off. The next one is still the first.
+    world.answer((asked) =>
+      asked.body.startDate === '2026-12-20' ? { json: { rows: [{ keys: 7 }] } } : whole(asked),
+    );
+    await world.collect(kind, id);
+    await world.reset();
+    app.clock.set('2027-01-12T11:00:00Z');
+    world.answer(whole);
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked[0]?.body).toMatchObject({ startDate: '2025-09-12', endDate: '2027-01-12' });
+
+    expect(await world.values(product_id, 'search.clicks')).toMatchObject([
+      { day: '2026-11-01', value: '9' },
+      { day: '2026-12-20', value: '400' },
+      { day: '2026-12-22', value: null, withheld: true },
+      { day: '2027-01-10', value: '500' },
+    ]);
+    const queries = await rowsOf(product_id, '2026-12-20');
+    expect(queries.map(({ query }) => query)).toEqual([null, 'of the new one']);
+    expect(await rowsOf(product_id, '2026-12-22')).toEqual([]);
+    expect(await rowsOf(product_id, '2026-11-01')).toHaveLength(1);
+    expect(
+      await world.inOrg(sql`select kind, subject, starts_on::text from annotations
+        where product_id = ${product_id} and subject = 'search_console'`),
+    ).toEqual([{ kind: 'source_break', subject: 'search_console', starts_on: '2026-12-20' }]);
+    // The former property had a split of Google's. This one is split by the names.
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({ branded_by: 'names' });
+
+    world.answer(whole);
+    await world.collect(kind, id);
+    expect(world.asked[0]?.body).toMatchObject({ startDate: '2027-01-08' });
   });
 });
 

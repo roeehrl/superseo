@@ -8,12 +8,12 @@ import {
   Card,
   Chip,
   Col,
-  Cols,
   Empty,
   Facts,
   Link,
   List,
   ListRow,
+  MainAside,
   Row,
   SectionHead,
   Stack,
@@ -21,6 +21,7 @@ import {
   Voice,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { WeekChart } from './chart.tsx';
 import { type Item, type Opened, ProductName, refresh, slash, useSome, type Week } from './week.tsx';
 
 const { useRead, useAct, useGo } = screenHooks('WeeklyReview');
@@ -220,7 +221,6 @@ function Whole({ item, pause }: { item: Opened; pause: Pause }) {
       anchor={`opened-${item.approval_id}`}
       edge={item.why === 'removed' ? 'foul' : 'line'}
       actions={<Chip state={item.why === 'removed' ? 'foul' : 'plain'}>{t(whyWords[item.why])}</Chip>}
-      footer={<PauseIt item={item} pause={pause} />}
     >
       <Stack gap={12}>
         {body === null ? null : <Voice>{body}</Voice>}
@@ -264,6 +264,7 @@ function Whole({ item, pause }: { item: Opened; pause: Pause }) {
             <Link href={item.answers_url}>{t('weeklyReview.out.answers')}</Link>
           )}
         </Row>
+        <PauseIt item={item} pause={pause} />
       </Stack>
     </Card>
   );
@@ -337,6 +338,7 @@ export function WentOut({ week }: { week: Week }) {
         }
       />
       <ActAnswer act={pause} label={t('weeklyReview.out.pause')} done={t('weeklyReview.out.paused')} />
+      <WeekChart week={week} />
       {items.length === 0 ? (
         <Card label={t('weeklyReview.out.title')}>
           <Empty
@@ -354,7 +356,19 @@ export function WentOut({ week }: { week: Week }) {
           </Empty>
         </Card>
       ) : (
-        <>
+        <MainAside
+          width="wide"
+          aside={
+            opened.length === 0 ? null : (
+              <>
+                <SectionHead title={t('weeklyReview.out.opened')} level={3} />
+                {opened.map((item) => (
+                  <Whole key={item.approval_id} item={item} pause={pause} />
+                ))}
+              </>
+            )
+          }
+        >
           <Card title={t('weeklyReview.out.count', { count: items.length })} body="flush">
             <List label={t('weeklyReview.out.title')}>
               {shown.map((item, at) => (
@@ -363,19 +377,10 @@ export function WentOut({ week }: { week: Week }) {
             </List>
             {more}
           </Card>
-          {opened.length === 0 ? null : (
-            <Stack gap={12}>
-              <SectionHead title={t('weeklyReview.out.opened')} level={3} />
-              <Cols min={340}>
-                {opened.map((item) => (
-                  <Whole key={item.approval_id} item={item} pause={pause} />
-                ))}
-              </Cols>
-            </Stack>
-          )}
-        </>
+          <Held held={week.held} />
+        </MainAside>
       )}
-      <Held held={week.held} />
+      {items.length === 0 ? <Held held={week.held} /> : null}
     </Stack>
   );
 }

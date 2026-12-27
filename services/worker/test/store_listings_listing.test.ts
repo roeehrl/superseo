@@ -1,9 +1,20 @@
 /** `collect.store_listing`: the listing as the store shows it, and whose a change of it is. Chapter 11 sections 3, 4.3, 5.1, 12. */
 import { ConnectorError } from '@superseo/connectors';
+import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readPublicPage, readRating } from '../src/store_listings_jobs/public-page.ts';
+import { readShownPage } from '../src/store_listings_jobs/shown-page.ts';
 import { hour, org_id } from './approved_sends/world.ts';
-import { applePage, chromePage, playPage } from './store_listings/pages.ts';
+import {
+  applePage,
+  chromePage,
+  edgeTree,
+  firefoxAnswer,
+  kvrTree,
+  microsoftTree,
+  playPage,
+  setappPage,
+} from './store_listings/pages.ts';
 import { createWorld, type World } from './store_listings/world.ts';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -127,7 +138,7 @@ describe('a reading', () => {
     const of = await world.listing('google_play');
     world.script('google_play', onPlay({}));
     await world.run(kind, of.payload);
-    await world.stores.stored('running', {}, of);
+    const { id } = await world.stores.stored('running', {}, of);
     app.clock.advance(day);
     world.script('google_play', onPlay({ name: 'Shape Pad 2' }));
     await world.run(kind, of.payload);
@@ -139,6 +150,11 @@ describe('a reading', () => {
     expect(marks.find((mark) => mark.kind === 'experiment_disturbed')?.note).toContain(
       'its result is not used',
     );
+    // One mark is of the numbers of the listing. The other is of this experiment alone.
+    expect(marks.map((mark) => [mark.kind, mark.subject]).sort()).toEqual([
+      ['experiment_disturbed', `store_experiment:${id}`],
+      ['listing_changed_outside', 'google_play/en-US'],
+    ]);
   });
 
   test('says which language came or went', async () => {
@@ -184,6 +200,110 @@ describe('a reading', () => {
     expect(job?.payload).toMatchObject({ org_id, product_source_id: of.source_id });
     await world.run(kind, job?.payload as Record<string, unknown>);
     expect(JSON.stringify(await app.as.viewer.ok('store.listing_get', about))).toContain('Draw anywhere');
+  });
+});
+
+describe('a store that nothing connects to', () => {
+  const kept = async (product_id: string) => world.rows('store_listings', product_id);
+
+  test('is read from its public page, with one mark for a change that somebody made there', async () => {
+    const setapp = await world.pageListing('setapp', 'shape-pad');
+    world.serve('https://setapp.com/apps/shape-pad', setappPage());
+    expect(await world.run(kind, setapp.payload)).toMatchObject([{ outcome: 'done' }]);
+    expect(await kept(setapp.product_id)).toMatchObject([
+      {
+        store: 'setapp',
+        locale: 'en',
+        read_via: 'public_page',
+        fields: {
+          name: 'Shape Pad',
+          subtitle: 'Draw anywhere',
+          description: 'A plain editor.\nDraw & write\n\nWith a pen\nWith a finger',
+          icon: [{ url: 'https://s.example/icon.png' }],
+          screenshots: [{ url: 'https://s.example/app/7/one.png' }],
+        },
+      },
+    ]);
+
+    const firefox = await world.pageListing('firefox_addons', 'shape-pad');
+    const address = 'https://addons.mozilla.org/api/v5/addons/addon/shape-pad/';
+    world.serve(address, firefoxAnswer());
+    expect(await world.run(kind, firefox.payload)).toMatchObject([{ outcome: 'done' }]);
+    expect(await kept(firefox.product_id)).toMatchObject([
+      {
+        store: 'firefox_addons',
+        locale: 'en-US',
+        fields: {
+          name: 'Shape Pad',
+          summary: 'Draw on a page',
+          description: 'A plain editor.\n\nPens\nColors',
+          icon: [{ url: 'https://f.example/i-128.png' }],
+          screenshots: [{ url: 'https://f.example/1.png', width: 1011, height: 758 }],
+        },
+      },
+    ]);
+    app.clock.advance(day);
+    world.serve(address, firefoxAnswer({ summary: { 'en-US': 'Write on a page' } }));
+    await world.run(kind, firefox.payload);
+    expect(await world.rows('annotations', firefox.product_id)).toMatchObject([
+      { kind: 'listing_changed_outside', subject: 'firefox_addons/en-US' },
+    ]);
+  });
+
+  test.each([
+    [
+      'edge_addons',
+      'abcdefghijklmnop',
+      'microsoftedge.microsoft.com',
+      'https://microsoftedge.microsoft.com/addons/detail/abcdefghijklmnop?hl=en-US',
+      edgeTree(),
+      'Draw on a page - With any pen',
+    ],
+    [
+      'microsoft_store',
+      '9abc',
+      'apps.microsoft.com',
+      'https://apps.microsoft.com/detail/9abc?hl=en-US&gl=DE',
+      microsoftTree(),
+      'A plain editor for shapes',
+    ],
+    [
+      'kvr_audio',
+      'shape-pad',
+      'www.kvraudio.com',
+      'https://www.kvraudio.com/product/shape-pad',
+      kvrTree(),
+      'Shape Pad draws the curve of a filter with a pen, and has presets for each kind of instrument and voice.',
+    ],
+  ] as const)('%s is read in a session, once a day', async (store, id, host, address, tree, description) => {
+    await buildVenue(app.build, { network: store, name: store, url: `https://${host}`, hosts: [host] });
+    const of = await world.pageListing(store, id, store === 'microsoft_store' ? 'de' : null);
+    const read = async (page: object) => {
+      world.browser.answer(() => page);
+      await world.worker.add(kind, of.payload, { key: kind });
+      return (await world.browser.workThrough(world.worker)).filter((end) => end.kind === kind);
+    };
+    expect((await read({ tree })).map(({ outcome }) => outcome)).toEqual(['waits', 'done']);
+    expect(world.browser.opened.at(-1)).toBe(address);
+    expect(await kept(of.product_id)).toMatchObject([
+      { store, read_via: 'public_page', fields: { name: 'Shape Pad', description } },
+    ]);
+    app.clock.advance(day);
+    expect((await read({ tree, wall: 'captcha' })).at(-1)).toMatchObject({ outcome: 'failed' });
+    expect(await world.source(of.source_id)).toMatchObject({
+      read_state: 'failed',
+      read_error: 'The store asks whether a person is there',
+    });
+    app.clock.advance(day);
+    expect((await read({ tree })).at(-1)).toMatchObject({ outcome: 'done' });
+    expect(await kept(of.product_id)).toHaveLength(1);
+  });
+
+  test('has no reviews, ratings or search, and those jobs leave it alone', async () => {
+    const of = await world.pageListing('setapp', 'shape-pad');
+    for (const other of ['collect.store_reviews', 'collect.store_ratings'] as const)
+      expect(await world.run(other, of.payload)).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.rows('annotations', of.product_id)).toEqual([]);
   });
 });
 
@@ -339,6 +459,18 @@ describe('a public page', () => {
     });
   });
   test('that does not describe an app is no reading', () => {
+    expect(() => readShownPage('edge_addons', 'x\n\ndocument "x"\n  main\n    heading 2 "Sorry"')).toThrow(
+      'does not describe',
+    );
+    // The description is empty, and the next line is another part of the page.
+    expect(() =>
+      readShownPage('edge_addons', edgeTree('link e15 "Show more" -> https://a.example/')),
+    ).toThrow('shows no description');
+    expect(() => readShownPage('microsoft_store', kvrTree())).toThrow('shows no description');
+    expect(() => readPublicPage('firefox_addons', '<html>Client Challenge</html>')).toThrow(
+      'does not describe',
+    );
+    expect(() => readPublicPage('setapp', '<html><h1>Not here</h1></html>')).toThrow('does not describe');
     expect(() => readPublicPage('google_play', '<html><h1>Before you continue</h1></html>')).toThrow(
       'does not describe',
     );

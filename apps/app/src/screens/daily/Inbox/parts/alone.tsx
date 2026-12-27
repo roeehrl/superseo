@@ -10,6 +10,9 @@ import { useDone } from './threads.tsx';
 
 const { useRead, useReadPages, useParams, useGo } = screenHooks('Inbox');
 
+interface OfProduct {
+  readonly product_id?: string;
+}
 type Reply = DataOf<'main', 'placement.reply_list'>['items'][number];
 
 /** The answers that left under one standing approval, each with its text. */
@@ -54,10 +57,11 @@ function LeftUnder({ standing }: { standing: Standing }) {
 }
 
 export function HandledAlone({
-  productId,
+  ofProduct,
   standings,
 }: {
-  productId: string | undefined;
+  /** Null while the product that the address names is not known yet. */
+  ofProduct: OfProduct | null;
   standings: ReadPages<DataOf<'main', 'standing.list'>>;
 }) {
   const { t, format, locale } = useWords();
@@ -66,12 +70,9 @@ export function HandledAlone({
   const saysDone = useDone();
   const handled = useReadPages(
     'thread.list',
-    {
-      ...(productId === undefined ? {} : { product_id: productId }),
-      kinds: ['unsubscribe', 'bounce', 'out_of_office'],
-      states: ['handled'],
-      limit: 5,
-    },
+    ofProduct === null
+      ? null
+      : { ...ofProduct, kinds: ['unsubscribe', 'bounce', 'out_of_office'], states: ['handled'], limit: 5 },
     { events: ['thread.*', 'lead.*'] },
   );
   const suppressed = useRead('suppression.list', { limit: 1 }, { events: ['lead.*', 'thread.*'] });
@@ -159,14 +160,13 @@ const communityStates = {
 } as const satisfies Record<Reply['state'], string>;
 
 /** What people wrote under the posts. It is answered as a conversation of its place, and never by mail. */
-export function UnderPosts({ productId }: { productId: string | undefined }) {
+export function UnderPosts({ ofProduct }: { ofProduct: OfProduct | null }) {
   const { t, format } = useWords();
   const go = useGo();
-  const read = useReadPages(
-    'placement.reply_list',
-    { ...(productId === undefined ? {} : { product_id: productId }), limit: 10 },
-    { events: ['opportunity.*', 'placement.*'], idOf: ({ opportunity_id }) => opportunity_id },
-  );
+  const read = useReadPages('placement.reply_list', ofProduct === null ? null : { ...ofProduct, limit: 10 }, {
+    events: ['opportunity.*', 'placement.*'],
+    idOf: ({ opportunity_id }) => opportunity_id,
+  });
   return (
     <Card title={t('inbox.community.title')} body="flush" anchor="under-posts">
       <ListReading read={read} empty={<Empty>{t('inbox.community.none')}</Empty>}>

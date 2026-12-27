@@ -1,7 +1,8 @@
 /**
  * The monthly files of Google Play as values. Chapter 11 sections 4.3 and 7, chapter 15 section 7.4. A file is written
  * anew while its month changes, and its days take the place of those that were read before. Small terms and campaigns
- * are one row that Google names "Other", and it stays "Other".
+ * are one row that Google names "Other", and it stays "Other". One that a file no longer names went into that row, so its
+ * number is withheld and is no zero.
  */
 import { z } from 'zod';
 import { addDays } from '../api.ts';
@@ -106,7 +107,7 @@ export function playPoints(
   }
   return tally.points({
     kept,
-    gone: 'zero',
+    gone: 'withheld',
     isRead: (_metric, day, split) => read.has(`${day} ${split}`),
     isOpen: (_metric, day) => day > addDays(today, -settlesAfterDays),
   });

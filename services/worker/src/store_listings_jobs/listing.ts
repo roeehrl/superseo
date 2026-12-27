@@ -26,13 +26,16 @@ import {
   wordsOf,
 } from './changes.ts';
 import { type Fields, type Media, publicAddress, readPublicPage } from './public-page.ts';
+import { isShownOnly, openShownPage } from './shown-page.ts';
 import {
+  type AnyListing,
   askStore,
+  isStore,
   type Listing,
   type ListingPayload,
   type OrgCall,
   orgOf,
-  readListing,
+  readAnyListing,
   sameText,
 } from './source.ts';
 
@@ -150,7 +153,13 @@ async function readApi(ctx: JobContext, orgId: string, listing: Listing): Promis
 
 const passes: ReadonlySet<string> = new Set(['timeout', 'unreachable']);
 
-async function readPublic(ctx: JobContext, orgId: string, listing: Listing): Promise<Read | Later> {
+async function readPublic(ctx: JobContext, orgId: string, listing: AnyListing): Promise<Read | Later> {
+  const { store } = listing;
+  if (isShownOnly(store)) {
+    const day = localTime(ctx.clock.now(), listing.time_zone).date;
+    const shown = await openShownPage(ctx, orgId, { ...listing, store }, day);
+    return isLater(shown) ? shown : { via: 'public_page', languages: [shown], refused: null };
+  }
   const page = await readPage(ctx, {
     org_id: orgId,
     url: publicAddress(listing, listing.storefront ?? 'us'),
@@ -161,7 +170,7 @@ async function readPublic(ctx: JobContext, orgId: string, listing: Listing): Pro
     throw new GiveUpError(page.detail);
   }
   if (page.markup === null) throw new UnreadableError('The page of the store came without its markup');
-  return { via: 'public_page', languages: [readPublicPage(listing.store, page.markup)], refused: null };
+  return { via: 'public_page', languages: [readPublicPage(store, page.markup)], refused: null };
 }
 
 /** The keys in one order, as PostgreSQL gives them in its own, and a picture by its content where that is known. */
@@ -181,7 +190,7 @@ const differences = (before: unknown, after: unknown): string[] =>
 
 /** Which of the fields that differ were not changed by what the organization sent. */
 function notOurs(
-  listing: Listing,
+  listing: AnyListing,
   fields: readonly string[],
   now: Fields,
   sent: readonly Sent[],
@@ -199,7 +208,7 @@ function notOurs(
   });
 }
 
-async function keep(ctx: JobContext, call: OrgCall, listing: Listing, read: Read): Promise<void> {
+async function keep(ctx: JobContext, call: OrgCall, listing: AnyListing, read: Read): Promise<void> {
   const { trx, clock } = call;
   const org_id = orgOf(call);
   const now = clock.now();
@@ -301,7 +310,7 @@ async function keep(ctx: JobContext, call: OrgCall, listing: Listing, read: Read
 }
 
 /** The language in which the store shows a change, if it does. */
-async function shownIn(call: OrgCall, listing: Listing, sent: Sent, languages: readonly InLanguage[]) {
+async function shownIn(call: OrgCall, listing: AnyListing, sent: Sent, languages: readonly InLanguage[]) {
   for (const read of languages.filter(({ locale }) => isIn(sent, locale))) {
     const before = await call.trx
       .selectFrom('store_listings')
@@ -331,7 +340,7 @@ export const lookAgain = (call: OrgCall, sourceId: string, run_at: Date): Promis
   });
 
 export async function readStoreListing(ctx: JobContext, of: ListingPayload): Promise<Later | undefined> {
-  const listing = await ctx.inOrg(of.org_id, (call) => readListing(call, of.product_source_id));
+  const listing = await ctx.inOrg(of.org_id, (call) => readAnyListing(call, of.product_source_id));
   if (listing === null) {
     ctx.log.info(
       { product_source_id: of.product_source_id },
@@ -340,9 +349,12 @@ export async function readStoreListing(ctx: JobContext, of: ListingPayload): Pro
     return undefined;
   }
   // The key of the Chrome Web Store gives numbers and reviews. What the listing says is on its page alone.
-  const isApi = listing.connection_id !== null && listing.store !== 'chrome_web_store';
+  const { store, connection_id } = listing;
+  const isApi = connection_id !== null && isStore(store) && store !== 'chrome_web_store';
   return orWait(ctx, async () => {
-    const read = isApi ? await readApi(ctx, of.org_id, listing) : await readPublic(ctx, of.org_id, listing);
+    const read = isApi
+      ? await readApi(ctx, of.org_id, { ...listing, store })
+      : await readPublic(ctx, of.org_id, listing);
     if ('later' in read) return read;
     if (read.languages.length === 0) throw new GiveUpError('The store shows this listing in no language');
     await ctx.inOrg(of.org_id, (call) => keep(ctx, call, listing, read));

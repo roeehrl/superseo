@@ -13,9 +13,10 @@ import {
   Link,
   Mono,
   Note,
+  ProductDot,
+  productColor,
   Row,
   Stack,
-  Tag,
   Text,
   Textarea,
 } from '@superseo/ui';
@@ -194,6 +195,8 @@ const kinds = {
 
 export interface CardProps {
   readonly request: Listed;
+  /** The place of its product among all of them, which is its colour. */
+  readonly place: number | undefined;
   readonly proposed: readonly Standing[];
   readonly draft: Draft | undefined;
   readonly give: Act<unknown, InputOf<'main', 'approval.give'>>;
@@ -201,7 +204,7 @@ export interface CardProps {
   readonly onSentBack: (request: Listed) => void;
 }
 
-export function RequestCard({ request, proposed, draft, give, withdraw, onSentBack }: CardProps) {
+export function RequestCard({ request, place, proposed, draft, give, withdraw, onSentBack }: CardProps) {
   const { t, format } = useWords();
   const go = useGo();
   const leftWords = useLeftWords();
@@ -272,7 +275,7 @@ export function RequestCard({ request, proposed, draft, give, withdraw, onSentBa
         </Stack>
       }
       footer={
-        <Row wrap gap={12} justify="spread">
+        <Row wrap gap={12} justify="spread" grow>
           <Text size="small" tone="dim">
             {checks === null
               ? t('approvals.card.no_checks')
@@ -314,7 +317,7 @@ export function RequestCard({ request, proposed, draft, give, withdraw, onSentBa
                 request.proposed_standing === null ? 'approvals.approve_one' : 'approvals.approve_only_one',
                 { title },
               )}
-              kind="primary"
+              kind="ink"
               icon="check"
               anchor={`approve-${id}`}
               reason={reason}
@@ -326,8 +329,17 @@ export function RequestCard({ request, proposed, draft, give, withdraw, onSentBa
     >
       <Stack gap={12}>
         <Row wrap gap={8}>
-          {request.product === null ? null : <Tag>{request.product.name}</Tag>}
-          {request.campaign === null ? null : <Tag>{request.campaign.name}</Tag>}
+          {place === undefined ? null : <ProductDot color={productColor(place)} />}
+          {request.product === null ? null : (
+            <Text size="small" weight={600}>
+              {request.product.name}
+            </Text>
+          )}
+          {request.campaign === null ? null : (
+            <Text size="small" tone="dim">
+              {request.campaign.name}
+            </Text>
+          )}
           {request.route === null ? null : <RouteMark route={request.route} />}
           {request.text_tier === null ? null : <TierMark tier={request.text_tier} />}
         </Row>

@@ -14,6 +14,7 @@ import { codonic, loginIdOf, people, staff, tidewater } from '../index.ts';
 import {
   accounts,
   approvals,
+  campaigns,
   drafts,
   facts,
   handoffs,
@@ -81,7 +82,7 @@ const happened: readonly Happened[] = [
     products.hopsesh,
     by(lin),
     [null, 'registered'],
-    'product.create',
+    'product.register',
   ],
   [
     21,
@@ -96,7 +97,7 @@ const happened: readonly Happened[] = [
   [
     13,
     '09:00',
-    'fact.confirmed',
+    'fact.confirm',
     ['fact', facts.hopsesh_local],
     products.hopsesh,
     by(lin),
@@ -171,7 +172,7 @@ const happened: readonly Happened[] = [
     products.mrfix,
     by(dana),
     ['proposed', 'disputed'],
-    'plan.dispute',
+    'plan.item_dispute',
   ],
   [
     5,
@@ -264,7 +265,7 @@ const happened: readonly Happened[] = [
     products.mrfix,
     byPlatform('outreach', runs.second_wave),
     [null, 'pending'],
-    'sequence.release',
+    'outreach.sequence_start',
   ],
   [
     0,
@@ -372,7 +373,7 @@ const happened: readonly Happened[] = [
     products.pad,
     by(lin),
     ['accepted', 'applied'],
-    'campaign.update',
+    'campaign.save',
   ],
   [
     0,
@@ -407,12 +408,52 @@ const happened: readonly Happened[] = [
   [
     0,
     '08:44',
-    'fact.proposed',
+    'fact.propose',
     ['fact', facts.price],
     products.mrfix,
     byPlatform('supervisor', runs.price_question_chat),
     [null, 'proposed'],
     'fact.propose',
+  ],
+];
+
+const happenedAtTidewater: readonly Happened[] = [
+  [
+    26,
+    '07:10',
+    'campaign.confirmed',
+    ['campaign', campaigns.harbours],
+    products.driftlog,
+    by(people.ravi),
+    ['proposed', 'active'],
+    'campaign.confirm',
+  ],
+  [
+    17,
+    '07:20',
+    'placement.recorded',
+    ['placement', placements.drift_guide],
+    products.driftlog,
+    byJob('send.pull_request'),
+    [null, 'recorded'],
+  ],
+  [
+    2,
+    '07:42',
+    'lead.replied',
+    ['lead', leads.drift_marina],
+    products.driftlog,
+    byPlatform('sorter'),
+    ['in_sequence', 'replied'],
+  ],
+  [
+    1,
+    '04:20',
+    'mailbox.access_lost',
+    ['mailbox', mailboxes.ravi_harbour],
+    null,
+    byJob('mail.sync'),
+    ['ramping', 'reconnect_needed'],
   ],
 ];
 
@@ -425,9 +466,16 @@ const namesOf = (who: object): string =>
     : '';
 
 export async function seedLogs(kit: Kit): Promise<void> {
+  await writeDown(kit, codonic.id, happened);
+  await writeDown(kit, tidewater.id, happenedAtTidewater);
+  await seedAudit(kit);
+  await seedCalls(kit);
+  await seedAccess(kit);
+}
+
+async function writeDown(kit: Kit, org_id: string, all: readonly Happened[]): Promise<void> {
   const { moment, later } = kit;
-  const org_id = codonic.id;
-  for (const [days, time, name, [record_kind, record_id], product_id, who, states, operation] of happened) {
+  for (const [days, time, name, [record_kind, record_id], product_id, who, states, operation] of all) {
     const at = moment(days, time);
     // Kept as sent, so that no worker of a test tells of them again.
     await buildEvent(later, {
@@ -462,9 +510,6 @@ export async function seedLogs(kit: Kit): Promise<void> {
       created_at: at,
     });
   }
-  await seedAudit(kit);
-  await seedCalls(kit);
-  await seedAccess(kit);
 }
 
 async function seedAudit(kit: Kit): Promise<void> {
@@ -482,7 +527,7 @@ async function seedAudit(kit: Kit): Promise<void> {
       ...values,
     });
   };
-  await entry(40, '10:05', dana, 'instruction.apply', {
+  await entry(40, '10:05', dana, 'instruction.activate', {
     record_kind: 'instruction',
     record_name: 'The organization’s rules',
   });
@@ -493,7 +538,7 @@ async function seedAudit(kit: Kit): Promise<void> {
   });
   await entry(3, '10:00', omar, 'member.invite', { record_kind: 'invitation', record_name: 'an invitation' });
   await entry(1, '10:03', dana, 'connection.reconnect', { record_kind: 'connection', record_name: 'Gmail' });
-  await entry(1, '16:20', dana, 'link.create', {
+  await entry(1, '16:20', dana, 'link.mint', {
     record_kind: 'link',
     record_id: links.bluesky,
     record_name: 'A link',
@@ -526,7 +571,7 @@ async function seedAudit(kit: Kit): Promise<void> {
     refusal_reason: 'scope',
     product_id: products.pad,
   });
-  await entry(0, '08:30', omar, 'store.experiment_result_record', {
+  await entry(0, '08:30', omar, 'store.experiment_record', {
     record_kind: 'store_experiment',
     record_id: storeExperiments.icon,
     record_name: 'The icon',
@@ -588,6 +633,25 @@ async function seedCalls(kit: Kit): Promise<void> {
     effect: 'DANGER',
     outcome: 'needs_confirm',
   });
+  // The login that administers, approved this morning.
+  for (const [ago, operation, effect, outcome] of [
+    [70, 'settings.get', 'READ', 'ok'],
+    [66, 'connection.list', 'READ', 'ok'],
+    [61, 'budget.get', 'READ', 'ok'],
+    [58, 'budget.set', 'DANGER', 'needs_confirm'],
+    [57, 'budget.set', 'DANGER', 'ok'],
+    [41, 'member.invite', 'WRITE', 'refused'],
+  ] as const) {
+    await call(dana, codonic.id, new Date(kit.now.getTime() - ago * 60_000), ago, {
+      login_id: loginIdOf(dana.identityId, 'administer'),
+      level: 'administer',
+      tool: effect === 'READ' ? 'superseo_read' : 'superseo_act',
+      operation,
+      effect,
+      outcome,
+      ...(outcome === 'refused' ? { refusal_reason: 'never' } : {}),
+    });
+  }
   for (const days of [6, 2, 0]) {
     const at = moment(days, '07:40');
     await buildMcpCall(later, {
@@ -631,7 +695,7 @@ async function seedAccess(kit: Kit): Promise<void> {
     subject: 'The reading of a store console',
     record_kind: 'recording',
     record_id: recordings.console_read,
-    operation: 'recording.get',
+    operation: 'browser.recording_get',
   });
   await saw(1, '09:41', 'mail_thread', byAgent(dana), {
     subject: 'A thread with a studio',

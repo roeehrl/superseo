@@ -6,6 +6,7 @@ import { buildTask } from '@superseo/testing/builders/plans';
 import { sql } from 'kysely';
 import { storeWorld } from '../../../api/test/routes/main/store/world.ts';
 import { asJob } from '../../src/api.ts';
+import type { AnyStore } from '../../src/store_listings_jobs/source.ts';
 import { connectProvider, scriptBrowser, webPage } from '../../src/testing.ts';
 import { createWorld as createSends, hour, org_id } from '../approved_sends/world.ts';
 
@@ -18,8 +19,13 @@ export const providers = {
 type Row = Record<string, unknown>;
 
 export async function createWorld() {
+  const logged: Record<string, unknown>[] = [];
+  const note = (first: unknown) => {
+    if (typeof first === 'object' && first !== null) logged.push(first as Record<string, unknown>);
+  };
   const sends = await createSends();
   const { app, worker, query } = sends;
+  Object.assign(worker.worker.services, { log: { debug: note, info: note, warn: note, error: note } });
   const stores = storeWorld(app);
   const browser = scriptBrowser(app, () => ({ tree: '' }));
 
@@ -55,6 +61,14 @@ export async function createWorld() {
     await query(sql`update product_sources set store_item_id = ${item_id}, connection_id = ${connection_id},
       storefront = ${more.storefront === undefined ? 'us' : more.storefront} where id = ${of.source_id}`);
     return { ...of, store, item_id, connection_id, payload: { org_id, product_source_id: of.source_id } };
+  }
+  /** A listing in a store that nothing connects to. */
+  async function pageListing(store: AnyStore, item_id: string, storefront: string | null = null) {
+    const of = await stores.listed(store);
+    await query(sql`delete from store_listings where product_source_id = ${of.source_id}`);
+    await query(sql`update product_sources set store_item_id = ${item_id}, storefront = ${storefront}
+      where id = ${of.source_id}`);
+    return { ...of, item_id, payload: { org_id, product_source_id: of.source_id } };
   }
   type Made = Awaited<ReturnType<typeof listing>>;
 
@@ -126,6 +140,9 @@ export async function createWorld() {
     stores,
     browser,
     listing,
+    pageListing,
+    /** What was logged as an alert for the people who run the platform. */
+    alerts: () => logged.filter(({ alert }) => typeof alert === 'string'),
     venueOf,
     typedIn,
     emitted,

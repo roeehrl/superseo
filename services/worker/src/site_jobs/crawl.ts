@@ -36,6 +36,7 @@ import {
   type Rendered,
   type Running,
   readState,
+  removeParts,
   type Waiting,
   writePart,
   writeState,
@@ -63,6 +64,8 @@ const silentMost = 5;
 const pausesMost = 6;
 const siteAsksPauseMs = 10 * minute;
 const goneAgainAfterMs = hour;
+/** A day ends twelve hours later in the last place on earth than it does in UTC. */
+const dayEndsAfterMs = 36 * hour;
 const renderedTextMost = 50_000;
 
 class SiteDownError extends Error {
@@ -139,6 +142,13 @@ function put(at: Crawling, waiting: Waiting, isFirst = false): boolean {
   return true;
 }
 
+/**
+ * The last moment at which the page may have changed by what its sitemap says. Most sitemaps give a day and no time, in
+ * a zone that they do not name, so a page that was read on that day can have changed after it.
+ */
+const lastChangeOf = (lastmod: string): number =>
+  Date.parse(lastmod) + (/T00:00:00(?:\.0+)?Z$/.test(lastmod) ? dayEndsAfterMs : 0);
+
 /** An address that a link or a sitemap names. In a daily crawl only what no crawl has seen is read. */
 function offer(at: Crawling, url: string, from: Partial<Waiting> = {}): void {
   const { running, kept, ctx } = at;
@@ -150,7 +160,7 @@ function offer(at: Crawling, url: string, from: Partial<Waiting> = {}): void {
       lastmod !== null &&
       row?.state !== 'retired' &&
       Date.parse(lastmod) <= ctx.clock.now().getTime() + 24 * hour &&
-      Date.parse(lastmod) > (row?.last_fetched_at ?? new Date(kept?.last_started_at ?? 0)).getTime();
+      lastChangeOf(lastmod) > (row?.last_fetched_at ?? new Date(kept?.last_started_at ?? 0)).getTime();
     if (wasSeen && !isNewer) return;
   }
   put(at, { url, in_sitemap: false, lastmod: null, ...from });
@@ -475,13 +485,34 @@ async function keepSlice(at: Crawling, pages: readonly CrawledPage[]): Promise<v
 
 /**
  * A site that sends every visitor to one notice loses all its pages for a day. So where most of them are gone at once,
- * a page is retired when the whole crawl of the week before missed it too.
+ * a page is retired when the whole crawl of the week before missed it too. The pages of another site of the product
+ * say nothing about this one.
  */
-function toRetire({ running: { gone }, known, kept }: Crawling): Running['gone'] {
-  const standing = known.filter(({ state }) => state !== 'retired').length;
+function toRetire({ running: { gone, site }, known, kept }: Crawling): Running['gone'] {
+  const standing = known.filter(
+    ({ url, state }) => state !== 'retired' && URL.canParse(url) && isOfSite(site, url),
+  ).length;
   if (gone.length < 10 || gone.length * 2 <= standing) return gone;
   const before = new Set(kept?.gone);
   return gone.filter(({ url }) => before.has(url));
+}
+
+/** One page of each template, and the templates of a site that has more than are opened. */
+async function whatToRender(ctx: JobContext, source: SiteSource, site: Running['site']) {
+  const standing = (await readKnown(ctx, source)).filter(
+    ({ url, state }) => state !== 'retired' && URL.canParse(url) && isOfSite(site, url),
+  );
+  const all = oneOfEach(standing, standing.length).map(({ template, page }) => ({ template, url: page.url }));
+  const leftOut = all.slice(templatesMost).map(
+    (one): Rendered => ({
+      ...one,
+      characters: null,
+      text: null,
+      screenshot_key: null,
+      error: `Only the ${templatesMost} templates with the most pages are opened in a browser`,
+    }),
+  );
+  return { to_render: all.slice(0, templatesMost), leftOut };
 }
 
 /** The crawl was read to its end: what it found stands from now on. */
@@ -497,6 +528,9 @@ async function finish(at: Crawling): Promise<Kept> {
   });
   const { started_at, site, robots, sitemaps, seen, parts, is_cut } = running;
   const isBetween = !running.is_whole && kept !== null;
+  const { to_render, leftOut } = running.is_whole
+    ? await whatToRender(ctx, source, site)
+    : { to_render: [], leftOut: [] };
   const next: Kept = isBetween
     ? {
         ...kept,
@@ -517,22 +551,17 @@ async function finish(at: Crawling): Promise<Kept> {
         parts,
         is_cut,
         gone: running.gone.map(({ url }) => url),
-        rendered: [],
+        rendered: leftOut,
       };
-  let left: Running | null = null;
-  if (running.is_whole) {
-    const standing = (await readKnown(ctx, source)).filter(
-      ({ url, state }) => state !== 'retired' && URL.canParse(url) && isOfSite(site, url),
-    );
-    const to_render = oneOfEach(standing, templatesMost).map(({ template, page }) => ({
-      template,
-      url: page.url,
-    }));
-    left = { ...running, phase: 'render', to_render, waiting: [], seen: [], parts: [], gone: [] };
-  }
+  const left: Running | null = running.is_whole
+    ? { ...running, phase: 'render', to_render, waiting: [], seen: [], parts: [], gone: [] }
+    : null;
   await writeState(ctx.ports.files, org_id, source_id, { running: left, kept: next });
   if (!isBetween) {
-    for (const key of kept?.parts ?? []) if (!parts.includes(key)) await ctx.ports.files.remove(key);
+    const pictures = (kept?.rendered ?? []).flatMap(({ screenshot_key: key }) => (key === null ? [] : [key]));
+    for (const key of [...(kept?.parts ?? []), ...pictures]) {
+      if (!parts.includes(key)) await ctx.ports.files.remove(key);
+    }
   }
   ctx.log.info(
     {
@@ -631,6 +660,8 @@ export async function crawlSite(ctx: JobContext, source: SiteSource): Promise<La
   if (running === null) {
     const begun = await begin(ctx, source, kept, known);
     if (isLater(begun)) return begun;
+    // The one before was left standing. Its pages are named by nothing once this one has its place.
+    if (state.running !== null) await removeParts(ctx.ports.files, org_id, source_id, state.running);
     at = begun.at;
     pages.push(...begun.pages);
   } else at = crawling(ctx, source, kept, running, known);

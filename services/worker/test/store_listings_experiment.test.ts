@@ -5,6 +5,7 @@ import { buildTask } from '@superseo/testing/builders/plans';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { nameAtStore } from '../src/approved_sends_jobs/index.ts';
+import { disturbedSubject } from '../src/store_listings_jobs/changes.ts';
 import { hour, org_id } from './approved_sends/world.ts';
 import { createWorld, type World } from './store_listings/world.ts';
 
@@ -196,6 +197,24 @@ describe('an experiment that runs', () => {
     expect(await reads()).toMatchObject([{ state: 'scheduled' }]);
     await world.run(kind, one.payload);
     expect(await reads()).toHaveLength(1);
+  });
+
+  test('that was disturbed asks for no winner when its result is read', async () => {
+    const of = await world.listing('google_play');
+    const { id } = await world.stores.stored('ended', { read_after: '2027-01-12', result: null }, of);
+    await app.build.row('annotations', {
+      org_id,
+      product_id: of.product_id,
+      kind: 'experiment_disturbed',
+      subject: disturbedSubject(id),
+      starts_on: '2027-01-08',
+      source: 'collect.store_listing',
+      note: 'The name changed outside the platform',
+    });
+    await world.run(kind, { org_id, experiment_id: id });
+    const read = (await world.stores.tasksOf(id)).find((task) => task.kind === 'stores.experiment_read');
+    expect(read?.reason).toContain('changed outside the platform on 2027-01-08');
+    expect(read?.reason).toContain('its result is not used');
   });
 
   test('holds the other changes of its listing, and lets them go when it is over and judged', async () => {

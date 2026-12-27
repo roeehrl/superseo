@@ -19,7 +19,7 @@ function InboxPage() {
   const product =
     products.state === 'ready' ? products.data.items.find(({ key }) => key === params.product) : undefined;
   // The address names a product by its key. Until the products are read, nothing is asked.
-  const isNamed = params.product == null || product !== undefined || products.state === 'ready';
+  const isNamed = params.product == null || products.state === 'ready';
   const ofProduct = product === undefined ? {} : { product_id: product.id };
   const mailboxes = useRead(
     'outreach.mailbox_list',
@@ -49,7 +49,9 @@ function InboxPage() {
   );
   const standings = useReadPages(
     'standing.list',
-    { kinds: ['email_answer', 'email_first'], states: ['active', 'paused'], ...ofProduct, limit: 50 },
+    isNamed
+      ? { kinds: ['email_answer', 'email_first'], states: ['active', 'paused'], ...ofProduct, limit: 50 }
+      : null,
     { events: ['standing.*', 'mailbox.*'] },
   );
   const answers = {
@@ -66,8 +68,8 @@ function InboxPage() {
     <Stack>
       <Filters threads={threads} />
       <ThreadList threads={threads} />
-      <HandledAlone productId={product?.id} standings={answers} />
-      <UnderPosts productId={product?.id} />
+      <HandledAlone ofProduct={isNamed ? ofProduct : null} standings={answers} />
+      <UnderPosts ofProduct={isNamed ? ofProduct : null} />
     </Stack>
   );
   const thread =

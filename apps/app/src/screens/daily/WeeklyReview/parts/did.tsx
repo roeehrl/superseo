@@ -3,8 +3,7 @@ import { gapWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
-import { Card, Col, Kpis, Link, SectionHead, Stack, Table, Text, useTheme } from '@superseo/ui';
-import { Chart, type Series } from '@superseo/ui/charts';
+import { Card, Col, Kpis, Link, SectionHead, Stack, Table, Text } from '@superseo/ui';
 import { noon, useProductOf, useStandingName, type Week } from './week.tsx';
 
 const { useRead, useGo } = screenHooks('WeeklyReview');
@@ -105,7 +104,10 @@ function Brought({ week }: { week: Week }) {
       <MissingNumber
         gone={{
           gap,
-          ...(one.state_text === null ? {} : { why: one.state_text }),
+          // The state may be told in the word of the gap itself, which stands there already.
+          ...(one.state_text === null || one.state_text === gapWord(locale, gap)
+            ? {}
+            : { why: one.state_text }),
           connection: one.state === 'not_connected',
         }}
       />
@@ -199,49 +201,6 @@ function Placed({ week }: { week: Week }) {
   );
 }
 
-function Days({ week }: { week: Week }) {
-  const { t, format } = useWords();
-  const { width } = useTheme();
-  const { days } = week.how_it_did;
-  const isEmpty = days.every(
-    (day) => day.went_out + day.held + day.removed + day.stopped + day.decided_without === 0,
-  );
-  const line = (
-    id: 'went_out' | 'held' | 'removed' | 'stopped' | 'decided_without',
-    label: string,
-    tone: Series['tone'],
-  ): Series => ({
-    id,
-    label,
-    kind: 'bar',
-    tone,
-    values: days.map((day) => ({ x: new Date(noon(day.date)).getTime(), y: isEmpty ? null : day[id] })),
-  });
-  return (
-    <Card title={t('weeklyReview.did.days')}>
-      <Chart
-        label={t('weeklyReview.did.days')}
-        form={width === 'phone' ? 'table' : 'drawing'}
-        height={200}
-        series={[
-          line('went_out', t('weeklyReview.did.went_out'), 'agent'),
-          line('held', t('weeklyReview.did.held'), 'ours'),
-          line('removed', t('weeklyReview.did.removed'), 'foul'),
-          line('stopped', t('weeklyReview.did.stopped'), 'watch'),
-          line('decided_without', t('weeklyReview.did.decided'), 'quiet'),
-        ]}
-        x={{ format: (at) => format.day(new Date(at).toISOString()) }}
-        y={{ format: (value) => format.number(value), whole: true }}
-        words={{ at: t('weeklyReview.did.day'), gap: t('weeklyReview.did.gap') }}
-        none={{ says: t('weeklyReview.did.nothing'), why: t('weeklyReview.did.nothing_why') }}
-        survey={{
-          from: [{ source: t('weeklyReview.did.source.release'), date: format.day(noon(week.ends_on)) }],
-        }}
-      />
-    </Card>
-  );
-}
-
 function ByStanding({ week }: { week: Week }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -304,9 +263,8 @@ export function HowItDid({ week }: { week: Week }) {
       </Text>
       <Figures week={week} />
       <Brought week={week} />
-      <Placed week={week} />
       <ByStanding week={week} />
-      <Days week={week} />
+      <Placed week={week} />
     </Stack>
   );
 }

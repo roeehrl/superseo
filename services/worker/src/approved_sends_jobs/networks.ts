@@ -28,6 +28,8 @@ export interface Outgoing {
 /** A post of the account, as the network lists it. */
 export interface Shown extends Placed {
   readonly words: string;
+  /** Null where the network does not say it. */
+  readonly posted_at: Date | null;
 }
 
 export interface Network {
@@ -93,9 +95,27 @@ async function pages<Item>(
   }
   return null;
 }
+/** A time that a network does not say, or that is none, is unknown. It never keeps a post from being found. */
+const when = z
+  .union([z.string(), z.date()])
+  .nullish()
+  .transform((at) => {
+    const read = at == null ? null : new Date(at);
+    return read === null || Number.isNaN(read.getTime()) ? null : read;
+  });
+const byTime = z.object({
+  posts: z.array(byId.extend({ text: z.string(), created_at: when })),
+  next: z.string().nullable(),
+});
 const listed = z.object({
   posts: z.array(
-    z.object({ ref: z.string(), url: z.string(), text: z.string().optional(), title: z.string().optional() }),
+    z.object({
+      ref: z.string(),
+      url: z.string(),
+      text: z.string().optional(),
+      title: z.string().optional(),
+      posted_at: when,
+    }),
   ),
   next_cursor: z.string().nullable().optional(),
 });
@@ -106,9 +126,10 @@ const byCursor =
       const { posts, next_cursor = null } = listed.parse(
         await out.read('account_posts', { since: since.toISOString(), ...optional('cursor', cursor) }),
       );
-      const items = posts.map(({ ref, url, ...post }) => ({
+      const items = posts.map(({ ref, url, posted_at, ...post }) => ({
         url,
         provider_ref: ref,
+        posted_at,
         words: post[words] ?? '',
       }));
       return { items, next: next_cursor };
@@ -187,16 +208,17 @@ const threads: Network = {
     // It lists the posts of an account and not what the account answered.
     if (out.payload.answers_url !== null) return null;
     return pages(async (next) => {
-      const { posts, next: more } = z
-        .object({ posts: z.array(byId.extend({ text: z.string() })), next: z.string().nullable() })
-        .parse(await out.read('account_posts', { since: since.toISOString(), ...optional('next', next) }));
+      const { posts, next: more } = byTime.parse(
+        await out.read('account_posts', { since: since.toISOString(), ...optional('next', next) }),
+      );
       const profile = `https://www.threads.com/@${out.handle.replace(/^@/, '')}`;
       return {
-        items: posts.map(({ id, url, text }) => ({
+        items: posts.map(({ id, url, text, created_at }) => ({
           url: url ?? profile,
           is_shared_url: url === null,
           provider_ref: id,
           words: text,
+          posted_at: created_at,
         })),
         next: more,
       };
@@ -220,18 +242,16 @@ const x: Network = {
   },
   shown: (out, since) =>
     pages(async (next) => {
-      const { posts, next: more } = z
-        .object({ posts: z.array(byId.extend({ text: z.string() })), next: z.string().nullable() })
-        .parse(
-          await out.read('account_posts', {
-            start_time: since.toISOString(),
-            most: 100,
-            ...optional('next', next),
-          }),
-        );
+      const { posts, next: more } = byTime.parse(
+        await out.read('account_posts', {
+          start_time: since.toISOString(),
+          most: 100,
+          ...optional('next', next),
+        }),
+      );
       return {
-        items: posts.flatMap(({ id, url, text }) =>
-          url === null ? [] : [{ url, provider_ref: id, words: text }],
+        items: posts.flatMap(({ id, url, text, created_at }) =>
+          url === null ? [] : [{ url, provider_ref: id, words: text, posted_at: created_at }],
         ),
         next: more,
       };
@@ -337,9 +357,7 @@ const placedByNumber = (answer: unknown): Placed => {
 };
 const githubPost = z.object({
   is_whole: z.boolean(),
-  replies: z.array(
-    z.object({ url: z.string(), author: z.unknown(), body: z.string(), created_at: z.string() }),
-  ),
+  replies: z.array(z.object({ url: z.string(), author: z.unknown(), body: z.string(), created_at: when })),
 });
 const isBy = (author: unknown, handle: string): boolean => {
   const login = typeof author === 'string' ? author : (author as { login?: unknown } | null)?.login;
@@ -372,16 +390,25 @@ const github: Network = {
           ? out.read('search.issues', { query, kind: 'issue', created_since })
           : out.read('search.discussions', { query, created_since });
       const { threads: found } = z
-        .object({ threads: z.array(opened.extend({ title: z.string() })) })
+        .object({ threads: z.array(opened.extend({ title: z.string(), created_at: when })) })
         .parse(await asked);
-      return found.map((one) => ({ ...placedByNumber(one), words: one.title }));
+      return found.map((one) => ({
+        ...placedByNumber(one),
+        words: one.title,
+        posted_at: one.created_at,
+      }));
     }
     const { is_whole, replies } = githubPost.parse(
       await out.read('post.get', { url: answers_url.split('#')[0], since: since.toISOString() }),
     );
     const own = replies.filter(({ author }) => isBy(author, out.handle));
     if (own.length === 0 && !is_whole) return null;
-    return own.map(({ url, body }) => ({ url, provider_ref: url.split('#')[1] ?? null, words: body }));
+    return own.map(({ url, body, created_at }) => ({
+      url,
+      provider_ref: url.split('#')[1] ?? null,
+      words: body,
+      posted_at: created_at,
+    }));
   },
 };
 

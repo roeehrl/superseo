@@ -102,7 +102,6 @@ export default screenWords('Inbox', {
   'community.answered': 'Answered',
 
   // The open thread
-  'thread.choose': 'Choose a reply to read it here.',
   'thread.back': 'All replies',
   'thread.lead': 'Lead',
   'thread.newer': 'Previous',

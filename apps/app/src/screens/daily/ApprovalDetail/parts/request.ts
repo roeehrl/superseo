@@ -18,3 +18,7 @@ export const stateColour = {
 
 /** The middle of a day, so that it is the same day in every time zone of the reader. */
 export const noonOf = (day: string): string => `${day}T12:00:00.000Z`;
+
+/** The products in the order in which they were made, which is that of their colours. */
+export const byPlace = <One extends { readonly place: number }>(products: readonly One[]): readonly One[] =>
+  products.toSorted((one, other) => one.place - other.place);

@@ -548,10 +548,14 @@ describe('starting a thread', () => {
     simple.unmount();
     const drawn = await open({ 'chat.thread_open': opened }, { params: {}, mode: 'power' });
     expect(isOff('start-subagent')).toBe(true);
-    await click(drawn, 'subagent-type');
-    await drawn.user.click(page.getByRole('option', { name: 'Researcher' }));
-    await click(drawn, 'subagent-product');
-    await drawn.user.click(page.getByRole('option', { name: 'mrfix' }));
+    await drawn.user.selectOptions(
+      within(page.getByTestId('subagent-type')).getByRole('combobox'),
+      'Researcher',
+    );
+    await drawn.user.selectOptions(
+      within(page.getByTestId('subagent-product')).getByRole('combobox'),
+      'mrfix',
+    );
     await click(drawn, 'start-subagent');
     expect(drawn.api.callsOf('chat.thread_open')).toMatchObject([
       { input: { agent_type: 'researcher', product_id: mrfix } },
@@ -588,8 +592,10 @@ describe('asking the Orchestrator', () => {
     const drawn = await open({ 'agent.escalate': said(true, '2027-01-12T10:00:00.000Z') }, list);
     expect(text('escalate')).toContain('Move budget to the launch?');
     expect(isOff('escalate-send')).toBe(true);
-    await click(drawn, 'escalate-product');
-    await drawn.user.click(page.getByRole('option', { name: 'mrfix' }));
+    await drawn.user.selectOptions(
+      within(page.getByTestId('escalate-product')).getByRole('combobox'),
+      'mrfix',
+    );
     await drawn.user.type(page.getByTestId('escalate-question'), 'May MrFix wait a week?');
     await click(drawn, 'escalate-send');
     expect(drawn.api.callsOf('agent.escalate').map(({ input }) => input)).toEqual([
@@ -694,7 +700,7 @@ describe('writing', () => {
     await drawn.user.type(page.getByTestId('composer-text'), 'Again');
     await click(drawn, 'send');
     expect(text('composer')).toContain('Too many messages in a minute.');
-    await drawn.event('run.done', { records: [{ kind: 'runs', id: run }] });
+    await drawn.event('run.done', { kind: 'runs', id: run });
     expect((page.getByTestId('composer-text') as HTMLTextAreaElement).value).toBe('Again');
   });
 
@@ -712,9 +718,9 @@ describe('writing', () => {
     await click(drawn, 'stop');
     expect(drawn.api.callsOf('run.stop')).toMatchObject([{ input: { run_id: run } }]);
     expect(drawn.api.callsOf('run.stop')[0]?.confirm).not.toBe(true);
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByTestId('confirm');
     expect(dialog.textContent).toContain('What it recorded stays.');
-    await drawn.user.click(within(dialog).getByRole('button', { name: 'Stop' }));
+    await drawn.user.click(page.getByTestId('confirm-yes'));
     await drawn.settle();
     expect(drawn.api.callsOf('run.stop')[1]?.confirm).toBe(true);
     expect(text('composer')).toContain('It stops where it is.');
@@ -803,9 +809,9 @@ describe('confirming a fact', () => {
     await click(drawn, `confirm-${fact}`);
     expect(drawn.api.callsOf('fact.confirm')).toMatchObject([{ input: { fact_id: fact } }]);
     expect(drawn.api.callsOf('fact.confirm')[0]?.confirm).not.toBe(true);
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByTestId('confirm');
     expect(dialog.textContent).toContain('Drafts may state it from now on.');
-    await drawn.user.click(within(dialog).getByRole('button', { name: /^Confirm/u }));
+    await drawn.user.click(page.getByTestId('confirm-yes'));
     await drawn.settle();
     expect(drawn.api.callsOf('fact.confirm')[1]?.confirm).toBe(true);
     expect(text(`changed-${fact}`)).toContain('2 drafts are checked again.');
@@ -837,7 +843,7 @@ describe('the notes', () => {
     });
     await click(drawn, `edit-${note}`);
     await drawn.user.type(page.getByTestId('note-text'), ' Mine.');
-    await drawn.event('run.done', { records: [{ kind: 'runs', id: run }] });
+    await drawn.event('run.done', { kind: 'runs', id: run });
     expect((page.getByTestId('note-text') as HTMLTextAreaElement).value).toBe(
       'The price per seat is not public. Mine.',
     );
@@ -902,9 +908,9 @@ describe('keeping the thread', () => {
     await click(drawn, 'delete');
     expect(drawn.api.callsOf('chat.thread_delete')[0]?.confirm).not.toBe(true);
     expect(drawn.address()).toBe(`/chats/${seats}`);
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByTestId('confirm');
     expect(dialog.textContent).toContain('This chat goes for good');
-    await drawn.user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await drawn.user.click(page.getByTestId('confirm-yes'));
     await drawn.settle();
     expect(drawn.api.callsOf('chat.thread_delete')[1]).toMatchObject({
       confirm: true,
@@ -933,7 +939,7 @@ describe('the states of the page', () => {
 
   it('keeps the last reading while the server is away', async () => {
     const drawn = await open({ 'chat.thread_get': [ok(threadOf()), away] });
-    await drawn.event('run.done', { records: [{ kind: 'runs', id: run }] });
+    await drawn.event('run.done', { kind: 'runs', id: run });
     expect(text(`message-${answered}`)).toContain('I did three things.');
   });
 

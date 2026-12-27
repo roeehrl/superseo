@@ -121,7 +121,6 @@ function Steps({ week }: { week: Week }) {
   return (
     <Way
       label={t('weeklyReview.steps.label')}
-      tall
       words={{
         done: t('weeklyReview.steps.done'),
         now: t('weeklyReview.steps.now'),
@@ -136,18 +135,18 @@ function Steps({ week }: { week: Week }) {
 export function Head({ week, horizon }: { week: Week; horizon: Read<DataOf<'main', 'queue.runway_get'>> }) {
   const { t } = useWords();
   return (
-    <Cols min={280}>
+    <Stack>
       <Card title={t('weeklyReview.steps.label')} level={2}>
         <Steps week={week} />
       </Card>
-      <Stack>
+      <Cols min={340}>
         <Card label={t('weeklyReview.head.main')}>
           <Review week={week} />
         </Card>
         <Card title={t('weeklyReview.horizon.before')} level={2} anchor="horizon-before">
           <Reading read={horizon}>{(data) => <RunsAloneUntil data={data} />}</Reading>
         </Card>
-      </Stack>
-    </Cols>
+      </Cols>
+    </Stack>
   );
 }

@@ -4,8 +4,10 @@
  */
 import { systemClock } from '@superseo/api-contract/primitives';
 import { createDatabase } from '@superseo/db';
+import { prepareQueue } from '@superseo/db/queue';
 import { codonic, people, seedWorld, sessionOf, staff, tokenOf } from '@superseo/testing/world';
-import { sampleIds, seedSample } from '@superseo/testing/world/sample';
+import { sampleIds, seedSample, seedSampleJobs } from '@superseo/testing/world/sample';
+import pg from 'pg';
 import { sessionCookie } from '../src/server/security.ts';
 
 const connectionString = process.argv.slice(2).find((word) => word !== '--');
@@ -19,6 +21,7 @@ if (!name.startsWith('scratch_')) {
   process.exit(2);
 }
 const database = createDatabase({ connectionString, role: 'superseo_owner', clock: systemClock });
+const pool = new pg.Pool({ connectionString, max: 1 });
 const hasWorld = async () =>
   (await database.transaction({ kind: 'job', app: 'app' }, (trx) =>
     trx.selectFrom('organizations').select('id').where('id', '=', codonic.id).executeTakeFirst(),
@@ -27,7 +30,11 @@ try {
   // The people are written once. A second run finds them, and `seedSample` finds its own work.
   if (!(await hasWorld())) await seedWorld(database, systemClock);
   await seedSample(database, systemClock);
+  // The worker and the job screen of the admin app need the queue, which a program that starts makes.
+  await prepareQueue(pool);
+  await seedSampleJobs(pool, systemClock);
 } finally {
+  await pool.end();
   await database.close();
 }
 const page = (server: 'main' | 'admin', identityId: string, origin: string) =>

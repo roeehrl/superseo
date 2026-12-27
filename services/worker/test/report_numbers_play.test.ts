@@ -1,5 +1,6 @@
 /** The monthly files and the vitals of Google Play. Chapter 11 sections 2 row 4, 4.3 and 7, chapter 15 section 7.4. */
 import { buildLink } from '@superseo/testing/builders/draft';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { app, bucket, googleError, type PlayFile, play, vitals } from './report_numbers/google.ts';
 import { createWorld, day, hour, org_id, playCredential, type World } from './report_numbers/world.ts';
@@ -130,8 +131,8 @@ describe('collect.play_reports', () => {
     expect(await world.on(product_id, 'play.installs', '2027-01-04')).toMatchObject({
       total: 6,
       'search_term=notes': 4,
-      'search_term=Other': 0,
-      'utm_source=reddit': 0,
+      'search_term=Other': 'withheld',
+      'utm_source=reddit': 'withheld',
       'utm_source=bluesky': 2,
     });
 
@@ -232,6 +233,51 @@ describe('collect.android_vitals', () => {
     });
     expect(await world.count('metric_snapshots', product_id)).toBe(0);
   });
+
+  it('has the days and the rows of the vitals on its run', async () => {
+    const { id } = await make('android_vitals');
+    answer(crash('0.0080'));
+    await world.collect(kind, id);
+    expect(await world.runs(id)).toMatchObject([
+      { state: 'ok', rows_read: 2, covered_from: '2027-01-10', covered_to: '2027-01-10' },
+    ]);
+  });
+
+  it('starts the Planner once with what failed, and once more when it gets worse', async () => {
+    const { id, product_id } = await make('android_vitals');
+    const setState = (state: string) =>
+      world.inOrg(sql`update products set state = ${state} where id = ${product_id}`);
+    const endRuns = () =>
+      world.inOrg(
+        sql`update runs set state = 'done', finished_at = created_at where product_id = ${product_id}`,
+      );
+    const daily = async () => {
+      await world.app.clock.advance(day);
+      expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+      return world.planners(product_id);
+    };
+    // Nothing is planned while its sources are read. The finding waits for the first day on which something can be.
+    answer(crash('0.0080', '0.0120'));
+    expect(await daily()).toEqual([]);
+    await setState('planned');
+    expect(await daily()).toMatchObject([{ findings: [expect.stringContaining('1.20%')] }]);
+    await endRuns();
+    expect(await daily()).toHaveLength(1);
+    // Above the gate itself.
+    answer(crash('0.0131'));
+    const planners = await daily();
+    expect(planners).toHaveLength(2);
+    expect(planners[1]?.findings).toEqual([
+      expect.stringContaining('No work on the listing will help until it is fixed'),
+    ]);
+    await endRuns();
+    expect(await daily()).toHaveLength(2);
+    // It is mended, and fails again later.
+    answer(crash('0.0050'));
+    expect(await daily()).toHaveLength(2);
+    answer(crash('0.0131'));
+    expect(await daily()).toHaveLength(3);
+  }, 30_000);
 
   it('is unknown under the threshold of Google, and never zero', async () => {
     const { id, product_id } = await make('android_vitals');

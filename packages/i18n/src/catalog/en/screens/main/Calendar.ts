@@ -46,9 +46,16 @@ export default screenWords('Calendar', {
   'item.gate': 'Holds: {title}',
   'item.reading': '28-day reading of {product}',
   'item.change': 'A dated change of {surface}',
+  'decides.accept': 'If nobody answers by then, the platform accepts it.',
+  'decides.apply': 'If nobody answers by then, the platform applies it.',
+  'decides.release': 'If nobody answers by then, the platform lets it go out.',
+  'decides.write_without': 'If nobody answers by then, the platform writes without the claim.',
   'mark.first_stop': 'First stop',
   'mark.stop_why': '{stream}. {move}',
   'mark.last': 'Runs alone until this day',
+  'mark.standing': '{product} on {place}',
+  'decides.many': { one: '{count} decision without you', other: '{count} decisions without you' },
+  'decides.nobody': 'If nobody answers',
   'mark.ends': 'This standing approval ends',
 
   // Moving

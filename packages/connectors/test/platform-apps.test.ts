@@ -69,10 +69,10 @@ describe('what an app is made of', () => {
   test('one text is taken where the app takes one, and else the parts that are needed', () => {
     const of = (key: string) => {
       const found = all.find((connector) => connector.app === key)?.platform_app;
-      if (found === undefined) throw new Error(key);
+      if (found?.credential == null) throw new Error(key);
       return found.credential;
     };
-    expect(missingParts(of('web_search'), { secret: 'a key' })).toEqual([]);
+    expect(missingParts(of('stack_exchange'), { secret: 'a key' })).toEqual([]);
     expect(missingParts(of('store_rank_vendor'), { secret: 'no password' })).toEqual(['login', 'password']);
     expect(missingParts(of('store_rank_vendor'), { secret: 'login:password' })).toEqual([]);
     expect(missingParts(of('google'), { client_id: 'a', client_secret: '' })).toEqual(['client_secret']);
@@ -88,6 +88,48 @@ describe('what an app is made of', () => {
     expect(await open('google')).toBeNull();
     setting.apps.set('mail@', app('a key'));
     expect(await open('mail')).toBeNull();
+  });
+});
+
+describe('a service that the platform runs itself', () => {
+  const answers = (results: object[], unresponsive_engines: string[][]) => () => ({
+    query: 'wikipedia',
+    results,
+    unresponsive_engines,
+  });
+  const look = async (respond: Respond) => {
+    setting.apps.set('web_search@', app('', { credential: null }));
+    setting.provider(respond);
+    const opened = await setting.inOrg((call) => setting.host.openApp(call, { provider: 'web_search' }));
+    if (opened === null) throw new Error('There is nothing to check');
+    return setting.drive(setting.host.checkApp(opened, { organizations }));
+  };
+
+  test('is checked with no credential, and counts the searches of a day', async () => {
+    const result = { url: 'https://a.example/', title: 'A', content: null };
+    const checked = await look(answers([result], [['qwant', 'CAPTCHA']]));
+    expect(checked).toMatchObject({
+      health: 'answering',
+      detail: 'It answers. These engines behind it did not: qwant (CAPTCHA)',
+      quotas: [{ name: 'Web search', unit: 'calls today', used: 0, limit: null }],
+    });
+    expect(asked()).toEqual(['GET http://searxng:8080/search']);
+  });
+
+  test('fails when no engine behind it answers, and when it is down', async () => {
+    expect(await look(answers([], [['qwant', 'CAPTCHA']]))).toMatchObject({
+      health: 'failing',
+      detail: 'No search engine behind web search answered: qwant (CAPTCHA)',
+    });
+    const down = await look(() => {
+      throw Object.assign(new TypeError('connect ECONNREFUSED searxng:8080'), { code: 'ECONNREFUSED' });
+    });
+    expect(down).toMatchObject({ health: 'failing', detail: 'Web search cannot be reached (ECONNREFUSED)' });
+  });
+
+  test('is not checked while it is switched off', async () => {
+    setting.apps.set('web_search@', app('', { credential: null, is_enabled: false }));
+    expect(await setting.inOrg((call) => setting.host.openApp(call, { provider: 'web_search' }))).toBeNull();
   });
 });
 
@@ -241,7 +283,7 @@ describe('the check', () => {
 });
 
 describe('the quota', () => {
-  test('Product Hunt, Brave, Stack Exchange and the rank vendor say it themselves', async () => {
+  test('Product Hunt, Stack Exchange and the rank vendor say it themselves', async () => {
     const resets = new Date(setting.clock.now().getTime() + 600_000).toISOString();
     const hunt = await check('product_hunt', 'marker-key', () =>
       Response.json(
@@ -266,16 +308,6 @@ describe('the quota', () => {
         resets_at: resets,
         top: [],
       },
-    ]);
-    const brave = await check('web_search', 'marker-key', () =>
-      status(
-        422,
-        { type: 'ErrorResponse', error: { id: 'e', status: 422, code: 'VALIDATION', detail: 'No q' } },
-        { 'x-ratelimit-limit': '50, 15000', 'x-ratelimit-remaining': '49, 12000' },
-      ),
-    );
-    expect(brave.quotas).toMatchObject([
-      { used: 3000, limit: 15_000, resets_at: '2027-02-01T00:00:00.000Z' },
     ]);
     const stack = await check('stack_exchange', 'marker-key', () => ({
       items: [{ total_questions: 5 }],

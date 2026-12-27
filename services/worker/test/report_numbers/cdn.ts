@@ -8,6 +8,8 @@ export interface Hit {
   readonly ip: string;
   readonly count: number;
   readonly host?: string;
+  /** What the site answered. Left out: 200. */
+  readonly status?: number;
 }
 const nets: Readonly<Record<string, string>> = {
   'https://openai.com/gptbot.json': '192.0.2.0/28',
@@ -52,13 +54,13 @@ export function cdn(hits: readonly Hit[], page = 10_000): Answers {
         (host === undefined || hit.host === host),
     );
     return answered({
-      httpRequestsAdaptiveGroups: rows.slice(0, page).map(({ who, ip, count }) => ({
+      httpRequestsAdaptiveGroups: rows.slice(0, page).map(({ who, ip, count, status = 200 }) => ({
         count,
         avg: { sampleInterval: 1 },
         dimensions: {
           userAgent: `Mozilla/5.0 (compatible; ${who}/1.0)`,
           clientIp: ip,
-          edgeResponseStatus: 200,
+          edgeResponseStatus: status,
         },
       })),
     });

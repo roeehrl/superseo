@@ -3,6 +3,7 @@
  * reviews, budgets, settings, how long each product runs alone, and what an integration set up. Chapters 05, 14
  * and 28, the screens Chats, Notifications, WeeklyReview, Control, Settings and Data.
  */
+import { buildApiToken } from '../../builders/access.ts';
 import {
   buildAgentNote,
   buildBudget,
@@ -683,6 +684,21 @@ export async function seedDesk(kit: Kit, places: Places): Promise<void> {
 
 async function seedIntegrations(kit: Kit): Promise<void> {
   const { moment, ahead } = kit;
+  const token = (label: string, level: string, days: number, values: object) =>
+    buildApiToken(kit, `sample script ${label}`, {
+      org_id,
+      identity_id: dana.identityId,
+      kind: 'script',
+      label,
+      level,
+      expires_at: new Date(moment(days, '09:00').getTime() + 90 * 86_400_000),
+      created_at: moment(days, '09:00'),
+      ...values,
+    });
+  await token('Release script', 'operate', 28, { last_used_at: moment(1, '18:04') });
+  await token('Numbers to our wiki', 'read_only', 61, { last_used_at: moment(0, '04:00') });
+  await token('Old laptop', 'read_only', 80, { state: 'revoked', revoked_at: moment(31, '10:12') });
+
   const by = { made_by: dana.membershipId } as const;
   await buildWebhook(kit, {
     ...by,

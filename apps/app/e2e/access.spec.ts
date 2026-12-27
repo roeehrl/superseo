@@ -54,17 +54,12 @@ test('an invited person opens the mail, signs in and joins', async ({ open, plat
   const page = await open(null, { at: new URL(link).pathname + new URL(link).search });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Codonic invites you');
   await expect(page.getByTestId('invitation')).toContainText(ida.email);
-  await page
-    .getByTestId('sign-in-google')
-    .getByRole('button')
-    .or(page.getByRole('button', { name: /Google/ }))
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('link', { name: ida.email }).click();
   await page.getByRole('button', { name: /Join/ }).click();
   await expect(page).not.toHaveURL(/sign-in/);
   await endsWell(platform, {
-    operations: ['member.invite'],
+    operations: ['member.invite', 'member.invite_accept'],
     events: [],
     tasks: [],
     secrets: [tokenIn(link)],

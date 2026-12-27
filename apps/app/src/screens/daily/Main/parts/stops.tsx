@@ -77,8 +77,12 @@ export function Stopped({
     },
     { events: ['notice.*', 'runway.low', 'standing.*', 'handoff.*'] },
   );
+  const noticed = read.state === 'ready' ? read.data.items.map(({ record }) => record.id) : [];
+  // One whose notice stands here is not said twice.
   const paused =
-    standing.state === 'ready' ? standing.data.items.filter((one) => one.state === 'paused') : [];
+    standing.state === 'ready'
+      ? standing.data.items.filter((one) => one.state === 'paused' && !noticed.includes(one.id))
+      : [];
   const isNothing = read.state === 'ready' && read.data.items.length === 0 && paused.length === 0;
   if (isNothing) return null;
   return (

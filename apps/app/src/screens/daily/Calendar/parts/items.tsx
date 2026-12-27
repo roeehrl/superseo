@@ -110,7 +110,17 @@ export function TaskLine({ task, day, beside }: { task: Task; day: Day; beside: 
 }
 
 /** What stands on the day and is no task. */
-export function OtherLines({ day, marks, beside }: { day: Day; marks: Marks; beside: Beside }) {
+export function OtherLines({
+  day,
+  marks,
+  beside,
+  isCompact,
+}: {
+  day: Day;
+  marks: Marks;
+  beside: Beside;
+  isCompact: boolean;
+}) {
   const { t, format } = useWords();
   const go = useGo();
   const nameOf = (id: string | null) => beside.products.find((one) => one.id === id)?.name;
@@ -171,25 +181,42 @@ export function OtherLines({ day, marks, beside }: { day: Day; marks: Marks; bes
           />
         );
       })}
-      {marks.ends.map(({ id, sentence }) => (
+      {marks.ends.map(({ id, sentence, product, place }) => (
         <Line
           key={id}
           icon="approve"
           tone="magenta"
-          title={sentence}
+          title={
+            product === null || place === null
+              ? sentence
+              : t('calendar.mark.standing', { product: product.name, place: place.name })
+          }
           meta={t('calendar.mark.ends')}
           href={go.to('StandingApprovalDetail', { standing: id })}
         />
       ))}
-      {marks.decisions.map(({ id, title, says, answer_by }) => (
+      {isCompact && marks.decisions.length > 1 ? (
         <Line
-          key={id}
           icon="clock"
           tone="watch"
-          title={title}
-          meta={[...(answer_by === null ? [] : [format.time(answer_by)]), says].join(separator)}
+          title={t('calendar.decides.many', { count: marks.decisions.length })}
+          meta={t('calendar.decides.nobody')}
+          href={go.to('WeeklyReview', {})}
         />
-      ))}
+      ) : (
+        marks.decisions.map(({ id, title, default_action: then, answer_by }) => (
+          <Line
+            key={id}
+            icon="clock"
+            tone="watch"
+            title={title}
+            meta={[
+              ...(answer_by === null ? [] : [format.time(answer_by)]),
+              ...(then === null || then === 'wait' ? [] : [t(thens[then])]),
+            ].join(separator)}
+          />
+        ))
+      )}
       {day.dated_changes.map(({ id, surface, what }) => (
         <Line
           key={id}
@@ -203,6 +230,13 @@ export function OtherLines({ day, marks, beside }: { day: Day; marks: Marks; bes
   );
 }
 
+const thens = {
+  accept: 'calendar.decides.accept',
+  apply: 'calendar.decides.apply',
+  release: 'calendar.decides.release',
+  write_without: 'calendar.decides.write_without',
+} as const;
+
 export const readings = {
   due: 'calendar.reading.due',
   read: 'calendar.reading.read',
@@ -215,12 +249,15 @@ export function OneDay({
   marks,
   beside,
   isWide = false,
+  isCompact = false,
 }: {
   day: Day;
   marks: Marks;
   beside: Beside;
   /** With the day of the week, where no head of a column says it. */
   isWide?: boolean;
+  /** One of seven beside each other: what is decided without a person is one line. */
+  isCompact?: boolean;
 }) {
   const { t, format } = useWords();
   const isToday = day.date === beside.today;
@@ -245,7 +282,7 @@ export function OneDay({
         {day.tasks.map((task) => (
           <TaskLine key={task.id} task={task} day={day} beside={beside} />
         ))}
-        <OtherLines day={day} marks={marks} beside={beside} />
+        <OtherLines day={day} marks={marks} beside={beside} isCompact={isCompact} />
       </Stack>
     </Col>
   );

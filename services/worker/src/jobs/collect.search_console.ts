@@ -14,6 +14,14 @@ import { addDays } from '../api.ts';
 import { annotate, type CollectorRun, collectNumbers, type Point } from '../collecting/index.ts';
 import { brandedByNames } from '../search_numbers_jobs/branded.ts';
 import {
+  endHistory,
+  type Former,
+  formerValues,
+  type History,
+  historyOf,
+  withoutFormer,
+} from '../search_numbers_jobs/history.ts';
+import {
   type Dimension,
   openRunOf,
   putQueries,
@@ -26,6 +34,18 @@ import {
 const kind = 'collect.search_console';
 /** Google keeps 16 months, and a month is 30.4 days. */
 const keptDays = 487;
+const values = {
+  word: 'search_console',
+  metrics: [
+    'search.clicks',
+    'search.impressions',
+    'search.position',
+    'search.ai_clicks',
+    'search.ai_impressions',
+    'search.clicks_branded',
+    'search.clicks_unbranded',
+  ],
+} as const;
 /** Later runs read the last days again (chapter 09 section 4). */
 const rereads = 5;
 /** Google stopped serving 100 results a page, and counts fewer impressions since. Chapter 09 section 7. */
@@ -121,7 +141,12 @@ async function totalsOf(run: CollectorRun, range: Range, report: Report): Promis
 }
 
 /** The days that are kept whole and final already. The total of a day is written with its rows. */
-const daysKept = ({ ctx, org_id, product_id }: CollectorRun, report: Report, range: Range) =>
+const daysKept = (
+  { ctx, org_id, product_id }: CollectorRun,
+  report: Report,
+  range: Range,
+  { since }: History,
+) =>
   ctx.inOrg(org_id, async ({ trx }): Promise<ReadonlySet<string>> => {
     const rows = await trx
       .selectFrom('search_rows')
@@ -133,6 +158,7 @@ const daysKept = ({ ctx, org_id, product_id }: CollectorRun, report: Report, ran
       .where('scope', '=', report.scope)
       .where('data_state', '=', 'final')
       .where('date', '>=', range.from)
+      .where('fetched_at', '>=', new Date(since))
       .where((eb) =>
         eb.and((['query', 'page', 'country', 'device'] as const).map((column) => eb(column, 'is', null))),
       )
@@ -171,15 +197,10 @@ async function keepDay(run: CollectorRun, report: Report, total: Total): Promise
       data_state: total.data_state,
       run_id,
     } as const;
-    // The column has no empty clicks. That none were counted is told by the number, which is not written.
-    const counted = <Row extends { clicks: number | null }>(row: Row) => ({
-      ...row,
-      clicks: row.clicks ?? 0,
-    });
-    await putRows(call, of, [], [totalRow(counted(total))]);
+    await putRows(call, of, [], [totalRow(total)]);
     for (const { breakdown, rows, data_state } of parts) {
       if (data_state === null) continue;
-      await putRows(call, of, breakdown, rows.map(counted));
+      await putRows(call, of, breakdown, rows);
       if (breakdown.length === 1 && breakdown[0] === 'query') {
         await putQueries(
           call,
@@ -205,13 +226,23 @@ interface Answer {
   readonly ai: readonly Total[];
   readonly split: readonly SplitDay[];
   readonly split_by: 'google' | 'names' | null;
+  readonly history: History;
+  readonly former: readonly Former[];
 }
+
+/** How the split was made until now. That of another property says nothing. */
+const brandedBy = ({ source }: CollectorRun, { is_first }: History) =>
+  is_first ? undefined : settingsShape.parse(source.settings).branded_by;
 
 /**
  * Google's own split. Where the property has too few queries for it, the split by the names of the product. Once
  * Google gave one, days without it stay empty: the two ways do not make one series.
  */
-async function splitOf(run: CollectorRun, range: Range): Promise<Pick<Answer, 'split' | 'split_by'>> {
+async function splitOf(
+  run: CollectorRun,
+  range: Range,
+  history: History,
+): Promise<Pick<Answer, 'split' | 'split_by'>> {
   const { ctx, org_id, product_id, source } = run;
   const found = await run.ask('branded_split', { site_url: source.target, ...range }, splitShape);
   if (found.is_available) {
@@ -223,8 +254,8 @@ async function splitOf(run: CollectorRun, range: Range): Promise<Pick<Answer, 's
     }));
     return { split, split_by: 'google' };
   }
-  if (settingsShape.parse(source.settings).branded_by === 'google') return { split: [], split_by: null };
-  const split = await ctx.inOrg(org_id, (call) => brandedByNames(call, product_id, range));
+  if (brandedBy(run, history) === 'google') return { split: [], split_by: null };
+  const split = await ctx.inOrg(org_id, (call) => brandedByNames(call, product_id, range, history.since));
   return { split, split_by: split.length === 0 ? null : 'names' };
 }
 
@@ -236,6 +267,33 @@ const daysOf = (metrics: readonly [string, (day: Total) => number | null][], day
       return value === null ? [] : [{ metric, day: day.date, value, provisional, raw_row }];
     }),
   );
+
+const points = ({ web, ai, split }: Answer): Point[] => [
+  ...daysOf(
+    [
+      ['search.clicks', ({ clicks }) => clicks],
+      ['search.impressions', ({ impressions }) => impressions],
+      ['search.position', ({ position, impressions }) => (impressions === 0 ? null : position)],
+    ],
+    web,
+  ),
+  ...daysOf(
+    [
+      ['search.ai_clicks', ({ clicks }) => clicks],
+      ['search.ai_impressions', ({ impressions }) => impressions],
+    ],
+    ai,
+  ),
+  ...split.flatMap(({ date: day, data_state, branded, unbranded }): Point[] => {
+    const provisional = data_state === 'fresh';
+    return [
+      ...(branded === null ? [] : [{ metric: 'search.clicks_branded', day, value: branded, provisional }]),
+      ...(unbranded === null
+        ? []
+        : [{ metric: 'search.clicks_unbranded', day, value: unbranded, provisional }]),
+    ];
+  }),
+];
 
 async function marks(call: PortCall<Trx>, answer: Answer, run: CollectorRun): Promise<void> {
   const { product_id, source } = run;
@@ -252,8 +310,19 @@ async function marks(call: PortCall<Trx>, answer: Answer, run: CollectorRun): Pr
       });
     }
   }
-  if (split_by === null) return;
-  const before = settingsShape.parse(source.settings).branded_by;
+  const { history, former } = answer;
+  await endHistory(call, run, history, {
+    kind,
+    ...values,
+    former,
+    points: points(answer),
+    rows: 'search_console',
+  });
+  const before = brandedBy(run, history);
+  if (split_by === null) {
+    if (history.is_first) await putSettings(call, source.id, { branded_by: null });
+    return;
+  }
   const [start] = split;
   if (before === 'names' && split_by === 'google' && start !== undefined) {
     for (const subject of ['search.clicks_branded', 'search.clicks_unbranded']) {
@@ -272,8 +341,10 @@ export default collectNumbers<Answer>({
   kind,
   zone: 'America/Los_Angeles',
   async read(run) {
-    const { days } = run;
-    const range = { from: days.from ?? addDays(days.to, -keptDays), to: days.to };
+    const { ctx, org_id, product_id, days, source } = run;
+    const history = await historyOf(run, source.target);
+    const first = history.is_first ? null : days.from;
+    const range = { from: first ?? addDays(days.to, -keptDays), to: days.to };
     const again = addDays(days.to, 1 - rereads);
     let web: Total[] = [];
     let ai: Total[] = [];
@@ -282,41 +353,19 @@ export default collectNumbers<Answer>({
       if (total === null || total.length === 0) continue;
       if (isPlainWeb(report)) web = total;
       else if (report.search_type === 'web') ai = total;
-      const kept = await daysKept(run, report, range);
+      const kept = await daysKept(run, report, range, history);
       // The newest first: they are what a person looks at while the first run goes back over the months.
       for (const day of [...total].reverse()) {
-        const isAgain = days.from !== null && day.date >= again;
+        const isAgain = first !== null && day.date >= again;
         if (kept.has(day.date) && !isAgain) continue;
-        if (!(await keepDay(run, report, day))) return { range, web, ai, split: [], split_by: null };
+        if (await keepDay(run, report, day)) continue;
+        return { range, web, ai, split: [], split_by: null, history, former: [] };
       }
     }
-    return { range, web, ai, ...(await splitOf(run, range)) };
+    const split = await splitOf(run, range, history);
+    const former = await ctx.inOrg(org_id, (call) => formerValues(call, product_id, history, values));
+    return { range, web, ai, ...split, history, former };
   },
-  points: ({ web, ai, split }) => [
-    ...daysOf(
-      [
-        ['search.clicks', ({ clicks }) => clicks],
-        ['search.impressions', ({ impressions }) => impressions],
-        ['search.position', ({ position, impressions }) => (impressions === 0 ? null : position)],
-      ],
-      web,
-    ),
-    ...daysOf(
-      [
-        ['search.ai_clicks', ({ clicks }) => clicks],
-        ['search.ai_impressions', ({ impressions }) => impressions],
-      ],
-      ai,
-    ),
-    ...split.flatMap(({ date: day, data_state, branded, unbranded }): Point[] => {
-      const provisional = data_state === 'fresh';
-      return [
-        ...(branded === null ? [] : [{ metric: 'search.clicks_branded', day, value: branded, provisional }]),
-        ...(unbranded === null
-          ? []
-          : [{ metric: 'search.clicks_unbranded', day, value: unbranded, provisional }]),
-      ];
-    }),
-  ],
+  points: (answer) => withoutFormer(points(answer), answer.former),
   also: marks,
 });

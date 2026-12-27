@@ -114,13 +114,26 @@ async function textOf(ctx: JobContext, key: string | null): Promise<string> {
   return Buffer.concat(parts).toString('utf8');
 }
 
-/** The product of an answer's name. One that nobody has seen before is kept as unconfirmed. */
-async function rowFor(call: OrgCall, productId: string, name: string, is_ours: boolean): Promise<string> {
+/** A stranger's product that has our name waits under this one. A name stands once in the list, and there it is ours. */
+const strangersName = (name: string): string => `${name} (another product)`;
+
+/**
+ * The product of an answer's name. One that nobody has seen before is kept as unconfirmed. What the reader says is not
+ * ours never lands on our own row, whatever it is called.
+ */
+async function rowFor(
+  call: OrgCall,
+  productId: string,
+  { name: said, is_ours }: Pick<Mention, 'name' | 'is_ours'>,
+  own: readonly string[],
+): Promise<string> {
   const known = await knownProducts(call, productId);
+  const hasOurName = !is_ours && own.some((one) => plain(one) === plain(said));
+  const name = hasOurName ? strangersName(said) : said;
   const wanted = plain(name);
   const found = is_ours
     ? known.find((one) => one.is_ours)
-    : known.find((one) => [one.name, ...one.aliases].some((own) => plain(own) === wanted));
+    : known.find((one) => !one.is_ours && [one.name, ...one.aliases].some((own) => plain(own) === wanted));
   if (found !== undefined) return found.id;
   const row = await call.trx
     .insertInto('named_products')
@@ -203,6 +216,17 @@ async function afterReading(call: OrgCall, { round_id }: Sample): Promise<void> 
   if (round !== undefined) await settle(call, round);
 }
 
+/** The reader says otherwise than a clear match: it left our product out, or found it where its name does not stand. */
+const disagrees = (
+  text: string,
+  { products }: ReaderForm,
+  match: 'yes' | 'no' | 'unclear',
+  isRead: boolean,
+): boolean =>
+  match === 'yes'
+    ? !isRead
+    : match === 'no' && products.some(({ name, is_ours }) => is_ours && standsIn(name, text));
+
 async function secondPass(
   call: OrgCall,
   of: AnswerOf,
@@ -224,7 +248,7 @@ async function secondPass(
   );
   const rows: { id: string; one: Mention }[] = [];
   for (const one of mentions) {
-    const id = await rowFor(call, sample.product_id, one.name, one.is_ours);
+    const id = await rowFor(call, sample.product_id, one, names.own);
     if (!rows.some((row) => row.id === id)) rows.push({ id, one });
   }
   if (rows.length > 0) {
@@ -247,7 +271,7 @@ async function secondPass(
   }
   const isRead = rows.some(({ one }) => one.is_ours);
   const named = sample.named_by === 'person' ? sample.named : match === 'unclear' ? isRead : match === 'yes';
-  const first = rows[0]?.one;
+  const [first] = mentions;
   const own = isRead ? undefined : placeOfName(text, names.own);
   const isFirst = first === undefined || first.is_ours || (own !== undefined && own !== -1 && own < first.at);
   await call.trx
@@ -256,6 +280,8 @@ async function secondPass(
       named,
       named_first: named === true && isFirst,
       reader_version: readerVersion,
+      // Pass 1 stands, and somebody has to look: chapter 10 sections 5.2 and 12.
+      flagged: disagrees(text, form, match, isRead) || form.not_on_fact_sheet.length > 0,
       cost_micros: Number(sample.cost_micros) + cost_micros,
       ...(sample.named_by === null ? { named_by: 'reader' } : {}),
     })

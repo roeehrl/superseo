@@ -1,8 +1,7 @@
 /** The hits of crawlers and fetchers in the logs of a CDN. Chapter 10 section 4.4, chapter 15 section 7.2. */
-import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { cdn, type Hit, zone } from './report_numbers/cdn.ts';
-import { createWorld, day, hour, org_id, type World } from './report_numbers/world.ts';
+import { createWorld, day, hour, type World } from './report_numbers/world.ts';
 
 const kind = 'collect.site_logs';
 const metric = 'site.ai_fetches';
@@ -108,10 +107,7 @@ it('leaves out the day of which the CDN gave a part, and no other', async () => 
 
 it('counts the hosts of the product, where a zone holds the sites of several', async () => {
   const { id, product_id } = await make();
-  await world.inOrg(
-    sql`insert into product_sources (org_id, product_id, kind, url)
-      values (${org_id}, ${product_id}, 'site', 'https://docs.shop.example/')`,
-  );
+  await world.site(product_id, 'https://docs.shop.example/');
   const at = '2027-01-11T08:00:00Z';
   world.answer(
     cdn([
@@ -138,4 +134,114 @@ it('ends a connection that is refused, waits for a limit, and tries a fault agai
   }));
   await world.isRefused(kind, id, connection_id);
   expect(await world.count('metric_snapshots', product_id)).toBe(0);
+});
+
+it('counts no hit of a zone as its own when the site of the product is elsewhere, or another product has the zone', async () => {
+  const { id, product_id } = await make();
+  const at = '2027-01-11T08:00:00Z';
+  const others: Hit[] = [
+    { at, who: 'ChatGPT-User', ip: '192.0.2.33', count: 50, host: 'other.shop.example' },
+  ];
+  await world.site(product_id, 'https://elsewhere.example/');
+  world.answer(cdn(others));
+  expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'failed' }]);
+  expect(await world.runs(id)).toMatchObject([
+    {
+      state: 'failed',
+      error: expect.stringContaining('No site of this product is in the zone shop.example'),
+    },
+  ]);
+  expect(await world.count('metric_snapshots', product_id)).toBe(0);
+  expect(world.asked).toEqual([]);
+
+  // A product with no site at all, in a zone where another one reads and has its site.
+  const second = await make();
+  expect(await world.collect(kind, second.id)).toMatchObject([{ outcome: 'failed' }]);
+  // The address is added, and the next run reads what is its own.
+  await world.site(product_id, 'https://shop.example/start');
+  world.answer(
+    cdn([...others, { at, who: 'ClaudeBot', ip: '198.51.100.7', count: 5, host: 'www.shop.example' }]),
+  );
+  expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+  expect(await world.on(product_id, metric, '2027-01-11')).toMatchObject({ total: 5 });
+});
+
+it('counts no refused request as a fetch, and says that a crawler is shut out', async () => {
+  const { id, product_id } = await make();
+  const asks = (who: Hit['who'], ip: string, count: number, status: number): Hit => ({
+    at: '2027-01-11T08:00:00Z',
+    who,
+    ip,
+    count,
+    status,
+  });
+  world.answer(
+    cdn([
+      asks('ChatGPT-User', '192.0.2.33', 50, 403),
+      asks('Googlebot', '192.0.2.97', 6, 200),
+      asks('Googlebot', '192.0.2.98', 2, 429),
+      asks('ClaudeBot', '198.51.100.7', 9, 403),
+    ]),
+  );
+  await world.collect(kind, id);
+  expect(await world.on(product_id, metric, '2027-01-11')).toEqual({
+    total: 6,
+    'kind=search_index': 6,
+    'engine=google': 6,
+    'agent=Googlebot': 6,
+  });
+  expect(await world.settings(id)).toMatchObject({
+    stopped: {
+      to: '2027-01-12',
+      agents: [
+        { agent: 'ChatGPT-User', requests: 50, stopped: 50 },
+        { agent: 'ClaudeBot', requests: 9, stopped: 9 },
+        { agent: 'Googlebot', requests: 8, stopped: 2 },
+      ],
+    },
+  });
+  // Training is the owner's choice, and a limit now and then is no shut door.
+  const [finding] = await world.findings(product_id);
+  expect(finding).toMatchObject({
+    check: 'crawlers_stopped',
+    result: 'fail',
+    state: 'open',
+    address: 'https://shop.example/',
+    what: expect.stringContaining('every request of ChatGPT-User (50) with'),
+  });
+
+  await world.app.clock.advance(day);
+  const later = '2027-01-12T20:00:00Z';
+  // Too few to say that the door is open again, or that it is shut.
+  world.answer(cdn([{ at: later, who: 'ChatGPT-User', ip: '192.0.2.33', count: 2, status: 403 }]));
+  await world.collect(kind, id);
+  expect((await world.findings(product_id))[0]).toMatchObject({ result: 'fail', state: 'open' });
+  await world.app.clock.advance(day);
+  const open = '2027-01-13T20:00:00Z';
+  world.answer(cdn([{ at: open, who: 'ChatGPT-User', ip: '192.0.2.33', count: 2 }]));
+  await world.collect(kind, id);
+  expect((await world.findings(product_id))[0]).toMatchObject({ result: 'pass', state: 'fixed' });
+});
+
+it('takes back the part of a day that never came whole, and marks the day as a gap', async () => {
+  const { id, product_id } = await make();
+  const morning: Hit = { at: '2027-01-12T08:00:00Z', who: 'Googlebot', ip: '192.0.2.97', count: 4 };
+  world.answer(cdn([morning]));
+  await world.collect(kind, id);
+  expect(await world.on(product_id, metric, '2027-01-12')).toMatchObject({ total: 4 });
+
+  await world.app.clock.advance(day);
+  const flood = [1, 2, 3, 4].map(
+    (second): Hit => ({ at: `2027-01-12T20:00:0${second}Z`, who: 'ClaudeBot', ip: '198.51.100.7', count: 1 }),
+  );
+  world.answer(cdn([morning, ...flood], 2));
+  await world.collect(kind, id);
+  await world.app.clock.advance(day);
+  await world.collect(kind, id);
+  const rows = (await world.values(product_id, metric)).filter((row) => row.day === '2027-01-12');
+  expect(rows.length).toBeGreaterThan(1);
+  for (const row of rows) expect(row).toMatchObject({ value: 'withheld', provisional: false });
+  expect(await world.gaps(product_id)).toEqual([
+    { subject: metric, starts_on: '2027-01-12', ends_on: '2027-01-12' },
+  ]);
 });

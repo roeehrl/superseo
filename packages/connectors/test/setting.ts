@@ -144,6 +144,17 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
       return true;
     },
   };
+  const outside = (async (url: string, init: RequestInit) => {
+    const request = {
+      method: init.method ?? 'GET',
+      url,
+      body: String(init.body ?? ''),
+      token: new Headers(init.headers).get('authorization')?.replace('Bearer ', '') ?? '',
+    };
+    asked.push(request);
+    const answer = await respond(request);
+    return answer instanceof Response ? answer : Response.json(answer);
+  }) as unknown as typeof fetch;
   const host = createConnectorHost({
     connectors,
     inOrg,
@@ -151,17 +162,8 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
     machines,
     files: files.files,
     rates: { take: async () => ({ ok: true }) },
-    fetch: (async (url: string, init: RequestInit) => {
-      const request = {
-        method: init.method ?? 'GET',
-        url,
-        body: String(init.body ?? ''),
-        token: new Headers(init.headers).get('authorization')?.replace('Bearer ', '') ?? '',
-      };
-      asked.push(request);
-      const answer = await respond(request);
-      return answer instanceof Response ? answer : Response.json(answer);
-    }) as unknown as typeof fetch,
+    fetch: outside,
+    instances: { web_search: { address: 'http://searxng:8080', fetch: outside } },
     clock,
     ids,
     log: { error: (_, text) => faults.push(text) },

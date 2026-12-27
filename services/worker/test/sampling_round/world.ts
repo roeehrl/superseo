@@ -1,4 +1,5 @@
 /** What the tests of a round stand on: a released set with its accounts, and engines that a test tells what to say. */
+import { readFile } from 'node:fs/promises';
 import { codonic, people, type TestApp } from '@superseo/api/testing';
 import type { JobKind } from '@superseo/api-contract/manifest/jobs';
 import { buildBrowserProfile } from '@superseo/testing/builders/connections_browser';
@@ -18,12 +19,22 @@ export const setting = { country: 'US', language: 'en' } as const;
 export const query = <Row>(app: TestApp, asked: RawBuilder<Row>): Promise<Row[]> =>
   app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => (await asked.execute(trx)).rows);
 
-const places = {
-  chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/', hosts: ['chatgpt.com'] },
-  perplexity: { name: 'Perplexity', url: 'https://www.perplexity.ai/', hosts: ['www.perplexity.ai'] },
-  ai_overviews: { name: 'Google results', url: 'https://www.google.com/', hosts: ['www.google.com'] },
-} as const;
-export type Engine = keyof typeof places;
+const networks = ['chatgpt', 'perplexity', 'ai_overviews'] as const;
+export type Engine = (typeof networks)[number];
+interface Entry {
+  readonly name: string;
+  readonly url: string | null;
+  readonly hosts: readonly string[];
+  readonly browser_rule: Readonly<Record<string, unknown>>;
+}
+/** The entry as the platform ships it, so that what it closes is closed in a test too. */
+const entryOf = async (network: Engine): Promise<Entry> =>
+  JSON.parse(
+    await readFile(
+      new URL(`../../../../knowledge/rulebook/${network}/_network.json`, import.meta.url),
+      'utf8',
+    ),
+  ) as Entry;
 
 /** The rulebook's entry of each engine, which lets a job type there. */
 export async function buildPlaces(app: TestApp): Promise<Readonly<Record<Engine, string>>> {
@@ -35,15 +46,16 @@ export async function buildPlaces(app: TestApp): Promise<Readonly<Record<Engine,
     reason: 'The sampling accounts of the test',
   });
   const ids: Partial<Record<Engine, string>> = {};
-  for (const [network, place] of Object.entries(places)) {
+  for (const network of networks) {
+    const { name, url, hosts, browser_rule } = await entryOf(network);
     const { id } = await buildVenue(app.build, {
       network,
-      name: place.name,
-      url: place.url,
-      hosts: [...place.hosts],
-      browser_rule: JSON.stringify({ may_write: true, reads_per_hour_most: 10_000 }),
+      name,
+      url,
+      hosts: [...hosts],
+      browser_rule: JSON.stringify(browser_rule),
     });
-    ids[network as Engine] = id;
+    ids[network] = id;
   }
   return ids as Record<Engine, string>;
 }

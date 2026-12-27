@@ -1,7 +1,7 @@
 /** The weekly review: `/review`. Chapter 18a section 8.9, chapter 28 section 7. */
 import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, PageHead, Stack } from '@superseo/ui';
+import { Button, Cols, PageHead, Stack } from '@superseo/ui';
 import { After } from './parts/after.tsx';
 import { Decided } from './parts/decided.tsx';
 import { HowItDid } from './parts/did.tsx';
@@ -76,8 +76,10 @@ function WeeklyReview() {
             <HowItDid week={data} />
             <Decided week={data} />
             <StandingApprovals week={data} />
-            <Questions week={data} />
-            <OnlyYou week={data} />
+            <Cols min={420} gap={24}>
+              <Questions week={data} />
+              <OnlyYou week={data} />
+            </Cols>
             <After week={data} horizon={horizon} />
           </Stack>
         )}

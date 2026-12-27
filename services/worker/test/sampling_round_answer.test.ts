@@ -5,6 +5,8 @@ import { buildConnection } from '@superseo/testing/builders/connections_browser'
 import { buildBudget } from '@superseo/testing/builders/knowledge_agents';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { AskedAnswer, Question, ThroughApi, ThroughBrowser } from '../src/sampling/engine.ts';
+import perplexityAdapter from '../src/sampling/engines/perplexity.ts';
 import { createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
 import {
   buildPlaces,
@@ -24,7 +26,8 @@ import {
 } from './sampling_round/world.ts';
 
 // A round of the test has hours of its own clock in it, and each of its sessions some turns of the queue.
-vi.setConfig({ testTimeout: 60_000 });
+const { ask: askPerplexity } = perplexityAdapter;
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });
 let app: TestApp;
 let worker: TestWorker;
 let venues: Readonly<Record<Engine, string>>;
@@ -47,8 +50,8 @@ beforeEach(async () => {
   );
   await query(app, sql`update accounts set removed_at = ${app.clock.now()} where org_id = ${org_id}`);
   readerSays(app);
-  // What an engine did for another test is not of this hour.
-  app.clock.advance(7 * 24 * hourMs);
+  // What an engine did for another test is not of this hour. All the tests end inside the months that have a partition.
+  app.clock.advance(24 * hourMs);
 });
 
 const cited = [
@@ -89,7 +92,7 @@ describe('a run that is answered', () => {
       failed_reason: null,
       searched: 'yes',
       in_headline: true,
-      setting: { country: 'US', language: 'en', signed_in: true, model: 'Model A' },
+      setting: { country: 'US', language: 'en', signed_in: true, model: 'Model A', place: 'cloud' },
       adapter_version: 'chatgpt-web-1',
       fanout_queries: [],
     });
@@ -169,6 +172,55 @@ describe('a run that is answered', () => {
       { org_id, product_id: null, kind: 'engine_release', subject: 'chatgpt' },
     ]);
   });
+
+  test.each([
+    ['in the middle of a round', 30],
+    ['as the last of a round', 3],
+  ])('one answer of another model is no new model: %s', async (_words, prompts) => {
+    let odd: string | undefined;
+    let tries = 0;
+    // The engine says what answered only when the answer stands there: the first try is told, and the second kept.
+    const spy = vi.spyOn(perplexityAdapter, 'ask').mockImplementation(async (question: Question, through) => {
+      const isOdd = question.prompt === odd;
+      if (isOdd) tries += 1;
+      if (isOdd && tries === 1) return { failed: 'setting_mismatch' as const, detail: 'Model B answered' };
+      const came: AskedAnswer = await askPerplexity(question, through as ThroughBrowser & ThroughApi);
+      return 'failed' in came ? came : { ...came, model_name: isOdd ? 'Model B' : 'Model A' };
+    });
+    const world = await open({ engines: ['perplexity'], prompts }, () => good);
+    await world.go(0);
+    const second = (await world.runs())[1];
+    odd = String((await app.find('prompts', String(second?.prompt_id)))?.text);
+    await world.go(4);
+    const runs = await world.runs();
+    expect(runs.map(({ state }) => state)).toEqual(Array(prompts).fill('ok'));
+    const at = runs.findIndex(({ id }) => id === second?.id);
+    expect(at === prompts - 1).toBe(prompts === 3);
+    expect(runs[at]).toMatchObject({
+      in_headline: false,
+      setting: { model: 'Model B', round_model: 'Model A' },
+    });
+    expect(runs.filter(({ in_headline }) => in_headline)).toHaveLength(prompts - 1);
+    // The next round has the usual model, as every round before it.
+    const next = await open({ engines: ['perplexity'] }, () => good);
+    await next.go(0);
+    spy.mockRestore();
+    expect(await next.runs()).toMatchObject([{ state: 'ok', setting: { model: 'Model A' } }]);
+    expect(await query(app, sql`select * from annotations`)).toEqual([]);
+  });
+
+  test('a round whose first answer is of a smaller model than its canary does not begin with it', async () => {
+    let turn = 0;
+    const world = await open({}, (prompt) => {
+      if (prompt === '') turn += 1;
+      return { ...good, model: turn <= 1 ? 'Model A' : 'Model B' };
+    });
+    await world.go(3);
+    expect(await world.runs()).toMatchObject([
+      { state: 'ok', in_headline: false, setting: { model: 'Model B', round_model: 'Model A' } },
+    ]);
+    expect(await query(app, sql`select * from annotations`)).toEqual([]);
+  });
 });
 
 describe('a run that fails', () => {
@@ -210,6 +262,35 @@ describe('a run that fails', () => {
       failed: 4,
     });
     expect(new Set(world.engine.asked)).toEqual(new Set(['What is 12 times 12?']));
+    // The run that asked it is told apart, with the version of the adapter that has to be mended.
+    const asked = (await world.runs()).filter(({ asked_at }) => asked_at !== null);
+    expect(asked.map(({ engine }) => engine).sort()).toEqual(['chatgpt', 'perplexity']);
+    for (const run of asked) {
+      expect(run).toMatchObject({
+        adapter_version: `${run.engine}-web-1`,
+        setting: { at_canary: true, place: 'cloud' },
+      });
+    }
+  });
+
+  test('a wall before the canary is counted as one, and the canary is asked again', async () => {
+    let isWalled = true;
+    const world = await open({ engines: ['perplexity'] }, () => (isWalled ? { wall: 'captcha' } : good));
+    await world.go(0);
+    expect(await world.runs()).toMatchObject([
+      {
+        state: 'retrying',
+        failed_reason: 'challenged',
+        adapter_version: 'perplexity-web-1',
+        setting: { at_canary: true },
+      },
+    ]);
+    isWalled = false;
+    await world.go(2);
+    expect(world.engine.asked[0]).toBe('What is 12 times 12?');
+    const [run] = await world.runs();
+    expect(run?.state).toBe('ok');
+    expect(run?.setting).not.toHaveProperty('at_canary');
   });
 
   test('another model than that of the round is asked again, and then shown outside of the headline', async () => {
@@ -343,18 +424,18 @@ describe('an engine by its API', () => {
     model: 'model-a',
     output: [{ type: 'message', content: [{ type: 'output_text', text: '144', annotations: [] }] }],
   };
-  const through = async (read: () => Promise<unknown>, hours = 3) => {
+  const through = async (read: (asked: string) => Promise<unknown>, hours = 3, prompts = 1) => {
     await buildConnection(app.build, { org_id, provider: 'chatgpt', state: 'healthy' });
     const { host } = worker.worker.services.ports.connectors;
     const before = host.read;
     const asked: unknown[] = [];
     Object.assign(host, {
-      async read(_org: string, request: unknown) {
+      async read(_org: string, request: { args: { prompt: string } }) {
         asked.push(request);
-        return { answer: await read(), cost_micros: 2_500 };
+        return { answer: await read(request.args.prompt), cost_micros: 2_500 };
       },
     });
-    const world = await open({ api_engines: ['chatgpt'], accounts: false }, () => good);
+    const world = await open({ api_engines: ['chatgpt'], accounts: false, prompts }, () => good);
     await world.go(hours);
     Object.assign(host, { read: before });
     await query(app, sql`delete from connections where provider = 'chatgpt'`);
@@ -381,12 +462,60 @@ describe('an engine by its API', () => {
     expect(await world.round()).toMatchObject({ state: 'closed', read: 0, failed: 1 });
   });
 
-  test('whose key is refused is left out of the round', async () => {
-    const { world, asked } = await through(async () => {
-      throw new ConnectorError('credential_refused', 'The key is refused', { provider: 'chatgpt' });
-    });
-    expect(asked).toHaveLength(1);
-    expect(await world.runs()).toMatchObject([{ state: 'failed', failed_reason: 'signed_out' }]);
-    expect(await world.round()).toMatchObject({ skipped_engines: { chatgpt: 'not_connected' } });
+  const refusal = (kind: ConnectorError['kind']) =>
+    new ConnectorError(kind, `It answers ${kind}`, { provider: 'chatgpt' });
+  test.each([
+    ['credential_refused', 'not_connected', 'signed_out'],
+    ['connection_lost', 'not_connected', 'signed_out'],
+    ['not_connected', 'not_connected', 'signed_out'],
+    ['app_refused', 'app_refused', 'signed_out'],
+    ['forbidden', 'forbidden', 'signed_out'],
+    ['not_selected', 'not_selected', 'signed_out'],
+    ['paused', 'paused', 'signed_out'],
+    ['connector_off', 'connector_off', 'signed_out'],
+    ['budget_spent', 'budget_spent', 'rate_limited'],
+  ] as const)('that answers %s is left out of the round as %s', async (kind, reason, failed_reason) => {
+    // The canary was good, and was paid for.
+    const { world, asked } = await through(
+      async (prompt) => {
+        if (prompt.startsWith('What is 12')) return came;
+        throw refusal(kind);
+      },
+      1,
+      2,
+    );
+    expect(asked).toHaveLength(2);
+    expect(await world.runs()).toMatchObject([
+      { state: 'failed', failed_reason },
+      { state: 'failed', failed_reason },
+    ]);
+    const paid = (await world.runs()).map(({ cost_micros }) => Number(cost_micros));
+    expect(paid.sort((a, b) => a - b)).toEqual([0, 2_500]);
+    expect(await world.round()).toMatchObject({ skipped_engines: { chatgpt: reason } });
   });
+
+  test.each(['invalid', 'not_found'] as const)(
+    'that refuses one prompt as %s takes the others',
+    async (kind) => {
+      let odd: string | null = null;
+      const { world, asked } = await through(
+        async (prompt) => {
+          if (prompt.startsWith('What is 12')) return came;
+          odd ??= prompt;
+          if (prompt === odd) throw refusal(kind);
+          return came;
+        },
+        3,
+        4,
+      );
+      const runs = await world.runs();
+      expect(runs.map(({ state }) => state).sort()).toEqual(['failed', 'ok', 'ok', 'ok']);
+      expect(runs.find(({ state }) => state === 'failed')).toMatchObject({
+        failed_reason: 'interface_changed',
+      });
+      expect(await world.round()).toMatchObject({ skipped_engines: {}, read: 3, failed: 1 });
+      // The canary, four prompts, and the second try of the one.
+      expect(asked).toHaveLength(6);
+    },
+  );
 });

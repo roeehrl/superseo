@@ -99,6 +99,8 @@ export interface HttpOptions {
   readonly name: string;
   /** `api.example.com`, or `*.example.com` for every name under it. */
   readonly hosts: readonly string[];
+  /** The platform's own instance: the one address that may be called without https. Never through a redirect. */
+  readonly own_origin?: string;
   /** Where a redirect may lead to fetch a file. The credential does not go there. */
   readonly downloads?: readonly string[];
   readonly fetch: typeof fetch;
@@ -176,6 +178,7 @@ export function createHttp(options: HttpOptions): Http {
   ) => new ConnectorError(kind, redactor.text(message).slice(0, 500), { provider, ...facts });
 
   function check(url: URL): void {
+    if (url.origin === options.own_origin && url.username === '' && url.password === '') return;
     if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') {
       throw failure('invalid', `${name} is only called over https, with nothing of a sign-in in the address`);
     }

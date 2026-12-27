@@ -85,6 +85,17 @@ export const recordStart = async (ctx: WriteContext, row: ApprovalRow): Promise<
   });
 };
 
+/** A start that the Operator made in the console of Google Play, where no review comes first (21 section 25.1). */
+export const recordRunning = async (ctx: WriteContext, row: ApprovalRow): Promise<void> => {
+  const { experiment_id } = row.payload as unknown as ExperimentStartPayload;
+  await follow(actOf(ctx.port), 'store_experiments', experiment_id, {
+    from: ['waiting_release'],
+    to: 'running',
+    set: { start_approval_id: row.id, started_at: row.leaves_at ?? row.used_at ?? ctx.now },
+    event: 'experiment.started',
+  });
+};
+
 export const startCarrier: Carrier<Start, unknown> = {
   async prepare(ctx, row) {
     const payload = row.payload as unknown as ExperimentStartPayload;

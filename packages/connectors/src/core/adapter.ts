@@ -80,6 +80,8 @@ export interface ConnectorContext {
   /** The platform's own app at the provider. Throws `not_connected` when none was set. */
   readonly app: Credential;
   readonly host: string;
+  /** The address of the platform's own instance, for an adapter with `own_instance`. No slash at its end. */
+  readonly instance: string;
   /** Null while it is being connected, and for a source with no connection. */
   readonly connection: ConnectionFacts | null;
   readonly signal?: AbortSignal;
@@ -226,6 +228,11 @@ export interface Connector {
    * a person of the platform sets. Null: it names none, or no host.
    */
   app_host?(app: Credential): string | null;
+  /**
+   * It asks a service that the platform runs itself, whose address is a setting of the environment and may lie in the
+   * private network of the stack. That one address is called, over http too, beside `hosts` (./outside-fetch.ts).
+   */
+  readonly own_instance?: true;
   /** Where files are fetched from, without the credential. */
   readonly downloads?: readonly string[];
   /** Whose app of the platform it uses: a row of `provider_apps`, often of another provider (`google`). */
@@ -332,6 +339,10 @@ export function connectorProblems(connector: Connector): string[] {
   const quotaNames = connector.app_quotas?.map(({ name }) => name) ?? [];
   if (new Set(quotaNames).size !== quotaNames.length) problems.push('Two of its quotas have one name');
   const paid = Object.values(reads).some((operation) => operation.cost_micros !== undefined);
+  const isOwn = providerEntry(provider).platform_credential === 'own_instance';
+  if (isOwn !== (connector.own_instance === true)) {
+    problems.push(`The manifest and the adapter differ on whether the platform runs ${provider} itself`);
+  }
   if (paid && connector.month_budget_micros === undefined)
     problems.push('Paid reads need month_budget_micros');
   return problems;

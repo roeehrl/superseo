@@ -285,3 +285,57 @@ describe('an item that nobody could send', () => {
     );
   });
 });
+
+describe('an item that may be at its provider', () => {
+  /** Dev.to answered without its form, and nobody could look it up before its last try. */
+  async function doubtful() {
+    const made = await world.post('dev_to');
+    const id = await world.yes(made.asked);
+    world.outside.breaks = () => answerWith({ odd: true });
+    const { payload } = app.fakes.jobs.of('send.approved').at(-1) ?? { payload: {} };
+    await world.worker.add('send.approved', payload as Record<string, unknown>);
+    await world.worker.pool.query('update graphile_worker._private_jobs set attempts = 16');
+    await world.moving(world.work());
+    app.clock.advance(minute);
+    return { ...made, id };
+  }
+  /** What the consumer hears of the last events. */
+  async function heard() {
+    await world.worker.add('event.dispatch');
+    await world.moving(world.worker.work());
+  }
+
+  test('says so where a person sees it', async () => {
+    const { id, task } = await doubtful();
+    expect(await world.approval(id)).toMatchObject({
+      sending_since: expect.any(Date),
+      refused_at: expect.any(Date),
+      refused_reason: expect.stringContaining('If it is there, record its address'),
+    });
+    expect(await world.stateOf('tasks', task.id)).toBe('needs_person');
+  });
+
+  test('is used once a person records its address', async () => {
+    const { id, task } = await doubtful();
+    await app.as.member.ok('placement.record', {
+      task_id: task.id,
+      url: 'https://dev.to/codonic/article-99',
+    } as never);
+    await heard();
+    expect(await world.approval(id)).toMatchObject({ state: 'used', sending_since: null, sends_done: 1 });
+    expect(world.outside.sends).toBe(0);
+  });
+
+  test('ends when a person says that it is not there, and can be asked for again', async () => {
+    const { id, task, draft, version } = await doubtful();
+    await app.as.member.ok('task.skip', { task_id: task.id, reason: 'It is not there' } as never);
+    await heard();
+    expect(await world.approval(id)).toMatchObject({
+      state: 'cancelled',
+      cancel_reason: 'A person looked at the provider, and it is not there',
+    });
+    expect(await world.stateOf('drafts', draft.id)).toBe('ready');
+    const again = await app.as.member.call('approval.request', { draft_version_id: version.id });
+    expect(again.status).toBe('pending_approval');
+  });
+});

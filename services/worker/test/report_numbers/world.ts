@@ -229,6 +229,22 @@ export async function createWorld() {
       );
       return row?.n ?? 0;
     },
+    /** The site of a product, whose address says which hits of a zone are its own. */
+    site: (product_id: string, url: string) =>
+      inOrg(
+        sql`insert into product_sources (org_id, product_id, kind, url)
+          values (${org_id}, ${product_id}, 'site', ${url})`,
+      ),
+    /** The Planners that were started on a product, with the findings of their briefs. */
+    planners: async (product_id: string) =>
+      (
+        await inOrg(
+          sql<{ id: string; findings: { what: string }[] | null }>`
+            select r.id, c.content -> 'request' -> 'brief' -> 'findings' as findings
+            from runs r join run_content c on c.run_id = r.id and c.kind = 'job' and c.content ? 'request'
+            where r.product_id = ${product_id} and r.agent_type = 'planner' order by r.created_at, r.id`,
+        )
+      ).map(({ id, findings }) => ({ id, findings: (findings ?? []).map(({ what }) => what) })),
     findings: (product_id: string) =>
       inOrg(
         sql<Record<string, unknown>>`select "check", result, severity, state, evidence ->> 'what' as what,
@@ -267,6 +283,10 @@ export async function createWorld() {
     /** For the next test, whose connections are new: a pause of one that is there ends by the clock. */
     async reset() {
       await world.clear();
+      await inOrg(sql`update metric_sources set is_on = false, next_run_at = null where org_id = ${org_id}`);
+      await inOrg(
+        sql`update product_sources set removed_at = ${app.clock.now()} where org_id = ${org_id} and kind = 'site'`,
+      );
       app.clock.set('2027-01-12T09:00:00Z');
     },
     async close() {

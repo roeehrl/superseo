@@ -31,6 +31,8 @@ export async function brandedByNames(
   { trx, orgId }: PortCall<Trx>,
   productId: string,
   days: { readonly from: string; readonly to: string },
+  /** Rows that were read earlier are of another property. */
+  since: string,
 ): Promise<BrandedDay[]> {
   const product = await trx
     .selectFrom('products')
@@ -57,6 +59,7 @@ export async function brandedByNames(
       where r.org_id = ${orgId} and r.product_id = ${productId} and r.source = 'search_console'
         and r.day_starts_at >= ${`${days.from}T00:00:00Z`}::timestamptz
         and r.day_starts_at <= ${`${days.to}T00:00:00Z`}::timestamptz
+        and r.fetched_at >= ${since}::timestamptz
         and r.search_type = 'web' and r.scope = 'overall'
         and r.query is not null and r.page is null and r.country is null and r.device is null) named
     group by date order by date`.execute(trx);

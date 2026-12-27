@@ -227,7 +227,7 @@ export const collectors = [
     providers: ['cdn_logs'],
     what: 'Hits by search crawlers and user fetchers, checked against the addresses each engine publishes',
     schedule: 'Daily',
-    stores: numbers(['metric_snapshots'], ['site.ai_fetches']),
+    stores: numbers(['metric_snapshots', 'audits', 'audit_findings'], ['site.ai_fetches']),
     source_keeps: '31 days at the CDN the research read',
     expires_after_days: 31,
     chapter: '10',
@@ -321,7 +321,7 @@ export const collectors = [
     on_demand: 'metric.collect',
     rereads_days: 5,
     stores: numbers(
-      ['metric_snapshots'],
+      ['metric_snapshots', 'audits', 'audit_findings'],
       ['cws.impressions', 'cws.page_views', 'cws.installs', 'cws.uninstalls', 'cws.users'],
     ),
     source_keeps: '2 months',
@@ -338,8 +338,10 @@ export const collectors = [
     schedule: 'Every four hours (assumed)',
     stores: numbers(['store_reviews'], ['store.reviews']),
     source_keeps: 'Play’s API forgets a review a week after it was written',
+    expires_after_days: 7,
     chapter: '11',
     source: '11 §4.3',
+    note: 'The week is that of Google Play. The other two stores keep every review',
   },
   {
     ...plain,

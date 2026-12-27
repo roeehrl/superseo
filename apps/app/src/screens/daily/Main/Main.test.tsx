@@ -339,7 +339,7 @@ const answers: Answers<'main'> = {
                 id: waiting,
                 record_kind: 'org_lesson',
                 title: 'Keep notes short',
-                says: 'It is applied on Thu 14 Jan.',
+                default_action: 'apply',
                 answer_by: '2027-01-14T09:00:00.000Z',
               }),
             ]
@@ -348,7 +348,7 @@ const answers: Answers<'main'> = {
                 id: decided,
                 state: 'decided_by_default',
                 title: 'Write the comparison page',
-                says: 'It was accepted.',
+                default_action: 'accept',
                 defaulted_at: '2027-01-12T03:00:00.000Z',
                 can_undo: true,
               }),
@@ -820,7 +820,7 @@ describe('the acts on a task', () => {
     await drawn.user.click(page.getByText('A person, to finish it'));
     await press(drawn, 'ask-act');
     expect(drawn.api.callsOf('task.create')[0]?.input).toMatchObject({
-      product_id: pad,
+      product_id: mrfix,
       title: 'Write to Lin',
       why: 'She asked',
       due_date: '2027-01-12',
@@ -866,14 +866,45 @@ describe('decided without a person', () => {
   it('is undone, and says what is decided next and when', async () => {
     const drawn = await draw({ 'decision.undo': ok(sample('decision.undo', { id: decided })) });
     const one = at(`decided-${decided}`);
-    expect(one.textContent).toContain('It was accepted.');
-    expect(at(`waits-${waiting}`).textContent).toContain('It is applied on Thu 14 Jan.');
+    expect(one.textContent).toContain('Nobody answered, so the platform accepted it.');
+    expect(at(`waits-${waiting}`).textContent).toContain('Thu 14 Jan, 09:00');
+    expect(at(`waits-${waiting}`).textContent).toContain(
+      'If nobody answers by then, the platform applies it.',
+    );
     await drawn.user.click(within(one).getByRole('button', { name: /Undo/ }));
     await drawn.settle();
     expect(drawn.api.callsOf('decision.undo')[0]?.input).toEqual({ decision_id: decided });
     expect(drawn.api.callsOf('decision.list')[0]?.input).toMatchObject({
       defaulted_since: '2027-01-11T00:00:00.000Z',
     });
+  });
+
+  it('shows the first of a long list, and then all of it', async () => {
+    const ids = Array.from({ length: 6 }, (_, index) => `insight:${fixedId('next', `${index}`)}`);
+    const drawn = await draw({
+      'decision.list': ({ state }) =>
+        ok({
+          items:
+            state === 'waiting'
+              ? ids.map((id) =>
+                  record(decisionSchema, {
+                    id,
+                    default_action: 'accept',
+                    answer_by: '2027-01-14T09:00:00.000Z',
+                  }),
+                )
+              : [],
+          next_cursor: null,
+          waiting: state === 'waiting' ? 6 : 0,
+          decided_by_default: 0,
+          default_wait_hours: 24,
+        }),
+    });
+    expect(page.queryByTestId(`waits-${ids[5]}`)).toBeNull();
+    expect(at('decides-next').textContent).toContain('Showing 4 of 6');
+    await press(drawn, 'decides-all');
+    expect(at(`waits-${ids[5]}`)).not.toBeNull();
+    expect(page.queryByTestId('decides-all')).toBeNull();
   });
 });
 

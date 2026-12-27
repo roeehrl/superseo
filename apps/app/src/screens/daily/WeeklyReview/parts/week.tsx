@@ -19,6 +19,22 @@ export const noon = (day: string): string => `${day}T12:00:00.000Z`;
 export const dayAfter = (day: string, days: number): string =>
   new Date(new Date(noon(day)).getTime() + days * dayMs).toISOString().slice(0, 10);
 
+/** The moment at which a day begins in a time zone. */
+export function midnight(day: string, zone: string): number {
+  const guess = new Date(`${day}T00:00:00.000Z`).getTime();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(guess);
+  const of = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return guess - (Date.UTC(of('year'), of('month') - 1, of('day'), of('hour'), of('minute')) - guess);
+}
+
 const kindWords = {
   post_api: 'weeklyReview.kind.post_api',
   reply_api: 'weeklyReview.kind.reply_api',

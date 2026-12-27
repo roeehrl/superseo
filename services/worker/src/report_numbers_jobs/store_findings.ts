@@ -1,11 +1,11 @@
 /**
- * What a store says of an app or an extension that is no number of its funnel: its quality gates and its standing.
- * Chapter 11 section 2 row 4, chapter 21 section 25. It is kept as the Auditor's findings of the engine `stores` are,
- * where the Planner reads it. One row for each check and address: opened when the check fails, fixed when it passes,
+ * What a source says that is no number: the quality gates and the standing of an app or an extension in its store, and
+ * the crawlers that a site's CDN stops. Chapter 11 section 2 row 4, chapter 10 section 5.5, chapter 21 section 25. It is
+ * kept as the Auditor's findings of the engine are, and a Planner that is started on the product reads it. One row for each check and address: opened when the check fails, fixed when it passes,
  * and dismissed for as long as a person dismissed it.
  *
- * No agent returns it, so the platform takes the step itself. The row belongs to the newest audit of the listing, and
- * to one of its own where nobody audited it yet.
+ * No agent returns it, so the platform takes the step itself. The row belongs to the newest audit of that source, and to
+ * one of its own where nobody audited it yet.
  */
 import { actOf, follow } from '@superseo/api/domain/release/desk';
 import { everFailed } from '@superseo/api/domain/sources/audits';
@@ -15,10 +15,11 @@ import type { PortCall } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
 import type { CollectorRun } from '../collecting/index.ts';
 
-export type StoreCheck = 'vitals_crash' | 'vitals_not_responding' | 'store_standing';
+export type Check = 'vitals_crash' | 'vitals_not_responding' | 'store_standing' | 'crawlers_stopped';
+export type Engine = 'stores' | 'answers';
 
 export interface StoreFinding {
-  readonly check: StoreCheck;
+  readonly check: Check;
   readonly result: FindingResult;
   /** Why it could not be checked. */
   readonly result_reason?: string;
@@ -32,6 +33,7 @@ const isFailed = (result: string): boolean => result === 'fail' || result === 'w
 async function auditFor(
   { trx, ids, clock }: PortCall<Trx>,
   { org_id, product_id }: CollectorRun,
+  engine: Engine,
   source_id: string | null,
 ): Promise<string> {
   const newest = await trx
@@ -40,7 +42,7 @@ async function auditFor(
     .where('org_id', '=', org_id)
     .where('product_id', '=', product_id)
     .where('source_id', 'is not distinct from', source_id)
-    .where('engine', '=', 'stores')
+    .where('engine', '=', engine)
     .where('finished_at', 'is not', null)
     .orderBy('started_at', 'desc')
     .orderBy('id')
@@ -51,22 +53,33 @@ async function auditFor(
   const now = clock.now();
   await trx
     .insertInto('audits')
-    .values({ id, org_id, product_id, source_id, engine: 'stores', started_at: now, finished_at: now })
+    .values({ id, org_id, product_id, source_id, engine, started_at: now, finished_at: now })
     .execute();
   return id;
 }
 
-/** The runs of one source are held to one at a time by its row, which the frame has locked. */
-export async function keepStoreFinding(
+/** The address of the listing that a source reads, which names its findings. */
+export const listingOf = (store: 'google_play' | 'chrome_web_store', target: string): string =>
+  listingAddress(store, target, null) ?? target;
+
+export const keepStoreFinding = (
   call: PortCall<Trx>,
   run: CollectorRun,
   store: 'google_play' | 'chrome_web_store',
+  found: StoreFinding,
+): Promise<void> =>
+  keepFinding(call, run, { engine: 'stores', address: listingOf(store, run.source.target) }, found);
+
+/** The runs of one source are held to one at a time by its row, which the frame has locked. */
+export async function keepFinding(
+  call: PortCall<Trx>,
+  run: CollectorRun,
+  { engine, address }: { readonly engine: Engine; readonly address: string },
   found: StoreFinding,
 ): Promise<void> {
   const { trx } = call;
   const { org_id, product_id } = run;
   const source_id = run.product_source?.id ?? null;
-  const address = listingAddress(store, run.source.target, null) ?? run.source.target;
   const now = call.clock.now();
   const values = {
     result: found.result,
@@ -83,7 +96,7 @@ export async function keepStoreFinding(
     .selectAll('f')
     .where('f.org_id', '=', org_id)
     .where('f.product_id', '=', product_id)
-    .where('f.engine', '=', 'stores')
+    .where('f.engine', '=', engine)
     .where('f.check', '=', found.check)
     .where('f.template', '=', address)
     .orderBy('a.started_at', 'desc')
@@ -93,7 +106,7 @@ export async function keepStoreFinding(
 
   if (before === undefined) {
     const id = call.ids.next();
-    const audit_id = await auditFor(call, run, source_id);
+    const audit_id = await auditFor(call, run, engine, source_id);
     await trx
       .insertInto('audit_findings')
       .values({
@@ -101,7 +114,7 @@ export async function keepStoreFinding(
         org_id,
         product_id,
         audit_id,
-        engine: 'stores',
+        engine,
         check: found.check,
         template: address,
         first_failed_at: isFailed(found.result) ? now : null,

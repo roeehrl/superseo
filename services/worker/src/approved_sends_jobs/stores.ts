@@ -320,6 +320,8 @@ async function applyWinner(ctx: WriteContext, row: ApprovalRow, { payload, store
 
 export interface StoreAnswer {
   readonly provider_ref: string | null;
+  /** When the store took it, where it is found there afterwards and the store says it. */
+  readonly posted_at?: Date | null;
 }
 
 export async function recordStoreItem(
@@ -386,12 +388,19 @@ export async function findReply(
   const { reply } = z
     .object({
       reply: z
-        .object({ id: z.string().optional(), body: z.string().optional(), text: z.string().optional() })
+
+        .object({
+          id: z.string().optional(),
+          body: z.string().optional(),
+          text: z.string().optional(),
+          changed_at: z.coerce.date().nullish(),
+          replied_at: z.coerce.date().nullish(),
+        })
         .nullable(),
     })
     .parse(answer);
   if (reply === null || !sameText(reply.body ?? reply.text, payload.text ?? '')) return null;
-  return { provider_ref: reply.id ?? review_id };
+  return { provider_ref: reply.id ?? review_id, posted_at: reply.changed_at ?? reply.replied_at ?? null };
 }
 
 /** Whether a listing says already what the change would say. */

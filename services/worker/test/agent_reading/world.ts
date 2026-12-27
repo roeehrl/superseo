@@ -6,7 +6,7 @@ import { buildProduct, buildProductSource } from '@superseo/testing/builders/pro
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { type RawBuilder, sql } from 'kysely';
 import type { JobEnd } from '../../src/runner.ts';
-import type { scriptBrowser, TestWorker } from '../../src/testing.ts';
+import { scriptBrowser, type TestWorker } from '../../src/testing.ts';
 
 export const org_id = codonic.id;
 export type Row = Record<string, unknown>;
@@ -62,6 +62,23 @@ export async function signedIn(app: TestApp, product_id: string, hosts: readonly
     settings: JSON.stringify({ account_id: account.id }),
   } as never);
   return { account_id: account.id, metric_source_id: from.id };
+}
+
+/** A scripted browser whose pictures are of the kind that the broker takes. */
+export function browserOf(app: TestApp, answers: Parameters<typeof scriptBrowser>[1]) {
+  const { browser } = app.fakes;
+  const set = browser.answer;
+  browser.answer = (answer) =>
+    set((asked) =>
+      asked.command === 'frame'
+        ? { ...(answer(asked) as Row), content_type: 'image/jpeg', base64: '/9j/4AAQ' }
+        : answer(asked),
+    );
+  try {
+    return scriptBrowser(app, answers);
+  } finally {
+    browser.answer = set;
+  }
 }
 
 export const emptyQueue = (worker: TestWorker) =>

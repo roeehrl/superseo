@@ -92,10 +92,14 @@ function Whole({ detail }: { detail: Detail }) {
       <Scope detail={detail} />
       <Previewed preview={preview} />
       <Examples detail={detail} />
-      <CapsAndEnd detail={detail} />
-      <Trips detail={detail} />
-      <Asked detail={detail} />
-      <Fingerprint detail={detail} />
+      <Cols min={420} gap={24}>
+        <CapsAndEnd detail={detail} />
+        <Trips detail={detail} />
+      </Cols>
+      <Cols min={420} gap={24}>
+        <Asked detail={detail} />
+        <Fingerprint detail={detail} />
+      </Cols>
       {detail.given_at === null ? null : <LeftUnder detail={detail} />}
       <Cols min={340}>
         <Never detail={detail} />

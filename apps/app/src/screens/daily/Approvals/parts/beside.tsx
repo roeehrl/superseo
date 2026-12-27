@@ -17,6 +17,7 @@ import {
 } from '@superseo/ui';
 import { useState } from 'react';
 import { noonOf } from '../../ApprovalDetail/parts/request.ts';
+import type { Listed } from './request.ts';
 
 const { useRead, useAct, useGo } = screenHooks('Approvals');
 
@@ -121,8 +122,14 @@ export function WhoMayApprove({ approver }: { approver: Approver | null }) {
   );
 }
 
-/** What waits for a yes in the calendar, by day. */
-export function IfAllApproved({ product_id }: { product_id: string | undefined }) {
+/** The requests of this page by the day of their task. */
+export function IfAllApproved({
+  product_id,
+  requests,
+}: {
+  product_id: string | undefined;
+  requests: readonly Listed[];
+}) {
   const { t, format } = useWords();
   const go = useGo();
   const read = useRead('queue.calendar', product_id === undefined ? {} : { product_id }, {
@@ -141,7 +148,7 @@ export function IfAllApproved({ product_id }: { product_id: string | undefined }
         {({ days }) => {
           const items = days.flatMap(({ date, tasks }) =>
             tasks
-              .filter(({ leaves, state }) => leaves?.how === 'needs_yes' && state !== 'held')
+              .filter(({ id }) => requests.some(({ task_id }) => task_id === id))
               .map(({ id, title, venue }) => ({
                 key: id,
                 when: format.day(noonOf(date)),

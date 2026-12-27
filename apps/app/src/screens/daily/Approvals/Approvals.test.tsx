@@ -82,6 +82,7 @@ const request = (id: string, change: Partial<Listed>): Listed =>
 
 const waitingPost = request(post, {
   title: 'How a plan review catches clashes',
+  task_id: fixedId('task', 'post'),
   newer_version: { id: newer, version: 3 },
 });
 const waitingNote = request(note, {
@@ -252,9 +253,9 @@ const answers: Answers<'main'> = {
             }),
             record(taskListedSchema, {
               id: fixedId('task', 'alone'),
-              title: 'Goes alone',
-              state: 'scheduled',
-              leaves: { how: 'by_itself', standing_approval_id: standing },
+              title: 'Waits, and is asked for later',
+              state: 'needs_person',
+              leaves: { how: 'needs_yes', standing_approval_id: null },
             }),
           ],
           leaving: [],
@@ -334,10 +335,10 @@ describe('what waits', () => {
     expect(page.getByRole('link', { name: 'Approve from your phone' })).not.toBeNull();
   });
 
-  it('shows only what waits for a yes under "If you approve all of them"', async () => {
+  it('shows only the tasks of these requests under "If you approve all of them"', async () => {
     await draw();
     expect(page.getByText('The LinkedIn post goes out')).not.toBeNull();
-    expect(page.queryByText('Goes alone')).toBeNull();
+    expect(page.queryByText('Waits, and is asked for later')).toBeNull();
   });
 
   it('filters by a product, in the address', async () => {

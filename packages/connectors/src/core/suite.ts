@@ -51,6 +51,8 @@ export interface ConnectorCases {
   /** Made up. The suite looks for its values in everything that comes out. */
   readonly credential: Credential | null;
   readonly app?: Credential;
+  /** The address of the platform's own instance, for an adapter with `own_instance`. */
+  readonly instance?: string;
   readonly connection?: Partial<ConnectionFacts>;
   /** The moment of the recordings. */
   readonly now?: string;
@@ -162,7 +164,10 @@ const caught = async (work: Promise<unknown>): Promise<ConnectorError> => {
 };
 
 export function describeConnector(connector: Connector, cases: ConnectorCases): void {
-  const { credential, app = null } = cases;
+  const { credential, app = null, instance } = cases;
+  /** Nobody but the platform can mend what its own instance refuses. */
+  const ours = (kind: 'credential_refused' | 'forbidden') =>
+    connector.own_instance === true ? 'app_refused' : kind;
   const connection: ConnectionFacts = {
     id: 'a0000000-0000-4000-8000-000000000001',
     host: '',
@@ -177,6 +182,7 @@ export function describeConnector(connector: Connector, cases: ConnectorCases): 
   const secrets = [
     ...secretsIn(credential, connector.public_fields),
     ...secretsIn(app, connector.public_fields),
+    ...(instance === undefined ? [] : [new URL(instance).host]),
   ];
   const expectNoSecret = (value: unknown) => {
     const text = value instanceof Error ? `${value.stack} ${JSON.stringify(value)}` : JSON.stringify(value);
@@ -189,6 +195,9 @@ export function describeConnector(connector: Connector, cases: ConnectorCases): 
     const made = createContext(
       {
         fetch,
+        ...(instance === undefined
+          ? {}
+          : { instances: { [connector.provider]: { address: instance, fetch } } }),
         rates: { take: async () => ({ ok: true }) },
         clock,
         ids: createTestIds(),
@@ -305,8 +314,8 @@ export function describeConnector(connector: Connector, cases: ConnectorCases): 
       });
 
       test.each([
-        ['credential_refused', () => Response.json({}, { status: 401 })],
-        ['forbidden', () => Response.json({}, { status: 403 })],
+        [ours('credential_refused'), () => Response.json({}, { status: 401 })],
+        [ours('forbidden'), () => Response.json({}, { status: 403 })],
         ['unavailable', () => new Response('<html>Bad gateway</html>', { status: 502 })],
         ['unexpected_answer', () => new Response('<html>Sign in</html>', { status: 200 })],
         ['timeout', () => new Promise<Response>(() => {})],

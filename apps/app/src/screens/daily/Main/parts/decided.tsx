@@ -2,7 +2,9 @@
 import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { DecidedWithoutYou, RecordLink, useRecordAddress } from '@superseo/screens/records';
-import { Card, Heading, Link, List, ListRow, Stack, Text } from '@superseo/ui';
+import { Button, Card, Heading, Link, List, ListRow, Row, Stack, Text } from '@superseo/ui';
+import { useState } from 'react';
+import { noonOf } from '../../Calendar/parts/days.ts';
 import { separator } from './today.ts';
 
 const { useRead, useGo } = screenHooks('Main');
@@ -10,7 +12,34 @@ const { useRead, useGo } = screenHooks('Main');
 /** The kinds of the records as a link to one names them. */
 const tableOf = (kind: string): string => `${kind}s`;
 
-export function Decided({ since, product_id }: { since: string; product_id: string | undefined }) {
+/** How many of the next ones stand there at first. */
+const first = 4;
+
+const thens = {
+  accept: 'main.decided.accept',
+  apply: 'main.decided.apply',
+  release: 'main.decided.release',
+  write_without: 'main.decided.write_without',
+} as const;
+
+const tooks = {
+  accept: 'main.decided.accepted',
+  apply: 'main.decided.applied',
+  release: 'main.decided.released',
+  write_without: 'main.decided.wrote_without',
+} as const;
+
+export function Decided({
+  since,
+  from,
+  product_id,
+}: {
+  /** The beginning of yesterday, as a moment and as a day. */
+  since: string;
+  from: string;
+  product_id: string | undefined;
+}) {
+  const [isWhole, setWhole] = useState(false);
   const { t, format } = useWords();
   const go = useGo();
   const addressOf = useRecordAddress();
@@ -34,7 +63,7 @@ export function Decided({ since, product_id }: { since: string; product_id: stri
           {({ items }) =>
             items.length === 0 ? (
               <Text size="small" tone="dim">
-                {t('main.decided.none', { day: format.day(since) })}
+                {t('main.decided.none', { day: format.day(noonOf(from)) })}
               </Text>
             ) : (
               <List label={t('main.decided.taken')}>
@@ -47,7 +76,9 @@ export function Decided({ since, product_id }: { since: string; product_id: stri
                     last={index === items.length - 1}
                   >
                     <Stack gap={4}>
-                      <Text size="small">{one.says}</Text>
+                      {one.default_action === null || one.default_action === 'wait' ? null : (
+                        <Text size="small">{t(tooks[one.default_action])}</Text>
+                      )}
                       {one.defaulted_at === null ? null : (
                         <DecidedWithoutYou
                           decision={{ id: one.id, at: one.defaulted_at, can_undo: one.can_undo }}
@@ -62,12 +93,15 @@ export function Decided({ since, product_id }: { since: string; product_id: stri
         </Reading>
         <Reading read={next}>
           {({ items }) => {
-            const dated = items.filter(({ answer_by }) => answer_by !== null);
+            const dated = items.filter(
+              ({ answer_by, default_action }) => answer_by !== null && default_action !== 'wait',
+            );
+            const shown = isWhole ? dated : dated.slice(0, first);
             return dated.length === 0 ? null : (
               <Stack gap={8} anchor="decides-next">
                 <Heading level={3}>{t('main.decided.next')}</Heading>
                 <List label={t('main.decided.next')}>
-                  {dated.map((one, index) => (
+                  {shown.map((one, index) => (
                     <ListRow
                       key={one.id}
                       anchor={`waits-${one.id}`}
@@ -76,10 +110,12 @@ export function Decided({ since, product_id }: { since: string; product_id: stri
                         ...(one.product === null ? [] : [one.product.name]),
                         ...(one.answer_by === null ? [] : [format.dateTime(one.answer_by)]),
                       ].join(separator)}
-                      last={index === dated.length - 1}
+                      last={index === shown.length - 1}
                     >
                       <Stack gap={4}>
-                        <Text size="small">{one.says}</Text>
+                        {one.default_action === null || one.default_action === 'wait' ? null : (
+                          <Text size="small">{t(thens[one.default_action])}</Text>
+                        )}
                         {addressOf(tableOf(one.record_kind), one.record_id) === null ? null : (
                           <RecordLink kind={tableOf(one.record_kind)} id={one.record_id}>
                             {t('main.decided.open')}
@@ -89,6 +125,19 @@ export function Decided({ since, product_id }: { since: string; product_id: stri
                     </ListRow>
                   ))}
                 </List>
+                {shown.length === dated.length ? null : (
+                  <Row wrap gap={8}>
+                    <Text size="small" tone="dim">
+                      {t('main.decided.part', { shown: shown.length, of: dated.length })}
+                    </Text>
+                    <Button
+                      label={t('main.decided.whole')}
+                      size="small"
+                      anchor="decides-all"
+                      onPress={() => setWhole(true)}
+                    />
+                  </Row>
+                )}
               </Stack>
             );
           }}

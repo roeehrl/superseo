@@ -5,6 +5,7 @@
  *   an Analyst's run ends          the job of its reading goes on
  *   a product comes in or back     the row of its block is made
  *   a change of a listing is live  the listing is audited again (chapter 22 section 6)
+ *   a task of search goes on       it is held while Search Console shows a manual action (chapter 09 section 9)
  *   an experiment may be read      the screens of its store are read (chapter 11 section 4.3)
  *
  * The audit after a release is queued where the release is seen (../github_jobs).
@@ -16,6 +17,7 @@ import { sql } from 'kysely';
 import { type EventConsumer, jobCall } from '../api.ts';
 import { defineConsumer } from '../define.ts';
 import { openBlocks } from './blocks.ts';
+import { holdDuringAction, taskGoesOn } from './manual-action.ts';
 
 type EventRow = Parameters<EventConsumer['take']>[2][number];
 
@@ -48,6 +50,16 @@ async function goOnReading(call: PortCall<Trx>, runId: string): Promise<void> {
     key: `run.analyst_reading:${reading.id}`,
   });
 }
+
+/** The job made the row of the audit with its run, and nothing was written into it. ../jobs/run.audit.ts tries again. */
+const leftOpen = async ({ trx, orgId }: PortCall<Trx>, runId: string): Promise<boolean> =>
+  (await trx
+    .selectFrom('audits')
+    .select('id')
+    .where('org_id', '=', orgId)
+    .where('run_id', '=', runId)
+    .where('finished_at', 'is', null)
+    .executeTakeFirst()) !== undefined;
 
 async function auditListing(call: PortCall<Trx>, event: EventRow): Promise<void> {
   const { rows } = await sql<{ product_id: string }>`
@@ -87,19 +99,23 @@ async function readScreens(call: PortCall<Trx>, event: EventRow): Promise<void> 
 }
 
 export default defineConsumer(
-  ({ ports, jobs, clock, ids }): EventConsumer => ({
+  ({ ports, jobs, clock, ids, log }): EventConsumer => ({
     name: 'readings',
     async take(trx, orgId, events) {
       if (orgId === null) return;
       const call = jobCall({ trx, jobKind: 'event.dispatch', orgId, clock, ids, jobs });
       for (const event of events) {
         if (runEnds.has(event.name)) {
-          await recordAuditRun(call, ports.machines, event.record_id);
+          if ((await recordAuditRun(call, ports.machines, event.record_id)) === null) {
+            const left = await leftOpen(call, event.record_id);
+            if (left) log.error({ org_id: orgId, run_id: event.record_id }, 'An audit could not be recorded');
+          }
           await goOnReading(call, event.record_id);
         } else if (productBegins.has(event.name)) {
           await openBlocks(call, ports.machines, event.record_id);
         } else if (event.name === 'placement.live') await auditListing(call, event);
         else if (event.name === 'task.created') await readScreens(call, event);
+        if (taskGoesOn.has(event.name)) await holdDuringAction(call, event.record_id);
       }
     },
   }),

@@ -25,6 +25,7 @@ import { orWait } from '../github_jobs/reading.ts';
 import { contextFor } from '../operation-context.ts';
 import { isLater } from '../reading/index.ts';
 import { writeOnce } from '../sending/index.ts';
+import { disturbedSubject } from './changes.ts';
 import { type OrgCall, orgOf } from './source.ts';
 
 const kind = 'store.experiment_follow';
@@ -123,15 +124,31 @@ const run = (call: OrgCall, id: string, started_at: Date) =>
 const end = (call: OrgCall, { id }: Experiment) =>
   follow(actOf(call), table, id, { from: ['running'], to: 'ended', event: 'experiment.ended' });
 
-const askToRead = (call: OrgCall, experiment: Experiment) =>
-  raiseTask(call, {
+/** A change outside the platform came between the two halves, so neither may be chosen by its result (11 section 12). */
+async function askToRead(call: OrgCall, experiment: Experiment): Promise<void> {
+  const disturbed = await call.trx
+    .selectFrom('annotations')
+    .select('starts_on')
+    .where('org_id', '=', orgOf(call))
+    .where('product_id', '=', experiment.product_id)
+    .where('kind', '=', 'experiment_disturbed')
+    .where('subject', '=', disturbedSubject(experiment.id))
+    .orderBy('starts_on')
+    .limit(1)
+    .executeTakeFirst();
+  const says =
+    disturbed === undefined
+      ? 'No interim result was read before it'
+      : `The listing was changed outside the platform on ${disturbed.starts_on} while it ran, so its result is not used. Record it without a winner`;
+  await raiseTask(call, {
     product_id: experiment.product_id,
     kind: 'stores.experiment_read',
     title: `Read the result of the experiment on ${experiment.element}`,
-    reason: `It ended in ${storeName(experiment.store)}, and its read date has come. No interim result was read before it`,
+    reason: `It ended in ${storeName(experiment.store)}, and its read date has come. ${says}`,
     record: { kind: 'store_experiment', id: experiment.id },
     prepared: true,
   });
+}
 
 /** An experiment that ended before its read date is read when that comes: the timer looks at running ones alone. */
 async function readWhenDue(call: OrgCall, experiment: Experiment): Promise<void> {

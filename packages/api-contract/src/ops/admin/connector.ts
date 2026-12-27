@@ -67,7 +67,8 @@ export const connectorSchema = z.strictObject({
     previous_until: timestampSchema.nullable(),
     /**
      * What `connector.key_set` takes. `text`: what one plain text is, or null where only the named parts are
-     * taken. `parts` is empty where the app is a plain key.
+     * taken. `parts` is empty where the app is a plain key. Neither: the platform runs the service itself, and
+     * there is nothing to set.
      */
     takes: z.strictObject({
       text: z.string().nullable(),
@@ -176,7 +177,7 @@ export default adminContracts('connector', {
   }),
 
   'connector.check': operation({
-    /** Without a connector: every one that is switched on and holds a key. */
+    /** Without a connector: every one that is switched on, and holds a key or needs none. */
     input: z.strictObject({ connector_id: idSchema.optional() }),
     output: z.strictObject({
       /** How many are checked. */

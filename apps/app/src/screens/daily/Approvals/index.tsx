@@ -12,6 +12,8 @@ import {
   ListRow,
   MainAside,
   PageHead,
+  ProductDot,
+  productColor,
   Row,
   Segments,
   Stack,
@@ -19,7 +21,7 @@ import {
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { noonOf } from '../ApprovalDetail/parts/request.ts';
+import { byPlace, noonOf } from '../ApprovalDetail/parts/request.ts';
 import { BoundTo, IfAllApproved, WhoMayApprove } from './parts/beside.tsx';
 import { RequestCard } from './parts/card.tsx';
 import { DecidedList } from './parts/decided.tsx';
@@ -153,6 +155,7 @@ function Approvals() {
       : [t('approvals.eyebrow.first', { at: format.day(summary.first_expires_at) })]),
   ].join(separator);
   const [first] = list.items;
+  const places = products.state === 'ready' ? products.data.items : [];
   const counts = standing.state === 'ready' ? standing.data.counts : null;
   const proposed = standing.state === 'ready' ? standing.data.items : [];
 
@@ -168,8 +171,8 @@ function Approvals() {
             {isWaiting && first !== undefined ? (
               <Button
                 label={t('approvals.in_order')}
-                kind="ink"
-                iconEnd="right"
+                kind="primary"
+                iconEnd="arrow"
                 href={go.to('ApprovalDetail', { approval: first.id, walk: 'approvals' })}
                 anchor="in-order"
               />
@@ -225,9 +228,10 @@ function Approvals() {
             anchor="products"
             options={[
               { value: '', label: t('approvals.filter.all') },
-              ...products.data.items.map(({ id, key: value, name }) => ({
+              ...byPlace(products.data.items).map(({ id, key: value, name, place }) => ({
                 value,
                 label: name,
+                lead: <ProductDot color={productColor(place)} />,
                 ...countOf(summary, id, product === undefined, format.number),
               })),
             ]}
@@ -238,7 +242,7 @@ function Approvals() {
         aside={
           <Stack>
             <WhoMayApprove approver={approver} />
-            <IfAllApproved product_id={product?.id} />
+            <IfAllApproved product_id={product?.id} requests={isWaiting ? list.items : []} />
             <BoundTo />
           </Stack>
         }
@@ -263,6 +267,7 @@ function Approvals() {
                   {items.map((request: Listed) => (
                     <RequestCard
                       key={request.id}
+                      place={places.find(({ id }) => id === request.product_id)?.place}
                       request={request}
                       proposed={proposed}
                       draft={

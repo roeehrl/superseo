@@ -39,8 +39,16 @@ export function createMintCache(): MintCache {
   };
 }
 
+/** A service that the platform runs itself. Its `fetch` calls this address and no other (./outside-fetch.ts). */
+export interface OwnInstance {
+  readonly address: string;
+  readonly fetch: typeof fetch;
+}
+
 export interface ContextParts {
   readonly fetch: typeof fetch;
+  /** By the provider's key. An adapter without `own_instance` is given none of them. */
+  readonly instances?: Readonly<Record<string, OwnInstance>>;
   readonly rates: RatePort;
   readonly clock: Clock;
   readonly ids: IdSource;
@@ -65,7 +73,15 @@ export interface ContextOf {
 /** What a context needs of an adapter. The platform's own app has it too, for its check. */
 export type Speaker = Pick<
   Connector,
-  'provider' | 'hosts' | 'app_host' | 'downloads' | 'public_fields' | 'limits' | 'authorize' | 'readError'
+  | 'provider'
+  | 'hosts'
+  | 'app_host'
+  | 'own_instance'
+  | 'downloads'
+  | 'public_fields'
+  | 'limits'
+  | 'authorize'
+  | 'readError'
 >;
 
 export interface MadeContext {
@@ -105,6 +121,13 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
   ]);
   const hosts = typeof connector.hosts === 'function' ? connector.hosts(host) : connector.hosts;
   const named = app === null ? null : (connector.app_host?.(app) ?? null);
+  const instance = connector.own_instance === true ? parts.instances?.[provider] : undefined;
+  const instanceUrl = instance === undefined ? null : new URL(instance.address);
+  if (instanceUrl !== null) {
+    // How the inside of the stack is built is nobody's business who reads an error, a log or a raw file.
+    redactor.hold(instanceUrl.origin);
+    redactor.hold(instanceUrl.host);
+  }
   let arrived = 0;
   let cost: number | null = null;
   const missing = (what: string) =>
@@ -118,8 +141,9 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
     provider,
     name,
     hosts: named === null ? hosts : [...hosts, named],
+    ...(instanceUrl === null ? {} : { own_origin: instanceUrl.origin }),
     downloads: connector.downloads ?? [],
-    fetch: parts.fetch,
+    fetch: instance?.fetch ?? parts.fetch,
     clock,
     redactor,
     authorize: (request) => connector.authorize?.(context, request),
@@ -151,6 +175,12 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
     clock,
     ids,
     host,
+    get instance() {
+      if (instance === undefined) {
+        throw new ConnectorError('app_refused', `The platform has no address for ${name}`, { provider });
+      }
+      return instance.address.replace(/\/+$/, '');
+    },
     connection,
     get credential() {
       if (credential === null) throw missing('credential for this');

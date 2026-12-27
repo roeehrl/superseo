@@ -1,4 +1,4 @@
-import { isProviderKey, provider } from '@superseo/api-contract/manifest/providers';
+import { isOwnInstance, isProviderKey, provider } from '@superseo/api-contract/manifest/providers';
 import { refuse } from '@superseo/api-contract/ops';
 import contracts, { connectorsShown } from '@superseo/api-contract/ops/admin/connector';
 import type { WriteContext } from '../../context.ts';
@@ -6,6 +6,7 @@ import { adminRoutes } from '../../declare.ts';
 import {
   adapters,
   type ConnectorFacts,
+  canBeChecked,
   changesAhead,
   checkCredential,
   connectorPage,
@@ -70,6 +71,10 @@ export default adminRoutes(contracts, {
     async run(ctx, { connector_id, credential }) {
       const facts = await findConnector(ctx, connector_id);
       if (holdsNoCredential(facts.provider)) throw refuse.invalid('connector_id', ownAccess(facts.name));
+      if (isOwnInstance(facts.provider)) {
+        const says = `The platform runs ${facts.name} itself. It needs no key.`;
+        throw refuse.invalid('connector_id', says);
+      }
       checkCredential(partsOf(facts.provider, await adapters()), credential);
       const { host } = facts;
       await ctx.secrets.setPlatformSecret(
@@ -97,7 +102,7 @@ export default adminRoutes(contracts, {
         if (!facts.is_enabled) {
           throw refuse.state('off', 'Nothing calls it until it is switched on.', 'connector.enable');
         }
-        if (!facts.has_credential) {
+        if (!canBeChecked(facts)) {
           throw refuse.state('without a key', 'Its owner sets one first.', 'connector.key_set');
         }
         asked = [facts];
@@ -150,7 +155,7 @@ export default adminRoutes(contracts, {
     async run(ctx, { connector_id, reason }) {
       const facts = await findConnector(ctx, connector_id);
       const after = await switchConnector(ctx, facts, true, reason);
-      if (!facts.is_enabled && facts.has_credential && !holdsNoCredential(facts.provider)) {
+      if (!facts.is_enabled && canBeChecked(facts) && !holdsNoCredential(facts.provider)) {
         await queueCheck(ctx, facts);
       }
       return showConnector(ctx, after);

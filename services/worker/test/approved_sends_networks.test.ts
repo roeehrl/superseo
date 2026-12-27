@@ -47,12 +47,17 @@ describe('Bluesky', () => {
     const answers_url = 'https://bsky.app/profile/somebody.example/post/3j';
     const { out, calls } = outgoing(
       'bluesky',
-      { ...said, account_posts: { posts: [{ ref, url, text }], next_cursor: null } },
+      {
+        ...said,
+        account_posts: { posts: [{ ref, url, text, posted_at: '2027-01-11T10:00:00Z' }], next_cursor: null },
+      },
       { answers_url },
     );
     await how('bluesky').reply?.(out);
     expect(calls[0]).toMatchObject({ method: 'send_reply', args: { to: answers_url, text } });
-    expect(await how('bluesky').shown?.(out, since)).toEqual([{ url, provider_ref: ref, words: text }]);
+    expect(await how('bluesky').shown?.(out, since)).toEqual([
+      { url, provider_ref: ref, words: text, posted_at: new Date('2027-01-11T10:00:00Z') },
+    ]);
   });
   test('says nothing when its list has no end', async () => {
     const page = { posts: [], next_cursor: 'more' };
@@ -202,6 +207,17 @@ describe('YouTube', () => {
   });
 });
 
+test.each([
+  ['threads', 'https://www.threads.com/@codonic/post/abc'],
+  ['x', 'https://x.com/codonic/status/9'],
+])('%s says when it was posted', async (network, url) => {
+  const page = { posts: [{ id: '9', url, text, created_at: '2027-01-11T10:00:00Z' }], next: null };
+  const { out } = outgoing(network, new Proxy({}, { get: () => page }) as never);
+  expect(await how(network).shown?.(out, since)).toMatchObject([
+    { url, provider_ref: '9', words: text, posted_at: new Date('2027-01-11T10:00:00Z') },
+  ]);
+});
+
 describe('GitHub', () => {
   const venue = { id: 'v', network: 'github', community: 'codonic/editor', name: 'The editor' };
   const thread = 'https://github.com/codonic/editor/issues/4';
@@ -232,7 +248,7 @@ describe('GitHub', () => {
   test('knows its own answers in a thread, and says when it did not see all of them', async () => {
     const replies = [
       { url: `${thread}#issuecomment-1`, author: 'mia', body: text, created_at: '' },
-      { url: `${thread}#issuecomment-2`, author: 'Codonic', body: text, created_at: '' },
+      { url: `${thread}#issuecomment-2`, author: 'Codonic', body: text, created_at: '2027-01-11T11:00:00Z' },
     ];
     const one = outgoing(
       'github',
@@ -240,7 +256,12 @@ describe('GitHub', () => {
       { venue, answers_url: thread },
     );
     expect(await how('github').shown?.(one.out, since)).toEqual([
-      { url: `${thread}#issuecomment-2`, provider_ref: 'issuecomment-2', words: text },
+      {
+        url: `${thread}#issuecomment-2`,
+        provider_ref: 'issuecomment-2',
+        words: text,
+        posted_at: new Date('2027-01-11T11:00:00Z'),
+      },
     ]);
     const two = outgoing(
       'github',

@@ -591,6 +591,7 @@ describe('the states', () => {
         sample('weekly.get', {
           week: '2027-01-04',
           ends_on: '2027-01-10',
+          time_zone: 'UTC',
           review,
           went_out: { items: [], opened: [], why_none: 'No standing approval works yet.' },
           standing: { working: [], paused: [], ending: [], proposed: [proposed] },
@@ -605,7 +606,7 @@ describe('the states', () => {
     expect(page.getByText('Nothing inside a scope was held for you in this week.')).not.toBeNull();
     expect(page.getByText('No question is open.')).not.toBeNull();
     expect(page.getByText('Nothing here needs your own hands.')).not.toBeNull();
-    expect(page.getByText('Nothing happened by itself in this week')).not.toBeNull();
+    expect(page.queryByTestId('week-chart')).toBeNull();
   });
 
   it('says why it cannot be read, and that no answer came', async () => {
@@ -639,10 +640,34 @@ describe('the states', () => {
     expect(isOff(`undo-${decision.id}`)).toBe(true);
   });
 
-  it('is in one column on a phone, with the days as a table', async () => {
+  it('draws the week with what left, what was held, what was removed and what was decided', async () => {
+    await draw();
+    const chart = part('week-chart').getByRole('table', { name: 'The week on the chart' });
+    const says = chart.textContent ?? '';
+    expect(says).toContain('Fri 8 Jan, 09:05: What is in 0.9, and when');
+    expect(says).toContain('Sat 9 Jan, 16:36: removed, A reply about hop schedules');
+    expect(says).toContain('held for you, A note with a number');
+    expect(says).toContain('2 out, 1 held');
+    expect(says).toContain('Fri 8 Jan, 09:00: Move the launch post to Thursday');
+  });
+
+  it('draws no chart of a week in which nothing worked by itself', async () => {
+    await draw({
+      'weekly.get': ok({
+        ...week,
+        went_out: { items: [], opened: [], why_none: 'No standing approval was active.' },
+        held: [],
+        decided_without: { items: [], default_wait_hours: 72 },
+        standing: { ...week.standing, working: [], paused: [], ending: [] },
+      }),
+    });
+    expect(page.queryByTestId('week-chart')).toBeNull();
+  });
+
+  it('is in one column on a phone, with the chart as a table', async () => {
     const drawn = await draw();
     drawn.resize('phone');
     await drawn.settle();
-    expect(page.getByRole('table', { name: 'The week, day by day' })).not.toBeNull();
+    expect(page.getByRole('table', { name: 'The week on the chart' })).not.toBeNull();
   });
 });

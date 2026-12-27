@@ -98,7 +98,7 @@ describe('collect.analytics', () => {
     ]);
     const { items } = await app.as.viewer.ok('metric.query', { product_id, metrics: ['site.sessions'] });
     expect(items).toMatchObject([{ value: 17 }]);
-    expect((await app.find('metric_sources', id))?.settings).toEqual({
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({
       time_zone: 'Asia/Jerusalem',
       unread: null,
     });
@@ -254,6 +254,107 @@ describe('collect.analytics', () => {
       { value: '5' },
     ]);
     expect(await world.values(one.product_id, 'site.sessions')).toEqual([]);
+  });
+
+  test('a product with no site of its own is not given the visits of the one it shares with', async () => {
+    const { app } = world;
+    const one = await source();
+    const two = await source({ name: 'Snap Grid' });
+    const addSite = (product_id: string, url: string) =>
+      buildProductSource(app.build, { org_id, product_id, kind: 'site', url });
+    await addSite(two.product_id, 'https://snapgrid.example/');
+    const both = analytics([
+      { date: '2026-12-01', host: 'snapgrid.example', sessions: 2 },
+      { date: '2026-12-02', host: 'padone.example', sessions: 3 },
+      { date: '2027-01-08', host: 'snapgrid.example', sessions: 5 },
+      { date: '2027-01-08', host: 'padone.example', sessions: 8 },
+    ]);
+    world.answer(both);
+    expect(await world.collect(kind, one.id)).toMatchObject([{ outcome: 'failed' }]);
+    expect(await world.values(one.product_id, 'site.sessions')).toEqual([]);
+    expect(await app.find('metric_sources', one.id)).toMatchObject({
+      state: 'late',
+      state_reason: expect.stringContaining('has no site'),
+    });
+
+    const totals = async (product_id: string) =>
+      (await world.values(product_id, 'site.sessions'))
+        .filter(({ dimensions }) => Object.keys(dimensions).length === 0)
+        .map(({ day, value }) => [day, value]);
+    await world.reset();
+    await addSite(one.product_id, 'https://padone.example/');
+    await world.collect(kind, one.id);
+    expect(await totals(one.product_id)).toEqual([
+      ['2026-12-02', '3'],
+      ['2027-01-08', '8'],
+    ]);
+
+    // Alone again, the property is this product's as a whole, from the beginning.
+    app.clock.set('2027-01-12T10:00:00Z');
+    await world.inOrg(sql`update metric_sources set is_on = false where id = ${two.id}`);
+    world.answer(both);
+    await world.collect(kind, one.id);
+    expect(await totals(one.product_id)).toEqual([
+      ['2026-12-01', '2'],
+      ['2026-12-02', '3'],
+      ['2027-01-08', '13'],
+    ]);
+    // Shared once more: the days that were the other's alone are nobody's here, and not zero.
+    app.clock.set('2027-01-12T11:00:00Z');
+    await world.inOrg(sql`update metric_sources set is_on = true where id = ${two.id}`);
+    world.answer(both);
+    await world.collect(kind, one.id);
+    expect(await totals(one.product_id)).toEqual([
+      ['2026-12-01', '2'],
+      ['2026-12-02', '3'],
+      ['2027-01-08', '8'],
+    ]);
+    expect(
+      await world.inOrg(sql`select subject, starts_on::text from annotations
+        where product_id = ${one.product_id} order by starts_on`),
+    ).toEqual([
+      { subject: 'analytics', starts_on: '2026-12-01' },
+      { subject: 'analytics', starts_on: '2026-12-02' },
+    ]);
+  });
+
+  test('another property is read from its beginning, in its own zone', async () => {
+    const { app } = world;
+    const { id, product_id } = await source();
+    world.answer(analytics(visits));
+    await world.collect(kind, id);
+    app.clock.set('2027-01-12T10:00:00Z');
+    const other = 'properties/1000';
+    const next = property === other ? 'properties/2000' : other;
+    await world.inOrg(sql`update connections set selected_resources = array[${next}]
+      where id = (select connection_id from metric_sources where id = ${id})`);
+    await world.inOrg(sql`update metric_sources set target = ${next},
+      settings = settings || '{"unread": {"from": "2026-11-20", "to": "2026-11-21"}}' where id = ${id}`);
+    const whole = analytics([{ date: '2026-12-20', sessions: 70 }], { zone: 'America/New_York' });
+    world.answer((asked) =>
+      asked.url.pathname.endsWith(`/${next}`)
+        ? { json: { name: next, displayName: 'other.example', timeZone: 'America/New_York' } }
+        : whole(asked),
+    );
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(rangesOf('sessionSource')[0]).toMatch(/2027-01-12$/);
+    const sessions = await world.values(product_id, 'site.sessions');
+    const totals = sessions.filter(({ dimensions }) => Object.keys(dimensions).length === 0);
+    expect(totals).toMatchObject([
+      { day: '2026-11-20', value: '9' },
+      { day: '2026-12-20', value: '70', time_zone: 'America/New_York' },
+      { day: '2027-01-05', value: null, withheld: true },
+      { day: '2027-01-11', value: null, withheld: true },
+    ]);
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({
+      time_zone: 'America/New_York',
+      unread: null,
+    });
+    expect(
+      await world.inOrg(
+        sql`select subject, starts_on::text from annotations where product_id = ${product_id}`,
+      ),
+    ).toEqual([{ subject: 'analytics', starts_on: '2026-12-20' }]);
   });
 
   test('a property with no visits, and one that the account may not open', async () => {

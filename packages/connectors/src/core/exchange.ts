@@ -24,7 +24,7 @@ export type Exchange = z.infer<typeof exchangeSchema>;
 
 /** The headers that say something about the answer. The others are left out: some hold a session. */
 const kept =
-  /^(?:content-type|content-encoding|date|etag|last-modified|link|location|retry-after|x-next-page|x-total-count|x-restli-id|(?:x-)?ratelimit(?:-.*)?|x-rate-limit-.*|x-ratelimit-.*)$/;
+  /^(?:content-type|content-encoding|date|etag|last-modified|link|location|retry-after|server-timing|x-next-page|x-total-count|x-restli-id|(?:x-)?ratelimit(?:-.*)?|x-rate-limit-.*|x-ratelimit-.*)$/;
 
 export const keptHeaders = (headers: Headers): Record<string, string> =>
   Object.fromEntries([...headers].filter(([name]) => kept.test(name) && name !== 'content-encoding'));

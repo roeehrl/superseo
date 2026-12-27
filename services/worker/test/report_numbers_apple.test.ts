@@ -290,3 +290,85 @@ it('tells a refused key, a limit, a fault and nonsense apart', async () => {
   world.answer(() => refused(401, 'NOT_AUTHORIZED'));
   await world.isRefused(kind, id, connection_id);
 });
+
+it('marks the days for which Apple made no report as a gap, when the reports come again', async () => {
+  const { id, product_id } = await make();
+  const one = (report: AppleFile['report'], made_on: string, on: string): AppleFile => ({
+    report,
+    detail: 'Standard',
+    made_on,
+    rows: [
+      report === 'sessions'
+        ? { Date: on, Sessions: 5, 'Unique Devices': 2 }
+        : at(on, 5, report === 'discovery' ? seen : first),
+    ],
+  });
+  const all = (made_on: string, on: string) =>
+    (['discovery', 'downloads', 'sessions'] as const).map((report) => one(report, made_on, on));
+  const before = all('2027-01-12', '2027-01-11');
+  world.answer(apple({ request: 'running', files: before }));
+  await world.collect(kind, id);
+
+  // Files of the time before are left when it is found to be stopped, and are read.
+  world.app.clock.set('2027-01-16T09:00:00Z');
+  const left = [...before, ...all('2027-01-15', '2027-01-14')];
+  world.answer(apple({ request: 'stopped', files: left }));
+  expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+  expect(await world.gaps(product_id)).toEqual([]);
+
+  // Started again, and Apple has nothing new yet. Then each report comes at its own time.
+  world.app.clock.set('2027-01-25T09:00:00Z');
+  world.answer(apple({ request: 'running', files: left }));
+  await world.collect(kind, id);
+  expect(await world.gaps(product_id)).toEqual([]);
+  world.app.clock.set('2027-01-26T09:00:00Z');
+  const again = [...left, one('downloads', '2027-01-26', '2027-01-25')];
+  world.answer(apple({ request: 'running', files: again }));
+  await world.collect(kind, id);
+  const downloads = {
+    subject: 'appstore.first_downloads',
+    starts_on: '2027-01-15',
+    ends_on: '2027-01-24',
+  };
+  expect(await world.gaps(product_id)).toEqual([downloads]);
+  world.app.clock.set('2027-01-27T09:00:00Z');
+  world.answer(apple({ request: 'running', files: [...again, ...all('2027-01-27', '2027-01-26')] }));
+  await world.collect(kind, id);
+  await world.collect(kind, id);
+  const gaps = await world.gaps(product_id);
+  expect(gaps.filter(({ subject }) => subject === downloads.subject)).toEqual([downloads]);
+  expect(gaps.map(({ subject }) => subject).sort()).toEqual([
+    'appstore.first_downloads',
+    'appstore.impressions',
+    'appstore.kept_7d',
+    'appstore.page_views',
+    'appstore.sessions',
+  ]);
+  expect(await world.settings(id)).toMatchObject({ reports_awaited: [] });
+});
+
+it('has one mark where every report lost the same days', async () => {
+  const { id, product_id } = await make();
+  const all = (made_on: string, on: string): AppleFile[] => [
+    { report: 'discovery', detail: 'Standard', made_on, rows: [at(on, 5, seen)] },
+    { report: 'downloads', detail: 'Standard', made_on, rows: [at(on, 5, first)] },
+    {
+      report: 'sessions',
+      detail: 'Standard',
+      made_on,
+      rows: [{ Date: on, Sessions: 5, 'Unique Devices': 2 }],
+    },
+  ];
+  const before = all('2027-01-12', '2027-01-11');
+  world.answer(apple({ request: 'running', files: before }));
+  await world.collect(kind, id);
+  world.app.clock.set('2027-02-01T09:00:00Z');
+  world.answer(apple({ request: 'stopped', files: [] }));
+  expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'failed' }]);
+  world.app.clock.set('2027-02-05T09:00:00Z');
+  world.answer(apple({ request: 'running', files: [...before, ...all('2027-02-05', '2027-02-04')] }));
+  await world.collect(kind, id);
+  expect(await world.gaps(product_id)).toEqual([
+    { subject: 'appstore_reports', starts_on: '2027-01-12', ends_on: '2027-02-03' },
+  ]);
+});

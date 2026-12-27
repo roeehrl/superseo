@@ -87,6 +87,34 @@ export async function settle(call: OrgCall, round: Pick<Round, 'id' | 'state'>):
   return counts;
 }
 
+/**
+ * Retires the versions that a newer one has taken over from: one with a round of the schedule that opened. An extra
+ * round takes over nothing, and a version whose own round still waits or runs is retired when that round has ended.
+ * A yes that no released version rests on any more is used up.
+ */
+export async function retireReplaced(call: OrgCall, { ports }: Machines, setId: string): Promise<void> {
+  const org_id = orgOf(call);
+  const { rows } = await sql<{ id: string; approval_id: string | null }>`
+    select o.id, o.approval_id from prompt_sets own
+      join prompt_sets o on o.org_id = own.org_id and o.product_id = own.product_id and o.setting = own.setting
+    where own.org_id = ${org_id} and own.id = ${setId} and o.state = 'released'
+      and exists (select from prompt_sets n join sample_rounds r on r.org_id = n.org_id and r.prompt_set_id = n.id
+        where n.org_id = o.org_id and n.product_id = o.product_id and n.setting = o.setting
+          and n.version > o.version and n.state = 'released' and r.trigger = 'schedule' and r.opened_at is not null)
+      and not exists (select from sample_rounds r where r.org_id = o.org_id and r.prompt_set_id = o.id
+        and r.state in ('planned', 'open'))
+    order by o.version for update of o`.execute(call.trx);
+  for (const { id } of rows)
+    await ports.machines.transition(call, { table: 'prompt_sets', id, to: 'retired' });
+  for (const approval of new Set(rows.flatMap(({ approval_id }) => approval_id ?? []))) {
+    const { rows: used } = await sql<{ id: string }>`
+      select a.id from approvals a where a.org_id = ${org_id} and a.id = ${approval} and a.state = 'approved'
+        and not exists (select from prompt_sets o where o.org_id = a.org_id and o.approval_id = a.id
+          and o.state = 'released')`.execute(call.trx);
+    for (const { id } of used) await ports.machines.transition(call, { table: 'approvals', id, to: 'used' });
+  }
+}
+
 /** Why a round ended part-way. */
 export type StopReason =
   'not_released' | 'budget' | 'product_paused' | 'product_archived' | 'browser_off' | 'set_ends';

@@ -6,16 +6,19 @@
  * records the placement. So this job submits nothing. It opens one session when the item may leave, waits for its
  * end, and hands the item to a person when nothing left.
  */
+import { asksWhetherSent, endOf } from '@superseo/api/domain/browser/settling';
 import type { ApprovalRow } from '@superseo/api/release';
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { ReleasePayload } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
+import { startOnce } from '../agent_runs/index.ts';
 import { deskFor, mayLeave } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import { type Later, later } from '../define.ts';
 import { contextFor } from '../operation-context.ts';
 import { readWithOperator } from '../reading/operator.ts';
 import { buildAgain } from '../sending/index.ts';
+import { recordRunning } from './experiments.ts';
 import { handBack, networkName, type TextPayload } from './shared.ts';
 
 const minute = 60_000;
@@ -27,6 +30,10 @@ interface Works {
   /** A session of the item that has not ended: ours, or that of somebody else. */
   readonly session: 'none' | 'ours' | 'another';
   readonly session_id: string | null;
+  /** A person holds it: a hand-off is open or taken. */
+  readonly is_held: boolean;
+  /** The person handed it back after the item was refused, and it runs again. */
+  readonly is_returned: boolean;
   /** How often it was tried: the runs that were started, and the sessions that have ended. */
   readonly tries: number;
   readonly run: { readonly key: string; readonly is_over: boolean; readonly finished_at: Date | null } | null;
@@ -60,6 +67,18 @@ async function look(ctx: JobContext, orgId: string, approvalId: string): Promise
       .where('s.approval_id', '=', approvalId)
       .execute();
     const live = sessions.find(({ state }) => !ended.includes(state));
+    const returned =
+      live?.state !== 'running' || row.refused_at === null
+        ? undefined
+        : await trx
+            .selectFrom('handoffs')
+            .select('id')
+            .where('org_id', '=', orgId)
+            .where('session_id', '=', live.id)
+            .where('state', '=', 'returned')
+            .where('ended_at', '>=', row.refused_at)
+            .limit(1)
+            .executeTakeFirst();
     const isOurs =
       live !== undefined &&
       live.opened_by === null &&
@@ -87,6 +106,8 @@ async function look(ctx: JobContext, orgId: string, approvalId: string): Promise
       row,
       session: live === undefined ? 'none' : isOurs ? 'ours' : 'another',
       session_id: live?.id ?? null,
+      is_held: live?.state === 'handoff',
+      is_returned: returned !== undefined,
       tries: runs.length + sessions.length - (live === undefined ? 0 : 1),
       run:
         run === undefined
@@ -108,6 +129,62 @@ async function closeSession(ctx: JobContext, orgId: string, sessionId: string): 
     // It is closing already.
     if (!(error instanceof RefusedError) || error.refusal.reason !== 'state') throw error;
   }
+}
+
+/**
+ * After the hand-off the same session goes on with the item, as the task does by then (21 sections 4 and 14). The
+ * Operator that met the hurdle has ended, so another one takes the session up. Null: it does not go on, because the
+ * button was pressed already, and only the word of a person frees it.
+ */
+async function goOn(
+  ctx: JobContext,
+  { row, session_id, tries }: Works,
+): Promise<Later | { readonly refused: string } | null> {
+  const { org_id, id: approval_id, product_id } = row;
+  if (session_id === null || product_id === null) return null;
+  const wasPressed = await ctx.inOrg(org_id, async (call) => {
+    const before = await endOf(call.trx, org_id, session_id, approval_id);
+    // On the open web the key of a write is its page and its fields, and not the item.
+    return (
+      (before !== null && before.is !== 'not_sent') || asksWhetherSent(contextFor(call, ctx), session_id)
+    );
+  });
+  if (wasPressed) return null;
+  const asked = await ask(ctx, row);
+  if ('later' in asked || 'refused' in asked) return asked;
+  if ('end' in asked) return null;
+  const started = await startOnce(ctx, {
+    agent_type: 'operator',
+    org_id,
+    product_id,
+    ...(row.venue_id === null ? {} : { venue_id: row.venue_id }),
+    mode: row.account_id === null ? 'open_web' : 'signed_in',
+    trigger: 'schedule',
+    key: `${keyOf(approval_id)}:${tries}`,
+    brief: {
+      session_id,
+      goal: goalOf(row),
+      approval_id,
+      payload: row.payload,
+      ...(row.task_id === null ? {} : { task_id: row.task_id }),
+      ...(row.venue_id === null ? {} : { venue_id: row.venue_id }),
+    },
+  });
+  if ('waits' in started) return started.waits;
+  if ('refused' in started) return started;
+  await ctx.inOrg(org_id, ({ trx }) =>
+    trx
+      .updateTable('approvals')
+      .set({ refused_at: null, refused_reason: null })
+      .where('org_id', '=', org_id)
+      .where('id', '=', approval_id)
+      .where('state', '=', 'approved')
+      .where('sending_since', 'is', null)
+      // What that Operator met since then stands.
+      .where('refused_at', '<=', row.refused_at)
+      .execute(),
+  );
+  return later(new Date(ctx.clock.now().getTime() + minute), 'An Operator goes on after the hand-off');
 }
 
 type Asked = { readonly go: true } | { readonly refused: string } | { readonly end: true } | Later;
@@ -156,6 +233,9 @@ export async function sendByBrowser(
   const works = await look(ctx, org_id, approval_id);
   if (works === null) return undefined;
   const { row, run, session } = works;
+  if (row.state === 'used' && row.operation === 'store.experiment_start') {
+    await ctx.inOrg(org_id, (call) => recordRunning(contextFor(call, ctx), row));
+  }
   // Used, void or cancelled. One that is being sent is settled by the broker, which knows whether it left.
   if (row.state !== 'approved' || row.sending_since !== null) return undefined;
   const again = (because: string) => later(new Date(ctx.clock.now().getTime() + minute), because);
@@ -164,6 +244,16 @@ export async function sendByBrowser(
   if (works.asker_goes_on) return again('The Operator that asked for it goes on with it');
   // It was refused, by the broker or by this job, and stays with the person until `placement.send_retry` takes the
   // mark away. The task still goes to them where the broker alone marked it.
+  if (session === 'ours' && works.is_held) return again('A person works in its session');
+  if (session === 'ours' && works.is_returned) {
+    const goes = await goOn(ctx, works);
+    if (goes !== null && 'later' in goes) return goes;
+    if (works.session_id !== null) await closeSession(ctx, org_id, works.session_id);
+    if (goes !== null) {
+      await handBack(ctx, row, goes.refused);
+      return undefined;
+    }
+  }
   if (row.refused_at !== null) {
     await handBack(ctx, row, row.refused_reason ?? 'It could not be sent');
     return undefined;
@@ -201,7 +291,13 @@ export async function sendByBrowser(
   });
   if ('later' in read) return read;
   const now = await look(ctx, org_id, approval_id);
+  // The run ended, and the session waits for a person: what comes of it is seen when they hand it back.
+  if (now?.session === 'ours' && now.is_held) return again('A person works in its session');
   if (now?.session === 'ours' && now.session_id !== null) await closeSession(ctx, org_id, now.session_id);
+  if (now?.row.state === 'used' && row.operation === 'store.experiment_start') {
+    const { row: used } = now;
+    await ctx.inOrg(org_id, (call) => recordRunning(contextFor(call, ctx), used));
+  }
   if (now === null || now.row.state !== 'approved' || now.row.sending_since !== null) return undefined;
   const reason = 'found' in read ? read.found.why : read.refused;
   await handBack(ctx, row, reason || 'The Operator ended without sending it');

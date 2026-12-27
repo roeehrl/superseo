@@ -30,7 +30,7 @@ export type Answers = (asked: Asked) => Answered | undefined;
 
 let places = 0;
 
-export async function createWorld() {
+export async function createWorld(options: Parameters<typeof createTestWorker>[1] = {}) {
   let answers: Answers = () => undefined;
   const asked: Asked[] = [];
   const outside: typeof fetch = async (input, init) => {
@@ -45,7 +45,7 @@ export async function createWorld() {
     });
   };
   const app: TestApp = await createTestApp({ outside });
-  const worker: TestWorker = await createTestWorker(app);
+  const worker: TestWorker = await createTestWorker(app, options);
   const browser = scriptBrowser(app, () => ({ title: 'A page', tree: 'document "A page"' }));
   const inOrg = <Row>(query: RawBuilder<Row>): Promise<Row[]> =>
     app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => (await query.execute(trx)).rows);
@@ -71,11 +71,11 @@ export async function createWorld() {
         credential: { client_id: 'made-up-client', client_secret: 'made-up-secret', api_key: googleKey },
       });
     },
-    /** A product with a site of its own, at a host that no other test has. */
-    async site(values: object = {}) {
+    /** A product with a site of its own, or one more site of a product, at a host that no other test has. */
+    async site({ product_id: of, ...values }: { product_id?: string } = {}) {
       places += 1;
       const origin = `https://site-${places}.example`;
-      const { id: product_id } = await buildProduct(app.build, { org_id, name: `Site ${places}` });
+      const product_id = of ?? (await buildProduct(app.build, { org_id, name: `Site ${places}` })).id;
       const { id: source_id } = await buildProductSource(app.build, {
         org_id,
         product_id,

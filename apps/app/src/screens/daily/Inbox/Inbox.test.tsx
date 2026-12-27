@@ -669,7 +669,7 @@ describe('the mailboxes', () => {
     await open({ 'outreach.mailbox_list': mailboxes([mailboxOf({ state: 'reconnect_needed' })]) }, {});
     const note = page.getByTestId(`mailbox-stopped-${box}`);
     expect(note.textContent).toContain('Sends from dana@reach.example wait');
-    expect(within(note).getByRole('link').getAttribute('href')).toBe(`/mailboxes/${box}`);
+    expect(within(note).getByRole('link').getAttribute('href')).toBe(`/mailboxes?mailbox=${box}`);
   });
 
   it('give the reason of one that paused itself, and of a hold', async () => {
@@ -1072,11 +1072,14 @@ describe('each act', () => {
 });
 
 describe('approve and send', () => {
+  const print = 'sha256:5f1d9ac0c2e0';
+  const pending = waits(approval);
+  const waiting = { ...pending, approval: { ...pending.approval, fingerprint: print } };
   const asking: Answers<'main'> = {
-    'thread.reply_send': waits(approval),
+    'thread.reply_send': waiting,
     'approval.give': [needsConfirm('One email leaves for one person.'), givenAnswer],
   };
-  const dialog = () => page.getByRole('dialog');
+  const dialog = () => page.getByTestId('give');
 
   it('asks for the yes in one dialog, with the text and the fingerprint it holds for', async () => {
     const drawn = await open(asking);
@@ -1086,18 +1089,18 @@ describe('approve and send', () => {
       { input: { thread_id: marit, draft_version_id: version } },
     ]);
     expect(dialog().textContent).toContain(answer);
-    expect(dialog().textContent).toContain('sha256:5f1d');
+    expect(dialog().textContent).toContain(print);
     expect(dialog().textContent).toContain('One email leaves for one person.');
     expect(drawn.engine.holds.get()).toContain('dialog');
     const before = drawn.api.callsOf('approval.give');
-    expect(before).toMatchObject([{ input: { approval_id: approval, fingerprint: 'sha256:5f1d' } }]);
+    expect(before).toMatchObject([{ input: { approval_id: approval, fingerprint: print } }]);
     expect(before.some(({ confirm }) => confirm === true)).toBe(false);
     await drawn.user.click(page.getByTestId('give-yes'));
     await drawn.settle();
     const after = drawn.api.callsOf('approval.give');
     expect(after).toHaveLength(2);
     expect(after[1]).toMatchObject({ confirm: true, input: { approval_id: approval } });
-    expect(page.queryByRole('dialog')).toBeNull();
+    expect(page.queryByTestId('give')).toBeNull();
     expect(page.getByTestId('given').textContent).toContain('The answer leaves in its slot.');
   });
 
@@ -1107,7 +1110,7 @@ describe('approve and send', () => {
     await drawn.settle();
     await drawn.user.click(page.getByTestId('give-not-now'));
     await drawn.settle();
-    expect(page.queryByRole('dialog')).toBeNull();
+    expect(page.queryByTestId('give')).toBeNull();
     expect(drawn.api.callsOf('approval.give').some(({ confirm }) => confirm === true)).toBe(false);
     expect(page.queryByTestId('given')).toBeNull();
   });
@@ -1127,7 +1130,7 @@ describe('approve and send', () => {
     const drawn = await open({ 'thread.reply_send': released(standing) });
     await drawn.user.click(page.getByTestId('approve-and-send'));
     await drawn.settle();
-    expect(page.queryByRole('dialog')).toBeNull();
+    expect(page.queryByTestId('give')).toBeNull();
     expect(drawn.api.callsOf('approval.give')).toHaveLength(0);
     expect(page.getByTestId('reply').textContent).toMatch(/standing approval/iu);
   });

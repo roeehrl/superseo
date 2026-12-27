@@ -325,9 +325,10 @@ interface ProviderEntry {
   };
   /**
    * What the platform itself holds there, as `AdminConnectors` shows it: its own app or key, or the fact
-   * that it holds none. Null where the screen does not list it.
+   * that it holds none. `own_instance`: the platform runs the service itself, which needs no credential and is
+   * checked like an app of the platform. Null where the screen does not list it.
    */
-  platform_credential: 'held' | 'none' | null;
+  platform_credential: 'held' | 'none' | 'own_instance' | null;
   reads: readonly string[];
   writes: readonly WriteEntry[];
   gaps: string | null;
@@ -827,21 +828,25 @@ export const providers = [
     role: 'platform_service',
     connection_kind: null,
     connect: {
-      credential: 'api_key',
+      credential: 'none',
       steps:
-        'A search adapter in `packages/connectors`. Which search provider is used is chosen at build time',
+        'A search adapter in `packages/connectors`. It asks the SearXNG that the platform runs in its own stack',
       scopes: [],
     },
-    // The platform's own app or key there (22 section 17, 18b section 5.7).
-    platform_credential: 'held',
+    // Chapter 22 section 17 leaves the provider to the build. An instance of its own needs no key.
+    platform_credential: 'own_instance',
     reads: ['Addresses with short extracts, through `browser.search`'],
     writes: [],
     gaps: null,
     posting: null,
-    rate_and_pacing: ['60 a minute per organization, one a second per host', 'About $5 a thousand searches'],
-    health: [],
+    rate_and_pacing: [
+      '60 a minute per organization, one a second per host',
+      'One every two seconds for all organizations together, so that the engines do not block the server',
+      'Free',
+    ],
+    health: ['Whether the instance answers, and whether at least one engine behind it does'],
     source: '22 §17, 24 §14, 25 §10',
-    note: 'No provider is named. While it is down `browser.search` is refused',
+    note: 'SearXNG, because it is free. While it is down `browser.search` is refused',
   },
   {
     key: 'journalist_requests',
@@ -1834,6 +1839,11 @@ function found<Entry>(entry: Entry | undefined, key: string): Entry {
 }
 
 export const provider = (key: ProviderKey): ProviderEntry => found(providerByKey.get(key), key);
+/** The services that the platform runs itself: they are checked though no credential is held for them. */
+export const ownInstances: readonly ProviderKey[] = providers
+  .filter(({ platform_credential }) => platform_credential === 'own_instance')
+  .map(({ key }) => key);
+export const isOwnInstance = (key: string): boolean => ownInstances.some((own) => own === key);
 export const isProviderKey = (key: string): key is ProviderKey => providerByKey.has(key);
 export const networkRoute = (key: NetworkRouteKey): NetworkRouteEntry => found(routeByKey.get(key), key);
 

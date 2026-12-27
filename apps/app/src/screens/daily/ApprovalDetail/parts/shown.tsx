@@ -384,7 +384,13 @@ function Experiment({
           },
           ...(start_on === null
             ? []
-            : [{ key: 'start', term: t('approvalDetail.experiment.start'), value: format.date(noonOf(start_on)) }]),
+            : [
+                {
+                  key: 'start',
+                  term: t('approvalDetail.experiment.start'),
+                  value: format.date(noonOf(start_on)),
+                },
+              ]),
           { key: 'size', term: t('approvalDetail.experiment.size'), value: size_that_matters },
           ...(variant.app_icon_name === null
             ? []

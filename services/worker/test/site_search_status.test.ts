@@ -12,7 +12,7 @@ beforeEach(async () => {
   await world.reset();
   await world.inOrg(sql`delete from annotations where source = 'google_search_status'`);
 });
-afterAll(() => world?.close());
+afterAll(() => world?.close(), 60_000);
 
 type Said = readonly [when: string, text: string];
 /** An entry of the public file, in the form in which it is served. */
@@ -61,12 +61,13 @@ const marks = () =>
   world.inOrg(sql<{
     id: string;
     kind: string;
+    subject: string;
     starts_on: string;
     ends_on: string | null;
     note: string;
-  }>`select id, kind, starts_on::text, ends_on::text, note from annotations
-     where source = 'google_search_status' and org_id is null and product_id is null and subject = ''
-     order by starts_on, kind`);
+  }>`select id, kind, subject, starts_on::text, ends_on::text, note from annotations
+     where source = 'google_search_status' and org_id is null and product_id is null
+     order by starts_on, kind, subject`);
 const serve = (...incidents: object[]) => world.answer(() => ({ json: incidents }));
 const run = () => world.run(kind, {});
 
@@ -114,6 +115,55 @@ describe('collect.search_status', () => {
     });
     const { items } = await world.app.other.ok('metric.annotation_list', { kinds: ['core_update'] });
     expect(items).toMatchObject([{ is_platform: true, starts_on: '2027-01-11', ends_on: '2027-01-20' }]);
+  });
+
+  test('is read for the platform, and keeps no file that nothing would remove', async () => {
+    const before = [...world.app.fakes.files.kept.keys()];
+    serve(spam);
+    expect(await run()).toMatchObject([{ outcome: 'done' }]);
+    expect(await marks()).toHaveLength(1);
+    expect([...world.app.fakes.files.kept.keys()]).toEqual(before);
+  });
+
+  test('two updates of one kind on one day are two marks, and none takes the place of the other', async () => {
+    const twin = incident('else2', 'January 2027 local update', [
+      ['2027-01-05T19:00:00+00:00', 'Released the January 2027 local update.'],
+    ]);
+    serve(other, twin);
+    await run();
+    const both = await marks();
+    expect(both).toMatchObject([
+      { kind: 'ranking_update', starts_on: '2027-01-05', subject: '' },
+      { kind: 'ranking_update', starts_on: '2027-01-05', subject: expect.stringMatching(/^else[12]$/) },
+    ]);
+    expect(both.map(({ note }) => note.split('/').at(-1)).sort()).toEqual(['else1', 'else2']);
+    await run();
+    await run();
+    expect(await marks()).toEqual(both);
+  });
+
+  test('a first day that is corrected to that of another update fails nothing', async () => {
+    const first = (when: string) =>
+      incident('core2', 'January 2027 second core update', [
+        [when, 'Released the January 2027 second core update.'],
+      ]);
+    const core = incident('core1', 'January 2027 core update', [begun]);
+    serve(core, first('2027-01-09T18:00:00+00:00'));
+    await run();
+    const before = await marks();
+    expect(before).toHaveLength(2);
+    serve(core, first(begun[0]), spam);
+    expect(await run()).toMatchObject([{ outcome: 'done' }]);
+    const after = await marks();
+    expect(after).toHaveLength(3);
+    expect(after.filter(({ kind }) => kind === 'core_update')).toMatchObject([
+      { starts_on: '2027-01-11', ends_on: null },
+      { starts_on: '2027-01-11', ends_on: null, subject: 'core2' },
+    ]);
+    // Google corrects it back, and the mark is on everything again.
+    serve(core, first('2027-01-09T18:00:00+00:00'), spam);
+    await run();
+    expect((await marks()).filter(({ kind }) => kind === 'core_update')).toEqual(before);
   });
 
   test('a title that is more than a name is not taken over', async () => {

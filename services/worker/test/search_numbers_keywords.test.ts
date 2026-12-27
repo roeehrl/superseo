@@ -1,6 +1,13 @@
 /** Bing's numbers, and the paid volumes of queries. Chapter 09 section 4, chapter 15 section 4.2. */
 import { json } from '@superseo/db';
-import { buildEarnedLink, buildSearchQuery } from '@superseo/testing/builders/search_answers';
+import { buildProductSource } from '@superseo/testing/builders/product';
+import {
+  buildAudit,
+  buildAuditFinding,
+  buildEarnedLink,
+  buildSearchQuery,
+  buildSitePage,
+} from '@superseo/testing/builders/search_answers';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { type Answers, type Asked, createWorld, hour, org_id, type World } from './search_numbers/world.ts';
@@ -180,6 +187,166 @@ describe('collect.bing_webmaster', () => {
     const other = await source();
     expect(await world.drive(world.collect(kind, other.id))).toMatchObject([{ outcome: 'waits' }]);
     expect(await world.runs(other.id)).toMatchObject([{ state: 'queued', error: null }]);
+  });
+
+  const refused = { status: 400, json: { ErrorCode: 8, Message: 'InvalidParameter' } };
+  const linkedOf = ({ url }: Asked) => JSON.parse(url.searchParams.get('link') ?? '""') as string;
+
+  test('one page that Bing refuses costs neither the numbers nor what the others have', async () => {
+    const { id, product_id } = await source();
+    const tool = `${site}tool`;
+    const whole = bing({
+      ...given,
+      GetPageStats: [week(guide, '2027-01-09', 9, 35, 5), week(tool, '2027-01-09', 2, 20, 5)],
+      GetLinkCounts: {
+        Links: [
+          { Url: guide, Count: 9 },
+          { Url: tool, Count: 2 },
+        ],
+        TotalPages: 1,
+      },
+    });
+    world.answer((asked) => {
+      const isGuide = asked.url.search.includes(encodeURIComponent('/guide'));
+      if (isGuide && methodOf(asked) === 'GetPageQueryStats') return refused;
+      if (isGuide && methodOf(asked) === 'GetUrlLinks') return { json: { d: { Details: 'none' } } };
+      return whole(asked);
+    });
+    expect(await world.drive(world.collect(kind, id))).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.values(product_id, 'bing.clicks')).toHaveLength(2);
+    expect(
+      await world.inOrg(sql`select page from search_rows where product_id = ${product_id}
+        and query is not null and page is not null`),
+    ).toEqual([{ page: tool }]);
+    expect(world.asked.filter((one) => methodOf(one) === 'GetUrlLinks').map(linkedOf)).toEqual([guide, tool]);
+    expect(await world.count('earned_links', product_id)).toBe(1);
+  });
+
+  test('when Bing is down behind the totals, they are kept', async () => {
+    const { id, product_id } = await source();
+    const whole = bing();
+    world.answer((asked) =>
+      methodOf(asked) === 'GetUrlLinks' ? { status: 503, json: { Message: 'down' } } : whole(asked),
+    );
+    expect(await world.drive(world.collect(kind, id))).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.values(product_id, 'bing.clicks')).toHaveLength(2);
+  });
+
+  test('a link from a site of the product is not earned, and a neighbour on a shared host is one', async () => {
+    const { app } = world;
+    const { id, product_id } = await source();
+    const add = (kind: string, url: string) =>
+      buildProductSource(app.build, { org_id, product_id, kind: kind as never, url });
+    await add('site', 'https://acme.github.io/');
+    await add('documents', 'https://github.com/acme/app');
+    const from = [
+      'https://docs.shop.example/a',
+      'https://shop.example/b',
+      'https://acme.github.io/c',
+      'https://github.com/acme/other',
+      'https://github.com/someone/list',
+      'https://someone.github.io/d',
+      'https://blog.example/e',
+    ];
+    const Details = from.map((Url) => ({ Url, AnchorText: null }));
+    world.answer(bing({ ...given, GetUrlLinks: { Details, TotalPages: 1 } }));
+    await world.collect(kind, id);
+    expect(
+      await world.inOrg(sql`select from_url from earned_links where product_id = ${product_id} order by 1`),
+    ).toEqual([
+      { from_url: 'https://blog.example/e' },
+      { from_url: 'https://github.com/someone/list' },
+      { from_url: 'https://someone.github.io/d' },
+    ]);
+  });
+
+  test('new and changed pages and those with a finding are looked up in Bing’s index', async () => {
+    const { app } = world;
+    const { id, product_id } = await source();
+    const old = new Date('2026-10-01T00:00:00Z');
+    const page = (words: string, values: object = {}) =>
+      buildSitePage(app.build, { org_id, product_id, url: `${site}${words}`, created_at: old, ...values });
+    await page('has');
+    await page('bad');
+    const found = await page('finding');
+    await page('lacks', { created_at: new Date('2027-01-05T00:00:00Z') });
+    await page('gone', { state: 'retired' });
+    await buildSitePage(app.build, { org_id, product_id, url: 'https://elsewhere.example/x' });
+    const info = (HttpStatus: number, crawled: string) => ({
+      Url: guide,
+      IsPage: true,
+      HttpStatus,
+      DocumentSize: 10,
+      AnchorCount: 1,
+      DiscoveryDate: crawled,
+      LastCrawledDate: crawled,
+      TotalChildUrlCount: 0,
+    });
+    const whole = bing();
+    const outside: Answers = (asked) => {
+      if (methodOf(asked) !== 'GetUrlInfo') return whole(asked);
+      const { search } = asked.url;
+      if (search.includes('bad')) return refused;
+      return { json: { d: search.includes('lacks') ? null : info(200, at('2027-01-09')) } };
+    };
+    const looked = () =>
+      world.asked
+        .filter((asked) => methodOf(asked) === 'GetUrlInfo')
+        .map(({ url }) => (JSON.parse(url.searchParams.get('url') ?? '""') as string).slice(site.length));
+    world.answer(outside);
+    expect(await world.drive(world.collect(kind, id))).toMatchObject([{ outcome: 'done' }]);
+    expect(looked()[0]).toBe('lacks');
+    expect(looked().sort()).toEqual(['bad', 'finding', 'has', 'lacks']);
+    const settings = (await app.find('metric_sources', id))?.settings as { index: { url: string }[] };
+    const stateOf = (words: string) => settings.index.find(({ url }) => url === `${site}${words}`);
+    expect(stateOf('has')).toMatchObject({ has_page: true, http_status: 200 });
+    expect(stateOf('lacks')).toMatchObject({ has_page: false, http_status: null });
+    expect(stateOf('bad')).toMatchObject({ has_page: null });
+
+    world.answer(outside);
+    await world.collect(kind, id);
+    expect(looked()).toEqual([]);
+
+    app.clock.set('2027-01-13T09:00:00Z');
+    const audit = await buildAudit(app.build, { org_id, product_id });
+    await buildAuditFinding(app.build, { org_id, product_id, audit_id: audit.id, page_id: found.id });
+    await world.inOrg(sql`update site_pages set content_changed_at = '2027-01-13T01:00:00Z'
+      where product_id = ${product_id} and url like '%/has'`);
+    world.answer(outside);
+    await world.collect(kind, id);
+    expect(looked()).toEqual(['has', 'lacks', 'finding']);
+  });
+
+  test('another site is read from its beginning, and the former one is told from it', async () => {
+    const { app } = world;
+    const { id, product_id } = await source();
+    world.answer(bing());
+    await world.collect(kind, id);
+    app.clock.set('2027-01-12T10:00:00Z');
+    const other = 'https://other.example/';
+    await world.inOrg(sql`update connections set selected_resources = array[${other}]
+      where id = (select connection_id from metric_sources where id = ${id})`);
+    await world.inOrg(sql`update metric_sources set target = ${other} where id = ${id}`);
+    const none = { GetQueryStats: [], GetPageStats: [], GetCrawlStats: [], GetCrawlIssues: [] };
+    const next = { ...none, GetLinkCounts: { Links: [], TotalPages: 0 } };
+    world.answer(
+      bing({ ...next, GetRankAndTrafficStats: [day('2026-12-01', 50, 60), day('2027-01-05', 70, 80)] }),
+    );
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.values(product_id, 'bing.clicks')).toMatchObject([
+      { day: '2026-12-01', value: '50' },
+      { day: '2027-01-05', value: '70' },
+      { day: '2027-01-11', value: null, withheld: true },
+    ]);
+    expect(await world.count('search_rows', product_id)).toBe(2);
+    expect((await app.find('metric_sources', id))?.settings).toMatchObject({
+      crawl: { newest: null, issues: 0 },
+    });
+    expect(
+      await world.inOrg(
+        sql`select subject, starts_on::text from annotations where product_id = ${product_id}`,
+      ),
+    ).toEqual([{ subject: 'bing_webmaster', starts_on: '2026-12-01' }]);
   });
 
   test('a wrong key is no answer, and nothing is counted as zero', async () => {

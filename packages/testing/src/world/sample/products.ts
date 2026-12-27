@@ -83,7 +83,8 @@ export async function seedProducts(kit: Kit): Promise<void> {
     paused_at: moment(21, '14:00'),
     paused_by: dana,
     created_by: omar,
-    created_at: moment(84, '12:00'),
+    // After the three at work: a product keeps the colour of its place by creation.
+    created_at: moment(28, '12:00'),
   });
   await seedSources(kit);
   await seedFacts(kit);
@@ -233,7 +234,7 @@ async function seedSources(kit: Kit): Promise<void> {
     store_item_id: 'abcdefghijklmnopabcdefghijklmnop',
     storefront: 'us',
     added_by: omar,
-    created_at: moment(84, '12:01'),
+    created_at: moment(28, '12:01'),
     ...read(1, { listings: 1 }, 22),
     read_route: 'browser',
   });

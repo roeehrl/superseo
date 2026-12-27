@@ -24,6 +24,11 @@ import {
 } from '../../../../packages/testing/src/fakes/platform-mail.ts';
 import { createFakePush } from '../../../../packages/testing/src/fakes/push.ts';
 import { createFakeGoogle } from '../../../../packages/testing/src/fakes/sign-in-provider.ts';
+import {
+  sampleFiles,
+  seedSample,
+  seedSampleJobs,
+} from '../../../../packages/testing/src/world/sample/index.ts';
 import { createWebServer } from '../../../../scripts/dev-web-serve.ts';
 import { createJobs } from '../../../../services/api/src/adapters/jobs.ts';
 import { createAuthPlugin } from '../../../../services/api/src/auth/plugin.ts';
@@ -58,6 +63,12 @@ export interface PlatformOptions extends Pick<TestAppOptions, 'environment' | 'f
   readonly plugins?: readonly Plugin[];
   /** Which web builds are served. Both, when it is left out. */
   readonly builds?: readonly AppName[];
+  /**
+   * The work of the two organizations too, as `pnpm --filter @superseo/api sample` writes it: products, drafts,
+   * approvals, numbers. Off, so that a test counts from nothing. Its ids are `sampleIds` of
+   * @superseo/testing/world/sample.
+   */
+  readonly sample?: boolean;
 }
 
 /** What a file of `e2e/shots` gives by default: the records that its screen shows in its picture. */
@@ -164,7 +175,7 @@ async function started(
   const log: string[] = [];
   const write = (line: string) => void log.push(line);
 
-  const { plugins = [], builds = ['app', 'admin'], ports, ...rest } = options;
+  const { plugins = [], builds = ['app', 'admin'], ports, sample = false, ...rest } = options;
   const app = await createTestApp({
     ...rest,
     secrets: { MAIL_REPORT_SECRET_FILE: fakeMailReportSecret },
@@ -183,6 +194,12 @@ async function started(
     log: createLog({ level: 'info', clock: time, write, fields: { server: 'worker' } }),
   });
   closing.push(() => worker.close());
+  if (sample) {
+    // Before the worker listens: what happened long ago tells nobody of itself again.
+    for (const file of sampleFiles) await app.fakes.files.files.put(file);
+    await seedSample(app.owner, app.clock);
+    await seedSampleJobs(worker.pool, app.clock);
+  }
   const { services } = worker.worker;
   const pages: { org_id: string; event: string }[] = [];
   giveNotifier(

@@ -82,6 +82,8 @@ async function auditorRun(sourceId: string, engine: string, values: object, resu
       content: content as never,
     });
   await piece('job', 'input', { request: { brief } });
+  // The engine stores the words of its prompt beside what was asked, and the result by its name.
+  await piece('job', 'input', { title: 'The job', text: `Audit the source ${sourceId}.` });
   if (result !== undefined) await piece('result', 'output', result);
   return run;
 }
@@ -418,7 +420,7 @@ describe('what an Auditor returns', () => {
       site.id,
       'search',
       { state: 'done' },
-      { audit: { findings }, partial: false },
+      { value: { findings }, values: { audit: { findings } }, recorded: [], partial: false },
     );
     const record = (runId: string) =>
       asSupervisor(app, pad, (call, machines) => recordAuditRun(call, machines, runId));
@@ -453,7 +455,7 @@ describe('what an Auditor returns', () => {
       site.id,
       'search',
       { state: 'done', partial: true },
-      { audit: { findings: [] } },
+      { value: { findings: [] }, recorded: [], partial: true },
     );
     expect((await record(partial.id))?.fixed, 'half an audit passes nothing').toEqual([]);
     expect((await app.find('audits', (await record(failed.id))?.audit_id ?? ''))?.stopped_reason).toBe(

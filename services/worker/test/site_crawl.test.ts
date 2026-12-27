@@ -1,9 +1,9 @@
 /** `collect.site_crawl`: chapter 09 sections 3, 4 and 5.5, chapter 21 section 25. */
 import { refuse } from '@superseo/api-contract/ops';
 import { orgFileKey } from '@superseo/api-contract/ports';
+import { buildTask } from '@superseo/testing/builders/plans';
 import { buildFact } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
-import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import job from '../src/jobs/collect.site_crawl.ts';
@@ -13,12 +13,27 @@ import { html, sitemap, words } from './site/pages.ts';
 import { createWorld, day, minute, org_id, type World } from './site/world.ts';
 
 const kind = 'collect.site_crawl';
+/** The job, with something else in what it opens a browser with. */
+const opensWith = (more: object): typeof job => ({
+  ...job,
+  run: (ctx, payload) => {
+    const asSystem: typeof ctx.routes.asSystem = (by, operation, input, options) =>
+      ctx.routes.asSystem(
+        by,
+        operation,
+        operation === 'browser.session_open' ? { ...input, ...more } : input,
+        options,
+      );
+    return job.run({ ...ctx, routes: { ...ctx.routes, asSystem } }, payload);
+  },
+});
 let world: World;
 beforeAll(async () => {
-  world = await createWorld();
+  // A session that names nothing is refused, so these crawls wait for no browser. The one that does has its own worker.
+  world = await createWorld({ jobs: [opensWith({ product_id: null })] });
 }, 60_000);
 beforeEach(() => world.reset());
-afterAll(() => world?.close());
+afterAll(() => world?.close(), 60_000);
 
 type Site = Awaited<ReturnType<World['site']>>;
 const payloadOf = ({ product_id, source_id }: Site) => ({ org_id, product_id, source_id });
@@ -116,7 +131,6 @@ describe('the first crawl', () => {
       'product /*',
     ]);
     for (const one of kept?.rendered ?? []) {
-      // The browser refuses a session that no task and no place names the hosts of.
       expect(one).toMatchObject({ characters: null, error: expect.any(String) });
       expect(one.error).not.toBe('');
     }
@@ -124,27 +138,9 @@ describe('the first crawl', () => {
 
   test('a page that a browser opens is kept with its text and its picture', async () => {
     const site = await smallSite();
-    const { id: venue_id } = await buildVenue(world.app.build, {
-      network: 'own-site',
-      name: 'The site',
-      url: site.at('/'),
-      hosts: [new URL(site.origin).host],
-    });
-    // A session has to know whose hosts it may open. Here a place says it, for the test alone.
-    const asPlaced: typeof job = {
-      ...job,
-      run: (ctx, payload) => {
-        const asSystem: typeof ctx.routes.asSystem = (by, operation, input, options) =>
-          ctx.routes.asSystem(
-            by,
-            operation,
-            operation === 'browser.session_open' ? { ...input, venue_id } : input,
-            options,
-          );
-        return job.run({ ...ctx, routes: { ...ctx.routes, asSystem } }, payload);
-      },
-    };
-    const worker = await createTestWorker(world.app, { jobs: [asPlaced] });
+    // A task with no place of its own is about the product's sites, and its session may open those and nothing else.
+    const { id: task_id } = await buildTask(world.app.build, { org_id, product_id: site.product_id });
+    const worker = await createTestWorker(world.app, { jobs: [opensWith({ task_id })] });
     try {
       world.browser.answer(() => ({ title: 'As drawn', tree: 'document "As drawn"\n  heading "Pad"' }));
       const from = world.browser.opened.length;
@@ -162,9 +158,28 @@ describe('the first crawl', () => {
         expect(one).toMatchObject({ error: null, text: expect.stringContaining('heading "Pad"') });
         expect(await world.app.main.api.ports.files.get(one.screenshot_key ?? '')).not.toBeNull();
       }
+      // The next whole crawl draws them anew, and leaves no picture of this one.
+      await later(7 * day);
+      await toTheEnd(site);
+      for (const one of kept?.rendered ?? []) {
+        expect(await world.app.main.api.ports.files.get(one.screenshot_key ?? '')).toBeNull();
+      }
     } finally {
       await worker.close();
     }
+  });
+
+  test('a site with more templates than are opened says which ones were left out', async () => {
+    const site = await world.site();
+    const paths = Array.from({ length: 42 }, (_, at) => `/part-${at}/a`);
+    site.serve('/', html('Pad', words('Home')));
+    site.serve('/pricing', html('Prices', words('Price')));
+    site.serve('/sitemap.xml', sitemap(...paths.map((path) => [site.at(path)] as const)));
+    for (const path of paths) site.serve(path, html(path, words(path)));
+    await toTheEnd(site);
+    const { rendered = [] } = (await read(site)) ?? {};
+    expect(rendered).toHaveLength(44);
+    expect(rendered.filter(({ error }) => error?.startsWith('Only the 40 templates'))).toHaveLength(4);
   });
 
   test('a large site is read in slices of the minute, and a slice that was cut changes nothing twice', async () => {
@@ -289,6 +304,30 @@ describe('the days after', () => {
     expect(kept?.pages.get(site.at('/pricing'))?.markup?.title).toBe('Prices');
   });
 
+  test('a page that changed on the day it was read is read again when its date is that day', async () => {
+    const site = await smallSite();
+    await toTheEnd(site);
+    // Five hours later, and the sitemap says the day alone.
+    await later(5 * 60 * minute);
+    site.serve('/sitemap.xml', sitemap([site.at('/guides/one'), '2027-01-12'], [site.at('/guides/two')]), {
+      content_type: 'application/xml',
+    });
+    site.serve('/guides/one', html('One again', words('Rewritten')));
+    await later(12 * 60 * minute);
+    await toTheEnd(site);
+    expect((await rowsOf(site)).get('/guides/one')).toMatchObject({
+      title: 'One again',
+      content_changed_at: world.app.clock.now(),
+    });
+    // The day is over everywhere on earth: a date that has not moved is no reason to read it any more.
+    await later(day);
+    await toTheEnd(site);
+    const from = world.browser.fetched.length;
+    await later(day);
+    await toTheEnd(site);
+    expect(fetchedSince(from, site)).not.toContain('/guides/one');
+  });
+
   test('what a person set stands, and a page with an open finding stays unjudged', async () => {
     const site = await smallSite();
     const mine = await buildSitePage(world.app.build, {
@@ -380,6 +419,30 @@ describe('the crawl of the next week', () => {
     expect(await states()).toHaveLength(12);
   });
 
+  test('nor does a small site beside a larger one of the same product', async () => {
+    const large = await world.site();
+    const small = await world.site({ product_id: large.product_id });
+    const paths = (n: number) => Array.from({ length: n }, (_, at) => `/blog/post-${at}`);
+    for (const [site, n] of [
+      [large, 35],
+      [small, 13],
+    ] as const) {
+      site.serve('/', html('Pad', words('Home')));
+      site.serve('/pricing', html('Prices', words('Price')));
+      site.serve('/sitemap.xml', sitemap(...paths(n).map((path) => [site.at(path)] as const)));
+      for (const path of paths(n)) site.serve(path, html(path, words(path)));
+      await toTheEnd(site);
+    }
+    const notice = webPage(small.at('/maintenance'), html('Back soon', words('Back')), { redirects: 1 });
+    for (const path of paths(13)) world.browser.serve(small.at(path), notice);
+    await later(7 * day);
+    await toTheEnd(small);
+    const retired = await world.inOrg(
+      sql`select url from site_pages where product_id = ${large.product_id} and state = 'retired'`,
+    );
+    expect(retired).toEqual([]);
+  });
+
   test('a page without a real change for a year needs a refresh, and has it once its text changed', async () => {
     const site = await smallSite();
     await toTheEnd(site);
@@ -417,6 +480,28 @@ describe('the crawl of the next week', () => {
     expect(await files.get(key)).toBeNull();
     expect((await read(site))?.pages.size).toBeGreaterThan(3);
   });
+});
+
+test('the files of a crawl that was left standing go when another one begins', async () => {
+  const site = await world.site();
+  const paths = Array.from({ length: 60 }, (_, at) => `/blog/post-${at}`);
+  site.serve('/', html('Pad', words('Home')));
+  site.serve('/pricing', html('Prices', words('Price')));
+  site.serve('/sitemap.xml', sitemap(...paths.map((path) => [site.at(path)] as const)));
+  for (const path of paths) site.serve(path, html(path, words(path)));
+  expect(await crawl(site)).toMatchObject([{ outcome: 'waits' }]);
+  const { files } = world.app.main.api.ports;
+  const part = (n: number) =>
+    orgFileKey(org_id, 'raw', `customer_site/${site.source_id}/20270112090000000-000${n}.json`);
+  expect(await files.get(part(0))).not.toBeNull();
+  // The slice after it wrote its pages and was cut before it wrote its place.
+  await files.put({ key: part(1), body: Buffer.from('[]'), content_type: 'application/json' });
+  await world.worker.pool.query('delete from graphile_worker._private_jobs');
+  await later(day);
+  await toTheEnd(site);
+  expect(await files.get(part(0))).toBeNull();
+  expect(await files.get(part(1))).toBeNull();
+  expect((await read(site))?.pages.size).toBeGreaterThan(60);
 });
 
 describe('a site that says nothing', () => {

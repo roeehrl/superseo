@@ -5,6 +5,7 @@ import {
   type ConnectorHost,
   createConnectorHost,
   createConnectorPort,
+  createInstanceFetch,
   createOutsideFetch,
   loadConnectors,
 } from '@superseo/connectors';
@@ -26,6 +27,13 @@ export interface ConnectorsPort extends ConnectorPort<Trx> {
   readonly opt_out_host: string;
 }
 
+/** The services that the platform runs itself. Each is called by its own adapter alone, and at this address alone. */
+function instancesOf({ config: { values }, outside }: Parts) {
+  if (values.ROUTE_TABLE !== 'main') throw new Error('The admin server calls no provider');
+  const address = values.WEB_SEARCH_ORIGIN;
+  return { web_search: { address, fetch: outside ?? createInstanceFetch(address) } };
+}
+
 async function createHost(parts: Parts): Promise<ConnectorHost> {
   const { database, clock, ids, ports } = parts;
   return createConnectorHost({
@@ -41,6 +49,7 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
     files: laterPort(parts, 'files'),
     rates: laterPort(parts, 'rates'),
     fetch: parts.outside ?? createOutsideFetch(),
+    instances: instancesOf(parts),
     clock,
     ids,
     async whenLost(call, lost) {

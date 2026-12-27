@@ -713,13 +713,12 @@ describe('agent.pause', () => {
     const { product, supervisor } = await team();
     const values = { org_id, product_id: product.id };
     const run = await buildRun(app.build, { ...values, agent_type: 'supervisor', state: 'running' });
-    await buildRun(app.build, { ...values, agent_type: 'drafter', state: 'running' });
+    // A subagent works for the supervisor of its product, and waits with it.
+    const drafter = await buildRun(app.build, { ...values, agent_type: 'drafter', state: 'running' });
     const input = { agent_id: supervisor.id, reason: 'It asks the same thing twice' };
-    expect(await app.as.admin.ok('agent.pause', input)).toMatchObject({
-      name: `${product.name} supervisor`,
-      paused: true,
-      held_run_ids: [run.id],
-    });
+    const paused = await app.as.admin.ok('agent.pause', input);
+    expect(paused).toMatchObject({ name: `${product.name} supervisor`, paused: true });
+    expect([...paused.held_run_ids].sort()).toEqual([run.id, drafter.id].sort());
     expect(await app.find('agents', supervisor.id)).toMatchObject({
       paused: true,
       paused_by: people.omar.membershipId,
@@ -749,7 +748,8 @@ describe('agent.pause', () => {
     const { held_run_ids } = await app.as.admin.ok('agent.pause', { agent_id });
     const [row] = (await app.as.viewer.ok('agent.list', { product_id: product.id })).items;
     const held = [...(row?.runs ?? []), ...(row?.subagents ?? [])].filter((run) => run.paused_by === 'agent');
-    expect(held_run_ids).toEqual(held.map(({ id }) => id));
+    expect(held).toHaveLength(2);
+    expect([...held_run_ids].sort()).toEqual(held.map(({ id }) => id).sort());
     expect((await app.as.admin.ok('agent.resume', { agent_id })).resumed_run_ids).toEqual(held_run_ids);
   });
 

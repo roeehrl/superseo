@@ -26,6 +26,7 @@
     "ioredis": "^6.2.0",
     "kysely": "catalog:",
     "pg": "catalog:",
+    "tldts": "^7.6.10",
     "zod": "catalog:"
   },
   "devDependencies": {

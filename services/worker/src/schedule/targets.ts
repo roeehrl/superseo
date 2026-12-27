@@ -3,6 +3,7 @@
  * rest of the payload, and `id` for the key that keeps the same work from being queued twice.
  */
 import { rankSampling } from '@superseo/api-contract/manifest/metrics';
+import { ownInstances } from '@superseo/api-contract/manifest/providers';
 import type { Trx } from '@superseo/db';
 import { type RawBuilder, sql } from 'kysely';
 import { scanPairsOf } from '../api.ts';
@@ -166,11 +167,11 @@ export const openExperiments = list(
 export const scanPairs = (now: Date): Target[] =>
   scanPairsOf(now).map((pair) => ({ id: `${pair.product_type}:${pair.surface}`, payload: pair }));
 
-/** The platform's own applications that are in use and hold a credential (18b section 5.7). */
+/** The platform's own applications that are in use, and hold a credential or need none (18b section 5.7). */
 export const connectors: FindPlatformTargets = async (trx) => {
   const { rows } = await sql<{ id: string }>`
-    select a.id from app.provider_app_facts() a where a.is_enabled and a.has_credential order by a.id`.execute(
-    trx,
-  );
+    select a.id from app.provider_app_facts() a
+    where a.is_enabled and (a.has_credential or a.provider = any (${ownInstances}::text[]))
+    order by a.id`.execute(trx);
   return rows.map(({ id }) => ({ id, payload: { connector_id: id } }));
 };

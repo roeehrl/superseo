@@ -237,7 +237,7 @@ const answers: Answers<'main'> = {
         id: `insight:${fixedId('insight', 'one')}`,
         state: 'waiting',
         title: 'Use the new title in the store',
-        says: 'It is accepted then.',
+        default_action: 'accept',
         answer_by: '2027-01-15T09:00:00.000Z',
       }),
     ],
@@ -354,7 +354,33 @@ describe('the days', () => {
     expect(day('2027-01-22').textContent).toContain('28-day reading of Pad');
     expect(day('2027-02-04').textContent).toContain('The public API closes');
     expect(day('2027-02-04').textContent).toContain('A dated change of chrome_web_store');
-    expect(day('2027-01-15').textContent).toContain('09:00 · It is accepted then.');
+    expect(day('2027-01-15').textContent).toContain(
+      '09:00 · If nobody answers by then, the platform accepts it.',
+    );
+  });
+
+  it('has the decisions of one day in one line of the month, and each by itself in the list', async () => {
+    const two = ok({
+      items: ['Take the first', 'Take the second'].map((title) =>
+        record(decisionSchema, {
+          id: `insight:${fixedId('insight', title)}`,
+          state: 'waiting',
+          title,
+          default_action: 'accept',
+          answer_by: '2027-01-15T09:00:00.000Z',
+        }),
+      ),
+      next_cursor: null,
+      waiting: 2,
+      decided_by_default: 0,
+      default_wait_hours: 72,
+    });
+    await draw({ 'decision.list': two });
+    expect(day('2027-01-15').textContent).toContain('2 decisions without you');
+    expect(day('2027-01-15').textContent).not.toContain('Take the first');
+    expect(day('2027-01-15').querySelector('a[href^="/review"]')).not.toBeNull();
+    page.getByRole('button', { name: 'List' }).click();
+    expect((await page.findByText('Take the second')).textContent).toBe('Take the second');
   });
 });
 

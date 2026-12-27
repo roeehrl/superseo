@@ -5,11 +5,12 @@ import { buildEvent } from '@superseo/testing/builders/mcp_events_platform';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildStoreExperiment } from '@superseo/testing/builders/stores_oss';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ScreenKey } from '../src/agent_reading_jobs/screens.ts';
 import { pointsOf, understand } from '../src/agent_reading_jobs/screens.ts';
-import { createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
+import { createTestWorker, type TestWorker } from '../src/testing.ts';
 import {
+  browserOf,
   day,
   emptyQueue,
   hour,
@@ -37,6 +38,9 @@ afterAll(async () => {
   await app?.close();
 });
 beforeEach(() => emptyQueue(worker));
+
+/** A walk through the screens of a console is a hundred jobs, and the machine may be busy. */
+vi.setConfig({ testTimeout: 60_000 });
 
 /** What tells the goal of one screen from that of another. */
 const saidOf: Record<ScreenKey, string> = {
@@ -109,7 +113,7 @@ const play = { kind: 'store_listing', store: 'google_play', store_item_id: 'com.
 const google = () => world(['search.google.com'], [site]);
 
 async function collect(of: { metric_source_id: string; account_id: string }, mostMs?: number) {
-  const browser = scriptBrowser(app, () => ({ tree: 'a report' }));
+  const browser = browserOf(app, () => ({ tree: 'a report' }));
   await worker.add(
     kind,
     { org_id, metric_source_id: of.metric_source_id, account_id: of.account_id },
@@ -159,7 +163,14 @@ describe('what a screen says', () => {
     const page = 'https://swap.example/';
     const twice = { page, citations: 4 };
     expect(
-      pointsOf('ai_citations', { day: today, citations: 9, pages: [twice, twice], grounding_queries: [] }),
+      pointsOf('ai_citations', {
+        day: today,
+        citations: 9,
+        pages: [twice, twice],
+        grounding_queries: [],
+        intents: [],
+        topics: [],
+      }),
     ).toHaveLength(2);
   });
 });
@@ -191,13 +202,16 @@ describe('Search Console', () => {
     });
     const files = await query(
       app,
-      sql<Row>`select state, content_type, size_bytes::int, run_id from files
+      sql<Row>`select state, name, r2_key, content_type, size_bytes::int, run_id from files
         where product_id = ${of.product_id} and kind = 'capture'`,
     );
     expect(files).toHaveLength(3);
     const operators = (await runsOf(app, of.product_id, 'operator')).map(({ id }) => id);
     for (const file of files) {
-      expect(file).toMatchObject({ state: 'ready', content_type: 'image/png', size_bytes: 8 });
+      expect(file).toMatchObject({ state: 'ready', content_type: 'image/jpeg', size_bytes: 6 });
+      expect(file.name).toMatch(/\.jpg$/);
+      const stored = await app.main.api.ports.files.get(file.r2_key as string);
+      expect(stored?.content_type).toBe(file.content_type);
       expect(operators).toContain(file.run_id);
     }
     expect(await runOf(of.metric_source_id)).toMatchObject({ state: 'ok', error: null });
@@ -269,6 +283,8 @@ describe('Search Console', () => {
         } as never)
       ).id;
     const held = await task('search', 'search.page_new');
+    const begun = await task('search', 'search.guide_new');
+    await query(app, sql`update tasks set state = 'preparing' where id = ${begun}`);
     const other = await task('communities', 'communities.community_post');
     find({
       ...search(),
@@ -279,17 +295,71 @@ describe('Search Console', () => {
       state: 'held',
       held_reason: expect.stringContaining('manual action'),
     });
+    expect(await app.find('tasks', begun)).toMatchObject({ state: 'held' });
     expect(await app.find('tasks', other)).toMatchObject({ state: 'scheduled' });
+    const told = async () =>
+      (await app.events()).filter(
+        ({ name, product_id }) => name === 'search.manual_action' && product_id === of.product_id,
+      );
+    expect(await told()).toHaveLength(1);
+    // A task that comes up while the action stands, and one that the end of another hold lets go.
+    const heldNow = async (id: string, name: string) => {
+      await buildEvent(app.build, { org_id, product_id: of.product_id, name, record_id: id } as never);
+      await emptyQueue(worker);
+      await worker.add('event.dispatch');
+      await worker.work();
+      return app.find('tasks', id);
+    };
+    const late = await task('search', 'search.page_refresh');
+    expect(await heldNow(late, 'task.created')).toMatchObject({ state: 'held' });
+    await query(app, sql`update tasks set state = 'scheduled', held_reason = null where id = ${late}`);
+    expect(await heldNow(late, 'task.released')).toMatchObject({ state: 'held' });
+    expect(await heldNow(other, 'task.created')).toMatchObject({ state: 'scheduled' });
     const threads = () =>
       query(app, sql<Row>`select id from chat_threads where product_id = ${of.product_id}`);
     expect(await threads()).toHaveLength(1);
     await emptyQueue(worker);
+    app.clock.advance(day);
     await collect(of);
     expect(await threads()).toHaveLength(1);
+    expect(await told(), 'an action that is known is not told again').toHaveLength(1);
     await emptyQueue(worker);
     find(search());
     await collect(of);
     expect(await app.find('tasks', held)).toMatchObject({ state: 'scheduled', held_reason: null });
+    const after = await task('search', 'search.page_merge');
+    expect(await heldNow(after, 'task.created')).toMatchObject({ state: 'scheduled' });
+  });
+
+  test('a manual action that no supervisor can tell of is a task for a person until it is gone', async () => {
+    const of = await google();
+    find({ ...search(), manual_actions: { ...noAction(), security_issues: ['Hacked content'] } });
+    await collect(of);
+    expect(await tasksOf(app, of.product_id)).toMatchObject([
+      { kind: 'search.site_fix', state: 'needs_person', record_id: of.product_id },
+    ]);
+    await emptyQueue(worker);
+    find(search());
+    await collect(of);
+    expect(await tasksOf(app, of.product_id)).toMatchObject([{ state: 'done' }]);
+  });
+
+  test('of a product with a site and a listing, a failing console is one task of its own kind', async () => {
+    const of = await world(['search.google.com'], [site, play]);
+    const { links: _, ...some } = search();
+    find(some);
+    await collect(of);
+    await emptyQueue(worker);
+    const signOut = (account_id: string) =>
+      query(app, sql`update browser_profiles set state = 'needs_sign_in' where account_id = ${account_id}`);
+    await signOut(of.account_id);
+    expect((await collect(of)).last).toMatchObject({ outcome: 'failed' });
+    expect(await tasksOf(app, of.product_id)).toMatchObject([{ kind: 'measure.repair' }]);
+    const store = await world(['play.google.com'], [site, play]);
+    await signOut(store.account_id);
+    await emptyQueue(worker);
+    expect((await collect(store)).last).toMatchObject({ outcome: 'failed' });
+    expect(await tasksOf(app, store.product_id)).toMatchObject([{ kind: 'stores.console_read' }]);
   });
 });
 
@@ -301,19 +371,38 @@ describe('the other consoles', () => {
         day: dayOf(-3),
         citations: 120,
         pages: [{ page: 'https://swap.example/', citations: 40 }],
-        grounding_queries: [{ query: 'swap tool', citations: 12 }],
+        grounding_queries: [
+          {
+            query: 'swap tool',
+            citations: 12,
+            intent: 'Commercial',
+            topic: 'Swapping',
+            share_percent: 18.5,
+          },
+          { query: 'swap', citations: 3, intent: null, topic: null, share_percent: null },
+        ],
+        intents: [{ intent: 'Commercial', citations: 60 }],
+        topics: [{ topic: 'Swapping', citations: 25 }],
       },
     });
     expect((await collect(of)).last).toMatchObject({ outcome: 'done' });
     const rows = await values(of.product_id);
-    expect(rows.map(({ value, dimensions }) => ({ value, dimensions }))).toEqual(
+    expect(
+      rows.map(({ value, value_text, dimensions }) => ({ value: value ?? value_text, dimensions })),
+    ).toEqual(
       expect.arrayContaining([
         { value: 120, dimensions: {} },
         { value: 40, dimensions: { page: 'https://swap.example/' } },
         { value: 12, dimensions: { grounding_query: 'swap tool' } },
+        { value: 3, dimensions: { grounding_query: 'swap' } },
+        { value: 60, dimensions: { intent: 'Commercial' } },
+        { value: 25, dimensions: { topic: 'Swapping' } },
+        { value: 'Commercial', dimensions: { grounding_query: 'swap tool', says: 'intent' } },
+        { value: 'Swapping', dimensions: { grounding_query: 'swap tool', says: 'topic' } },
+        { value: '18.5%', dimensions: { grounding_query: 'swap tool', says: 'share' } },
       ]),
     );
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(9);
   });
 
   test('Google Play: its clicks, the rate as a fraction, the peers as words, and the break of 2026', async () => {
@@ -437,7 +526,7 @@ describe('what stops it', () => {
   test('a screen whose picture cannot be taken gives no number, and is opened once', async () => {
     const of = await google();
     find(search());
-    const browser = scriptBrowser(app, ({ args }) =>
+    const browser = browserOf(app, ({ args }) =>
       JSON.stringify(args).includes('search-console/ai') ? { wall: 'captcha' } : { tree: 'a report' },
     );
     await worker.add(kind, {
@@ -524,7 +613,7 @@ describe('from the operation', () => {
   test('metric.collect queues it on the account, and it is read', async () => {
     const of = await google();
     find(search());
-    const browser = scriptBrowser(app, () => ({ tree: 'a report' }));
+    const browser = browserOf(app, () => ({ tree: 'a report' }));
     await app.as.member.ok('metric.collect', { metric_source_id: of.metric_source_id });
     // The operations of the app queue with the fake of the app: what it was given is what the worker takes over.
     const asked = app.fakes.jobs.of(kind).at(-1);

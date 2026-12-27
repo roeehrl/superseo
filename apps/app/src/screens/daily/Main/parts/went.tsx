@@ -3,7 +3,9 @@ import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/an
 import type { Act, Read } from '@superseo/screens/data';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { HeldForYou, RouteMark, WentOutByItself } from '@superseo/screens/records';
-import { Card, Heading, Link, List, ListRow, Row, Stack, Text } from '@superseo/ui';
+import type { Product } from '@superseo/screens/shell';
+import { Card, Heading, Link, List, ListRow, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
+import { noonOf } from '../../Calendar/parts/days.ts';
 import { type Standing, separator } from './today.ts';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('Main');
@@ -101,7 +103,20 @@ function NotYet({ item, standing, stop }: { item: Released; standing: Standing; 
 }
 
 /** One standing approval: how much went out under it in all, and each item since yesterday. */
-function Under({ standing, since, stop }: { standing: Standing; since: string; stop: Stop }) {
+function Under({
+  standing,
+  since,
+  from,
+  place,
+  stop,
+}: {
+  standing: Standing;
+  since: string;
+  from: string;
+  /** The place of its product among all of them, which is its colour. */
+  place: number | undefined;
+  stop: Stop;
+}) {
   const { t, format } = useWords();
   const go = useGo();
   const of = { standing_approval_id: standing.id, limit: 20 };
@@ -115,14 +130,25 @@ function Under({ standing, since, stop }: { standing: Standing; since: string; s
     standing.leaves_later === 0 ? null : { ...of, state: 'leaves_later' },
     { events: [...events] },
   );
+  const isQuiet = left.state === 'ready' && left.items.length === 0;
+  const name =
+    standing.product === null || standing.place === null
+      ? standing.sentence
+      : t('main.went.of', { product: standing.product.name, place: standing.place.name });
   return (
-    <Stack gap={8}>
+    <Stack gap={8} anchor={`under-${standing.id}`} label={name}>
       <Row wrap justify="spread" gap={8}>
-        <Link size="small" weight={600} href={go.to('StandingApprovalDetail', { standing: standing.id })}>
-          {standing.sentence}
-        </Link>
+        <Row gap={8}>
+          {place === undefined ? null : <ProductDot color={productColor(place)} />}
+          <Link size="small" weight={600} href={go.to('StandingApprovalDetail', { standing: standing.id })}>
+            {name}
+          </Link>
+        </Row>
         <Text size="small" tone="dim">
-          {t('main.went.in_all', { count: standing.went_out.count })}
+          {[
+            t('main.went.in_all', { count: standing.went_out.count }),
+            ...(isQuiet ? [t('main.went.none_since', { day: format.day(noonOf(from)) })] : []),
+          ].join(separator)}
         </Text>
       </Row>
       <ListReading read={later} empty={null}>
@@ -134,14 +160,7 @@ function Under({ standing, since, stop }: { standing: Standing; since: string; s
           </List>
         )}
       </ListReading>
-      <ListReading
-        read={left}
-        empty={
-          <Text size="small" tone="faint">
-            {t('main.went.none_since', { day: format.day(since) })}
-          </Text>
-        }
-      >
+      <ListReading read={left} empty={null}>
         {(items) => (
           <List label={t('main.went.left_under', { standing: standing.sentence })}>
             {items.map((item, index) => (
@@ -250,8 +269,10 @@ export function WentOut({
   standing,
   since,
   from,
+  products,
   product_id,
 }: {
+  products: readonly Product[];
   standing: Read<DataOf<'main', 'standing.list'>>;
   /** The beginning of yesterday, as a moment and as a day. */
   since: string;
@@ -289,7 +310,14 @@ export function WentOut({
             ) : (
               <Stack gap={20}>
                 {working.map((one) => (
-                  <Under key={one.id} standing={one} since={since} stop={stop} />
+                  <Under
+                    key={one.id}
+                    standing={one}
+                    since={since}
+                    from={from}
+                    place={products.find(({ id }) => id === one.product_id)?.place}
+                    stop={stop}
+                  />
                 ))}
               </Stack>
             );

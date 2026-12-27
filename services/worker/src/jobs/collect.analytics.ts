@@ -5,13 +5,25 @@
  * Days are those of the property's own zone. The last 14 are read again, since credit moves for up to 12. The first
  * run goes back over all that the property has, a month at a time from the newest. A property has a quota: when it is
  * spent, what was read is kept, and the source remembers which days are left.
+ *
+ * Where two products share a property, each has the visits to its own hosts. So a property that begins or ceases to be
+ * shared, and a site that is added, make another series, which is read from its beginning.
  */
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import { addDays, localTime } from '../api.ts';
 import { type CollectorRun, collectNumbers } from '../collecting/index.ts';
-import { type Later, later } from '../define.ts';
+import { GiveUpError, type Later, later } from '../define.ts';
+import {
+  endHistory,
+  type Former,
+  formerValues,
+  type History,
+  historyOf,
+  isRememberedOf,
+  withoutFormer,
+} from '../search_numbers_jobs/history.ts';
 import { goOnAt, putSettings } from '../search_numbers_jobs/rows.ts';
 import {
   type Known,
@@ -24,6 +36,11 @@ import {
   visitPoints,
 } from '../search_numbers_jobs/visits.ts';
 
+const kind = 'collect.analytics';
+const values = {
+  word: 'analytics',
+  metrics: ['site.sessions', 'site.sessions_ai', 'site.key_events', 'placement.visits'],
+} as const;
 /** The first day that the API takes. */
 const earliest = '2015-08-14';
 const rereads = 14;
@@ -43,6 +60,8 @@ interface Answer {
   readonly time_zone: string;
   readonly unread: Stretch | null;
   readonly goes_on: Date | null;
+  readonly history: History;
+  readonly former: readonly Former[];
 }
 
 const least = (a: string, b: string): string => (a < b ? a : b);
@@ -60,7 +79,7 @@ function chunksOf({ from, to }: Stretch): Stretch[] {
 
 /**
  * The hosts of the product's own sites, where the same property is read for another product too: each has the visits
- * to its own. Undefined: the property is this product's alone.
+ * to its own. Undefined: the property is this product's alone. None: whose visits are whose cannot be told.
  */
 async function hostsOf({ trx, orgId }: PortCall<Trx>, { product_id, source }: CollectorRun) {
   const other = await trx
@@ -87,7 +106,7 @@ async function hostsOf({ trx, orgId }: PortCall<Trx>, { product_id, source }: Co
     const bare = new URL(url).hostname.replace(/^www\./, '');
     return bare === '' ? [] : [bare, `www.${bare}`];
   });
-  return hosts.length === 0 ? undefined : [...new Set(hosts)].sort();
+  return [...new Set(hosts)].sort();
 }
 
 /** The reports of these days, which are given oldest first and read newest first, until the quota is spent. */
@@ -121,21 +140,32 @@ async function readParts(run: CollectorRun, args: object, stretches: readonly St
   return { parts, unread: null, goes_on: null };
 }
 
+const points = ({ totals, parts, known, today }: Answer) => visitPoints(totals, parts, known, today);
+
 export default collectNumbers<Answer>({
-  kind: 'collect.analytics',
-  zone: ({ settings }) => settingsShape.parse(settings).time_zone ?? 'UTC',
+  kind,
+  zone: ({ settings, target }) =>
+    (isRememberedOf(settings, target) ? settingsShape.parse(settings).time_zone : undefined) ?? 'UTC',
   async read(run): Promise<Answer | Later> {
     const { ctx, org_id, product_id, source } = run;
     const property = source.target;
-    const settings = settingsShape.parse(source.settings);
+    const hosts = await ctx.inOrg(org_id, (call) => hostsOf(call, run));
+    if (hosts?.length === 0) {
+      throw new GiveUpError(
+        'Another product reads the same Analytics property, and this product has no site. Add its site, so that its visits can be told from the others',
+      );
+    }
+    const history = await historyOf(run, [property, ...(hosts ?? [])].join(' '));
+    const { is_first } = history;
+    const settings = is_first ? {} : settingsShape.parse(source.settings);
     // The days cannot be named before their zone is known. Later each answer says it again.
     const zone =
       settings.time_zone ??
       (await run.ask('property', { property }, z.object({ time_zone: z.string() }))).time_zone;
     const today = localTime(ctx.now, zone).date;
-    const again = run.days.from === null ? earliest : least(run.days.from, addDays(today, 1 - rereads));
+    const again =
+      is_first || run.days.from === null ? earliest : least(run.days.from, addDays(today, 1 - rereads));
     const first = least(again, settings.unread?.from ?? again);
-    const hosts = await ctx.inOrg(org_id, (call) => hostsOf(call, run));
     const args = { property, ...(hosts === undefined ? {} : { hosts }) };
 
     const totals = await run.ask('totals', { ...args, from: first, to: today }, totalsShape);
@@ -143,20 +173,26 @@ export default collectNumbers<Answer>({
     if (totals.continue_at !== null) return later(new Date(totals.continue_at), noMore);
     const start = totals.days.map(({ date }) => date).sort()[0];
     // Of days that were read before, a quiet beginning is read too: its credit may have moved away.
-    const from = run.days.from === null ? start : first;
+    const from = is_first ? start : first;
     const time_zone = totals.time_zone ?? zone;
     const nothing = { parts: [], unread: null, goes_on: null };
     const { unread } = settings;
     // What lies between the days that are left and those that are read again was read already.
-    const isApart = run.days.from !== null && unread != null && unread.to < addDays(again, -1);
+    const isApart = !is_first && unread != null && unread.to < addDays(again, -1);
     const stretches = isApart ? [unread, { from: again, to: today }] : [{ from: from ?? today, to: today }];
     const read = from === undefined ? nothing : await readParts(run, args, stretches);
     if (read.goes_on !== null && read.parts.length === 0) return later(read.goes_on, noMore);
-    const known = await ctx.inOrg(org_id, (call) => knownOf(call, product_id, read.parts));
-    return { totals, ...read, known, today, time_zone };
+    const [known, former] = await ctx.inOrg(org_id, async (call) => [
+      await knownOf(call, product_id, read.parts),
+      await formerValues(call, product_id, history, values),
+    ]);
+    return { totals, ...read, known, today, time_zone, history, former };
   },
-  points: ({ totals, parts, known, today }) => visitPoints(totals, parts, known, today),
-  async also(call, { time_zone, unread, goes_on }, { source }) {
+  points: (answer) => withoutFormer(points(answer), answer.former),
+  async also(call, answer, run) {
+    const { time_zone, unread, goes_on, history, former } = answer;
+    const { source } = run;
+    await endHistory(call, run, history, { kind, ...values, former, points: points(answer) });
     await putSettings(call, source.id, { time_zone, unread });
     if (goes_on !== null) await goOnAt(call, source.id, goes_on);
   },
