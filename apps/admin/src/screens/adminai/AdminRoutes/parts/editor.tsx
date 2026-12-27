@@ -1,6 +1,6 @@
 /** Section 02: Route editor, task settings, promotion, rollback, and shadow controls. Chapter 18b section 5.9. */
 import type { ModelProviderKey } from '@superseo/api-contract/manifest/providers';
-import { ActButton, Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useReaches } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
@@ -235,6 +235,18 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     { events: [] },
   );
 
+  const closeSaveDraft = saveDraft.close;
+  const clearSavedDraft = () => {
+    if (saveDraft.now.state === 'ok') closeSaveDraft();
+  };
+  const prevTaskRef = useRef(task.task);
+  useEffect(() => {
+    if (prevTaskRef.current !== task.task) {
+      prevTaskRef.current = task.task;
+      closeSaveDraft();
+    }
+  }, [task.task, closeSaveDraft]);
+
   useEffect(() => {
     if (saveDraft.now.state === 'ok') {
       setDraftNote('');
@@ -404,6 +416,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
   const providerOptions = [...providerOptionsMap.entries()].map(([value, label]) => ({ value, label }));
 
   const swapPair = (fromIdx: number, toIdx: number) => {
+    clearSavedDraft();
     setPairs((all) => {
       if (toIdx < 0 || toIdx >= all.length) return all;
       const copy = [...all];
@@ -426,6 +439,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
   };
 
   const removePairAt = (index: number) => {
+    clearSavedDraft();
     const referenced = rules.some((r) => Number.parseInt(r.pair, 10) === index);
     setPairs((all) => all.filter((_, i) => i !== index));
     setRules((all) =>
@@ -484,11 +498,12 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           label={t('adminRoutes.pairs.effort_aria', { n: index + 1 })}
           closeLabel={t('adminRoutes.compare.close')}
           value={draft.effort}
-          onChange={(next) =>
+          onChange={(next) => {
+            clearSavedDraft();
             setPairs((all) =>
               all.map((one, i) => (i === index ? { ...one, effort: next as Effort | '' } : one)),
-            )
-          }
+            );
+          }}
           options={[
             { value: '', label: t('adminRoutes.effort.default') },
             { value: 'low', label: t('adminRoutes.effort.low') },
@@ -512,11 +527,12 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
             <Input
               value={draft.max_output_tokens}
               anchor={`pair-max-out-${index}`}
-              onChange={(next) =>
+              onChange={(next) => {
+                clearSavedDraft();
                 setPairs((all) =>
                   all.map((one, i) => (i === index ? { ...one, max_output_tokens: next } : one)),
-                )
-              }
+                );
+              }}
             />
           </Field>
         );
@@ -784,7 +800,10 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           <Segments
             label={t('adminRoutes.editor.kind_label')}
             value={kind}
-            onChange={(next) => setKind(next)}
+            onChange={(next) => {
+              clearSavedDraft();
+              setKind(next);
+            }}
             options={(['fixed', 'rule', 'decision'] as const).map((value) => ({
               value,
               label: t(routeKindWords[value]),
@@ -826,7 +845,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
             label={t('adminRoutes.pairs.add_button')}
             anchor="add-pair"
             disabled={pairs.length >= 10}
-            onPress={() =>
+            onPress={() => {
+              clearSavedDraft();
               setPairs((all) => [
                 ...all,
                 {
@@ -839,8 +859,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                   effort: '',
                   max_output_tokens: '',
                 },
-              ])
-            }
+              ]);
+            }}
           />
         </Row>
 
@@ -868,22 +888,24 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                     <Input
                       value={rule.input_tokens_from}
                       anchor={`rule-min-tokens-${idx}`}
-                      onChange={(v) =>
+                      onChange={(v) => {
+                        clearSavedDraft();
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, input_tokens_from: v } : one)),
-                        )
-                      }
+                        );
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.max_tokens')}>
                     <Input
                       value={rule.input_tokens_below}
                       anchor={`rule-max-tokens-${idx}`}
-                      onChange={(v) =>
+                      onChange={(v) => {
+                        clearSavedDraft();
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, input_tokens_below: v } : one)),
-                        )
-                      }
+                        );
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.has_images')}>
@@ -892,13 +914,14 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                       closeLabel={t('adminRoutes.compare.close')}
                       value={rule.has_images}
                       anchor={`rule-has-images-${idx}`}
-                      onChange={(v) =>
+                      onChange={(v) => {
+                        clearSavedDraft();
                         setRules((all) =>
                           all.map((one, i) =>
                             i === idx ? { ...one, has_images: v as 'any' | 'yes' | 'no' } : one,
                           ),
-                        )
-                      }
+                        );
+                      }}
                       options={[
                         { value: 'any', label: t('adminRoutes.rules.images_any') },
                         { value: 'yes', label: t('adminRoutes.rules.images_yes') },
@@ -910,40 +933,44 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                     <Input
                       value={rule.languages}
                       anchor={`rule-languages-${idx}`}
-                      onChange={(v) =>
-                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, languages: v } : one)))
-                      }
+                      onChange={(v) => {
+                        clearSavedDraft();
+                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, languages: v } : one)));
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.plans')}>
                     <Input
                       value={rule.plans}
                       anchor={`rule-plans-${idx}`}
-                      onChange={(v) =>
-                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, plans: v } : one)))
-                      }
+                      onChange={(v) => {
+                        clearSavedDraft();
+                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, plans: v } : one)));
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.budget_left_below')}>
                     <Input
                       value={rule.budget_left_below}
                       anchor={`rule-budget-${idx}`}
-                      onChange={(v) =>
+                      onChange={(v) => {
+                        clearSavedDraft();
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, budget_left_below: v } : one)),
-                        )
-                      }
+                        );
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.attempt_from')}>
                     <Input
                       value={rule.attempt_from}
                       anchor={`rule-attempt-${idx}`}
-                      onChange={(v) =>
+                      onChange={(v) => {
+                        clearSavedDraft();
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, attempt_from: v } : one)),
-                        )
-                      }
+                        );
+                      }}
                     />
                   </Field>
                   <Field label={t('adminRoutes.rules.target_pair')}>
@@ -952,9 +979,10 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                       closeLabel={t('adminRoutes.compare.close')}
                       value={rule.pair}
                       anchor={`rule-target-pair-${idx}`}
-                      onChange={(v) =>
-                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, pair: v } : one)))
-                      }
+                      onChange={(v) => {
+                        clearSavedDraft();
+                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, pair: v } : one)));
+                      }}
                       options={pairs.map((_, pIdx) => ({ value: String(pIdx), label: String(pIdx + 1) }))}
                     />
                   </Field>
@@ -962,7 +990,10 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                     size="small"
                     kind="ghost"
                     label={t('adminRoutes.rules.remove', { n: idx + 1 })}
-                    onPress={() => setRules((all) => all.filter((_, i) => i !== idx))}
+                    onPress={() => {
+                      clearSavedDraft();
+                      setRules((all) => all.filter((_, i) => i !== idx));
+                    }}
                   />
                 </Row>
               ))
@@ -971,7 +1002,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               <Button
                 size="small"
                 label={t('adminRoutes.rules.add')}
-                onPress={() =>
+                onPress={() => {
+                  clearSavedDraft();
                   setRules((all) => [
                     ...all,
                     {
@@ -985,8 +1017,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                       attempt_from: '',
                       pair: '0',
                     },
-                  ])
-                }
+                  ]);
+                }}
               />
             </Row>
           </Stack>
@@ -998,7 +1030,10 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               value={draftNote}
               anchor="draft-note"
               placeholder={t('adminRoutes.pairs.draft_note_placeholder')}
-              onChange={(v) => setDraftNote(v)}
+              onChange={(v) => {
+                clearSavedDraft();
+                setDraftNote(v);
+              }}
             />
           </Field>
           <Row wrap gap={8}>
@@ -1009,17 +1044,14 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               kind="ink"
               anchor="save-draft"
               reason={canSaveDraftReason}
-              done={
-                saveDraft.now.state === 'ok'
-                  ? t('adminRoutes.pairs.save_draft_done', { version: saveDraft.now.data.version })
-                  : undefined
-              }
+              elsewhere
             />
             {isPairsDirty ? (
               <Button
                 label={t('adminRoutes.pairs.reset')}
                 kind="ghost"
                 onPress={() => {
+                  clearSavedDraft();
                   setKind(route.kind);
                   setPairs(toDraftPairs(data));
                   setRules(toDraftRules(data));
@@ -1029,6 +1061,15 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               />
             ) : null}
           </Row>
+          <ActAnswer
+            act={saveDraft}
+            label={t('adminRoutes.pairs.save_draft')}
+            done={
+              saveDraft.now.state === 'ok'
+                ? t('adminRoutes.pairs.save_draft_done', { version: saveDraft.now.data.version })
+                : undefined
+            }
+          />
         </Stack>
 
         <Stack gap={8}>

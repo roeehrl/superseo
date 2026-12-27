@@ -49,16 +49,17 @@ export function Segments<Value extends string>({ options, value, onChange, ...na
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
+        gap: 1,
         ...own,
         maxWidth: '100%',
         borderWidth: 1,
         borderColor: colors.line2,
         borderRadius: radius.control,
-        backgroundColor: colors.card,
+        backgroundColor: colors.line,
         overflow: 'hidden',
       }}
     >
-      {options.map((option, place) => {
+      {options.map((option) => {
         const on = option.value === value;
         const off = field.disabled || option.disabled;
         return (
@@ -74,6 +75,7 @@ export function Segments<Value extends string>({ options, value, onChange, ...na
             style={({ hovered }) => [
               {
                 flexDirection: 'row',
+                flexGrow: 1,
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 6,
@@ -81,9 +83,7 @@ export function Segments<Value extends string>({ options, value, onChange, ...na
                 minHeight: phone ? touchTarget : control.medium - 2,
                 minWidth: phone ? touchTarget : 0,
                 paddingHorizontal: 12,
-                backgroundColor: on ? colors.ink : hovered ? colors.wash : 'transparent',
-                borderEndWidth: place === options.length - 1 ? 0 : 1,
-                borderColor: colors.line,
+                backgroundColor: on ? colors.ink : hovered ? colors.wash : colors.card,
                 // The ring of focus would be cut by the corners of the group, so it is on the segment itself.
                 outlineOffset: -3,
               },

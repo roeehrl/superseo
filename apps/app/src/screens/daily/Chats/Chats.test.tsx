@@ -1,4 +1,5 @@
 import type { DataOf } from '@superseo/screens/define';
+import type { ChatAnswer } from '@superseo/screens/live';
 import {
   type Answers,
   away,
@@ -9,10 +10,41 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, screen as page, within } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import { type Agent, type Message, type Row, type Run, type Thread, turnsOf } from './parts/chats.ts';
+
+let fakeChatAnswer: ChatAnswer | null = null;
+const chatAnswerListeners = new Set<() => void>();
+const setFakeChatAnswer = (next: ChatAnswer | null) => {
+  fakeChatAnswer = next;
+  for (const listener of chatAnswerListeners) listener();
+};
+
+vi.mock('@superseo/screens/live', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@superseo/screens/live')>();
+  return {
+    ...actual,
+    useChatAnswer(runId: string | null) {
+      const overridden = useSyncExternalStore(
+        (listener) => {
+          chatAnswerListeners.add(listener);
+          return () => chatAnswerListeners.delete(listener);
+        },
+        () => fakeChatAnswer,
+      );
+      const real = actual.useChatAnswer(overridden === null ? runId : null);
+      return overridden ?? real;
+    },
+  };
+});
+
+afterEach(() => {
+  fakeChatAnswer = null;
+  chatAnswerListeners.clear();
+});
 
 const mrfix = fixedId('product', 'mrfix');
 const [seats, week, lins] = ['seats', 'week', 'lins'].map((name) => fixedId('thread', name)) as [
@@ -1064,5 +1096,34 @@ describe('review fixes', () => {
     await open({ 'standing.list': standingList([orgWide, otherProd]) });
     expect(text('may')).toContain('Org-wide replies across products');
     expect(text('may')).not.toContain('Other product replies');
+  });
+
+  it('announces live chat answer state transitions politely without per-token churn and translates refusal reasons', async () => {
+    setFakeChatAnswer({ state: 'streaming', text: '', refusal: null });
+    await open({ 'chat.thread_get': unanswered({ state: 'running', finished_at: null }) });
+    const statuses = () =>
+      within(page.getByTestId(`run-${run}`))
+        .getAllByRole('status')
+        .filter((el) => el.getAttribute('aria-live') === 'polite');
+    const live = statuses().find((el) => el.textContent === 'It is writing the answer.');
+    expect(live).toBeDefined();
+
+    await act(async () => setFakeChatAnswer({ state: 'streaming', text: 'Draft ', refusal: null }));
+    expect(live?.textContent).toBe('It is writing the answer.');
+    expect(page.getByTestId(`chat-stream-${run}`).textContent).toContain('Draft');
+
+    await act(async () => setFakeChatAnswer({ state: 'streaming', text: 'Draft answer', refusal: null }));
+    expect(live?.textContent).toBe('It is writing the answer.');
+    expect(page.getByTestId(`chat-stream-${run}`).textContent).toContain('Draft answer');
+
+    await act(async () => setFakeChatAnswer({ state: 'done', text: 'Draft answer', refusal: null }));
+    expect(live?.textContent).toBe('Done');
+
+    await act(async () =>
+      setFakeChatAnswer({ state: 'ended', text: 'Draft answer', refusal: { reason: 'guardrail' } }),
+    );
+    expect(live?.textContent).toBe('A check stopped this');
+    expect(page.getByTestId(`chat-stream-${run}`).textContent).toContain('A check stopped this');
+    expect(page.getByTestId(`chat-stream-${run}`).textContent).not.toContain('guardrail');
   });
 });

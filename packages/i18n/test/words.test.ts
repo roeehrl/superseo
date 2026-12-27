@@ -71,6 +71,25 @@ describe('format', () => {
     expect(format.dateTime(moment)).toBe('Thu 14 Jan, 08:21');
   });
 
+  test('uses Intl.DateTimeFormat directly for time and dateTime outside English', () => {
+    const other = createFormatter('fr' as never, { timeZone: 'UTC' });
+    const expectedTime = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'UTC',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(moment));
+    const expectedDateTime = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'UTC',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(moment));
+    expect(other.time(moment)).toBe(expectedTime);
+    expect(other.dateTime(moment)).toBe(expectedDateTime);
+  });
+
   test('in the time zone of the person', () => {
     const there = createFormatter('en', { timeZone: 'Pacific/Auckland' });
     expect(there.dateTime('2027-01-14T23:30:00Z')).toBe('Fri 15 Jan, 12:30');

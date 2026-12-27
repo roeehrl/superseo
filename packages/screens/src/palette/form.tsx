@@ -176,6 +176,19 @@ function ListOf({
   const { t } = useFrameWords();
   const note = useNote(needed);
   const rows = Array.isArray(value) ? (value as readonly unknown[]) : [];
+  const [rowKeys, setRowKeys] = useState<{ readonly next: number; readonly ids: readonly number[] }>(() => ({
+    next: rows.length,
+    ids: Array.from({ length: rows.length }, (_, i) => i + 1),
+  }));
+  let ids = rowKeys.ids;
+  if (rowKeys.ids.length < rows.length) {
+    const added = rows.length - rowKeys.ids.length;
+    ids = [...rowKeys.ids, ...Array.from({ length: added }, (_, i) => rowKeys.next + i + 1)];
+    setRowKeys({ next: rowKeys.next + added, ids });
+  } else if (rowKeys.ids.length > rows.length) {
+    ids = rowKeys.ids.slice(0, rows.length);
+    setRowKeys({ next: rowKeys.next, ids });
+  }
   const label = labelOf(name);
   const put = (next: readonly unknown[]) => onChange(next.length === 0 && !needed ? undefined : next);
   const isExact = plan.minItems !== undefined && plan.minItems === plan.maxItems;
@@ -198,7 +211,7 @@ function ListOf({
         </Text>
       )}
       {rows.map((row, place) => (
-        <Row key={place} align="end" gap={8}>
+        <Row key={ids[place]} align="end" gap={8}>
           <View style={{ flex: 1 }}>
             <Fields
               plan={plan.item}
@@ -217,7 +230,13 @@ function ListOf({
             size="small"
             icon="x"
             disabled={atMin}
-            onPress={() => put(rows.filter((_, other) => other !== place))}
+            onPress={() => {
+              setRowKeys((prev) => ({
+                next: prev.next,
+                ids: prev.ids.filter((_, other) => other !== place),
+              }));
+              put(rows.filter((_, other) => other !== place));
+            }}
           />
         </Row>
       ))}
@@ -227,7 +246,10 @@ function ListOf({
           size="small"
           icon="plus"
           disabled={atMax}
-          onPress={() => put([...rows, beginningOf(plan.item) ?? null])}
+          onPress={() => {
+            setRowKeys((prev) => ({ next: prev.next + 1, ids: [...prev.ids, prev.next + 1] }));
+            put([...rows, beginningOf(plan.item) ?? null]);
+          }}
         />
       </Row>
     </Inner>

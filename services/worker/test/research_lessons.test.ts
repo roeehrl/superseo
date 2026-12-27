@@ -388,6 +388,31 @@ describe('lesson.share', () => {
     expect(await support(item.id)).toHaveLength(1);
   });
 
+  test('skips knowledge_support when product_types excludes the shared lesson product_type', async () => {
+    const mismatched = await buildKnowledgeItem(world.app.build, {
+      state: 'live',
+      product_types: ['open_source'],
+    });
+    const matched = await buildKnowledgeItem(world.app.build, {
+      state: 'live',
+      product_types: ['store_app'],
+    });
+    const universal = await buildKnowledgeItem(world.app.build, {
+      state: 'live',
+      product_types: [],
+    });
+    const first = await held({ knowledge_item_id: mismatched.id });
+    const second = await held({ knowledge_item_id: matched.id });
+    const third = await held({ knowledge_item_id: universal.id });
+    answers(claim);
+    await run(kind, first.lesson.id);
+    await run(kind, second.lesson.id);
+    await run(kind, third.lesson.id);
+    expect(await support(mismatched.id)).toEqual([]);
+    expect(await support(matched.id)).toHaveLength(1);
+    expect(await support(universal.id)).toHaveLength(1);
+  });
+
   test('a review that nobody ended in 90 days gives the lesson back to its organization', async () => {
     const { lesson } = await held();
     const other = await held();

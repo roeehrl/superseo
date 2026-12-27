@@ -1,7 +1,7 @@
 /** The notices of the person, from the bell. Chapter 18a section 3, chapter 28 section 8. */
 import { Button, IconButton, Link, List, Popover, Row, Text, useTheme } from '@superseo/ui';
 import { useRef, useState } from 'react';
-import { type HostInstance, ScrollView, View } from 'react-native';
+import { type HostInstance, ScrollView, useWindowDimensions, View } from 'react-native';
 import { ActAnswer } from '../answer/act.tsx';
 import { Reading } from '../answer/read.tsx';
 import { useActOperation } from '../data/use-act.ts';
@@ -59,6 +59,7 @@ export function Bell() {
   const { app, words, go } = useEngine();
   const { t } = useFrameWords();
   const { width } = useTheme();
+  const window = useWindowDimensions();
   const [isOpen, setOpen] = useState(false);
   const button = useRef<HostInstance>(null);
   const look = useLook();
@@ -84,7 +85,7 @@ export function Bell() {
         onClose={() => setOpen(false)}
         beside={button}
         side="end"
-        width={420}
+        width={Math.min(420, Math.max(0, window.width - 16))}
         label={t('shell.bell.none')}
         anchor="notifications"
       >
@@ -151,7 +152,8 @@ function Last({ onGone, closeLabel }: { onGone: () => void; closeLabel: string }
           label={t('shell.bell.mark_all')}
           size="small"
           busy={all.isBusy}
-          disabled={read.state !== 'ready' || read.data.counts.new === 0}
+          disabled={all.whyNot !== null || read.state !== 'ready' || read.data.counts.new === 0}
+          reason={all.whyNot ?? undefined}
           call={{ operation: 'notification.read_mark', input: { all: true } }}
           onPress={() => void all.act({ all: true })}
         />

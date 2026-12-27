@@ -142,6 +142,37 @@ const readers: Readonly<Record<string, Read>> = {
       .execute();
     return rows.map(({ id }) => ({ id, state: null, screen: 'Control', params: {} }));
   },
+  async chat_thread(ctx, ids) {
+    const rows = await ctx.trx
+      .selectFrom('chat_threads')
+      .select(['id', 'archived_at'])
+      .where('org_id', '=', ctx.orgId)
+      .where('id', 'in', ids)
+      .execute();
+    return rows.map(({ id, archived_at }) => ({
+      id,
+      state: archived_at === null ? 'open' : 'archived',
+      screen: 'Chats',
+      params: { thread: id },
+    }));
+  },
+  async metric_source(ctx, ids) {
+    const rows = await ctx.trx
+      .selectFrom('metric_sources as r')
+      .leftJoin('products as p', (join) =>
+        join.onRef('p.org_id', '=', 'r.org_id').onRef('p.id', '=', 'r.product_id'),
+      )
+      .select(['r.id', 'r.state', 'p.key as product_key'])
+      .where('r.org_id', '=', ctx.orgId)
+      .where('r.id', 'in', ids)
+      .execute();
+    return rows.map(({ id, state, product_key }) => ({
+      id,
+      state,
+      screen: product_key === null ? 'Data' : 'ProductNumbers',
+      params: product_key === null ? {} : { product: product_key },
+    }));
+  },
 };
 
 async function readPlace(ctx: ReadContext, place: Place, ids: readonly string[]): Promise<readonly Found[]> {
@@ -197,6 +228,9 @@ export async function recordsOf(
     // The end of a stream is moved on Today, where the product's streams are.
     if (record !== null && event === 'runway.low') {
       return { ...record, page: pageOf('Main', record.page.params) };
+    }
+    if (record !== null && event === 'search.manual_action') {
+      return { ...record, page: pageOf('ProductSearch', record.page.params) };
     }
     return record;
   };

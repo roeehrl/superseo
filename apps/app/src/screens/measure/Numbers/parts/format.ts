@@ -36,8 +36,8 @@ export const primaryMetricBySurface: Readonly<Record<MatrixSurface, readonly str
   answers: ['answers.named'],
   stores: ['appstore.first_downloads', 'play.installs'],
   oss: ['github.stars'],
-  communities: ['communities.conversations'],
-  outreach: ['outreach.replies'],
+  communities: ['conversations.started'],
+  outreach: ['conversations.started'],
   site: ['site.sessions'],
 };
 

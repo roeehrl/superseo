@@ -298,6 +298,38 @@ describe('the record of a form', () => {
     expect(api.callsOf('product.update').at(-1)?.input).toEqual({ product_id: other, name: 'Other' });
   });
 
+  it('syncs a skipped source update once the form returns to clean', async () => {
+    const start = { name: 'Pad', weekly_minutes: 10 };
+    const { form, set, give, settle } = await formOf(
+      'product.update',
+      { initial: { product_id: product, ...start }, source: start },
+      {},
+    );
+    await set({ name: 'Local edit' });
+    await give({
+      initial: { product_id: product, ...start },
+      source: { name: 'Server update', weekly_minutes: 10 },
+    });
+    expect(form().values.name).toBe('Local edit');
+    act(() => form().reset());
+    await settle();
+    expect(form().isDirty).toBe(false);
+    expect(form().values.name).toBe('Server update');
+  });
+
+  it('does not overwrite submitted values with a stale source when onTaken makes the form clean', async () => {
+    const start = { name: 'Pad' };
+    const { form, set, submit } = await formOf(
+      'product.update',
+      { initial: { product_id: product, ...start }, source: start },
+      { 'product.update': waits() },
+    );
+    await set({ name: 'Pad 2' });
+    await submit();
+    expect(form().isDirty).toBe(false);
+    expect(form().values.name).toBe('Pad 2');
+  });
+
   it('sends a field that was emptied, and says where it cannot be', async () => {
     const { form, set, submit, api } = await formOf(
       'member.profile_update',

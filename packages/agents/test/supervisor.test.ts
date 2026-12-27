@@ -881,7 +881,20 @@ describe('what comes back', () => {
     ]);
     await sorted({ reply_detail: 'names_terms' });
     expect(started()).toHaveLength(1);
-    expect(types.inputs('task.create')).toMatchObject([{ title: 'Decide on the terms' }]);
+    expect(types.inputs('task.create')).toMatchObject([
+      { kind: 'outreach.offer', title: 'Decide on the terms' },
+    ]);
+  });
+
+  it('uses outreach.outcome and outreach.challenge task kinds for sorted reply follow-up tasks', async () => {
+    await sorted({ reply_detail: 'already_done' });
+    await sorted({ reply_detail: 'refers_someone', named_colleague: null });
+    await sorted({ reply_kind: 'out_of_office', reply_detail: 'asks_for_proof' });
+    expect(types.inputs('task.create')).toMatchObject([
+      { kind: 'outreach.outcome', title: 'Record the outcome' },
+      { kind: 'outreach.outcome', title: 'Add the person they named' },
+      { kind: 'outreach.challenge', title: 'Show that a person writes' },
+    ]);
   });
 
   it('answers a reply of a thread that belongs to no campaign', async () => {

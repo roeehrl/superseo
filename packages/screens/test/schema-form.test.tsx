@@ -303,6 +303,10 @@ describe('what stands behind the form', () => {
       kind: 'choice',
       values: ['a', 'b', 'c'],
     });
+    expect(planOf({ anyOf: [{ type: 'null' }] } as unknown as JsonSchema)).toEqual({
+      kind: 'fixed',
+      value: null,
+    });
     const schema = object({ product_id: { type: 'string' }, other_id: { type: 'string' } });
     expect(filledIn(schema, { product_id: 'p', lead_id: 'l' })).toEqual({ product_id: 'p' });
     expect(beginningOf(planOf(schema))).toEqual({});

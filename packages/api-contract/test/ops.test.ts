@@ -133,6 +133,25 @@ describe.each(each)('%s', (_name, { server, entry, contract }) => {
     });
   });
 
+  it('names any outside-text output field outside', () => {
+    walkSchema(contract.output, ({ def, path, tag }) => {
+      const fieldName = path.findLast((segment) => segment !== '[]');
+      if ((tag as { kind?: string } | undefined)?.kind === 'outside') {
+        expect(fieldName, `${path.join('.')} is tagged outside`).toBe('outside');
+      }
+      if (def.type !== 'object') return;
+      const keys = Object.keys(def.shape);
+      const carriesOutsideText =
+        keys.includes('from') &&
+        keys.includes('source') &&
+        keys.includes('read_at') &&
+        (keys.includes('text') || keys.includes('quote'));
+      if (carriesOutsideText) {
+        expect(fieldName, `${path.join('.')} carries outside text`).toBe('outside');
+      }
+    });
+  });
+
   it("names the subject of the platform's own material", () => {
     const marked = new Set<string>();
     walkSchema(contract.output, ({ tag }) => {

@@ -487,7 +487,7 @@ async function markNewModel(call: OrgCall, run: Run, model: string, at: Date): P
   const org_id = orgOf(call);
   const { rows } = await sql<{ model: string }>`
     select (array_agg(${roundModel} order by s.asked_at))[1] as model from samples s
-    where s.org_id = ${org_id} and s.kind = 'ai_answer' and s.engine = ${run.engine} and s.interface = 'consumer'
+    where s.org_id = ${org_id} and s.kind = 'ai_answer' and s.engine = ${run.engine} and s.interface = ${run.interface}
       and s.state = 'ok' and s.round_id <> ${run.round_id} and ${roundModel} is not null
     group by s.round_id order by min(s.asked_at) desc limit 1`.execute(call.trx);
   const [before] = rows;
@@ -552,7 +552,7 @@ async function keepAnswer(
   const so_far = await engineSoFar(call, run, 0);
   const isOther =
     so_far.model_name !== null && answer.model_name !== null && so_far.model_name !== answer.model_name;
-  if (access.by === 'consumer' && answer.model_name !== null && !isOther && !so_far.has_own_answer) {
+  if (answer.model_name !== null && !isOther && !so_far.has_own_answer) {
     await markNewModel(call, run, answer.model_name, came.asked_at);
   }
   await ctx.ports.machines.transition(call, {

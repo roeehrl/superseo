@@ -1,7 +1,7 @@
 /** Runner enrollment and account sign-in code sources for Onboard5Connect (18a §7.6). */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import { type ReadPages, useJobEnd } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { CopyButton } from '@superseo/screens/records';
 import {
   Button,
@@ -19,8 +19,9 @@ import {
   Segments,
   Stack,
   Text,
+  Unread,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const { useAct, useGo } = screenHooks('Onboard5Connect');
 
@@ -46,23 +47,53 @@ const healthTone = {
 
 export function RunnerCard({ runners }: { runners: ReadPages<RunnerPage> }) {
   const { t, format } = useWords();
+  const { words } = useEngine();
+  const isMountedRef = useRef(true);
   const [label, setLabel] = useState('');
+  const [codeData, setCodeData] = useState<{
+    readonly runnerId: string;
+    readonly enrolledAt: string | null;
+    readonly code: string;
+    readonly expiresAt: string;
+  } | null>(null);
 
   const enroll = useAct('runner.enroll_start', {
     refresh: ['runner.list'],
     forgets: true,
-    onDone: () => setLabel(''),
+    forgetsAnswer: true,
+    onDone: (data) => {
+      setLabel('');
+      if (isMountedRef.current && data.code !== undefined) {
+        setCodeData({
+          runnerId: data.runner.id,
+          enrolledAt: data.runner.enrolled_at,
+          code: data.code,
+          expiresAt: data.expires_at,
+        });
+      }
+    },
   });
+  const closeEnroll = enroll.close;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      closeEnroll();
+    };
+  }, [closeEnroll]);
+  const dismissCode = () => {
+    setCodeData(null);
+    closeEnroll();
+  };
 
-  const codeData = enroll.now.state === 'ok' ? enroll.now.data : null;
   const enrollingRunner =
     runners.state === 'ready' ? (runners.items.find((r) => r.health === 'enrolling') ?? null) : null;
   useJobEnd({
-    since: codeData?.runner.enrolled_at ?? enrollingRunner?.code_expires_at ?? null,
+    since: codeData?.enrolledAt ?? enrollingRunner?.code_expires_at ?? null,
     isOpen: codeData !== null || enrollingRunner !== null,
     records:
       codeData !== null
-        ? [{ kind: 'runner', id: codeData.runner.id }]
+        ? [{ kind: 'runner', id: codeData.runnerId }]
         : enrollingRunner !== null
           ? [{ kind: 'runner', id: enrollingRunner.id }]
           : [],
@@ -92,22 +123,28 @@ export function RunnerCard({ runners }: { runners: ReadPages<RunnerPage> }) {
           label={t('onboard5Connect.runner.make_code')}
           done={t('onboard5Connect.runner.code_ready')}
         />
-        {codeData !== null && codeData.code !== undefined ? (
+        {codeData !== null ? (
           <Col pad={16} gap={8}>
-            <Note state="fair" title={t('onboard5Connect.runner.code_title')}>
+            <Note
+              state="fair"
+              title={t('onboard5Connect.runner.code_title')}
+              actions={<Button label={words('answer.close')} size="small" onPress={dismissCode} />}
+            >
               <Stack gap={8}>
                 <Row gap={8} wrap>
-                  <Text size="title" face="mono">
-                    {codeData.code}
-                  </Text>
+                  <Unread>
+                    <Text size="title" face="mono">
+                      {codeData.code}
+                    </Text>
+                  </Unread>
                   <CopyButton text={codeData.code} label={t('onboard5Connect.runner.copy')} />
                 </Row>
-                <Code secret dark label={t('onboard5Connect.runner.command', { code: codeData.code })}>
+                <Code secret dark label={t('onboard5Connect.runner.code_title')}>
                   {t('onboard5Connect.runner.command', { code: codeData.code })}
                 </Code>
                 <Text size="tiny" tone="faint">
                   {t('onboard5Connect.runner.code_expires', {
-                    at: format.dateTime(codeData.expires_at),
+                    at: format.dateTime(codeData.expiresAt),
                   })}
                 </Text>
                 <Text size="tiny" tone="dim">

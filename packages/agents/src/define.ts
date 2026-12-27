@@ -11,7 +11,8 @@
  * that was made before is answered from the trace, so a function must make the same calls in the same order: it
  * reads no clock, no random number and nothing outside its arguments.
  */
-import { type AgentTypeKey, agentOperations, agentType } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import { type AgentTypeKey, agentType } from '@superseo/api-contract/manifest/agents';
 import type { EventName } from '@superseo/api-contract/manifest/events';
 import type { JudgeQuestionKey, ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
 import type { MainInput } from '@superseo/api-contract/ops';

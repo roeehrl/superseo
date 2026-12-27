@@ -24,7 +24,8 @@ import {
   mainRoleReaches,
   mainRoles,
 } from '@superseo/api-contract/manifest/access';
-import { type AgentTypeKey, agentOperations, agentTypes } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import { type AgentTypeKey, agentTypes } from '@superseo/api-contract/manifest/agents';
 import {
   type AdminContractOf,
   type AdminInput,

@@ -63,7 +63,11 @@ function nameOfOption(schema: JsonSchema, place: number): string {
 
 function choiceOf(options: readonly JsonSchema[]): FieldPlan {
   const isNull = (one: JsonSchema) => one.type === 'null';
-  if (options.some(isNull)) return { kind: 'or_none', plan: choiceOf(options.filter((one) => !isNull(one))) };
+  if (options.some(isNull)) {
+    const rest = options.filter((one) => !isNull(one));
+    if (rest.length === 0) return { kind: 'fixed', value: null };
+    return { kind: 'or_none', plan: choiceOf(rest) };
+  }
   const [only] = options;
   if (options.length === 1 && only !== undefined) return planOf(only);
   // Lists of words that were joined are one list of words.

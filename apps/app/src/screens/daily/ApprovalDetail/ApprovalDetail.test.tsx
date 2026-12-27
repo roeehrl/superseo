@@ -409,9 +409,16 @@ describe('what the page shows', () => {
     await draw();
     expect(page.getByTestId('check-1').textContent).toContain('Facts');
     expect(page.getByTestId('second-reader').textContent).toContain('8 of 8, and the second reader agreed');
-    const flag = within(page.getByTestId('decide')).getByTestId('overridden');
+    const flag = page.getByTestId('overridden');
     expect(flag.textContent).toContain('The moderators said yes');
     expect(flag.textContent).toContain('Dana Reyes');
+    expect(
+      flag.compareDocumentPosition(page.getByTestId('why')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      flag.compareDocumentPosition(page.getByTestId('decide')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(page.getByTestId('decide')).queryByTestId('overridden')).toBeNull();
   });
 
   it('says that the send waits while the mailbox does not send, and leaves the yes open', async () => {

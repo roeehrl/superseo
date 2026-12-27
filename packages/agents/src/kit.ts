@@ -1,5 +1,6 @@
 /** What the code of a definition may do in a run: calls as steps, under keys of their place in the code. */
-import { type AgentTypeKey, agentOperations } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import type { AgentTypeKey } from '@superseo/api-contract/manifest/agents';
 import type { Answer } from '@superseo/api-contract/primitives';
 import type { RunKit } from './define.ts';
 import { type CallAs, failRun, type Session } from './session.ts';

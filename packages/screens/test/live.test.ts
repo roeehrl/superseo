@@ -30,7 +30,7 @@ describe('the parser', () => {
   });
 });
 
-function world() {
+function world(random: () => number = () => 1) {
   const clock = createTestClock();
   const tab = new Map<string, string>();
   const calls: { url: URL; headers: Record<string, string> }[] = [];
@@ -73,7 +73,7 @@ function world() {
       remove: (name) => void tab.delete(name),
     },
     handlers,
-    random: () => 1,
+    random,
   });
   const lost = () => {
     throw new TypeError('Failed to fetch');
@@ -169,6 +169,29 @@ describe('the reader', () => {
     await turns();
     expect(calls).toHaveLength(3);
     expect(reader.get()).toEqual({ state: 'live' });
+  });
+
+  it('never backs off below one second even at minimum jitter', async () => {
+    const { start, drop, pass, answers, lost, calls } = world(() => 0);
+    await start();
+    answers.push(lost);
+    await drop();
+    await pass(999);
+    expect(calls).toHaveLength(1);
+    await pass(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('reopens immediately when woken with force even after recent data', async () => {
+    const { start, send, calls, reader } = world();
+    await start();
+    await send(': heartbeat\n\n');
+    reader.wake();
+    await turns();
+    expect(calls).toHaveLength(1);
+    reader.wake(true);
+    await turns();
+    expect(calls).toHaveLength(2);
   });
 
   it('ends with the session', async () => {

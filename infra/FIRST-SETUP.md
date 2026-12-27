@@ -80,10 +80,10 @@ You see: only empty lists in the first line, so that every server starts. Empty 
 The name of the file from the fourth: without it in git, part 7 cannot copy it to the server. **If one of these is not
 so, the build is not finished: do part 1 meanwhile, and nothing after it.**
 
-**The key of the backups.** It is made here and is never on the server. Whoever loses it cannot open one backup:
+**The key of the backups.** It is made here and is never on the server. Whoever loses it cannot open one backup. On Homebrew `age 1.4+`, pass `-pq=false` to generate a classic X25519 `age1...` recipient compatible with container `age 1.2.1` (omit `-pq=false` on older `age`):
 
 ```
-age-keygen -o ~/.config/superseo/backup.key && chmod 600 ~/.config/superseo/backup.key
+age-keygen -pq=false -o ~/.config/superseo/backup.key && chmod 600 ~/.config/superseo/backup.key
 ```
 
 You see `Public key: age1...`. Write that down as `BACKUP_PUBLIC_KEY`. Put the file into the password manager, and a second

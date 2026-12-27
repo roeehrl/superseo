@@ -54,6 +54,7 @@ export function holdsSecret(schema: JsonSchema): boolean {
   return [
     ...Object.values(schema.properties ?? {}),
     ...(typeof schema.items === 'object' ? [schema.items] : []),
+    ...(schema.prefixItems ?? []),
     ...(typeof schema.additionalProperties === 'object' ? [schema.additionalProperties] : []),
     ...choicesOf(schema),
   ].some(holdsSecret);

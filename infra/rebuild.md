@@ -348,10 +348,11 @@ infra/secrets/secrets.sh save
 There is no backup and nothing in the password manager yet. Parts 1, 2, 3 and 6 are the same. These differ.
 
 **Part 0.** Make the key of the backup, on the Mac and nowhere else. Its file goes into the password manager and onto the
-offline copy. The line `Public key:` that it prints is `BACKUP_PUBLIC_KEY`:
+offline copy. The line `Public key:` that it prints is `BACKUP_PUBLIC_KEY`. On Homebrew `age 1.4+`, pass `-pq=false`
+so it generates a classic X25519 `age1...` recipient compatible with container `age 1.2.1` (omit `-pq=false` on older `age`):
 
 ```
-age-keygen -o ~/.config/superseo/backup.key
+age-keygen -pq=false -o ~/.config/superseo/backup.key
 ```
 
 Make the two buckets at R2, in the account whose id the page shows. The second line asks for an API token of Cloudflare:

@@ -399,12 +399,18 @@ function createFakeModel(ids: IdSource) {
 
 type Handler<Asked> = (asked: Asked) => unknown;
 
+/** One white 1x1 PNG pixel, matching `commands.frame.answer` when unscripted. */
+const emptyFramePng =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 /** An edge that waits for someone outside: a test says what comes back. */
-function scripted<Asked>(what: string) {
+function scripted<Asked>(what: string, fallback?: Handler<Asked>) {
   const asked: Asked[] = [];
-  let handle: Handler<Asked> = () => {
-    throw new Error(`Say what ${what} answers`);
-  };
+  let handle: Handler<Asked> =
+    fallback ??
+    (() => {
+      throw new Error(`Say what ${what} answers`);
+    });
   return {
     asked: asked as readonly Asked[],
     answer(next: Handler<Asked>): void {
@@ -433,7 +439,19 @@ export function createFakePorts(options: FakePortsOptions) {
   const secrets = createFakeSecrets(ids);
   const files = createFakeFiles({ clock });
   const model = createFakeModel(ids);
-  const browser = scripted<Second<Ports<Trx>['browser']['command']>>('the browser');
+  const browser = scripted<Second<Ports<Trx>['browser']['command']>>('the browser', (asked) => {
+    if (asked.command === 'frame') {
+      return {
+        url: 'about:blank',
+        at: clock.now().toISOString(),
+        width: 1,
+        height: 1,
+        content_type: 'image/png',
+        base64: emptyFramePng,
+      };
+    }
+    throw new Error('Say what the browser answers');
+  });
   const page = scripted<Second<Ports<Trx>['page']['intend']>>('the open page');
   const connectors = scripted<Second<Ports<Trx>['connectors']['call']>>('the provider');
   const taken: { limit: string; amount: number; who: string }[] = [];

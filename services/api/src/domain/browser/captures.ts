@@ -264,27 +264,37 @@ export interface OpenCapture {
 
 /** The files of the organization that a session still has to bring. */
 export async function openCaptures({ trx, orgId }: PortCall<Trx>): Promise<OpenCapture[]> {
-  return trx
-    .selectFrom('files as file')
-    .innerJoin('runs as run', (join) =>
-      join.onRef('run.org_id', '=', 'file.org_id').onRef('run.id', '=', 'file.run_id'),
-    )
-    .leftJoin('browser_sessions as session', (join) =>
-      join.onRef('session.org_id', '=', 'run.org_id').on(sql<boolean>`session.id::text = ${sessionOfRun}`),
-    )
-    .select([
-      'file.id as file_id',
-      'run.state as run_state',
-      sql<string | null>`(select said.content #>> '{value,outcome}' from run_content said
+  return (
+    trx
+      .selectFrom('files as file')
+      .innerJoin('runs as run', (join) =>
+        join.onRef('run.org_id', '=', 'file.org_id').onRef('run.id', '=', 'file.run_id'),
+      )
+      .leftJoin('browser_sessions as session', (join) =>
+        join.onRef('session.org_id', '=', 'run.org_id').on(sql<boolean>`session.id::text = ${sessionOfRun}`),
+      )
+      .select([
+        'file.id as file_id',
+        'run.state as run_state',
+        sql<string | null>`(select said.content #>> '{value,outcome}' from run_content said
         where said.org_id = run.org_id and said.run_id = run.id and said.kind = 'result' and not said.is_shadow
         order by said.created_at desc limit 1)`.as('outcome'),
-      'session.id as session_id',
-      'session.state as session_state',
-    ])
-    .where('file.org_id', '=', orgId ?? '')
-    .where('file.kind', '=', 'capture')
-    .where('file.state', '=', 'preparing')
-    .execute();
+        'session.id as session_id',
+        'session.state as session_state',
+      ])
+      .where('file.org_id', '=', orgId ?? '')
+      .where('file.kind', '=', 'capture')
+      .where('file.state', '=', 'preparing')
+      // Only files created for a capture script belong to the run's own browser session; a screenshot taken
+      // afterwards (e.g. `takePicture` in `collect.console_screen`) references the finished Operator run while
+      // running its own separate session.
+      .where(
+        sql<boolean>`exists (select 1 from capture_scripts script
+        where script.org_id = file.org_id
+          and script.last_run_files @> jsonb_build_array(jsonb_build_object('file_id', file.id)))`,
+      )
+      .execute()
+  );
 }
 
 const sessionIsOver: readonly string[] = ['finished', 'stopped', 'failed'];

@@ -61,7 +61,7 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
   const removeNoteAct = useAct('agent.note_remove', { refresh: ['agent.note_list'] });
   const chatAct = useAct('chat.thread_open', {
     onDone: (data) => {
-      go.to('Chats', { thread: data.thread_id });
+      go('Chats', { thread: data.thread_id });
     },
   });
 

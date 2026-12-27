@@ -81,6 +81,15 @@ const saysWhich: Readonly<Record<string, readonly string[]>> = {
   stores: ['listing_change', 'review_reply'],
 };
 
+/** Rows that need the person's own time, rather than running alone or under a standing approval (08 §2 step 6). */
+const isPersonEffort = (item: Item): boolean =>
+  item.route === 'by_hand' ||
+  item.text_tier === 'brief_only' ||
+  item.text_tier === 'assisted_draft' ||
+  (item.route !== 'pull_request' && item.standing_kind === null && item.effort_minutes > 0);
+
+const defaultWeeklyMinutes = 40;
+
 /** The rules of the rulebook and of the plan that need no judgement. */
 function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): string[] {
   const problems: string[] = [];
@@ -229,6 +238,7 @@ export default defineAgentType({
       'Every gate counts: a list that asks for 30 days of age is no work for a project of 10 days. Give the date it opens and the lead time before it.',
       'Choose what fits the type of the product. A tactic for stores is nothing for a project without a listing.',
       'Work by hand is optional. Mark it so, and let no other item wait for it. The plan has to stand when none of it is done.',
+      "Fit work that needs the person (by-hand work, briefs, assisted rewrites) inside the product's weekly_minutes (40 by default). Unattended work (pull requests and work a standing approval covers or could cover) fits the budget and pacing rather than the person's minutes. Put overflow person-effort items in left_out with the reason.",
       'Each reason rests on a knowledge item that says what the reason says. With too little knowledge propose fewer items with low confidence, and say in research_needed what to find out.',
       'Change or withdraw a disputed item. Never repeat it.',
       'Never propose bought links, incentives for reviews, the same post in several places, a retired tactic or one the organization turned down.',
@@ -291,6 +301,7 @@ export default defineAgentType({
             },
     };
     const type = textOf(product?.data, 'type');
+    const weeklyMinutes = numberOf(product?.data, 'weekly_minutes') ?? defaultWeeklyMinutes;
     const traits = traitsOfProduct(product?.data ?? null, profile?.data ?? null);
     // Select every live applicable tactic by code with no nearness limit; fetch full playbook fields from `knowledge.get`.
     const tactics: Row[] = [];
@@ -322,6 +333,10 @@ export default defineAgentType({
     return {
       reference: [
         ...referenceOf('The product', product),
+        {
+          title: 'Weekly person-effort limit',
+          text: `The person has ${weeklyMinutes} minutes a week for items that need them (by-hand work, briefs, assisted rewrites). Unattended work does not count against this limit.`,
+        },
         ...referenceOf('The profile', profile),
         ...referenceOf('The audiences', audiences),
         ...(findings.length === 0
@@ -366,17 +381,43 @@ export default defineAgentType({
           planned.items.filter(({ route }) => route === 'by_hand').map(({ title }) => words(title)),
         );
         const judged = planned.items.map((item) => ({ item, problems: problemsOf(item, byHand, known) }));
+        const valid = judged.filter(({ problems }) => problems.length === 0).map(({ item }) => item);
         const wrong = judged.filter(({ problems }) => problems.length > 0);
+        const kept: Item[] = [];
+        const overflow: { item: Item; reason: string }[] = [];
+        let usedMinutes = 0;
+        for (const item of valid) {
+          if (!isPersonEffort(item)) {
+            kept.push(item);
+            continue;
+          }
+          if (usedMinutes + item.effort_minutes <= weeklyMinutes) {
+            usedMinutes += item.effort_minutes;
+            kept.push(item);
+            continue;
+          }
+          overflow.push({
+            item,
+            reason: `it exceeds the weekly person-effort budget of ${weeklyMinutes} minutes (${usedMinutes} already used; this takes ${item.effort_minutes})`,
+          });
+        }
         return {
-          problems: wrong.map(({ item, problems }) => `"${item.title}": ${problems.join('; ')}.`),
+          problems: [
+            ...wrong.map(({ item, problems }) => `"${item.title}": ${problems.join('; ')}.`),
+            ...overflow.map(({ item, reason }) => `"${item.title}": ${reason}.`),
+          ],
           value: {
             ...planned,
-            items: judged.filter(({ problems }) => problems.length === 0).map(({ item }) => item),
+            items: kept,
             left_out: [
               ...planned.left_out,
               ...wrong.map(({ item, problems }) => ({
                 what: item.title.slice(0, 300),
                 why: `It did not pass the checks: ${problems.join('; ')}.`.slice(0, 1000),
+              })),
+              ...overflow.map(({ item, reason }) => ({
+                what: item.title.slice(0, 300),
+                why: `Left out of the week: ${reason}.`.slice(0, 1000),
               })),
             ].slice(0, 100),
           },

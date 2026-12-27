@@ -1,5 +1,6 @@
 /** What the parts of this screen share about an organization's sending. */
 import type { DataOf } from '@superseo/screens/define';
+import { toCsv } from '@superseo/screens/records';
 import type { State } from '@superseo/ui';
 
 export type HealthList = DataOf<'admin', 'abuse.list'>;
@@ -55,16 +56,17 @@ export const isBlank = (text: string | undefined): boolean => (text ?? '').trim(
 /** What was counted each day, for a spreadsheet: numbers by day, and never a label of a mailbox or an address. */
 export function csvOf({ by_day }: Pick<Detail, 'by_day'>): string {
   const ways = ['email', 'api', 'pull_request', 'browser', 'by_hand'] as const;
-  return [
-    ['day', 'sent', 'hard_bounces', 'complaints', ...ways],
-    ...by_day.map(({ day, sent, hard_bounces, complaints, outbound }) => [
-      day,
-      sent,
-      hard_bounces,
-      complaints,
-      ...ways.map((way) => outbound[way]),
-    ]),
-  ]
-    .map((row) => row.join(','))
-    .join('\r\n');
+  return toCsv(
+    [
+      ['day', 'sent', 'hard_bounces', 'complaints', ...ways],
+      ...by_day.map(({ day, sent, hard_bounces, complaints, outbound }) => [
+        day,
+        sent,
+        hard_bounces,
+        complaints,
+        ...ways.map((way) => outbound[way]),
+      ]),
+    ],
+    { lineEnding: '\r\n' },
+  );
 }

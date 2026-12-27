@@ -90,7 +90,7 @@ export function ProfileAside({
 
   const learn = useAct('product.learn', {
     refresh: ['product.get', 'source.list'],
-    onDone: () => go.to('Onboard2Learning', { product: productKey }),
+    onDone: () => go('Onboard2Learning', { product: productKey }),
   });
   const updateType = useAct('product.update', {
     refresh: ['product.get', 'product.profile_get'],

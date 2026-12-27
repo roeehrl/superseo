@@ -161,3 +161,105 @@ test('A conversation that a run left out is scored by the next, and after three 
   expect(row.risks).toHaveLength(1);
   expect(await world.eventsOf(left.id)).toEqual([]);
 });
+
+test('opportunity.dismissed proposes a decision and wakes supervisor at 3 dismissals, and only records own-run eval cases', async () => {
+  const { buildListeningQuery } = await import('@superseo/testing/builders/venue');
+  const { buildPlan } = await import('@superseo/testing/builders/plans');
+  const listeningQuery = await buildListeningQuery(world.app.build, {
+    org_id,
+    product_id: world.pad.id,
+    venue_id: world.hn.id,
+  });
+  await buildPlan(world.app.build, { org_id, product_id: world.pad.id });
+  const listenerRun = await buildRun(world.app.build, {
+    org_id,
+    product_id: world.pad.id,
+    agent_type: 'listener',
+    state: 'done',
+  });
+  await world.query(sql`delete from evaluations where task = 'listener.score'`);
+
+  const opps = await Promise.all([
+    question({ listening_query_id: listeningQuery.id, scored_run_id: listenerRun.id }),
+    question({ listening_query_id: listeningQuery.id, scored_run_id: listenerRun.id }),
+    question({ listening_query_id: listeningQuery.id, scored_run_id: listenerRun.id }),
+    question({ listening_query_id: listeningQuery.id, scored_run_id: listenerRun.id }),
+  ]);
+
+  let supervisorWoke = false;
+  const dismiss = async (oppId: string) => {
+    const { api } = world.app.main;
+    await api.database.transaction({ kind: 'job', app: 'app', orgId: org_id }, async (trx) => {
+      await trx
+        .updateTable('opportunities')
+        .set({ state: 'dismissed', dismissal_reason: 'wrong_audience', dismissed_at: world.now() })
+        .where('org_id', '=', org_id)
+        .where('id', '=', oppId)
+        .execute();
+      await jobCall({
+        trx,
+        jobKind: 'event.dispatch',
+        orgId: org_id,
+        clock: world.app.clock,
+        ids: api.ids,
+        jobs: api.ports.jobs,
+      }).emit({
+        name: 'opportunity.dismissed',
+        record: { kind: 'opportunity', id: oppId },
+        product_id: world.pad.id,
+      });
+    });
+    await world.worker.add('event.dispatch');
+    const ended = await world.work();
+    const { rows: pending } = await world.worker.pool.query<{ payload: { product_id?: string } }>(
+      `select j.payload from graphile_worker._private_jobs j
+       join graphile_worker._private_tasks t on t.id = j.task_id
+       where t.identifier = 'run.supervisor_turn'`,
+    );
+    if (
+      ended.some((job) => job.kind === 'run.supervisor_turn') ||
+      pending.some((job) => job.payload.product_id === world.pad.id)
+    ) {
+      supervisorWoke = true;
+    }
+  };
+
+  // Customer run must not enter platform evaluations.
+  for (const opp of opps) await dismiss(opp.id);
+  const items = await world.query<{ title: string; state: string; default_action: string }>(
+    sql`select title, state, default_action from plan_items where org_id = ${org_id} and product_id = ${world.pad.id}`,
+  );
+  expect(items).toEqual([
+    {
+      title: 'Review listening query after 3 "wrong audience" dismissals',
+      state: 'proposed',
+      default_action: 'wait',
+    },
+  ]);
+  expect(supervisorWoke).toBe(true);
+  expect(await world.query(sql`select task from evaluations where task = 'listener.score'`)).toEqual([]);
+
+  // Platform owner's own run IS recorded as an evaluation case.
+  const [owner] = await world.query<{ identity_id: string; email: string }>(
+    sql`select m.identity_id, i.email from memberships m
+        join identities i on i.id = m.identity_id
+        where m.org_id = ${org_id} and m.role = 'owner' and m.removed_at is null limit 1`,
+  );
+  await world.query(
+    sql`insert into platform_staff (identity_id, email, role, state, joined_at)
+        values (${owner?.identity_id}, ${owner?.email}, 'owner', 'active', ${world.now()})
+        on conflict (identity_id) do update set role = 'owner', state = 'active', joined_at = excluded.joined_at`,
+  );
+  try {
+    const own = await question({ listening_query_id: listeningQuery.id, scored_run_id: listenerRun.id });
+    await dismiss(own.id);
+    const [suite] = await world.query<{ cases: { key: string; came_from: string }[] }>(
+      sql`select cases from evaluations where task = 'listener.score'`,
+    );
+    expect(suite?.cases.map(({ key, came_from }) => ({ key, came_from }))).toEqual([
+      { key: `dismissed_${own.id}`, came_from: `own_run:${listenerRun.id}` },
+    ]);
+  } finally {
+    await world.query(sql`delete from platform_staff where identity_id = ${owner?.identity_id}`);
+  }
+});

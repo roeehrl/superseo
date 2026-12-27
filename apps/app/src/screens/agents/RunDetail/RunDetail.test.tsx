@@ -625,6 +625,24 @@ describe('RunDetail', () => {
     expect(page.getByText(/No draft version matched this run/i)).not.toBeNull();
     hiddenStep.unmount();
 
+    const hiddenSummaryRun: RunData = {
+      ...sampleRun,
+      steps: [{ ...firstStep, summary: { subject: 'run_trace', level_needed: 'full' } }],
+    };
+    const hiddenTree = await renderScreen('RunDetail', {
+      params: { run: runId, view: 'tree' },
+      answers: { ...answers, 'run.get': ok(hiddenSummaryRun) },
+    });
+    expect(page.getByTestId('step-1').textContent).toContain('Hidden at your level. Shown from Full.');
+    hiddenTree.unmount();
+
+    const hiddenFlat = await renderScreen('RunDetail', {
+      params: { run: runId, view: 'flat' },
+      answers: { ...answers, 'run.get': ok(hiddenSummaryRun) },
+    });
+    expect(within(page.getByTestId('step-1')).getByTestId('hidden-run_trace')).not.toBeNull();
+    hiddenFlat.unmount();
+
     const offline = await renderScreen('RunDetail', {
       params: { run: runId },
       person: 'member',

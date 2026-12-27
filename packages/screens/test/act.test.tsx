@@ -48,6 +48,16 @@ describe('an act', () => {
     expect(text()).toContain('Confirmed');
   });
 
+  it('keeps the ActAnswer live region mounted across idle and ok states', async () => {
+    const { press } = await draw({ 'fact.confirm': done });
+    const statusesBefore = page.getAllByRole('status');
+    expect(statusesBefore.length).toBeGreaterThan(0);
+    await press(button);
+    const live = statusesBefore.find((node) => node.textContent?.includes('Confirmed'));
+    expect(live).toBeDefined();
+    expect(document.body.contains(live ?? null)).toBe(true);
+  });
+
   it('does nothing when the person says no, and is a new act the next time', async () => {
     const { api, press } = await draw({ 'fact.confirm': needsConfirm('Three drafts are checked again.') });
     await press(button);
@@ -92,6 +102,29 @@ describe('an act', () => {
     await press('Stop it');
     expect(api.callsOf('approval.cancel')).toMatchObject([{ input: { approval_id: expect.any(String) } }]);
     expect(page.queryByRole('button', { name: 'Stop it' })).toBeNull();
+  });
+
+  it('omits links when waits or released answers point outside the app', async () => {
+    const baseWaits = waits();
+    const externalWaits = {
+      ...baseWaits,
+      approval: { ...baseWaits.approval, link: 'https://outside.example/approval' },
+    };
+    const waitsView = await draw({ 'fact.confirm': externalWaits });
+    await waitsView.press(button);
+    expect(text()).toContain('Waits for approval');
+    expect(page.queryByRole('link', { name: 'Open the request' })).toBeNull();
+    waitsView.unmount();
+
+    const baseReleased = released();
+    const externalReleased = {
+      ...baseReleased,
+      released_under: { ...baseReleased.released_under, link: 'https://outside.example/standing' },
+    };
+    const releasedView = await draw({ 'fact.confirm': externalReleased });
+    await releasedView.press(button);
+    expect(text()).toContain('10:00');
+    expect(page.queryByRole('link', { name: 'Open the standing approval' })).toBeNull();
   });
 
   it.each([

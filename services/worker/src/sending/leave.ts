@@ -18,6 +18,7 @@ import type { ApprovalRow } from '@superseo/api/release';
 import type { TaskKind } from '@superseo/api-contract/manifest/task-kinds';
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall, ReleasePayload } from '@superseo/api-contract/ports';
+import { isConnectorError } from '@superseo/connectors';
 import type { Trx } from '@superseo/db';
 import {
   beginSending,
@@ -365,8 +366,10 @@ export async function leave<Prepared, Answer>(
     const failed = failedAs(error, clock.now());
     if (failed.is === 'unknown') return unknown(failed.reason);
     if (failed.is === 'refused') return giveBack(row, failed.reason);
-    // What is being sent by another call keeps its mark. Transient waits clear `sending_since` without refusing.
-    if ((error as { kind?: string }).kind !== 'in_progress') {
+    // What is being sent by another call, or may already have arrived at the provider, keeps its mark.
+    const keepsMark =
+      isConnectorError(error) && (error.kind === 'in_progress' || error.happened === 'unknown');
+    if (!keepsMark) {
       await inDesk((desk) => clearSending(desk, approval_id));
     }
     return failed.until;

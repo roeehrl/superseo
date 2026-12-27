@@ -1,15 +1,18 @@
 /** The open thread: its messages, the work under each answer, and the composer. Chapter 18a section 8.8. */
+import { refusalWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, isHidden, LevelPlaceholder, ListReading } from '@superseo/screens/answer';
 import { type Read, useEveryPage } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { useChatAnswer } from '@superseo/screens/live';
 import {
   AgentBadge,
+  Announce,
   Avatar,
   Button,
   Card,
   Chip,
   Field,
+  Hidden,
   Link,
   Mono,
   Note,
@@ -170,17 +173,35 @@ const states = {
 } as const satisfies Record<Exclude<Run['state'], 'done'>, string>;
 
 function LiveChatAnswer({ runId }: { runId: string }) {
+  const { t, locale } = useWords();
+  const { words } = useEngine();
   const answer = useChatAnswer(runId);
-  if (answer.text === '' && answer.refusal === null) return null;
+  const refusalText =
+    answer.refusal === null
+      ? null
+      : (answer.refusal.next?.text ?? refusalWord(locale, answer.refusal.reason));
+  const statusText =
+    refusalText !== null
+      ? refusalText
+      : answer.state === 'streaming'
+        ? t('chats.run.running')
+        : answer.state === 'done'
+          ? words('answer.done')
+          : null;
   return (
-    <Stack gap={8} anchor={`chat-stream-${runId}`}>
-      {answer.text === '' ? null : <Prose>{answer.text}</Prose>}
-      {answer.refusal === null ? null : (
-        <Text size="small" tone="dim">
-          {answer.refusal.next?.text ?? answer.refusal.reason}
-        </Text>
+    <>
+      <Announce>{statusText === null ? null : <Hidden>{statusText}</Hidden>}</Announce>
+      {answer.text === '' && refusalText === null ? null : (
+        <Stack gap={8} anchor={`chat-stream-${runId}`}>
+          {answer.text === '' ? null : <Prose>{answer.text}</Prose>}
+          {refusalText === null ? null : (
+            <Text size="small" tone="dim">
+              {refusalText}
+            </Text>
+          )}
+        </Stack>
       )}
-    </Stack>
+    </>
   );
 }
 

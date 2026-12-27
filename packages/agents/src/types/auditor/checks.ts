@@ -9,6 +9,32 @@ export interface Fetched {
   readonly url: string;
   readonly status: number;
   readonly block: OutsideBlock | null;
+  readonly bytes?: number;
+  readonly redirects?: number;
+}
+
+const maxHtmlBytes = 2 * 1024 * 1024;
+const bareAnchors = new Set(['', 'here', 'click here', 'read more', 'more', 'link', 'this']);
+const encoder = new TextEncoder();
+
+export interface CrawledLink {
+  readonly url: string;
+  readonly text: string;
+}
+
+export interface CrawlPageInput {
+  readonly url: string;
+  readonly status?: number | null;
+  readonly bytes?: number;
+  readonly redirects?: number;
+  readonly is_home?: boolean;
+  readonly links?: readonly CrawledLink[];
+  readonly raw_text_length?: number;
+  readonly rendered_text_length?: number | null;
+  readonly content_hash?: string | null;
+  readonly previous_content_hash?: string | null;
+  readonly lastmod_declared?: string | null;
+  readonly previous_lastmod_declared?: string | null;
 }
 
 const longestPassage = 300;
@@ -85,20 +111,39 @@ const tagsOf = (html: string, name: string): string[] =>
   html.match(new RegExp(`<${name}\\b[^>]*>`, 'gi')) ?? [];
 
 /** The first HTML of a page, before any script ran. */
-export function pageFindings({ url, status, block }: Fetched): Finding[] {
+export function pageFindings({ url, status, block, bytes, redirects }: Fetched): Finding[] {
   const at = { address: url, block };
   if (status !== 200) {
     const why = `The page answers ${status}.`;
+    const skipped = [
+      'canonical',
+      'titles',
+      'markup_valid',
+      'rating_honest',
+      'size',
+      ...(redirects === undefined ? [] : ['redirects']),
+    ];
     // Nothing else can be said of it, and what failed here before is not put right by that.
     return [
       finding('indexable', why, at, { severity: 'serious' }),
-      ...['canonical', 'titles', 'markup_valid', 'rating_honest'].map((check) =>
-        settled(check, why, at, 'could_not_check'),
-      ),
+      ...skipped.map((check) => settled(check, why, at, 'could_not_check')),
     ];
   }
   const html = block?.text ?? '';
   const found: Finding[] = [];
+  const htmlBytes = bytes ?? encoder.encode(html).byteLength;
+  if (htmlBytes > maxHtmlBytes) {
+    found.push(
+      finding('size', `The HTML is ${htmlBytes} bytes, over the 2 MB limit.`, at, { severity: 'minor' }),
+    );
+  }
+  if (redirects !== undefined && redirects > 1) {
+    found.push(
+      finding('redirects', `The page took ${redirects} redirects; keep chains to one hop or fewer.`, at, {
+        severity: 'minor',
+      }),
+    );
+  }
   const noindex = tagsOf(html, 'meta').find(
     (tag) => /robots|googlebot/i.test(attribute(tag, 'name')) && /noindex/i.test(attribute(tag, 'content')),
   );
@@ -163,10 +208,12 @@ export function pageFindings({ url, status, block }: Fetched): Finding[] {
       );
     }
   }
-  const holds = {
+  const holds: Record<string, string> = {
     indexable: 'The page answers 200 and may be indexed.',
     canonical: 'The page names one canonical address.',
     titles: 'The page has one title and one main heading.',
+    size: 'The HTML is under 2 MB.',
+    ...(redirects === undefined ? {} : { redirects: 'The page takes at most one redirect.' }),
   };
   if (scripts.length > 0) {
     return withPasses(found, at, {
@@ -183,7 +230,130 @@ export function pageFindings({ url, status, block }: Fetched): Finding[] {
   ];
 }
 
-const searchCrawlers = ['googlebot', 'bingbot'];
+const searchCrawlers = ['googlebot', 'bingbot', 'oai-searchbot', 'perplexitybot', 'claude-searchbot'];
+
+const graphKey = (url: string): string => {
+  if (!URL.canParse(url)) return url;
+  const parsed = new URL(url);
+  const pathname = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, '') : parsed.pathname;
+  return `${parsed.origin}${pathname}`;
+};
+
+const isBareAnchor = (text: string): boolean =>
+  bareAnchors.has(
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/[.!?:]+$/, ''),
+  );
+
+const lastmodChanged = (before: string, after: string): boolean => {
+  const [beforeMs, afterMs] = [Date.parse(before), Date.parse(after)];
+  return Number.isFinite(beforeMs) && Number.isFinite(afterMs) ? beforeMs !== afterMs : before !== after;
+};
+
+/** Deterministic page and crawl-graph checks from chapter 09 section 5.1. */
+export function crawlFindings(pages: readonly CrawlPageInput[]): Finding[] {
+  const findings: Finding[] = [];
+  const hasGraph = pages.some((page) => page.links !== undefined);
+  const incoming = new Map<string, CrawledLink[]>();
+  if (hasGraph) {
+    for (const page of pages) {
+      const from = graphKey(page.url);
+      for (const link of page.links ?? []) {
+        const to = graphKey(link.url);
+        if (to === from) continue;
+        const list = incoming.get(to) ?? [];
+        list.push(link);
+        incoming.set(to, list);
+      }
+    }
+  }
+  for (const page of pages) {
+    const at = { address: page.url };
+    if (page.bytes !== undefined) {
+      findings.push(
+        page.bytes > maxHtmlBytes
+          ? finding('size', `The HTML is ${page.bytes} bytes, over the 2 MB limit.`, at, {
+              severity: 'minor',
+            })
+          : settled('size', 'The HTML is under 2 MB.', at),
+      );
+    }
+    if (page.redirects !== undefined) {
+      findings.push(
+        page.redirects > 1
+          ? finding(
+              'redirects',
+              `The page took ${page.redirects} redirects; keep chains to one hop or fewer.`,
+              at,
+              { severity: 'minor' },
+            )
+          : settled('redirects', 'The page takes at most one redirect.', at),
+      );
+    }
+    if (
+      page.raw_text_length !== undefined &&
+      page.rendered_text_length !== undefined &&
+      page.rendered_text_length !== null
+    ) {
+      const lacksMain =
+        page.rendered_text_length >= 200 &&
+        (page.raw_text_length < 200 || page.raw_text_length * 2 < page.rendered_text_length);
+      findings.push(
+        lacksMain
+          ? finding(
+              'server_rendered',
+              'The rendered page carries main content that is missing from the first HTML.',
+              at,
+              { severity: 'serious' },
+            )
+          : settled('server_rendered', 'The main content is present in the first HTML.', at),
+      );
+    }
+    if (
+      page.previous_lastmod_declared != null &&
+      page.lastmod_declared != null &&
+      page.previous_content_hash != null &&
+      page.content_hash != null
+    ) {
+      const dishonest =
+        lastmodChanged(page.previous_lastmod_declared, page.lastmod_declared) &&
+        page.content_hash === page.previous_content_hash;
+      findings.push(
+        dishonest
+          ? finding(
+              'dates_honest',
+              'The declared lastmod date moved without a change in the page content hash.',
+              at,
+              { severity: 'minor' },
+            )
+          : settled('dates_honest', 'The declared lastmod date matches changes to the content hash.', at),
+      );
+    }
+    if (
+      hasGraph &&
+      !page.is_home &&
+      (page.status === undefined || page.status === null || page.status === 200)
+    ) {
+      const links = incoming.get(graphKey(page.url)) ?? [];
+      if (links.length === 0) {
+        findings.push(
+          finding('internal_links', 'No other page links to this page.', at, { severity: 'minor' }),
+        );
+      } else if (links.every(({ text }) => isBareAnchor(text))) {
+        findings.push(
+          finding('internal_links', 'Only bare or generic anchor text links to this page.', at, {
+            severity: 'minor',
+          }),
+        );
+      } else {
+        findings.push(settled('internal_links', 'The page has descriptive internal links.', at));
+      }
+    }
+  }
+  return findings;
+}
 
 /** The groups of a robots.txt that close the whole site to a crawler that search needs. */
 export function robotsFindings(robots: Fetched | null, origin: string): Finding[] {

@@ -18,6 +18,7 @@ import {
   findPerson,
   makeFirst,
   type PersonRow,
+  preListEmailCheck,
   readPerson,
   releasedPlace,
   type ShownPerson,
@@ -121,8 +122,7 @@ export const people = mainPart(contracts, {
         await checkCanChange(ctx, person, email);
         if (email !== null) await checkFree(ctx, lead.id, email, person.id);
         set.email = email;
-        // What was found out about the old address says nothing about this one.
-        set.email_check = 'unchecked';
+        set.email_check = email === null ? 'unchecked' : await preListEmailCheck(email);
       }
       const page =
         given.email_source_url !== undefined

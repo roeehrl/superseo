@@ -54,7 +54,7 @@ export interface LiveReader extends Store<LiveState> {
   start(wait?: number): void;
   stop(): void;
   /** Tries at once: the connection or the person is back. A stream that has long said nothing is opened again. */
-  wake(): void;
+  wake(force?: boolean): void;
   /** The view of this tab, which intents are sent to. The stream is opened again with it. */
   setView(id: string | null): void;
   /** When the server last said anything. */
@@ -269,8 +269,12 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
         wait = shortestWait;
         continue;
       }
-      const least = end.kind === 'wait' ? Math.max(0, end.until - clock.now().getTime()) : wait / 2;
-      const spread = end.kind === 'wait' && least === 0 ? 0 : (wait / 2) * random();
+      const least =
+        end.kind === 'wait'
+          ? Math.max(0, end.until - clock.now().getTime())
+          : Math.max(shortestWait, wait / 2);
+      const spread =
+        end.kind === 'wait' ? (least === 0 ? 0 : (wait / 2) * random()) : (wait - least) * random();
       const slept = await sleep(least + spread, stop);
       wait = slept ? Math.min(wait * 2, longestWait) : shortestWait;
     }
@@ -296,11 +300,11 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
       tab.remove(cursorName);
       store.set({ state: 'off' });
     },
-    wake() {
+    wake(force = false) {
       if (running === null) return;
       // A phone that slept holds a connection that the network has long dropped, and nothing tells it so.
       const quiet = heardAt === null ? Number.POSITIVE_INFINITY : clock.now().getTime() - heardAt.getTime();
-      if (store.get().state !== 'live' || quiet > quietFor) current?.abort();
+      if (force || store.get().state !== 'live' || quiet > quietFor) current?.abort();
     },
     setView(id) {
       if (id === view) return;

@@ -148,6 +148,24 @@ describe('the view of a tab', () => {
     expect(drawn.address()).toBe('/leads');
   });
 
+  it('ignores intent and view messages missing view_id when no view is registered', async () => {
+    const drawn = await open('Main', {
+      ...linked,
+      'gui.view_register': refused('limit', 'No view registered.'),
+    } as typeof linked);
+    expect(drawn.api.callsOf('gui.view_register' as never)).toHaveLength(1);
+    drawn.api.stream.send('view', {
+      link: { name: 'Spoofed agent', login_id: mrfix, linked_at: link.linked_at, is_yours: true },
+    });
+    drawn.api.stream.send('intent', {
+      intent: { id: fixedId('gui_intent', 'no-view'), kind: 'show', body: { screen: 'Leads', params: {} } },
+    });
+    await drawn.settle();
+    expect(page.queryByTestId('agent-bar')).toBeNull();
+    expect(drawn.address()).toBe('/today');
+    expect(drawn.api.callsOf('gui.view_result_post' as never)).toEqual([]);
+  });
+
   it('has no bar without a link, and one that names the agent with it', async () => {
     await open('Main', mainAnswers as typeof linked);
     expect(page.queryByTestId('agent-bar')).toBeNull();

@@ -51,20 +51,39 @@ export interface Letter {
   readonly settings: Link;
 }
 
+// Mirrored from @superseo/ui (packages/ui/src/tokens/colors.ts day & space.ts radius) and @superseo/i18n
+// (directionOfTag/pseudoLocale) because @superseo/worker has no React/UI/i18n workspace dependency.
 const color = {
   paper: '#F1F4F0',
   chart: '#F8FAF7',
   card: '#FFFFFF',
   line: '#D3DAD2',
+  line2: '#B4BEB5',
   ink: '#0C1A1D',
-  dim: '#38494B',
-  faint: '#586869',
-  brand: '#A51F78',
-  brandInk: '#7A1458',
-  brandWash: '#F5E1EE',
-  sea: '#18379B',
+  ink2: '#38494B',
+  ink3: '#586869',
+  magenta: '#A51F78',
+  magentaInk: '#7A1458',
+  magentaWash: '#F5E1EE',
+  onMagenta: '#FFFFFF',
+  seaInk: '#18379B',
 } as const;
-const face = "'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+const radius = {
+  control: 6,
+  dialog: 10,
+  round: 999,
+} as const;
+const face = "'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+const titleFace = "'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif";
+const voiceFace = "Newsreader,'Iowan Old Style','Palatino Linotype',Georgia,serif";
+const rightToLeft = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi']);
+function directionOf(locale: string): 'ltr' | 'rtl' {
+  const [language = '', ...rest] = locale.toLowerCase().split(/[-_]/);
+  if (language === 'pseudo') return 'rtl';
+  const script = rest.find((part) => part.length === 4);
+  if (script !== undefined) return ['arab', 'hebr', 'thaa', 'syrc'].includes(script) ? 'rtl' : 'ltr';
+  return rightToLeft.has(language) ? 'rtl' : 'ltr';
+}
 
 export const safe = (text: string): string => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 const lines = (text: string): string => safe(text).replace(/\r?\n/g, '<br>');
@@ -76,16 +95,16 @@ const lines = (text: string): string => safe(text).replace(/\r?\n/g, '<br>');
 export const unlinked = (text: string): string =>
   text.replace(/\b[a-z][a-z0-9+.-]*:\/\//gi, '').replace(/(?<=[\p{L}\p{N}_-])\.(?=\p{L}{2,})/gu, '[.]');
 
-const style = (size: number, height: number, more = ''): string =>
-  `margin:0;font-family:${face};font-size:${size}px;line-height:${height}px;${more}`;
-const paragraph = (html: string, more = `color:${color.dim};`): string =>
+const style = (size: number, height: number, more = '', family = face): string =>
+  `margin:0;font-family:${family};font-size:${size}px;line-height:${height}px;${more}`;
+const paragraph = (html: string, more = `color:${color.ink2};`): string =>
   `<p style="${style(15, 23, more)}">${html}</p>`;
 const gap = (px: number): string =>
   `<div style="height:${px}px;line-height:${px}px;font-size:1px">&nbsp;</div>`;
 const well = (html: string): string =>
-  `<div style="background:${color.chart};border:1px solid ${color.line};border-radius:8px;padding:14px 16px">${html}</div>`;
+  `<div style="background:${color.chart};border:1px solid ${color.line};border-radius:${radius.control}px;padding:14px 16px">${html}</div>`;
 const anchor = ({ label, url }: Link, more = ''): string =>
-  `<a href="${safe(url)}" style="color:${color.sea};text-decoration:underline;${more}">${safe(label)}</a>`;
+  `<a href="${safe(url)}" style="color:${color.seaInk};text-decoration:underline;${more}">${safe(label)}</a>`;
 
 function partHtml(part: Part): string {
   switch (part.kind) {
@@ -97,15 +116,15 @@ function partHtml(part: Part): string {
     case 'exact':
       return well(`<div style="${style(14, 22, `color:${color.ink};`)}">${lines(part.text)}</div>`);
     case 'outside':
-      return `<div style="border-left:3px solid ${color.line};padding:2px 0 2px 14px">
-<p style="${style(12, 17, `color:${color.faint};`)}">${safe(part.from)}</p>
-<p style="${style(14, 22, `color:${color.dim};font-style:italic;`)}">${lines(part.text)}</p></div>`;
+      return `<div style="border:1px dashed ${color.line2};border-radius:${radius.control}px;padding:12px 14px;background:${color.card}">
+<p style="${style(12, 17, `color:${color.ink3};`)}">${safe(part.from)}</p>
+<p style="${style(14, 22, `color:${color.ink2};font-style:italic;`, voiceFace)}">${lines(part.text)}</p></div>`;
     case 'fields':
       return well(
         `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${part.rows
           .map(
             ([label, value]) =>
-              `<tr><td style="${style(13, 20, `color:${color.faint};padding:2px 14px 2px 0;vertical-align:top;white-space:nowrap;`)}">${safe(label)}</td><td style="${style(14, 20, `color:${color.ink};padding:2px 0;`)}">${lines(value)}</td></tr>`,
+              `<tr><td style="${style(13, 20, `color:${color.ink3};padding:2px 14px 2px 0;vertical-align:top;white-space:nowrap;`)}">${safe(label)}</td><td style="${style(14, 20, `color:${color.ink};padding:2px 0;`)}">${lines(value)}</td></tr>`,
           )
           .join('')}</table>`,
       );
@@ -119,25 +138,25 @@ function partHtml(part: Part): string {
           const detail =
             row.detail === undefined
               ? ''
-              : `<div style="${style(13, 18, `color:${color.faint};`)}">${safe(row.detail)}</div>`;
+              : `<div style="${style(13, 18, `color:${color.ink3};`)}">${safe(row.detail)}</div>`;
           const cell = `border-top:1px solid ${color.line};vertical-align:top;`;
-          return `<tr><td style="${cell}padding:10px 12px 10px 0"><div style="${style(15, 21, `color:${color.ink};`)}">${title}</div>${detail}</td><td align="right" style="${cell}${style(13, 21, `color:${color.faint};padding:10px 0;white-space:nowrap;`)}">${safe(row.side ?? '')}</td></tr>`;
+          return `<tr><td style="${cell}padding:10px 12px 10px 0"><div style="${style(15, 21, `color:${color.ink};`)}">${title}</div>${detail}</td><td align="right" style="${cell}${style(13, 21, `color:${color.ink3};padding:10px 0;white-space:nowrap;`)}">${safe(row.side ?? '')}</td></tr>`;
         })
         .join('')}</table>`;
   }
 }
 
 const eyebrow = (text: string): string =>
-  `<span style="${style(12, 17, `color:${color.faint};font-weight:600;letter-spacing:0.04em;text-transform:uppercase;`)}">${safe(text)}</span>`;
+  `<span style="${style(12, 17, `color:${color.ink3};font-weight:600;letter-spacing:0.04em;text-transform:uppercase;`)}">${safe(text)}</span>`;
 
 const sectionHtml = ({ heading, side, parts }: Section): string =>
-  `<tr><td style="padding:0 32px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 8px">${eyebrow(heading)}</td><td align="right" style="${style(13, 17, `color:${color.faint};padding:0 0 8px;`)}">${safe(side ?? '')}</td></tr></table>${parts.map(partHtml).join(gap(10))}</td></tr>`;
+  `<tr><td style="padding:0 32px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 8px">${eyebrow(heading)}</td><td align="right" style="${style(13, 17, `color:${color.ink3};padding:0 0 8px;`)}">${safe(side ?? '')}</td></tr></table>${parts.map(partHtml).join(gap(10))}</td></tr>`;
 
 export function letterHtml(letter: Letter): string {
   const { subject, chip, top, about, title, lead, sections, button, links, footer, promise } = letter;
-  const small = style(12, 18, `color:${color.faint};`);
+  const small = style(12, 18, `color:${color.ink3};`);
   return `<!doctype html>
-<html lang="${safe(letter.locale)}">
+<html lang="${safe(letter.locale)}" dir="${directionOf(letter.locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -147,16 +166,16 @@ export function letterHtml(letter: Letter): string {
 </head>
 <body style="margin:0;padding:0;background:${color.paper}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.paper}"><tr><td align="center" style="padding:28px 12px 40px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:616px;background:${color.card};border:1px solid ${color.line};border-radius:12px;border-collapse:separate">
-<tr><td style="padding:14px 32px;border-bottom:1px solid ${color.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="${style(16, 24, `color:${color.ink};font-weight:600;`)}">Super<b style="color:${color.brand}">SEO</b></td><td align="right"><span style="${style(12, 18, `display:inline-block;padding:3px 10px;border-radius:99px;background:${color.brandWash};color:${color.brandInk};font-weight:600;`)}">${safe(chip)}</span></td></tr></table></td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:616px;background:${color.card};border:1px solid ${color.line};border-radius:${radius.dialog}px;border-collapse:separate">
+<tr><td style="padding:14px 32px;border-bottom:1px solid ${color.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="${style(16, 24, `color:${color.ink};font-weight:600;`, titleFace)}">Super<b style="color:${color.magenta}">SEO</b></td><td align="right"><span style="${style(12, 18, `display:inline-block;padding:3px 10px;border-radius:${radius.round}px;background:${color.magentaWash};color:${color.magentaInk};font-weight:600;`)}">${safe(chip)}</span></td></tr></table></td></tr>
 <tr><td style="padding:28px 32px 26px">${
     top === null
       ? ''
-      : `<p style="${style(14, 20, `color:${color.brandInk};font-weight:600;`)}">${safe(top)}</p>${gap(12)}`
-  }${about === null ? '' : `<p style="${style(13, 18, `color:${color.faint};`)}">${safe(about)}</p>${gap(8)}`}<h1 style="${style(27, 33, `color:${color.ink};font-weight:600;letter-spacing:-0.01em;`)}">${safe(title)}</h1>${lead.map((text) => gap(10) + paragraph(lines(text))).join('')}</td></tr>
+      : `<p style="${style(14, 20, `color:${color.magentaInk};font-weight:600;`)}">${safe(top)}</p>${gap(12)}`
+  }${about === null ? '' : `<p style="${style(13, 18, `color:${color.ink3};`)}">${safe(about)}</p>${gap(8)}`}<h1 style="${style(27, 33, `color:${color.ink};font-weight:600;letter-spacing:-0.01em;`, titleFace)}">${safe(title)}</h1>${lead.map((text) => gap(10) + paragraph(lines(text))).join('')}</td></tr>
 ${sections.map(sectionHtml).join('\n')}
-<tr><td style="padding:0 32px 32px"><a href="${safe(button.url)}" style="${style(15, 44, `display:inline-block;padding:0 22px;border-radius:8px;background:${color.brand};color:#FFFFFF;font-weight:600;text-decoration:none;`)}">${safe(button.label)}</a>${links.map((link) => `${gap(12)}<div style="${style(13, 20)}">${anchor(link)}</div>`).join('')}</td></tr>
-<tr><td style="padding:16px 32px 20px;background:${color.chart};border-top:1px solid ${color.line};border-radius:0 0 12px 12px"><p style="${small}"><b style="color:${color.dim}">${safe(promise)}</b></p>${footer.map((text) => `${gap(6)}<p style="${small}">${safe(text)}</p>`).join('')}${gap(6)}<p style="${small}">${anchor(letter.settings)}</p></td></tr>
+<tr><td style="padding:0 32px 32px"><a href="${safe(button.url)}" style="${style(15, 44, `display:inline-block;padding:0 22px;border-radius:${radius.control}px;background:${color.magenta};color:${color.onMagenta};font-weight:600;text-decoration:none;`)}">${safe(button.label)}</a>${links.map((link) => `${gap(12)}<div style="${style(13, 20)}">${anchor(link)}</div>`).join('')}</td></tr>
+<tr><td style="padding:16px 32px 20px;background:${color.chart};border-top:1px solid ${color.line};border-radius:0 0 ${radius.dialog}px ${radius.dialog}px"><p style="${small}"><b style="color:${color.ink2}">${safe(promise)}</b></p>${footer.map((text) => `${gap(6)}<p style="${small}">${safe(text)}</p>`).join('')}${gap(6)}<p style="${small}">${anchor(letter.settings)}</p></td></tr>
 </table>
 </td></tr></table>
 </body>

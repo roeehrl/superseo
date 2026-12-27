@@ -9,6 +9,7 @@ import {
   Row,
   Text,
   useAnchorRegistry,
+  useInsets,
   useTheme,
 } from '@superseo/ui';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ import { AgentProvider, LinkedBar, ScrolledPage } from '../agent/index.ts';
 import { CallProvider } from '../call/context.tsx';
 import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
+import { InsideMainContext } from '../define/page.tsx';
 import { usePlace } from '../define/place.tsx';
 import { PaletteProvider } from '../palette/context.tsx';
 import { usePreferences, useSession } from '../session/use-session.ts';
@@ -144,14 +146,16 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
             <TopBar screen={screen} product={product} />
             {app.server === 'main' ? <PauseLine product={product} /> : <KillLine />}
             <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
-              <OfPage>
-                <ScrolledPage page={path}>
-                  {over}
-                  <View style={{ flexGrow: 1, gap: 16, padding: width === 'wide' ? 24 : 16 }}>
-                    {children}
-                  </View>
-                </ScrolledPage>
-              </OfPage>
+              <InsideMainContext value={true}>
+                <OfPage>
+                  <ScrolledPage page={path}>
+                    {over}
+                    <View style={{ flexGrow: 1, gap: 16, padding: width === 'wide' ? 24 : 16 }}>
+                      {children}
+                    </View>
+                  </ScrolledPage>
+                </OfPage>
+              </InsideMainContext>
             </View>
           </View>
         </View>
@@ -205,6 +209,7 @@ function SkipLink({ to, label }: { to: RefObject<HostInstance | null>; label: st
 /** The mark only. Setting a product up has its five steps under it. */
 function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
   const { colors } = useTheme();
+  const insets = useInsets();
   const { t } = useFrameWords();
   const { raw, address } = usePlace();
   const isStep = screen?.step != null;
@@ -218,7 +223,13 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
         <LinkedBar screen={screen} product={product?.name ?? null} onHeight={onInset} />
         <View
           role="banner"
-          style={{ paddingHorizontal: 24, paddingVertical: 12, backgroundColor: colors.chart, gap: 8 }}
+          style={{
+            paddingHorizontal: 24,
+            paddingTop: 12 + insets.top,
+            paddingBottom: 12,
+            backgroundColor: colors.chart,
+            gap: 8,
+          }}
         >
           <Row gap={8}>
             <Logo />
@@ -232,12 +243,14 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
           </Row>
         </View>
         {isStep && screen !== null ? <StepLadder screen={screen} product={product} /> : null}
-        <View role="main" style={{ flex: 1, minHeight: 0 }}>
-          <OfPage>
-            <ScrolledPage page={address.split('?')[0] ?? address}>
-              <View style={{ flexGrow: 1, ...(flush ? {} : { gap: 16, padding: 24 }) }}>{children}</View>
-            </ScrolledPage>
-          </OfPage>
+        <View role="main" style={{ flex: 1, minHeight: 0, paddingBottom: insets.bottom }}>
+          <InsideMainContext value={true}>
+            <OfPage>
+              <ScrolledPage page={address.split('?')[0] ?? address}>
+                <View style={{ flexGrow: 1, ...(flush ? {} : { gap: 16, padding: 24 }) }}>{children}</View>
+              </ScrolledPage>
+            </OfPage>
+          </InsideMainContext>
         </View>
       </View>
     </Chrome>

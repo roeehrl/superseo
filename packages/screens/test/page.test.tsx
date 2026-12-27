@@ -2,7 +2,7 @@
 
 import { fixedId } from '@superseo/testing/ids';
 import { act, screen as page } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DataOf } from '../src/define/types.ts';
 import { readHealth } from '../src/session/sign-in/health.ts';
 import { away, broken, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
@@ -94,6 +94,7 @@ describe('what is there instead of a screen', () => {
     console.error = () => {};
     try {
       await renderScreen('Knowledge');
+      expect(page.getAllByRole('main')).toHaveLength(1);
       expect(text()).toContain('This page could not be opened');
       expect(page.getByRole('button', { name: 'Retry' })).toBeTruthy();
     } finally {
@@ -153,6 +154,20 @@ describe('a reading on the page', () => {
     });
     expect(text()).toContain('Too many calls in this minute.');
     expect(text()).toContain('9:01');
+  });
+
+  it('does not render unvalidated external links from refusal next.link', async () => {
+    await renderScreen('ProductProfile', {
+      params: { product },
+      answers: {
+        ...answers,
+        'fact.list': refused('state', 'Moved outside.', {
+          link: 'https://evil.example/phish',
+        }),
+      },
+    });
+    expect(text()).toContain('Moved outside.');
+    expect(page.queryByRole('link', { name: 'Go there' })).toBeNull();
   });
 
   it('names the request of a fault, and reads again on Retry', async () => {
@@ -217,6 +232,27 @@ describe('a reading on the page', () => {
     await press('1 new');
     expect(text()).toContain('Pad is new');
     expect(page.queryByRole('button', { name: '1 new' })).toBeNull();
+  });
+
+  it('mounts the ListReading live region before data finishes loading', async () => {
+    let release: () => void = () => {};
+    const pending = new Promise<ReturnType<typeof factsPage>>((resolve) => {
+      release = () => resolve(factsPages());
+    });
+    const drawnPromise = renderScreen('ProductProfile', {
+      params: { product },
+      answers: {
+        ...answers,
+        'fact.list': () => pending,
+      },
+    });
+    await vi.waitFor(() => expect(page.queryAllByRole('status').length).toBeGreaterThan(0));
+    const before = page.getAllByRole('status');
+    release();
+    const drawn = await drawnPromise;
+    expect(before.some((node) => document.body.contains(node))).toBe(true);
+    expect(text()).toContain('Pad runs offline');
+    drawn.unmount();
   });
 
   it('keeps what it has when it could not be refreshed, and says from when it is', async () => {

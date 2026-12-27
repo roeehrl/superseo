@@ -1,10 +1,17 @@
 /** What a session of `asset.capture_start` is told to record, and what becomes of its files. Chapter 11 section 5.5. */
+import { orgFileKey } from '@superseo/api-contract/ports';
 import { json } from '@superseo/db';
 import { buildRun, buildRunContent } from '@superseo/testing/builders/knowledge_agents';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildCaptureScript } from '@superseo/testing/builders/stores_oss';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { deviceOf, howToRecord, sharesOf, takesInOneSession } from '../../domain/browser/captures.ts';
+import {
+  deviceOf,
+  howToRecord,
+  openCaptures,
+  sharesOf,
+  takesInOneSession,
+} from '../../domain/browser/captures.ts';
 import { codonic } from '../../testing.ts';
 import { cloudOf, createLiveApp, endAll, type LiveApp } from './world.ts';
 
@@ -333,4 +340,27 @@ it('knows how many files of a scene one session can make, and tells the Operator
   expect(words).toContain('Begin each next file by opening https://demo.pad.dev/app again');
   expect(words).toContain('`look` right after that step');
   expect(words).toContain('`goal_met: true`');
+});
+
+it('leaves preparing capture files that do not belong to a capture script alone', async () => {
+  const { id: product_id } = await buildProduct(live.app.build, { org_id });
+  const { id: run_id } = await buildRun(live.app.build, {
+    org_id,
+    product_id,
+    agent_type: 'operator',
+    state: 'done',
+    finished_at: live.app.clock.now(),
+  });
+  const standalone = await live.app.build.row('files', {
+    org_id,
+    product_id,
+    run_id,
+    kind: 'capture',
+    state: 'preparing',
+    name: 'Console screenshot',
+    r2_key: orgFileKey(org_id, 'capture', `standalone-${live.app.build.next()}`),
+    content_type: 'image/jpeg',
+  });
+  const found = await live.app.owner.transaction(job, (trx) => openCaptures({ trx, orgId: org_id } as never));
+  expect(found.map(({ file_id }) => file_id)).not.toContain(standalone.id);
 });

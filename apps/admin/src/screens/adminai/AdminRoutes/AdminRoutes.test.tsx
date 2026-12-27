@@ -339,6 +339,10 @@ describe('AdminRoutes', () => {
     expect(drawn.api.callsOf('model.route_draft_save')).toMatchObject([
       { input: { task: 'drafter.write', kind: 'decision', note: 'Try gemini second' } },
     ]);
+    expect((page.getByTestId('draft-note') as HTMLInputElement).value).toBe('');
+    expect(page.getByText('Saved draft version 3. It serves nothing until promoted.')).not.toBeNull();
+    await drawn.user.type(page.getByTestId('draft-note'), 'Next edit');
+    expect(page.queryByText('Saved draft version 3. It serves nothing until promoted.')).toBeNull();
 
     const dl = page.getByTestId('task-deadline') as HTMLInputElement;
     await drawn.user.clear(dl);

@@ -396,10 +396,10 @@ const afterReply: Rule = async (event, about, kit) => {
         { mode: 'write', ...campaignOf(thread) },
       ),
     );
-  const task = (title: string, why: string) =>
+  const task = (kind: string, title: string, why: string) =>
     hand.call('task.create', {
       product_id: about.productId,
-      kind: 'other',
+      kind,
       group: 'unblock',
       title,
       why,
@@ -421,14 +421,15 @@ const afterReply: Rule = async (event, about, kit) => {
   if (kind === 'interested') {
     if (detail === 'names_terms')
       await task(
+        'outreach.offer',
         'Decide on the terms',
         'The reply names a price or terms. No answer is drafted before you decide.',
       );
     else if (detail === 'already_done')
-      await task('Record the outcome', 'The reply says that it is done already.');
+      await task('outreach.outcome', 'Record the outcome', 'The reply says that it is done already.');
     else if (detail === 'refers_someone')
       await (colleague === null
-        ? task('Add the person they named', 'The reply refers us to someone.')
+        ? task('outreach.outcome', 'Add the person they named', 'The reply refers us to someone.')
         : newLead());
     else await answer();
   } else if (kind === 'not_now') {
@@ -446,6 +447,7 @@ const afterReply: Rule = async (event, about, kit) => {
   } else if (kind === 'out_of_office') {
     if (detail === 'asks_for_proof')
       await task(
+        'outreach.challenge',
         'Show that a person writes',
         'Their mail system asks the sender to prove that they are a person.',
       );

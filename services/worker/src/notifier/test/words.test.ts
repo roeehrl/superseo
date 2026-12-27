@@ -59,6 +59,17 @@ describe('a letter', () => {
     const links = [...html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url);
     expect(links).toEqual([letter.button.url, letter.settings.url]);
     expect(html).not.toMatch(/<form|<input|<button|<img/);
+    expect(html).toContain("'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
+    expect(html).not.toContain('Instrument Sans');
+    expect(html).toContain('<html lang="en" dir="ltr">');
+    expect(html).toContain('border:1px dashed #B4BEB5');
+    expect(html).not.toContain('border-left:');
+    expect(html).toContain('border-radius:10px');
+    expect(html).toContain('border-radius:6px');
+    expect(html).toContain('border-radius:999px');
+    for (const rtl of ['he', 'ar-EG', 'pseudo']) {
+      expect(letterHtml({ ...letter, locale: rtl })).toContain(`<html lang="${rtl}" dir="rtl">`);
+    }
   });
 
   it('says in plain text what it says in HTML', () => {

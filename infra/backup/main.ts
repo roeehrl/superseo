@@ -80,6 +80,11 @@ async function named(name: string | undefined): Promise<string> {
 async function make(why: string): Promise<void> {
   const publicKey = variable('BACKUP_PUBLIC_KEY');
   // The check is that of age itself, but a secret key put here by mistake would be shown in a list of programs.
+  if (publicKey.startsWith('age1pq1')) {
+    throw new Wrong(
+      'BACKUP_PUBLIC_KEY is a post-quantum recipient (age1pq1...), which container age 1.2.1 cannot encrypt to. Generate a classic X25519 key with age-keygen -pq=false',
+    );
+  }
   if (!/^age1[0-9a-z]{58,}$/.test(publicKey)) {
     throw new Wrong('BACKUP_PUBLIC_KEY is no public key of age. It begins with age1');
   }

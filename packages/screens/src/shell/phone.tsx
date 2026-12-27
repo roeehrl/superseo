@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { type ScreenInfo, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
+import { InsideMainContext } from '../define/page.tsx';
 import { useStore } from '../define/store.ts';
 import { Bell } from './bell.tsx';
 import type { MenuCounts } from './counts.ts';
@@ -53,10 +54,12 @@ export function PhoneShell({ screen, pattern, counts, product, children }: Phone
   const engine = useEngine();
   const { app } = engine;
   const { colors } = useTheme();
+  const insets = useInsets();
   const { t, locale } = useFrameWords();
   const title = useStore(engine.title);
   const given = usePageHeadWords();
   const isOfPhone = screen?.shell === 'phone';
+  const hasTabs = app.server === 'main' && screenOf(app, 'PhoneToday') !== undefined;
   const named = screen === null ? title : screenName(locale, screen.name as never);
   const back = starts.has(pattern)
     ? undefined
@@ -88,19 +91,21 @@ export function PhoneShell({ screen, pattern, counts, product, children }: Phone
       )}
       {app.server === 'main' ? <PauseLine product={product} /> : <KillLine />}
       <View role="main" style={{ flex: 1, minHeight: 0 }}>
-        {isOfPhone ? (
-          children
-        ) : (
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ padding: 16 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
-        )}
+        <InsideMainContext value={true}>
+          {isOfPhone ? (
+            children
+          ) : (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{ padding: 16, paddingBottom: hasTabs ? 16 : 16 + insets.bottom }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          )}
+        </InsideMainContext>
       </View>
-      {app.server === 'main' && screenOf(app, 'PhoneToday') !== undefined ? (
+      {hasTabs ? (
         <PhoneTabs
           label={t('shell.nav.phone')}
           current={current}

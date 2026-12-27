@@ -9,6 +9,7 @@
     "./registry": "./src/registry/index.ts",
     "./registry/types": "./src/registry/types.ts",
     "./screens": "./src/screens/index.ts",
+    "./manifest/agent-operations": "./src/manifest/agent-operations.ts",
     "./manifest/*": "./src/manifest/*.ts",
     "./ports": "./src/ports/index.ts",
     "./ops": "./src/ops/index.ts",

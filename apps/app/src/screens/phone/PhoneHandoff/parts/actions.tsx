@@ -1,6 +1,6 @@
 /** Foot controls for PhoneHandoff: take over, hand back, ask another member, stop session. Chapter 18b section 6.3. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { useEveryPage } from '@superseo/screens/data';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Announce,
@@ -246,6 +246,9 @@ export function Foot({ session, handoff }: { session: Session; handoff: Handoff 
     refresh: [...handoffRefresh],
     onDone: () => setDoneMsg(t('phoneHandoff.act.return.done')),
   });
+  const whyNotReturn = useWhyNot('browser.handoff_return');
+  const whyNotAssign = useWhyNot('browser.handoff_assign');
+  const whyNotStop = useWhyNot('browser.session_close');
 
   if (isSessionOver(session)) return null;
   const isOpen = handoff?.state === 'open';
@@ -280,6 +283,8 @@ export function Foot({ session, handoff }: { session: Session; handoff: Handoff 
             kind="primary"
             icon="cursor"
             block
+            disabled={whyNotReturn !== null}
+            reason={whyNotReturn ?? undefined}
             onPress={() => {
               setDoneMsg(null);
               setModal('return');
@@ -307,6 +312,8 @@ export function Foot({ session, handoff }: { session: Session; handoff: Handoff 
               label={t('phoneHandoff.act.assign')}
               kind="ghost"
               icon="user"
+              disabled={whyNotAssign !== null}
+              reason={whyNotAssign ?? undefined}
               onPress={() => {
                 setDoneMsg(null);
                 setModal('assign');
@@ -320,6 +327,8 @@ export function Foot({ session, handoff }: { session: Session; handoff: Handoff 
             label={t('phoneHandoff.act.stop')}
             kind="ghost"
             icon="stop"
+            disabled={whyNotStop !== null}
+            reason={whyNotStop ?? undefined}
             onPress={() => {
               setDoneMsg(null);
               setModal('stop');

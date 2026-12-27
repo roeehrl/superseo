@@ -330,9 +330,33 @@ describe('what a phone kept', () => {
 
   it('goes when the role changed since', async () => {
     const { session, platform } = world({ phone: true, person: personOf('main', 'viewer') });
+    const order: string[] = [];
+    let finishInFlight: () => void = () => {};
+    session.onOtherOwner(async () => {
+      order.push('forget-start');
+      await new Promise<void>((resolve) => {
+        finishInFlight = () => {
+          platform.seen.kept.set('stale-under-old-role', '{}');
+          order.push('in-flight-write-done');
+          resolve();
+        };
+      });
+      order.push('forget-end');
+    });
+    const clear = platform.kept?.clear.bind(platform.kept);
+    if (clear !== undefined && platform.kept !== null) {
+      vi.spyOn(platform.kept, 'clear').mockImplementation(async () => {
+        order.push('kept-clear');
+        await clear();
+      });
+    }
     platform.seen.kept.set('session', JSON.stringify({ ...personOf('main', 'viewer'), role: 'owner' }));
     platform.seen.kept.set('a reading of an owner', '{}');
-    await session.start();
+    const started = session.start();
+    await vi.waitFor(() => expect(order).toEqual(['forget-start']));
+    finishInFlight();
+    await started;
+    expect(order).toEqual(['forget-start', 'in-flight-write-done', 'forget-end', 'kept-clear']);
     expect([...platform.seen.kept.keys()]).toEqual(['session']);
   });
 

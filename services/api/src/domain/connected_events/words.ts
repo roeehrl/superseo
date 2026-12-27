@@ -2,7 +2,13 @@
  * What a notice says in the app, from the string catalog, in the reader's language and time zone. Chapter 28
  * section 8.3. The values are those that the notifier stored with the notice: names, dates and counts.
  */
-import { noticeRules, type WordingPart, wordingParts } from '@superseo/api-contract/manifest/notices';
+import {
+  noticeRules,
+  unnamedNotices,
+  type WordingKeys,
+  type WordingPart,
+  wordingParts,
+} from '@superseo/api-contract/manifest/notices';
 import { catalogs, createFormatter, formatMessage, type Locale, type MessageKey } from '@superseo/i18n';
 import type { DecisionKind } from '../machines/index.ts';
 import type { NoticeRow } from './records.ts';
@@ -102,7 +108,9 @@ export interface TextFor {
 
 export type NoticeText = Record<WordingPart, string>;
 
-const told = new Set<string>(noticeRules.map(({ event }) => event));
+const wordingByEvent = new Map<string, WordingKeys>(
+  [...noticeRules, ...unnamedNotices].map(({ event, wording }) => [event, wording]),
+);
 
 export function noticeText(
   notice: Pick<NoticeRow, 'event' | 'record_kind' | 'params' | 'ends_at'>,
@@ -110,7 +118,8 @@ export function noticeText(
 ): NoticeText {
   const { event } = notice;
   const params = notice.params as Values;
-  if (!told.has(event)) throw new Error(`No rule tells of ${event}`);
+  const wording = wordingByEvent.get(event);
+  if (wording === undefined) throw new Error(`No rule tells of ${event}`);
   const format = createFormatter(locale, { timeZone: zone });
   const ends = notice.ends_at ?? textOf(params.until);
   const when = ends === null ? null : event === 'runway.low' ? format.day(ends) : format.dateTime(ends);
@@ -130,7 +139,7 @@ export function noticeText(
     count: 1,
   };
   const say = (part: WordingPart): string => {
-    const key = `notice.${event}.${part}` as MessageKey;
+    const key = wording[part] as MessageKey;
     return formatMessage(locale, catalogs[locale][key] ?? catalogs.en[key], values);
   };
   const text = Object.fromEntries(wordingParts.map((part) => [part, say(part)])) as NoticeText;

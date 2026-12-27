@@ -86,7 +86,7 @@ function RunDetail() {
   const stopAct = useAct('run.stop', { refresh: ['run.get', 'run.step_get'] });
   const retryAct = useAct('run.retry', {
     onDone: (data) => {
-      go.to('RunDetail', { run: data.run_id });
+      go('RunDetail', { run: data.run_id });
     },
   });
   const exportAct = useAct('run.trace_export', {});

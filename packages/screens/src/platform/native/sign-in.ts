@@ -33,7 +33,12 @@ export const signInWay: SignInWay = {
     const challenge = base64url(new Uint8Array(hash));
     const result = await openAuthSessionAsync(`${apiOrigin}/auth/google/phone?challenge=${challenge}`, back);
     if (result.type !== 'success') return null;
-    const { searchParams } = new URL(result.url);
+    let searchParams: URLSearchParams;
+    try {
+      ({ searchParams } = new URL(result.url));
+    } catch {
+      return { error: 'google_refused', detail: null, retryAt: null };
+    }
     const code = searchParams.get('code');
     if (code !== null) return { code, verifier };
     return {

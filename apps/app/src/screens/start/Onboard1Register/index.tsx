@@ -108,7 +108,7 @@ function Onboard1Register() {
     refresh: ['product.list'],
     onDone: (data) => {
       if (data.run_id !== null) {
-        go.to('Onboard2Learning', { product: data.product.key });
+        go('Onboard2Learning', { product: data.product.key });
       } else {
         setRegistered(data);
       }
@@ -250,7 +250,7 @@ function Onboard1Register() {
                           : t(productStateKey[item.state])}
                       </Chip>
                     }
-                    onPress={() => go.to('ProductOverview', { product: item.key })}
+                    onPress={() => go('ProductOverview', { product: item.key })}
                   />
                 ))}
               </List>
@@ -366,7 +366,7 @@ function Onboard1Register() {
               kind="primary"
               size="large"
               iconEnd="arrow"
-              onPress={() => go.to('Onboard2Learning', { product: registered.product.key })}
+              onPress={() => go('Onboard2Learning', { product: registered.product.key })}
             />
           ) : (
             <ActButton

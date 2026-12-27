@@ -7,6 +7,7 @@ export interface QueuedJob {
   readonly run_at: Date | null;
   readonly key: string | null;
   readonly queue: string | null;
+  readonly keep_later?: boolean;
 }
 
 /**

@@ -1,6 +1,7 @@
 /** Detail card for an opened Lesson: evidence, diff, prediction, runs, and acts. Chapter 18a §12.6, §14 row 39. */
 import { instructionLayers } from '@superseo/api-contract/manifest/agents';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, Outside, RecordLink } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -57,6 +58,8 @@ export function LessonDetailCard({
     refresh: ['lesson.list', 'lesson.get'],
     onDone: () => onDone(t('lessons.undo_done')),
   });
+  const rejectWhyNot = useWhyNot('lesson.reject');
+  const rollbackWhyNot = useWhyNot('lesson.rollback');
 
   if (detail.state === 'refused' && detail.refusal.reason === 'not_found') {
     return (
@@ -353,7 +356,13 @@ export function LessonDetailCard({
                       anchor="accept"
                       elsewhere
                     />
-                    <Button label={t('lessons.reject')} onPress={onReject} anchor="reject" />
+                    <Button
+                      label={t('lessons.reject')}
+                      onPress={onReject}
+                      anchor="reject"
+                      disabled={rejectWhyNot !== null}
+                      reason={rejectWhyNot ?? undefined}
+                    />
                   </>
                 ) : null}
                 {lesson.state === 'applied' ? (
@@ -362,6 +371,8 @@ export function LessonDetailCard({
                     kind="danger"
                     onPress={onRollback}
                     anchor="rollback"
+                    disabled={rollbackWhyNot !== null}
+                    reason={rollbackWhyNot ?? undefined}
                   />
                 ) : null}
               </Row>

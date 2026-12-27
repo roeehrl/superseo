@@ -427,4 +427,69 @@ describe('ProductNumbers', () => {
       expect(drawn.api.callsOf('metric.query').length).toBeGreaterThan(before);
     });
   });
+
+  it('includes pkg.downloads in the open_source cloners funnel step', async () => {
+    const ossId = fixedId('product', 'hopsesh');
+    const ossRow = record(productRowSchema, {
+      id: ossId,
+      key: 'hopsesh',
+      name: 'hopsesh',
+      type: 'open_source',
+      state: 'planned',
+      paused: false,
+      created_at: '2026-10-05T09:00:00.000Z',
+    });
+    const cloners = {
+      ...record(metricValueSchema, {
+        metric: 'github.cloners',
+        product_id: ossId,
+        name: 'Unique cloners',
+        surface: 'oss',
+        source: 'GitHub',
+        unit: 'count',
+        value: 200,
+        previous: 150,
+        difference: 50,
+        state: 'ok',
+        window: windowDays,
+        last_day: '2027-01-10',
+        lineage: 'github.cloners?p=hopsesh',
+      }),
+      series: [],
+    };
+    const downloads = {
+      ...record(metricValueSchema, {
+        metric: 'pkg.downloads',
+        product_id: ossId,
+        name: 'Package installs',
+        surface: 'oss',
+        source: 'Homebrew',
+        unit: 'count',
+        value: 64,
+        previous: 40,
+        difference: 24,
+        state: 'ok',
+        window: windowDays,
+        last_day: '2027-01-10',
+        lineage: 'pkg.downloads?p=hopsesh',
+      }),
+      series: [],
+    };
+    await renderScreen('ProductNumbers', {
+      answers: {
+        ...answers,
+        'product.list': ok(sample('product.list', { items: [ossRow], next_cursor: null })),
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [cloners, downloads],
+            window: windowDays,
+            previous_window: null,
+            next_cursor: null,
+          }),
+        ),
+      },
+      params: { product: 'hopsesh', window: '28d' },
+    });
+    expect(page.getByText('264')).toBeTruthy();
+  });
 });

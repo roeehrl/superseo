@@ -1,5 +1,9 @@
 /** The admin app before the same platform as the main one. */
+import { buildOf } from '../../../app/e2e/support/platform.ts';
+import { deployedHeaders } from '../../../app/e2e/support/web-headers.ts';
 import { apiOf, expect, origins, people, signInWithGoogle, staff, test } from './index.ts';
+
+const host = (origin: string) => new URL(origin).host;
 
 test('one of the staff signs in with Google and the admin app opens', async ({ page }) => {
   await page.goto('/sign-in');
@@ -20,4 +24,12 @@ test('a session of one app is none in the other', async ({ open }) => {
   await expect(main).toHaveURL(`${origins.app}/today`);
   await main.goto(`${origins.admin}/`);
   await expect(main).toHaveURL(new RegExp(`^${origins.admin}/sign-in`));
+});
+
+test('the headers of infra/web reach the browser, and hold for the admin app', async ({ page, problems }) => {
+  const response = await page.goto('/sign-in');
+  const sent = deployedHeaders([buildOf('admin'), host(apiOf.admin), host(origins.files)]);
+  expect(sent.size).toBe(7);
+  for (const [name, value] of sent) expect(response?.headers()[name], name).toBe(value);
+  expect(problems.heard).toEqual([]);
 });

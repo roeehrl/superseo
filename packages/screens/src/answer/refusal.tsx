@@ -11,7 +11,7 @@ import { type Engine, useEngine } from '../define/engine.ts';
 
 /** The address that a refusal points to: a link, or a screen that opens without a record. */
 function nextAddress(engine: Engine, { next }: Refusal): string | null {
-  if (next?.link !== undefined) return engine.inside(next.link) ?? next.link;
+  if (next?.link !== undefined) return engine.inside(next.link);
   const screen = next?.screen === undefined ? undefined : screenOf(engine.app, next.screen);
   if (screen === undefined || screen.params.some(({ required }) => required === true)) return null;
   return addressOf(screen);

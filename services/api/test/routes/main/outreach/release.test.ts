@@ -704,21 +704,42 @@ describe('a start under a standing approval', () => {
     expect((await start(next.id)).status).toBe('pending_approval');
   });
 
-  test('a single note always waits for per-item approval, even under an email_first standing approval', async () => {
-    const { product_id, campaign, audience, mailbox: from } = await covered();
+  test('a note to one founder is released under it, and one outside of the rule waits for a person', async () => {
+    const { product_id, campaign, audience, mailbox: from, standing } = await covered();
     const lead = { campaign_id: campaign.id, audience_id: audience.id };
     const values = { mailbox_id: from.id, campaign_id: campaign.id };
     const inside = await noteDraft(app, product_id, email, values, { role: 'Founder' }, lead);
-    const reads = app.fakes.jobs.of('release.second_reader').length;
-    const answer = await app.as.member.call('outreach.note_send', { draft_version_id: inside.version.id });
-    if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
-    expect(app.fakes.jobs.of('release.second_reader')).toHaveLength(reads);
-    expect(await app.find('approvals', answer.approval.id)).toMatchObject({
-      kind: 'item',
-      state: 'pending',
-      standing_kind: null,
+    const send = async (draft_version_id: string) => {
+      const answer = await app.as.member.call('outreach.note_send', { draft_version_id });
+      if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+      return answer.approval.id;
+    };
+    await send(inside.version.id);
+    expect(app.fakes.jobs.of('release.second_reader').at(-1)?.payload).toMatchObject({
+      draft_version_id: inside.version.id,
+    });
+    const { released } = await asWorker((desk) =>
+      finishReading(
+        desk,
+        { draft_version_id: inside.version.id, standing_approval_id: standing.id },
+        { said: 'agreed' },
+      ),
+    );
+    expect(released).toHaveLength(1);
+    const approval_id = released[0] ?? '';
+    expect((await letGo(approval_id)).status).toMatch(/ok|released/);
+    expect(await app.find('approvals', approval_id)).toMatchObject({
+      kind: 'standing',
+      standing_approval_id: standing.id,
       operation: 'outreach.note_send',
     });
+    expect(app.fakes.jobs.of('send.approved').at(-1)?.payload).toMatchObject({ approval_id });
+
+    const outside = await noteDraft(app, product_id, email, values, { role: 'Intern' }, lead);
+    const reads = app.fakes.jobs.of('release.second_reader').length;
+    const waits = await send(outside.version.id);
+    expect(app.fakes.jobs.of('release.second_reader')).toHaveLength(reads);
+    expect(await app.find('approvals', waits)).toMatchObject({ kind: 'item', state: 'pending' });
   });
 
   test('a change while the second reader reads withdraws what it reads', async () => {

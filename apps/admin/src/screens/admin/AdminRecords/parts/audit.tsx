@@ -1,4 +1,5 @@
 /** Audit log, feature switch history, and security events (Admin only). */
+import { refusalWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
@@ -234,7 +235,7 @@ export function AuditPart({
     by?: string | null;
   }) => void;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const [orgText, setOrgText] = useState(org ?? '');
   const [byText, setByText] = useState(by ?? '');
@@ -419,7 +420,7 @@ export function AuditPart({
                       )}
                       {refusal === null ? null : (
                         <Text size="small" tone="foul">
-                          {t('adminRecords.audit.refused', { reason: refusal.reason })}
+                          {t('adminRecords.audit.refused', { reason: refusalWord(locale, refusal.reason) })}
                         </Text>
                       )}
                     </Col>

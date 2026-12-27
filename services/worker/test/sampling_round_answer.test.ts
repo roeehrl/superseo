@@ -537,4 +537,59 @@ describe('an engine by its API', () => {
     // The canary, four prompts, and the second try of the one.
     expect(asked).toHaveLength(6);
   });
+
+  test('marks a new model annotation when a later API round answers with another model', async () => {
+    await connectProvider(app, {
+      org_id,
+      provider: 'chatgpt',
+      credential: { api_key: 'sk-test-chatgpt-key' },
+    });
+    let model = 'model-a';
+    apiHandler = async () =>
+      okJson({
+        model,
+        output: [{ type: 'message', content: [{ type: 'output_text', text: '144', annotations: [] }] }],
+      });
+    try {
+      const world = await open({ api_engines: ['chatgpt'], accounts: false, prompts: 1 }, () => good);
+      await world.go(1);
+      // A consumer run on another model must not affect the API series comparison.
+      const [consumerRound] = await query<{ id: string }>(
+        app,
+        sql`insert into sample_rounds (org_id, product_id, prompt_set_id, set_version, trigger, state, opens_at, opened_at, closed_at)
+            values (${org_id}, ${world.product.id}, ${world.set.id}, ${world.set.version}, 'person', 'closed', ${app.clock.now()}, ${app.clock.now()}, ${app.clock.now()})
+            returning id`,
+      );
+      await query(
+        app,
+        sql`insert into samples (org_id, product_id, prompt_id, round_id, run_no, kind, engine, interface, state, asked_at, sampled_at, setting)
+            select org_id, product_id, prompt_id, ${consumerRound?.id}, 1, kind, engine, 'consumer', 'ok',
+              asked_at + interval '1 minute', sampled_at + interval '1 minute', '{"model":"consumer-only"}'::jsonb
+            from samples where product_id = ${world.product.id} limit 1`,
+      );
+      app.clock.advance(7 * 24 * hourMs);
+      model = 'model-b';
+      await worker.add('sample.round_plan', {
+        org_id,
+        product_id: world.product.id,
+        prompt_set_id: world.set.id,
+      });
+      await world.go(1);
+      const annotations = await query(
+        app,
+        sql<{ kind: string; subject: string; note: string }>`
+          select kind, subject, note from annotations where org_id = ${org_id}`,
+      );
+      expect(annotations).toMatchObject([
+        {
+          kind: 'engine_release',
+          subject: 'chatgpt',
+          note: 'model-b answers now, where model-a did before',
+        },
+      ]);
+    } finally {
+      apiHandler = null;
+      await query(app, sql`delete from connections where provider = 'chatgpt'`);
+    }
+  });
 });

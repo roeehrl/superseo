@@ -1,45 +1,5 @@
 [
   {
-    "file": "packages/connectors/test/google_postmaster.test.ts",
-    "form": "test.runIf",
-    "times": 1,
-    "since": "2026-12-27",
-    "owner": "packages/connectors",
-    "why": "Runs as soon as the manifest lets a person connect the provider. Until then there is no way in to test"
-  },
-  {
-    "file": "services/api/src/mcp/test/hub.test.ts",
-    "form": "test.skipIf",
-    "times": 1,
-    "since": "2026-12-27",
-    "owner": "services/api/src/mcp",
-    "why": "Waits for run.get, by which an agent waits for a run, and runs when it is built"
-  },
-  {
-    "file": "services/api/src/mcp/test/sign-in.test.ts",
-    "form": "test.skipIf",
-    "times": 2,
-    "since": "2026-12-27",
-    "owner": "services/api/src/mcp",
-    "why": "Waits for the operations that the sign-in of an agent calls, and runs when none of them is unbuilt"
-  },
-  {
-    "file": "services/api/src/mcp/test/work.test.ts",
-    "form": "test.skipIf",
-    "times": 1,
-    "since": "2026-12-27",
-    "owner": "services/api/src/mcp",
-    "why": "Waits for the operations that the work of an agent calls, and runs when none of them is unbuilt"
-  },
-  {
-    "file": "services/api/test/routes/main/store/experiments.test.ts",
-    "form": "test.skipIf",
-    "times": 1,
-    "since": "2026-12-27",
-    "owner": "the operation group store",
-    "why": "Waits for the operation that sends an experiment back, and runs when it is built"
-  },
-  {
     "file": "services/broker/test/approved-post.test.ts",
     "form": "test.runIf",
     "times": 1,

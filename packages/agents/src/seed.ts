@@ -6,12 +6,8 @@
  *
  * It loads nothing of @superseo/db when it runs, so that a file of services/db/seed can hand it on.
  */
-import {
-  type AgentTypeKey,
-  agentOperations,
-  agentType,
-  agentTypeKeys,
-} from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import { type AgentTypeKey, agentType, agentTypeKeys } from '@superseo/api-contract/manifest/agents';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { AnyAgentDefinition } from './define.ts';

@@ -16,7 +16,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { act, screen as page, within } from '@testing-library/react';
+import { act, fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -455,5 +455,24 @@ describe('PhoneReply', () => {
     });
     expect(page.getByTestId('kind-bar').textContent).toContain('Sorted as Interested.');
     expect(page.getByTestId('kind-bar').textContent).not.toContain('0%');
+  });
+
+  it('gates send-confirm with give.whyNot and displays the reason when offline', async () => {
+    const drawn = await draw();
+    await drawn.press('Approve and send');
+    const sheet = within(page.getByTestId('send-sheet'));
+    expect(sheet.getByTestId('send-confirm').getAttribute('aria-disabled')).not.toBe('true');
+
+    await act(async () => drawn.platform.setOnline(false));
+    await drawn.settle();
+    const confirm = sheet.getByTestId('send-confirm');
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    const reasonId = confirm.getAttribute('aria-describedby');
+    expect(reasonId).not.toBeNull();
+    expect(sheet.getByText('No connection')).not.toBeNull();
+    expect(reasonId === null ? null : document.getElementById(reasonId)?.textContent).toBe('No connection');
+    fireEvent.click(confirm);
+    await drawn.settle();
+    expect(drawn.api.callsOf('approval.give')).toHaveLength(0);
   });
 });

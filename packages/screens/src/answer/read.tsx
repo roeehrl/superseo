@@ -1,6 +1,7 @@
 /** A reading on the page: loading, refused, not reached, older than it should be, or there. 18a section 5. */
 import { Announce, Button, Note, Stack, Text, Waiting } from '@superseo/ui';
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import { NotNow } from '../data/cache.ts';
 import type { Read, ReadPages } from '../data/read.ts';
 import { useEngine } from '../define/engine.ts';
@@ -109,28 +110,32 @@ export function ListReading<Data>({
 }) {
   const { words } = useEngine();
   return (
-    <Around read={read} loading={loading}>
+    <>
       <Announce>
-        {read.waiting === 0 ? null : (
-          <Button
-            label={words('list.new', { count: read.waiting })}
-            size="small"
-            anchor="new-rows"
-            onPress={read.showWaiting}
-          />
-        )}
+        {read.state === 'ready' && read.waiting > 0 ? (
+          <View style={{ marginBottom: 12 }}>
+            <Button
+              label={words('list.new', { count: read.waiting })}
+              size="small"
+              anchor="new-rows"
+              onPress={read.showWaiting}
+            />
+          </View>
+        ) : null}
       </Announce>
-      {read.items.length === 0 && read.waiting === 0 ? empty : children(read.items)}
-      {read.moreFault === null ? null : <NoReading fault={read.moreFault} onRetry={read.more} />}
-      {read.hasMore && read.moreFault === null ? (
-        <Button
-          label={words('list.more')}
-          kind="ghost"
-          anchor="more-rows"
-          busy={read.isReadingMore}
-          onPress={read.more}
-        />
-      ) : null}
-    </Around>
+      <Around read={read} loading={loading}>
+        {read.items.length === 0 && read.waiting === 0 ? empty : children(read.items)}
+        {read.moreFault === null ? null : <NoReading fault={read.moreFault} onRetry={read.more} />}
+        {read.hasMore && read.moreFault === null ? (
+          <Button
+            label={words('list.more')}
+            kind="ghost"
+            anchor="more-rows"
+            busy={read.isReadingMore}
+            onPress={read.more}
+          />
+        ) : null}
+      </Around>
+    </>
   );
 }

@@ -74,16 +74,31 @@ const failedText = (key: string | undefined): string =>
 
 type Input = AnswerSize & { readonly idempotency_key?: string };
 
+const traceparentPattern = /^[\da-f]{2}-([\da-f]{32})-([\da-f]{16})-[\da-f]{2}$/i;
+const zeroTraceId = '00000000000000000000000000000000';
+const zeroParentId = '0000000000000000';
+
+function validTraceparent(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  const match = traceparentPattern.exec(trimmed);
+  if (match === null) return null;
+  const [, traceId, parentId] = match;
+  if (traceId === zeroTraceId || parentId === zeroParentId) return null;
+  return trimmed.toLowerCase();
+}
+
 /** One caller and what it is shown. */
 interface Served {
   readonly host: McpHost;
   readonly prefix: string;
   readonly set: ToolSet;
   readonly listed: readonly Tool[];
+  readonly traceContext: string | null;
 }
 
 function runOf(
-  { host, prefix, set, listed }: Served,
+  { host, prefix, set, listed, traceContext: requestTrace }: Served,
   used: Tool,
   input: Input,
   key: string,
@@ -92,6 +107,7 @@ function runOf(
   const tool = `${prefix}${used.name}`;
   const { signal, _meta: meta } = context.mcpReq;
   const token = meta?.progressToken;
+  const traceContext = validTraceparent(meta?.traceparent) ?? requestTrace ?? undefined;
   let told = 0;
   const call = (name: string, given: Readonly<Record<string, unknown>>, options: CallOptions = {}) => {
     signal.throwIfAborted();
@@ -108,6 +124,7 @@ function runOf(
       characters,
       part,
       idempotencyKey: step === undefined ? key : `${key}:${step}`,
+      ...(traceContext === undefined ? {} : { traceContext }),
     });
   };
   return {
@@ -239,11 +256,15 @@ export interface McpOptions {
 }
 
 /** One server for one caller: its instructions, and the tools of its level. */
-export function createToolServer(host: McpHost, options: McpOptions): McpServer {
+export function createToolServer(
+  host: McpHost,
+  options: McpOptions,
+  traceContext: string | null = null,
+): McpServer {
   const prefix = prefixes[host.server];
   const set: ToolSet = { level: host.level, directory: options.directory ?? false };
   const listed = toolsFor(host.server, set);
-  const served: Served = { host, prefix, set, listed };
+  const served: Served = { host, prefix, set, listed, traceContext };
   const server = new McpServer(
     { ...about[host.server], version: options.version },
     { instructions: instructionsFor(host.server, set), capabilities: { tools: {} } },
@@ -287,14 +308,21 @@ export function createMcpEndpoint(
       const host = authInfo?.extra?.host as McpHost | undefined;
       if (host === undefined) throw new Error('A request came without its caller');
       if (host.server !== options.server) throw new Error('A caller of the other server');
-      return createToolServer(host, options);
+      const traceContext = validTraceparent(authInfo?.extra?.traceContext);
+      return createToolServer(host, options, traceContext);
     },
     { onerror: options.onError, legacy: 'stateless' },
   );
   return {
     answer(request, host, body) {
       // The token was checked before, and nothing after this needs it.
-      const authInfo: AuthInfo = { token: '', clientId: '', scopes: [], extra: { host } };
+      const traceContext = validTraceparent(request.headers.get('traceparent'));
+      const authInfo: AuthInfo = {
+        token: '',
+        clientId: '',
+        scopes: [],
+        extra: { host, ...(traceContext === null ? {} : { traceContext }) },
+      };
       return handler.fetch(request, { authInfo, ...(body === undefined ? {} : { parsedBody: body }) });
     },
     close: () => handler.close(),

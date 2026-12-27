@@ -14,6 +14,7 @@ export {
   resolveLocale,
 } from './locales.ts';
 export type { Message, ParamNames, Params } from './message.ts';
+export { pseudoMessage } from './pseudo.ts';
 export { type PrefixOf, prefixOf, screenWords, type WordedScreen, type WordLoader } from './screen-files.ts';
 export { type Args, createTranslator, formatMessage, type Translator, translate } from './translate.ts';
 export {

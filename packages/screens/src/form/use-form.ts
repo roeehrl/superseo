@@ -132,6 +132,9 @@ export function useFormOperation(
   );
   const record = JSON.stringify([options.record ?? null, canonical(Object.fromEntries(ids))]);
   const [heldRecord, setHeldRecord] = useState(record);
+  const source = options.source === undefined ? null : JSON.stringify(canonical(options.source));
+  const heldSource = useRef(source);
+  const skippedSource = useRef<{ readonly key: string; readonly value: Values } | null>(null);
   if (heldRecord !== record) {
     // Before anything is drawn: what was typed belongs to the other one, and must not be sent to this one.
     setHeldRecord(record);
@@ -139,6 +142,8 @@ export function useFormOperation(
     setValues(options.initial);
     setErrors({});
     setSettled(null);
+    heldSource.current = source;
+    skippedSource.current = null;
   }
 
   heldNow.current = record;
@@ -147,8 +152,6 @@ export function useFormOperation(
 
   const isDirty = !same(values, base);
   useEffect(() => (isDirty ? holds.hold('dirty') : undefined), [holds, isDirty]);
-
-  const source = options.source === undefined ? null : JSON.stringify(canonical(options.source));
   /** What it begins with beside the record, which may come later, or change. */
   const beside = JSON.stringify(
     canonical(
@@ -175,6 +178,8 @@ export function useFormOperation(
         const clean = { ...options.initial, ...options.source };
         setBase(clean);
         setValues(clean);
+        heldSource.current = source;
+        skippedSource.current = null;
         return;
       }
       const open = (all: Values): Values =>
@@ -185,6 +190,8 @@ export function useFormOperation(
       setBase(open(sent.values));
       setValues(open(latest.current));
       setSettled(source);
+      heldSource.current = source;
+      skippedSource.current = null;
       heldBeside.current = beside;
     },
     onDone: (data: unknown, input: Values) => {
@@ -216,12 +223,24 @@ export function useFormOperation(
   const theirs = names.filter((name) => !same(options.source?.[name], base[name]));
   const theirsNow = useRef(options.source);
   theirsNow.current = options.source;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version of the record is the one cause
   useEffect(() => {
-    if (source === null || isDirty) return;
-    setBase((held) => ({ ...held, ...theirsNow.current }));
-    setValues((held) => ({ ...held, ...theirsNow.current }));
-  }, [source]);
+    if (source === null || theirsNow.current === undefined) {
+      skippedSource.current = null;
+      return;
+    }
+    if (isDirty) {
+      if (source !== heldSource.current) skippedSource.current = { key: source, value: theirsNow.current };
+      return;
+    }
+    const pending = skippedSource.current;
+    if (source !== heldSource.current || pending !== null) {
+      const next = pending !== null && pending.key === source ? pending.value : theirsNow.current;
+      heldSource.current = source;
+      skippedSource.current = null;
+      setBase((held) => ({ ...held, ...next }));
+      setValues((held) => ({ ...held, ...next }));
+    }
+  }, [source, isDirty]);
   useEffect(() => {
     if (heldBeside.current === beside || isDirty) return;
     heldBeside.current = beside;

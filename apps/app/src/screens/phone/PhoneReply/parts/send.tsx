@@ -213,7 +213,8 @@ export function Foot({
               label={t('phoneReply.send.label')}
               kind="primary"
               icon="lock"
-              disabled={answer_text === null || (!needsUnlock && asks === null)}
+              disabled={answer_text === null || (!needsUnlock && asks === null) || give.whyNot !== null}
+              reason={give.whyNot ?? undefined}
               busy={give.isBusy}
               call={{
                 operation: 'approval.give',

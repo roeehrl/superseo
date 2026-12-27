@@ -25,8 +25,8 @@
  * worker does.
  */
 import { ApiFault, createApiClient } from '@superseo/api-client';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
 import type { AgentTypeKey } from '@superseo/api-contract/manifest/agents';
-import { agentOperations } from '@superseo/api-contract/manifest/agents';
 import type { AdminData, AdminInput, MainData, MainInput, Server } from '@superseo/api-contract/ops';
 import type { ApiCaller, PortCall, Ports } from '@superseo/api-contract/ports';
 import type { Answer, Refusal } from '@superseo/api-contract/primitives';

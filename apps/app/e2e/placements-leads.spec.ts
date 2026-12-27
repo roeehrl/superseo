@@ -34,7 +34,10 @@ test('opens Placements, Leads, and LeadDetail with sample records', async ({ ope
   await page.getByTestId('lead-note-input').fill('Confirmed demo agenda from e2e.');
   await page.getByTestId('lead-note-submit').click();
   await expect(page.getByText('Note saved.')).toBeVisible();
-  await expect(page.getByText('Confirmed demo agenda from e2e.')).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Notes' }).getByText('Confirmed demo agenda from e2e.'),
+  ).toBeVisible();
+  await expect(page.getByTestId('timeline').getByText('Confirmed demo agenda from e2e.')).toBeVisible();
 
-  await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [] });
+  await endsWell(platform, { operations: ['lead.note_add'], events: [], tasks: [], secrets: [] });
 });

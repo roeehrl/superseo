@@ -91,6 +91,8 @@ function mainManifest(): Omit<ScreenManifest, 'hash'> {
   };
 }
 
+const pattern = (path: string) => path.replace(/:(\w+)/g, '[$1]');
+
 function adminManifest(): Omit<ScreenManifest, 'hash'> {
   const list: readonly AdminScreenEntry[] = adminScreens;
   const shown = list.flatMap(({ lowestRole, ...entry }): ScreenManifestEntry[] => {
@@ -101,8 +103,8 @@ function adminManifest(): Omit<ScreenManifest, 'hash'> {
       {
         name: entry.name,
         sentence: entry.sentence,
-        address: entry.path,
-        other_addresses: entry.recordPath ? [entry.recordPath] : [],
+        address: pattern(entry.path),
+        other_addresses: entry.recordPath ? [pattern(entry.recordPath)] : [],
         menu_path:
           group && entry.nav ? [group.title, entry.nav.entry, ...(entry.nav.tab ? [entry.nav.tab] : [])] : [],
         params: entry.params.map(paramOf),

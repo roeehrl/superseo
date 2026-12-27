@@ -12,7 +12,7 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { ActState } from '../data/act.ts';
 import { type Act, useActOperation } from '../data/use-act.ts';
 import { useEngine } from '../define/engine.ts';
@@ -77,7 +77,7 @@ function ReleasedNote({ under, name }: { under: StateOf<'released'>['under']; na
   const engine = useEngine();
   const { words, clock } = engine;
   const stop = useActOperation('approval.cancel', { refresh: ['approval.list', 'approval.get'] });
-  const link = engine.inside(under.link) ?? under.link;
+  const link = engine.inside(under.link);
   const isStopped = stop.now.state === 'ok';
   const hasLeft = new Date(under.leaves_at).getTime() <= clock.now().getTime();
   return (
@@ -111,7 +111,7 @@ function ReleasedNote({ under, name }: { under: StateOf<'released'>['under']; na
           {isStopped ? null : (
             <Text>{words('answer.leaves_at', { at: words.format.dateTime(under.leaves_at) })}</Text>
           )}
-          <Link href={link}>{words('answer.open_standing')}</Link>
+          {link === null ? null : <Link href={link}>{words('answer.open_standing')}</Link>}
         </Stack>
       </Note>
       <ActAnswer act={stop} label={words('answer.stop_it')} />
@@ -120,16 +120,13 @@ function ReleasedNote({ under, name }: { under: StateOf<'released'>['under']; na
 }
 
 /** Undo, where the act was a decision that can be taken back. */
-function UndoLine({ decisionId, said }: { decisionId: string; said: string }) {
+function UndoLine({ decisionId, onUndone }: { decisionId: string; onUndone: () => void }) {
   const { words } = useEngine();
-  const undo = useActOperation('decision.undo', { refresh: ['decision.list'] });
+  const undo = useActOperation('decision.undo', { refresh: ['decision.list'], onDone: onUndone });
   if (undo.now.state === 'ok') return <Note title={words('answer.undone')} told anchor="undone" />;
   return (
     <Stack gap={8}>
       <Row wrap>
-        <Announce>
-          <Text>{said}</Text>
-        </Announce>
         <Button
           label={words('answer.undo')}
           kind="ghost"
@@ -172,45 +169,65 @@ export function ActAnswer({
 }): ReactNode {
   const engine = useEngine();
   const { words } = engine;
+  const [undoneFor, setUndoneFor] = useState<string | null>(null);
   const now = (about === undefined ? act.now : act.stateOf(about)) as ActState<unknown>;
+  const isOk = now.state === 'ok';
+  const decisionId = isOk ? (undo?.(now.data as never) ?? null) : null;
+  const isUndone = decisionId !== null && undoneFor === decisionId;
+  let body: ReactNode = null;
   switch (now.state) {
     case 'idle':
     case 'busy':
-      return null;
+      break;
     case 'asks':
-      return <ConfirmDialog act={act} would={now.would} label={label} />;
-    case 'ok': {
-      const decisionId = undo?.(now.data as never) ?? null;
+      body = <ConfirmDialog act={act} would={now.would} label={label} />;
+      break;
+    case 'ok':
       if (decisionId !== null)
-        return <UndoLine decisionId={decisionId} said={done ?? words('answer.done')} />;
-      return (
-        <Announce>
-          {done === undefined ? <Hidden>{words('answer.done')}</Hidden> : <Text>{done}</Text>}
-        </Announce>
-      );
-    }
+        body = <UndoLine decisionId={decisionId} onUndone={() => setUndoneFor(decisionId)} />;
+      break;
     case 'released':
-      return <ReleasedNote under={now.under} name={standing?.(now.under.standing_approval_id)} />;
+      body = <ReleasedNote under={now.under} name={standing?.(now.under.standing_approval_id)} />;
+      break;
     case 'waits': {
       const { link, expires_at } = now.approval;
-      return (
+      const safeLink = engine.inside(link);
+      body = (
         <Note state="magenta" title={words('answer.waits')} told anchor="waits">
           <Stack gap={4}>
             <Text>{words('answer.waits_until', { at: words.format.dateTime(expires_at) })}</Text>
-            <Link href={engine.inside(link) ?? link}>{words('answer.open_request')}</Link>
+            {safeLink === null ? null : <Link href={safeLink}>{words('answer.open_request')}</Link>}
           </Stack>
         </Note>
       );
+      break;
     }
     case 'refused':
-      return <RefusalNote refusal={now.refusal} />;
+      body = <RefusalNote refusal={now.refusal} />;
+      break;
     case 'failed':
-      return (
+      body = (
         <FaultNote fault={now.fault} about={words('fault.about')} onRetry={() => void act.retry(about)} />
       );
+      break;
     case 'no_lock':
-      return <Note state="foul" title={words('phone.no_lock')} told anchor="no-lock" />;
+      body = <Note state="foul" title={words('phone.no_lock')} told anchor="no-lock" />;
+      break;
   }
+  return (
+    <>
+      <Announce>
+        {isOk && !isUndone ? (
+          done === undefined && decisionId === null ? (
+            <Hidden>{words('answer.done')}</Hidden>
+          ) : (
+            <Text>{done ?? words('answer.done')}</Text>
+          )
+        ) : null}
+      </Announce>
+      {body}
+    </>
+  );
 }
 
 type ButtonOnly = Omit<ButtonProps, 'onPress' | 'busy' | 'reason' | 'call' | 'href'>;

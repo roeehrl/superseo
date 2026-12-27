@@ -24,6 +24,7 @@ import {
   RunWay,
   SourceMark,
   startOfDay,
+  toCsv,
   UrgencyMark,
   useStandingName,
   WentOutByItself,
@@ -217,6 +218,33 @@ describe('text from outside', () => {
     expect(drawn.platform.seen.opened).toEqual([]);
     await drawn.press(/bad\.example/);
     expect(drawn.platform.seen.opened).toEqual(['https://bad.example/x?y=1']);
+  });
+
+  it('isolates untrusted text on non-web platforms while keeping raw text readable', async () => {
+    const { Platform } = await import('react-native');
+    const os = Object.getOwnPropertyDescriptor(Platform, 'OS');
+    const mixed = { ...text, text: 'שלום world' };
+    try {
+      const webDrawn = await show(<Outside text={mixed} short anchor="outside-short" />);
+      expect(webDrawn.getByTestId('outside-short').textContent).toBe('שלום world');
+      expect(webDrawn.getByTestId('outside-short').getAttribute('dir')).toBe('auto');
+      webDrawn.unmount();
+
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+      const nativeShort = await show(<Outside text={mixed} short anchor="outside-native-short" />);
+      expect(nativeShort.getByTestId('outside-native-short').textContent).toBe('\u2068שלום world\u2069');
+      expect(
+        nativeShort.anchors.read().find((one) => 'testId' in one && one.testId === 'outside-native-short'),
+      ).toMatchObject({
+        text: 'שלום world',
+      });
+      nativeShort.unmount();
+
+      const nativeBlock = await show(<Outside text={mixed} anchor="outside-native-block" />);
+      expect(nativeBlock.getByTestId('outside-native-block').textContent).toContain('\u2068שלום world\u2069');
+    } finally {
+      if (os !== undefined) Object.defineProperty(Platform, 'OS', os);
+    }
   });
 });
 
@@ -413,5 +441,31 @@ describe('the marks of a record', () => {
     );
     expect(page.getAllByRole('listitem')).toHaveLength(3);
     await expectNoViolation(container);
+  });
+});
+
+describe('toCsv', () => {
+  it('quotes RFC-4180 delimiters and doubles embedded quotes', () => {
+    expect(toCsv([['plain', 'a,b', 'say "hi"', 'line1\nline2', 'cr\rline', null, undefined, 42, true]])).toBe(
+      'plain,"a,b","say ""hi""","line1\nline2","cr\rline",,,42,true',
+    );
+  });
+
+  it('neutralizes spreadsheet formula prefixes', () => {
+    expect(toCsv([['=SUM(A1)', '+1', '-2', '@cmd', '\tlead', '\rlead']])).toBe(
+      `'=SUM(A1),'+1,'-2,'@cmd,'\tlead,"'\rlead"`,
+    );
+  });
+
+  it('supports CRLF line endings and quoting all cells', () => {
+    expect(
+      toCsv(
+        [
+          ['name', 'val'],
+          ['a', '=1+1'],
+        ],
+        { lineEnding: '\r\n', quoteAll: true },
+      ),
+    ).toBe('"name","val"\r\n"a","\'=1+1"');
   });
 });

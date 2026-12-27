@@ -87,6 +87,42 @@ describe('the functions of the queue', () => {
     expect(jobsNow[0]).toMatchObject({ payload: { n: 3 }, queue: 'mailbox:one', run_at: app.clock.now() });
   });
 
+  it('does not pull a waiting job with the same payload forward when re-enqueued earlier', async () => {
+    const { app: database, jobs } = worker.worker.services;
+    const caller = { kind: 'job', app: 'app', orgId: codonic.id } as const;
+    const laterAt = new Date(app.clock.now().getTime() + 10 * minute);
+    await database.transaction(caller, (trx) =>
+      jobs.add(trx, {
+        kind: 'send.approved',
+        payload: { org_id: codonic.id, approval_id: '00000000-0000-4000-8000-000000000001' },
+        run_at: laterAt,
+        key: 'send.approved:one',
+        queue: null,
+      }),
+    );
+    await database.transaction(caller, (trx) =>
+      jobs.add(trx, {
+        kind: 'send.approved',
+        payload: { org_id: codonic.id, approval_id: '00000000-0000-4000-8000-000000000001' },
+        run_at: app.clock.now(),
+        key: 'send.approved:one',
+        queue: null,
+        keep_later: true,
+      }),
+    );
+    expect(await worker.queued('send.approved')).toMatchObject([{ attempts: 0, run_at: laterAt }]);
+    await database.transaction(caller, (trx) =>
+      jobs.add(trx, {
+        kind: 'send.approved',
+        payload: { org_id: codonic.id, approval_id: '00000000-0000-4000-8000-000000000001' },
+        run_at: app.clock.now(),
+        key: 'send.approved:one',
+        queue: null,
+      }),
+    );
+    expect(await worker.queued('send.approved')).toMatchObject([{ attempts: 0, run_at: app.clock.now() }]);
+  });
+
   it('puts what waits for a clock before what nobody waits for', async () => {
     await worker.add('collect.site_crawl');
     await worker.add('mail.sync');

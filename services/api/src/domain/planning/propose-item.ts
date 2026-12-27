@@ -1,14 +1,159 @@
 /** Puts an item into the plan, and changes one that waits. Chapter 21 section 3, chapter 08 section 2. */
 import { refuse } from '@superseo/api-contract/ops';
+import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { waits } from '../machines/index.ts';
 import { findProduct, mustBeInUse, type Product } from '../products/index.ts';
 import { changedIn, columnsOf, contentOf, type ProposeInput, type ReviseInput } from './item-content.ts';
 import { aboutItem, findItem } from './items.ts';
 import { keepLeftOut, leftOutOf, openPlan, recordPlanChange } from './plan-row.ts';
+import { judgedDays } from './revision-checks.ts';
 import { runOf } from './run.ts';
 import { disputedWordsOf, isSameItem, sayingOf } from './same-item.ts';
 import { sameWords, wasUndone } from './waiting.ts';
+
+const dayMs = 86_400_000;
+const spacedRecordKinds = new Set(['site_page', 'store_listing', 'venue_listing']);
+
+function pageUrlKey(url: string): string | null {
+  if (!URL.canParse(url)) return null;
+  const parsed = new URL(url);
+  const pathname = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, '') : parsed.pathname;
+  return `${parsed.origin}${pathname}`.toLowerCase();
+}
+
+function evidenceOf(raw: unknown): { url?: string | null; record?: { kind: string; id: string } | null }[] {
+  return Array.isArray(raw)
+    ? raw.filter(
+        (one): one is { url?: string | null; record?: { kind: string; id: string } | null } =>
+          typeof one === 'object' && one !== null,
+      )
+    : [];
+}
+
+/** Stable identifiers of the page or listing an item changes, for 28-day spacing (08 §2 step 5). */
+function pageOrListingSubjects(item: {
+  readonly surface: string;
+  readonly standing_kind: string | null;
+  readonly venue_id: string | null;
+  readonly evidence: unknown;
+}): { keys: Set<string>; urls: Set<string>; recordIds: Set<string> } {
+  const keys = new Set<string>();
+  const urls = new Set<string>();
+  const recordIds = new Set<string>();
+  for (const entry of evidenceOf(item.evidence)) {
+    const record = entry.record;
+    if (record !== null && record !== undefined && spacedRecordKinds.has(record.kind)) {
+      keys.add(`${record.kind}:${record.id}`);
+      recordIds.add(record.id);
+    }
+    if (
+      typeof entry.url === 'string' &&
+      (item.surface === 'search' || item.surface === 'answers' || item.surface === 'stores')
+    ) {
+      const normalized = pageUrlKey(entry.url);
+      if (normalized !== null) {
+        keys.add(`url:${normalized}`);
+        urls.add(normalized);
+      }
+    }
+  }
+  if (item.surface === 'stores' && item.standing_kind === 'listing_change' && item.venue_id !== null) {
+    keys.add(`store_venue:${item.venue_id}`);
+  }
+  return { keys, urls, recordIds };
+}
+
+/** Refuses a second change to the same page or listing inside the 28-day window (08 §2 step 5). */
+async function assertSubjectSpacing(
+  ctx: WriteContext,
+  productId: string,
+  content: {
+    readonly title: string;
+    readonly surface: string;
+    readonly standing_kind: string | null;
+    readonly venue_id: string | null;
+    readonly evidence: unknown;
+  },
+): Promise<void> {
+  const mine = pageOrListingSubjects(content);
+  if (mine.keys.size === 0) return;
+  const cutoff = new Date(ctx.now.getTime() - judgedDays * dayMs);
+  const active = await ctx.trx
+    .selectFrom('plan_items')
+    .select(['id', 'title', 'surface', 'standing_kind', 'venue_id', 'evidence'])
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', productId)
+    .where('state', 'in', ['accepted', 'running'])
+    .where(sql<boolean>`coalesce(accepted_at, updated_at, created_at) > ${cutoff}`)
+    .execute();
+  for (const other of active) {
+    const theirs = pageOrListingSubjects(other);
+    const shared = [...mine.keys].find((key) => theirs.keys.has(key));
+    if (shared !== undefined) {
+      throw refuse.state(
+        'accepted',
+        `The same page or listing already has an active plan item ("${other.title}") inside the ${judgedDays}-day window.`,
+        'plan.item_get',
+      );
+    }
+  }
+  const revisionMatchTargets = new Set<string>(mine.urls);
+  for (const url of mine.urls) revisionMatchTargets.add(sameWords(url));
+  if (content.surface === 'search' || content.surface === 'stores' || content.surface === 'answers') {
+    revisionMatchTargets.add(sameWords(content.title));
+  }
+  const sitePageIds = [...mine.keys]
+    .filter((key) => key.startsWith('site_page:'))
+    .map((key) => key.slice('site_page:'.length));
+  if (sitePageIds.length > 0) {
+    const pages = await ctx.trx
+      .selectFrom('site_pages')
+      .select('url')
+      .where('org_id', '=', ctx.orgId)
+      .where('id', 'in', sitePageIds)
+      .execute();
+    for (const page of pages) {
+      const normalized = pageUrlKey(page.url);
+      if (normalized !== null) {
+        revisionMatchTargets.add(normalized);
+        revisionMatchTargets.add(sameWords(normalized));
+      }
+      revisionMatchTargets.add(sameWords(page.url));
+    }
+  }
+  if (
+    content.surface === 'stores' &&
+    content.standing_kind === 'listing_change' &&
+    content.venue_id !== null
+  ) {
+    const venue = await ctx.trx
+      .selectFrom('venues')
+      .select('name')
+      .where('id', '=', content.venue_id)
+      .executeTakeFirst();
+    if (venue !== undefined) revisionMatchTargets.add(sameWords(venue.name));
+  }
+  const recentRevisions = await ctx.trx
+    .selectFrom('revisions')
+    .select(['id', 'subject', sql<Date>`coalesce(applied_at, defaulted_at, decided_at, updated_at)`.as('at')])
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', productId)
+    .where('state', 'in', ['accepted', 'applied'])
+    .where(sql<boolean>`coalesce(applied_at, defaulted_at, decided_at, updated_at) > ${cutoff}`)
+    .execute();
+  for (const rev of recentRevisions) {
+    const revWords = sameWords(rev.subject);
+    const revUrl = pageUrlKey(rev.subject);
+    if (revisionMatchTargets.has(revWords) || (revUrl !== null && revisionMatchTargets.has(revUrl))) {
+      throw refuse.state(
+        'accepted',
+        `The revision ${rev.id} changed "${rev.subject}" on ${rev.at.toISOString().slice(0, 10)}. Keep changes to the same page or listing ${judgedDays} days apart.`,
+        'revision.get',
+      );
+    }
+  }
+}
 
 /** The Planner returned. An item of a person's own is no plan, and leaves the product where it is. */
 async function plannerReturned(ctx: WriteContext, product: Pick<Product, 'id' | 'state'>): Promise<boolean> {
@@ -53,6 +198,7 @@ export async function proposeItem(ctx: WriteContext, input: ProposeInput): Promi
       : refuse.state(refusedBefore.state, words, 'plan.item_get');
   }
   const content = await contentOf(ctx, product.id, given, null);
+  await assertSubjectSpacing(ctx, product.id, content);
   const id = ctx.ids.next();
   await ctx.trx
     .insertInto('plan_items')

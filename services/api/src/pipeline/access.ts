@@ -128,6 +128,7 @@ const freshOperations: Readonly<
     'org.delete': () => true,
   },
   admin: {
+    'mcp.login_approve': (input) => input.level === 'administer',
     'support.view_as_start': () => true,
     'approval.approve': () => true,
     'staff.invite': () => true,

@@ -181,6 +181,10 @@ describe('PhoneHandoff', () => {
         },
       },
     ]);
+    await act(async () => asked.platform.setOnline(false));
+    await asked.settle();
+    expect(page.getByTestId('hand-back').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('No connection').length).toBeGreaterThan(0);
   });
 
   it('asks another member to take the hand-off via member.list and stops the session', async () => {
@@ -369,6 +373,8 @@ describe('PhoneHandoff', () => {
     await act(async () => live.platform.setOnline(false));
     await live.settle();
     expect(page.getByTestId('take-over').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('ask-member').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('stop-session').getAttribute('aria-disabled')).toBe('true');
 
     live.api.answer({
       'browser.session_get': ok(makeSession({ handoff: makeHandoff({ state: 'returned' }) })),

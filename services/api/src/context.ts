@@ -60,6 +60,8 @@ export interface ReadContext {
   readonly hard: HardSwitches;
   /** The moment of the call. The same moment is `app.now()` in the database. */
   readonly now: Date;
+  /** Valid W3C `traceparent` carried into the call, when present (chapter 03 section 8). */
+  readonly traceContext?: string | null;
 
   /** What a port takes first: `ctx.guardrails.check(ctx.port, ...)`. */
   readonly port: PortCall<Trx>;

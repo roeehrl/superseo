@@ -385,5 +385,6 @@ describe('PhonePostByHand', () => {
     await act(async () => live.platform.setOnline(false));
     await live.settle();
     expect(page.getByTestId('mark-posted').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('skip-button').getAttribute('aria-disabled')).toBe('true');
   });
 });

@@ -91,8 +91,28 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
     return `${at.weekday} ${at.day} ${at.month}`;
   };
   const time = (moment: Date | string) => {
+    if (locale !== 'en') {
+      return new Intl.DateTimeFormat(intl, {
+        timeZone: zoneOf(moment),
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(moment));
+    }
     const at = parts(moment);
     return `${at.hour}:${at.minute}`;
+  };
+  const dateTime = (moment: Date | string) => {
+    if (locale !== 'en') {
+      return new Intl.DateTimeFormat(intl, {
+        timeZone: zoneOf(moment),
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(moment));
+    }
+    return `${day(moment)}, ${time(moment)}`;
   };
 
   return {
@@ -111,7 +131,7 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
         year: 'numeric',
       }).format(new Date(moment)),
     time,
-    dateTime: (moment) => `${day(moment)}, ${time(moment)}`,
+    dateTime,
     duration(ms, style = 'long') {
       let left = Math.abs(ms);
       const found: string[] = [];

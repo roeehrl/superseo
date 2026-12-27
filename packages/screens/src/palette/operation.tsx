@@ -29,7 +29,7 @@ import {
   releaseNowOf,
 } from '../call/print.ts';
 import { stateOfRelease } from '../call/release.ts';
-import type { ActState } from '../data/act.ts';
+import type { ActOptions, ActState } from '../data/act.ts';
 import { useReadOperation } from '../data/read.ts';
 import { useActOperation } from '../data/use-act.ts';
 import { addressOf } from '../define/address.ts';
@@ -225,12 +225,30 @@ function Runnable({
     line.release === 'by_state' && stateInput !== null && stateRead.data != null
       ? releaseNowOf(stateRead.data as OperationDetail)
       : null;
+  const isMountedRef = useRef(true);
   /** What a READ was run with. Its answer stands in the box. */
   const [asked, setAsked] = useState<{
     readonly input: Readonly<Record<string, unknown>>;
     readonly run: number;
   } | null>(null);
-  const act = useActOperation(name, { onTaken: onRan });
+  /** Transient copy of an ok answer so `forgetsAnswer` keeps secrets out of the act store. */
+  const [doneData, setDoneData] = useState<{ readonly op: string; readonly data: unknown } | null>(null);
+  const act = useActOperation(name, {
+    forgets: true,
+    forgetsAnswer: true,
+    onTaken: onRan,
+    onDone: (data: unknown) => {
+      if (isMountedRef.current) setDoneData({ op: name, data });
+    },
+  } as ActOptions<never, never>);
+  const closeAct = act.close;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      closeAct();
+    };
+  }, [closeAct]);
   const { asks, waitsForPerson } = stateOfRelease(releaseNow ?? line.release);
   const off = why ?? act.whyNot;
 
@@ -241,6 +259,7 @@ function Runnable({
     const problems = checked === null || checked.success ? {} : problemsIn(checked.error, plan, input, words);
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
+    setDoneData(null);
     if (effect === 'READ') {
       setAsked({ input, run: (asked?.run ?? 0) + 1 });
       onRan();
@@ -319,7 +338,9 @@ function Runnable({
         <Announce>
           <Note title={t('palette.ran', { operation: name })} state="fair">
             <Stack gap={12}>
-              <Made operation={name} data={now.data} />
+              {doneData !== null && doneData.op === name ? (
+                <Made operation={name} data={doneData.data} />
+              ) : null}
               {made === null ? null : <Link onPress={() => onGo(made)}>{t('palette.ran_see')}</Link>}
             </Stack>
           </Note>

@@ -108,6 +108,7 @@ export function jobCall(parts: JobCallParts): PortCall<Trx> {
         run_at: job.run_at ?? null,
         key: job.key ?? null,
         queue: job.queue ?? null,
+        ...(jobKind === 'sweep.timers' ? { keep_later: true } : {}),
       }),
   };
 }

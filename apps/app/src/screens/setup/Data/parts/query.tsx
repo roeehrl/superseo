@@ -3,6 +3,7 @@ import type { ObservabilityLevel, ObservabilitySubject } from '@superseo/api-con
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { toCsv } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -48,16 +49,6 @@ const cellText = (value: unknown): string => {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   return JSON.stringify(value);
-};
-
-const toCsv = (columns: readonly string[], rows: readonly (readonly unknown[])[]): string => {
-  const csvCell = (raw: string) => {
-    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-    return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-  };
-  const header = columns.map(csvCell).join(',');
-  const body = rows.map((row) => row.map((cell) => csvCell(cellText(cell))).join(','));
-  return [header, ...body].join('\n');
 };
 
 export function QuerySection() {
@@ -355,7 +346,7 @@ export function QuerySection() {
                   void platform.files.save({
                     name: 'query-result.csv',
                     contentType: 'text/csv',
-                    text: toCsv(lastResult.columns, lastResult.rows),
+                    text: toCsv([lastResult.columns, ...lastResult.rows.map((row) => row.map(cellText))]),
                   });
                 }}
               />

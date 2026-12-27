@@ -76,7 +76,7 @@ export const funnels: Readonly<Record<ProductType, readonly FunnelStep[]>> = {
   ],
   open_source: [
     { key: 'visitors', primaryMetric: 'github.visitors', metrics: ['github.visitors'] },
-    { key: 'cloners', primaryMetric: 'github.cloners', metrics: ['github.cloners'] },
+    { key: 'cloners', primaryMetric: 'github.cloners', metrics: ['github.cloners', 'pkg.downloads'] },
     { key: 'stars', primaryMetric: 'github.stars', metrics: ['github.stars'] },
     {
       key: 'outside_work',

@@ -1,5 +1,6 @@
 /** Post by hand on a phone: `/briefs/:draft` and `/drafts/:draft`. Chapter 18b section 6.4. */
 import { Reading } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { CopyButton, Outside, RouteMark, TierMark } from '@superseo/screens/records';
 import { PhonePage, useProducts } from '@superseo/screens/shell';
@@ -238,6 +239,7 @@ function PhonePostByHand() {
       : undefined;
 
   const canSkip = task !== null && isOpen(task);
+  const whyNotSkip = useWhyNot('task.skip');
   const title =
     task !== null && task.state === 'done'
       ? t('phonePostByHand.title.done', { venue: draft?.venue.name ?? '' })
@@ -271,6 +273,8 @@ function PhonePostByHand() {
             label={t('phonePostByHand.skip')}
             kind="ghost"
             size="small"
+            disabled={whyNotSkip !== null}
+            reason={whyNotSkip ?? undefined}
             onPress={() => setSkipping(true)}
             anchor="skip-button"
           />

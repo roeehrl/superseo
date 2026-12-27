@@ -281,6 +281,8 @@ describe('Data screen', () => {
     await drawn.settle();
     expect(page.getByTestId('webhook-secret-once')).not.toBeNull();
     expect(page.getByText('whsec_test_once_secret')).not.toBeNull();
+    expect(JSON.stringify(drawn.anchors.read())).not.toContain('whsec_test_once_secret');
+    expect(JSON.stringify(drawn.anchors.all().map((a) => a.label))).not.toContain('whsec_test_once_secret');
     await drawn.user.click(page.getByRole('button', { name: 'I saved it' }));
     expect(page.queryByTestId('webhook-secret-once')).toBeNull();
 

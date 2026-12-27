@@ -264,4 +264,26 @@ describe('AdminRecords', () => {
     await exp.press('Prepare export');
     expect(page.getByText('/v1/audit/exports/1')).not.toBeNull();
   });
+
+  it('shows human-readable refusal words in audit rows instead of raw refusal enums', async () => {
+    const first = auditList.items[0];
+    if (first === undefined) throw new Error('Expected base audit row');
+    const refusedRowId = fixedId('audit', 'refused');
+    await draw({
+      'audit.list': ok({
+        ...auditList,
+        items: [
+          {
+            ...first,
+            id: refusedRowId,
+            outcome: 'refused',
+            refusal: { reason: 'budget', needs: null },
+          },
+        ],
+      }),
+    });
+    const row = page.getByTestId(`row-${refusedRowId}`);
+    expect(row.textContent).toContain('Refused (The budget is spent)');
+    expect(row.textContent).not.toContain('Refused (budget)');
+  });
 });

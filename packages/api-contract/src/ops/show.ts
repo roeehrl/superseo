@@ -26,6 +26,9 @@ export function screenOf(server: Server, name: string): ScreenManifestEntry | un
   return isAdminScreen(name) ? adminScreen(name) : undefined;
 }
 
+const partsOf = (path: string) => path.split('/').filter((part) => part !== '');
+const nameIn = (part: string) => /^\[(.+)\]$/.exec(part)?.[1];
+
 /** The address of a screen, or undefined while a part of its path has no value. */
 export function screenPath(
   server: Server,
@@ -34,16 +37,31 @@ export function screenPath(
 ): string | undefined {
   const screen = screenOf(server, name);
   if (screen === undefined) return undefined;
-  let path = screen.address;
+  const has = (key: string) => params[key] !== undefined && params[key] !== '';
+  const pattern = [screen.address, ...screen.other_addresses]
+    .filter((address) =>
+      partsOf(address).every((part) => {
+        const paramName = nameIn(part);
+        return paramName === undefined || has(paramName);
+      }),
+    )
+    .toSorted((one, other) => partsOf(other).length - partsOf(one).length)[0];
+  if (pattern === undefined) return undefined;
+
+  const inPath = new Set<string>();
+  const filledParts = partsOf(pattern).map((part) => {
+    const paramName = nameIn(part);
+    if (paramName === undefined) return part;
+    inPath.add(paramName);
+    return encodeURIComponent(params[paramName] ?? '');
+  });
+  const path = `/${filledParts.join('/')}`;
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    const param = screen.params.find((entry) => entry.name === key);
-    if (param === undefined) continue;
-    if (param.in === 'path' && path.includes(`[${key}]`)) {
-      path = path.replace(`[${key}]`, encodeURIComponent(value));
-    } else query.set(key, value);
+    if (inPath.has(key) || value === '') continue;
+    if (!screen.params.some((entry) => entry.name === key)) continue;
+    query.set(key, value);
   }
-  if (path.includes('[')) return undefined;
   const text = query.toString();
   return text === '' ? path : `${path}?${text}`;
 }

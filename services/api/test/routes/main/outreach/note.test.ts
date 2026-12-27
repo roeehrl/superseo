@@ -43,7 +43,7 @@ describe('outreach.note_send', () => {
     const { approval } = await asked(version.id, { note: 'She asked for tools in her talk' });
     expect(await app.find('approvals', approval.id)).toMatchObject({
       operation: 'outreach.note_send',
-      standing_kind: null,
+      standing_kind: 'email_first',
       record_kind: 'lead_person',
       record_id: person.id,
       draft_version_id: version.id,

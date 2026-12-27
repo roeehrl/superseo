@@ -1,7 +1,19 @@
 /** Leads: `/leads`. Chapter 18a section 11.3, chapter 21 section 10. */
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Card, Input, Note, PageHead, Row, Segments, Select, Stack, Tag } from '@superseo/ui';
+import {
+  Announce,
+  Button,
+  Card,
+  Input,
+  Note,
+  PageHead,
+  Row,
+  Segments,
+  Select,
+  Stack,
+  Tag,
+} from '@superseo/ui';
 import { useState } from 'react';
 import { BottomCards } from './parts/cards.tsx';
 import { AddLeadModal, FindLeadsModal, ImportLeadsModal, MergeLeadsModal } from './parts/modals.tsx';
@@ -236,16 +248,18 @@ function Leads() {
               />
             </Row>
           )}
-          {list.waiting > 0 ? (
-            <Row>
-              <Button
-                label={t('leads.table.new_waiting', { count: list.waiting })}
-                size="small"
-                kind="sea"
-                onPress={list.showWaiting}
-              />
-            </Row>
-          ) : null}
+          <Announce>
+            {list.waiting > 0 ? (
+              <Row>
+                <Button
+                  label={t('leads.table.new_waiting', { count: list.waiting })}
+                  size="small"
+                  kind="sea"
+                  onPress={list.showWaiting}
+                />
+              </Row>
+            ) : null}
+          </Announce>
           <LeadsTable
             list={list}
             hasFilters={hasFilters}

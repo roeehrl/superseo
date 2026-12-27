@@ -738,6 +738,8 @@ describe('Vault, sign-in switch, profiles and runners', () => {
     await type(drawn, 'enroll-runner-label', 'Desk Mini');
     await click(drawn, 'enroll-runner-submit');
     expect(page.getByText(code)).not.toBeNull();
+    expect(JSON.stringify(drawn.anchors.read())).not.toContain(code);
+    expect(JSON.stringify(drawn.anchors.all().map((a) => a.label))).not.toContain(code);
     await drawn.press('Done');
     expect(page.queryByText(code)).toBeNull();
     drawn.unmount();

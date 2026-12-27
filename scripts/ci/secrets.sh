@@ -20,6 +20,9 @@ gitleaks git "${common[@]}" --log-opts="$range" . || status=$?
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 git ls-files --cached --others --exclude-standard -z |
-  tar --create --null --no-recursion --ignore-failed-read --files-from=- 2>/dev/null | tar --extract --directory "$work"
+  while IFS= read -r -d '' path; do
+    if [ -e "$path" ] || [ -L "$path" ]; then printf '%s\0' "$path"; fi
+  done |
+  tar --create --null --no-recursion --files-from=- | tar --extract --directory "$work"
 (cd "$work" && gitleaks dir "${common[@]}" .) || status=$?
 exit "$status"

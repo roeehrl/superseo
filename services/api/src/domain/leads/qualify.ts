@@ -63,7 +63,7 @@ export async function keepContact(ctx: WriteContext, lead: LeadRow, contact: Con
     .set({
       email_source_url: ready.email_source_url,
       email_read_at: ready.email_read_at,
-      ...(same === undefined ? { email: ready.email, email_check: 'unchecked' } : {}),
+      ...(same === undefined ? { email: ready.email, email_check: ready.email_check ?? 'unchecked' } : {}),
       ...(one.name === '' ? { name: ready.name } : {}),
       role: one.role ?? ready.role ?? null,
     })

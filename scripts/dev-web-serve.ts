@@ -23,6 +23,11 @@ export interface WebBuild {
   readonly uploads?: string | undefined;
 }
 
+function apiSocket(api: string): string {
+  const url = new URL(api);
+  return `${url.protocol === 'https:' ? 'wss:' : 'ws:'}//${url.host}`;
+}
+
 /** Everything the page may load. No script that is written inline runs. */
 export function contentSecurityPolicy({
   api,
@@ -37,7 +42,7 @@ export function contentSecurityPolicy({
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     `img-src ${list("'self'", files, 'data:')}`,
-    `connect-src ${list("'self'", api, uploads)}`,
+    `connect-src ${list("'self'", api, apiSocket(api), uploads)}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-ancestors 'none'",

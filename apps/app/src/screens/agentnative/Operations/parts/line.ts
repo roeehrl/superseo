@@ -1,4 +1,5 @@
 import type { DataOf } from '@superseo/screens/define';
+import { toCsv } from '@superseo/screens/records';
 
 export type LineList = DataOf<'main', 'mcp.operation_list'>;
 export type Line = LineList['items'][number];
@@ -92,9 +93,8 @@ export function csvOf(lines: readonly Line[]): string {
     'level',
     'screen',
   ] as const satisfies readonly (keyof Line)[];
-  const row = (values: readonly string[]) =>
-    values.map((value) => `"${value.replaceAll('"', '""')}"`).join(',');
-  return [row(fields), ...lines.map((line) => row(fields.map((field) => String(line[field] ?? ''))))].join(
-    '\r\n',
-  );
+  return toCsv([fields, ...lines.map((line) => fields.map((field) => String(line[field] ?? '')))], {
+    lineEnding: '\r\n',
+    quoteAll: true,
+  });
 }

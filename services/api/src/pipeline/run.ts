@@ -79,6 +79,8 @@ export interface CallRequest extends AnswerSize {
   readonly idempotencyKey?: string | undefined;
   /** The tool that carried the call, for the call log. */
   readonly tool?: string | undefined;
+  /** Valid W3C `traceparent` carried into the call, for `runs.trace_context`. */
+  readonly traceContext?: string | undefined;
   /**
    * The carrier could not read the call. It is refused with this, after the rate limit and with its logs, as
    * any other wrong call is.
@@ -165,6 +167,8 @@ interface Frame {
   readonly jobs: WholePorts['jobs'];
   /** Approvals whose stored payload is not what was asked for. They are closed after the transaction. */
   readonly changed: Set<string>;
+  /** Valid W3C `traceparent` carried into the call, or null. */
+  readonly traceContext: string | null;
 }
 
 /** What a handler said while it ran. */
@@ -198,12 +202,18 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     orgId,
     jobs,
   });
-  const frameOf = (trx: Trx, caller: ApiCaller, changed: Set<string>): Frame => ({
+  const frameOf = (
+    trx: Trx,
+    caller: ApiCaller,
+    changed: Set<string>,
+    traceContext: string | null = null,
+  ): Frame => ({
     trx,
     caller,
     productId: productOf(caller),
     jobs: ports.jobs,
     changed,
+    traceContext,
   });
 
   /** What can be refused before the transaction of the call, in the order in which a caller has to learn it. */
@@ -372,6 +382,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       ids,
       hard,
       now,
+      traceContext: frame.traceContext,
       port,
       files: ports.files,
       secrets: ports.secrets,
@@ -779,7 +790,12 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       async (trx) => {
         const replayed = await checkEntry(trx);
         if (replayed !== undefined) return replayed;
-        const answer = await act(frameOf(trx, caller, changed), prepared, confirm, pre);
+        const answer = await act(
+          frameOf(trx, caller, changed, request.traceContext ?? null),
+          prepared,
+          confirm,
+          pre,
+        );
         if (keyed !== null) await keepAnswer(trx, keyed, contract, answer);
         return answer;
       },

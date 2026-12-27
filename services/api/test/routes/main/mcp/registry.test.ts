@@ -1,6 +1,6 @@
 /** Who calls, what there is to call, and which clients hold a login. */
 import { codonic, createTestApp, people, type TestApp, tidewater } from '@superseo/api/testing';
-import { agentOperations } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
 import { contractsOf } from '@superseo/api-contract/openapi';
 import { isBuiltContract } from '@superseo/api-contract/ops';
 import { mainOperations, type OperationEntry } from '@superseo/api-contract/registry';

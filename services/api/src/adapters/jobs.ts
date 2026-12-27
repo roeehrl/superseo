@@ -12,7 +12,8 @@ import { sql } from 'kysely';
 export function createJobs(): JobPort<Trx> {
   return {
     async add(trx, job) {
-      await sql`select app.queue_job(
+      const fn = job.keep_later === true ? sql.raw('app.queue_sweep_job') : sql.raw('app.queue_job');
+      await sql`select ${fn}(
         kind => ${job.kind}::text,
         payload => ${json(job.payload as JsonObject)}::jsonb,
         queue => ${job.queue}::text,

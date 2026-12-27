@@ -6,7 +6,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { createTestApp, type TestApp } from '@superseo/api/testing';
-import { agentOperations, agentTypes } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import { agentTypes } from '@superseo/api-contract/manifest/agents';
 import { nearestPath, screenOf, unlistedScreens } from '@superseo/api-contract/ops';
 import { canBeReleased, isMainOperation } from '@superseo/api-contract/registry';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';

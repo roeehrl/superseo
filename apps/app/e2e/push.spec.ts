@@ -1,5 +1,5 @@
 /** A browser takes a push through the worker of the app, `public/sw.js`. Chapter 05 section 6. */
-import { expect, origins, people, test } from './support/index.ts';
+import { endsWell, expect, origins, people, test } from './support/index.ts';
 
 // The small Chromium that the other tests use refuses every notice, whatever it is allowed.
 test.use({ channel: 'chromium' });
@@ -50,4 +50,11 @@ test('a browser that is asked for push installs the worker, which shows what com
       tag: 'one-notice',
     },
   ]);
+
+  await endsWell(platform, {
+    operations: [],
+    events: [],
+    tasks: [],
+    secrets: [],
+  });
 });

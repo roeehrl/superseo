@@ -9,6 +9,7 @@ import {
   mainScreen,
   mainScreenManifest,
 } from '../src/index.ts';
+import { screenPath } from '../src/ops/index.ts';
 
 describe('the screen lists', () => {
   it.each(appNames)('the committed list of the %s app is made from its screens.ts', (app) => {
@@ -58,5 +59,13 @@ describe('the screen lists', () => {
     expect(adminScreenManifest.pages_outside.filter(isAdminScreen)).toEqual([]);
     expect(isMainScreen('AdminRecords')).toBe(false);
     expect(mainScreen('Approvals').name).toBe('Approvals');
+  });
+
+  it('screenPath picks a matching record path over the base list address', () => {
+    expect(screenPath('admin', 'AdminCustomers', { org: 'abc' })).toBe('/customers/abc');
+    expect(screenPath('admin', 'AdminCustomers', {})).toBe('/customers');
+    expect(screenPath('main', 'Lessons', { lesson: '123' })).toBe('/lessons/123');
+    expect(screenPath('main', 'Lessons', {})).toBe('/lessons');
+    expect(screenPath('main', 'PhonePostByHand', { draft: 'd1' })).toBe('/briefs/d1');
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  crawlFindings,
   listingFindings,
   pageFindings,
   readmeFindings,
@@ -24,6 +25,7 @@ describe('what code finds', () => {
       indexable: 'pass',
       canonical: 'pass',
       titles: 'pass',
+      size: 'pass',
       markup_valid: 'not_applicable',
       rating_honest: 'not_applicable',
     });
@@ -41,8 +43,17 @@ describe('what code finds', () => {
       titles: 'could_not_check',
       markup_valid: 'could_not_check',
       rating_honest: 'could_not_check',
+      size: 'could_not_check',
     });
     expect(found.at(-1)).toMatchObject({ result_reason: 'The page answers 500.', fix: null });
+  });
+  it('flags oversized HTML and redirect chains longer than one hop', () => {
+    const found = pageFindings({ ...at(good), bytes: 2 * 1024 * 1024 + 1, redirects: 2 });
+    expect(checks(found)).toEqual(['size', 'redirects']);
+    expect(results(pageFindings({ ...at(good), bytes: 2 * 1024 * 1024, redirects: 1 }))).toMatchObject({
+      size: 'pass',
+      redirects: 'pass',
+    });
   });
   it('finds a page that asks not to be indexed, and quotes the tag', () => {
     const [finding] = pageFindings(
@@ -67,9 +78,73 @@ describe('what code finds', () => {
     expect(robots(`User-agent: *\nDisallow: /admin\n${map}`)).toMatchObject([{ result: 'pass' }]);
     expect(robots(`User-agent: GPTBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
     expect(robots(`User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nAllow: /\n${map}`)[0]?.what).toBe(
-      'It closes the site to bingbot.',
+      'It closes the site to bingbot and oai-searchbot and perplexitybot and claude-searchbot.',
     );
+    expect(robots(`User-agent: OAI-SearchBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+      check: 'robots',
+      result: 'fail',
+      what: 'It closes the site to oai-searchbot.',
+    });
+    expect(robots(`User-agent: PerplexityBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+      check: 'robots',
+      result: 'fail',
+      what: 'It closes the site to perplexitybot.',
+    });
+    expect(robots(`User-agent: Claude-SearchBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+      check: 'robots',
+      result: 'fail',
+      what: 'It closes the site to claude-searchbot.',
+    });
     expect(sitemapFindings(at('<html>'), origin)[0]).toMatchObject({ check: 'sitemap', result: 'fail' });
+  });
+  it('checks crawl-graph size, redirects, server rendering, internal links, and honest dates', () => {
+    const origin = 'https://swap.example';
+    const found = crawlFindings([
+      {
+        url: `${origin}/`,
+        is_home: true,
+        status: 200,
+        bytes: 2 * 1024 * 1024 + 10,
+        redirects: 2,
+        raw_text_length: 40,
+        rendered_text_length: 800,
+        links: [{ url: `${origin}/bare`, text: 'click here' }],
+        content_hash: 'same',
+        previous_content_hash: 'same',
+        lastmod_declared: '2026-12-20T00:00:00Z',
+        previous_lastmod_declared: '2026-12-01T00:00:00Z',
+      },
+      { url: `${origin}/bare`, status: 200, links: [] },
+      { url: `${origin}/orphan`, status: 200, links: [] },
+    ]);
+    expect(
+      found.filter(({ result }) => result === 'fail').map((one) => `${one.check}:${one.evidence.address}`),
+    ).toEqual([
+      `size:${origin}/`,
+      `redirects:${origin}/`,
+      `server_rendered:${origin}/`,
+      `dates_honest:${origin}/`,
+      `internal_links:${origin}/bare`,
+      `internal_links:${origin}/orphan`,
+    ]);
+    const clean = crawlFindings([
+      {
+        url: `${origin}/`,
+        is_home: true,
+        status: 200,
+        bytes: 1024,
+        redirects: 0,
+        raw_text_length: 500,
+        rendered_text_length: 600,
+        links: [{ url: `${origin}/pricing`, text: 'See pricing plans' }],
+        content_hash: 'new',
+        previous_content_hash: 'old',
+        lastmod_declared: '2026-12-20T00:00:00Z',
+        previous_lastmod_declared: '2026-12-01T00:00:00Z',
+      },
+      { url: `${origin}/pricing`, status: 200, links: [] },
+    ]);
+    expect(checks(clean)).toEqual([]);
   });
   it('finds a README with no install line and a listing that repeats a word more than 5 times', () => {
     expect(checks(readmeFindings(outside('README.md', '# Swap\nIt swaps.')))).toEqual(['readme_install']);

@@ -318,6 +318,43 @@ describe('the top bar', () => {
     expect(drawn.api.callsOf('notification.read_mark')).toMatchObject([{ input: { all: true } }]);
   });
 
+  it('disables Mark all read with a reason when offline', async () => {
+    const drawn = await main.renderScreen('Main', {
+      framed: true,
+      answers: {
+        ...mainAnswers,
+        'notification.list': ok(notices([notice], { stop: 0, needs_you: 1 }, 1) as never),
+      },
+    });
+    drawn.platform.setOnline(false);
+    await drawn.settle();
+    await drawn.press('Notifications: one asks for your yes');
+    const button = page.getByRole('button', { name: 'Mark all read' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const describedBy = button.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(describedBy)?.textContent).toBe('No connection');
+  });
+
+  it('clamps the bell popover width on narrow screens', async () => {
+    const innerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    try {
+      const drawn = await main.renderScreen('Main', {
+        framed: true,
+        width: 'medium',
+        answers: {
+          ...mainAnswers,
+          'notification.list': ok(notices([notice], { stop: 0, needs_you: 1 }, 1) as never),
+        },
+      });
+      await drawn.press('Notifications: one asks for your yes');
+      const popover = page.getByTestId('notifications');
+      expect(Number.parseFloat(popover.style.width)).toBeLessThanOrEqual(374);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: innerWidth });
+    }
+  });
+
   it('has the bell of a stop before all others', async () => {
     const { lookOfBell } = await import('../src/shell/bell.tsx');
     const read = (stop: number, fresh: number) => ({ counts: { new: fresh, open: { stop, needs_you: 0 } } });
@@ -454,9 +491,53 @@ describe('the other frames', () => {
     };
     await main.renderScreen('PhoneStatus', { ...framed, onPhone: true });
     expect(page.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(page.getAllByRole('main')).toHaveLength(1);
     expect(page.getByRole('heading', { level: 2 }).textContent).toBe('This page could not be opened');
     delete pages.PhoneStatus;
     quiet.mockRestore();
+  });
+
+  it('does not nest a second main landmark inside desktop or bare frames', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    pages.Main = () => {
+      throw new Error('A fault of the desktop page');
+    };
+    const desktop = await main.renderScreen('Main', framed);
+    expect(page.getAllByRole('main')).toHaveLength(1);
+    desktop.unmount();
+    delete pages.Main;
+
+    pages.SignIn = () => {
+      throw new Error('A fault of the bare page');
+    };
+    await main.renderScreen('SignIn', { framed: true, person: null, answers: {} });
+    expect(page.getAllByRole('main')).toHaveLength(1);
+    delete pages.SignIn;
+    quiet.mockRestore();
+  });
+
+  it('applies bottom safe-area inset in PhoneShell ScrollView when PhoneTabs is absent', async () => {
+    const ui = await import('@superseo/ui');
+    const spy = vi.spyOn(ui, 'useInsets').mockReturnValue({ top: 47, bottom: 34, left: 0, right: 0 });
+    try {
+      const drawn = await admin.renderScreen('AdminRoutes', {
+        framed: true,
+        width: 'phone',
+        answers: adminAnswers,
+      });
+      const mainBox = page.getByRole('main');
+      const hasBottomInset = [...mainBox.querySelectorAll<HTMLElement>('*')].some(
+        (el) => el.style.paddingBottom === '50px',
+      );
+      expect(hasBottomInset).toBe(true);
+      drawn.unmount();
+
+      await main.renderScreen('SignIn', { framed: true, person: null, width: 'phone', answers: {} });
+      expect(page.getByRole('banner').style.paddingTop).toBe('59px');
+      expect(page.getByRole('main').style.paddingBottom).toBe('34px');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('reads again whether the weekly review waits when a day begins where the person is', async () => {

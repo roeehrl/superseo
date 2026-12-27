@@ -3,7 +3,7 @@
  * whose it is, when it ends, how it is called, and which page shows it. Chapter 28 section 8.
  */
 
-import type { NoticeEventName } from '@superseo/api-contract/manifest/notices';
+import type { NoticeEventName, unnamedNotices } from '@superseo/api-contract/manifest/notices';
 import { isProviderKey, provider as providerOf } from '@superseo/api-contract/manifest/providers';
 import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import type { Trx } from '@superseo/db';
@@ -38,8 +38,11 @@ export type About = Pick<
   'org_id' | 'event' | 'record_kind' | 'record_id' | 'record_key' | 'product_id' | 'ends_at' | 'params'
 > & { readonly created_at: Date };
 
+/** Notice events handled by this notifier: seeded `notification_rules` plus manifest `unnamedNotices`. */
+export type HandledNoticeEvent = NoticeEventName | (typeof unnamedNotices)[number]['event'];
+
 /** The states in which the record of a notice waits for a person. An event that is not here waits for nobody. */
-export const waitingStates: Readonly<Partial<Record<NoticeEventName, readonly string[]>>> = {
+export const waitingStates: Readonly<Partial<Record<HandledNoticeEvent, readonly string[]>>> = {
   'standing.paused': ['paused'],
   'standing.proposed': ['proposed'],
   'standing.ending_soon': ['active', 'paused'],
@@ -62,11 +65,14 @@ export const waitingStates: Readonly<Partial<Record<NoticeEventName, readonly st
   'task.needs_person': ['needs_person'],
   'task.send_refused': ['needs_person'],
   'task.due': ['needs_person'],
+  'pull_request.opened': ['open'],
+  'issue_reply.prepared': ['needs_person'],
+  'metric_source.at_risk': ['at_risk'],
 };
 
 const anyApprover: NeedsYes = { account_id: null, mailbox_id: null };
 const waitsIn = (event: string, state: string): boolean =>
-  waitingStates[event as NoticeEventName]?.includes(state) ?? true;
+  waitingStates[event as HandledNoticeEvent]?.includes(state) ?? true;
 
 const productOf = async (trx: Trx, id: string | null) => find(trx, 'products', id);
 
@@ -667,7 +673,85 @@ const taskRefused: Read = async (trx, about): Promise<Thing | null> => {
   };
 };
 
-const readers: Readonly<Record<NoticeEventName, Read>> = {
+const chatQuestion: Read = async (trx, about): Promise<Thing | null> => {
+  // `chat_threads` is private (RLS-walled from job callers), so fall back to event metadata when hidden.
+  const row = await find(trx, 'chat_threads', about.record_id);
+  const params = isRecord(about.params) ? about.params : null;
+  const ownerIdentityId = row?.owner_identity_id ?? textOf(params?.owner_identity_id);
+  if (row === undefined && ownerIdentityId === null) return null;
+  const product = await productOf(trx, row?.product_id ?? about.product_id);
+  const owner =
+    ownerIdentityId === null
+      ? null
+      : ((await listPeople(trx)).find(({ identity_id }) => identity_id === ownerIdentityId)?.membership_id ??
+        null);
+  return {
+    waits: row === undefined ? true : row.archived_at === null,
+    owner,
+    needs: null,
+    ends_at: null,
+    values: { name: oneLine(row?.title || 'Open question'), product: product?.name },
+    page: { name: 'Chats', params: { thread: about.record_id } },
+  };
+};
+
+const pullRequest: Read = async (trx, about): Promise<Thing | null> => {
+  const row = await find(trx, 'placements', about.record_id);
+  if (row === undefined) return null;
+  const product = await productOf(trx, row.product_id);
+  const { place } = await placeName(trx, { ...row, mailbox_id: null });
+  const endsAt = row.pr_close_at ?? dateOf(isRecord(about.params) ? about.params.closes_at : null);
+  return {
+    waits: waitsIn(about.event, row.pr_state ?? ''),
+    owner: (await ownerOf(trx, { account_id: row.account_id, mailbox_id: null })) ?? row.posted_by,
+    needs: anyApprover,
+    ends_at: endsAt,
+    values: {
+      name: row.pr_number == null ? (place ?? 'A pull request') : `#${row.pr_number}`,
+      place,
+      product: product?.name,
+    },
+    page: { name: 'Placements', params: { placement: row.id } },
+  };
+};
+
+const manualAction: Read = async (trx, about): Promise<Thing | null> => {
+  const row = await productOf(trx, about.record_id);
+  if (row === undefined) return null;
+  return {
+    waits: row.state !== 'archived',
+    owner: null,
+    needs: anyApprover,
+    ends_at: null,
+    values: { name: row.name, product: row.name },
+    page: { name: 'ProductSearch', params: { product: row.key } },
+  };
+};
+
+const metricSource: Read = async (trx, about): Promise<Thing | null> => {
+  const row = await find(trx, 'metric_sources', about.record_id);
+  if (row === undefined) return null;
+  const product = await productOf(trx, row.product_id);
+  const source = row.source.replaceAll('_', ' ');
+  return {
+    waits: waitsIn(about.event, row.state),
+    owner: null,
+    needs: anyApprover,
+    ends_at: null,
+    values: {
+      name: oneLine(row.target || source),
+      product: product?.name,
+      source,
+      since: row.state_changed_at,
+    },
+    page:
+      product === undefined
+        ? { name: 'Data', params: {} }
+        : { name: 'ProductNumbers', params: { product: product.key } },
+  };
+};
+
+const readers: Readonly<Record<HandledNoticeEvent, Read>> = {
   'standing.paused': standing,
   'standing.proposed': standing,
   'standing.ending_soon': standing,
@@ -698,9 +782,14 @@ const readers: Readonly<Record<NoticeEventName, Read>> = {
   'insight.saved': insight,
   'experiment.read': experiment,
   'budget.warned': budget,
+  'chat.question_asked': chatQuestion,
+  'pull_request.opened': pullRequest,
+  'issue_reply.prepared': task,
+  'search.manual_action': manualAction,
+  'metric_source.at_risk': metricSource,
 };
 
-export const isNoticeEvent = (event: string): event is NoticeEventName => event in readers;
+export const isNoticeEvent = (event: string): event is HandledNoticeEvent => event in readers;
 
 /** Null when the record is gone. */
 export async function readThing(trx: Trx, about: About): Promise<Thing | null> {

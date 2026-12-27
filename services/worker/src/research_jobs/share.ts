@@ -280,7 +280,7 @@ async function handIn(ctx: JobContext, orgId: string, lesson: LessonRow): Promis
         ? undefined
         : await call.trx
             .selectFrom('knowledge_items')
-            .select('id')
+            .select(['id', 'product_types'])
             .where('id', '=', about.knowledge_item_id)
             .executeTakeFirst();
     await propose(write, {
@@ -294,6 +294,10 @@ async function handIn(ctx: JobContext, orgId: string, lesson: LessonRow): Promis
       evidence: [],
     });
     if (item === undefined || about === null || about.says === null) return;
+    const fitsProductType =
+      item.product_types.length === 0 ||
+      (shared.product_type !== null && item.product_types.includes(shared.product_type));
+    if (!fitsProductType) return;
     const direction = about.says;
     const org_hash = hashOf(await saltOf(call.trx), orgId, item.id);
     await call.trx

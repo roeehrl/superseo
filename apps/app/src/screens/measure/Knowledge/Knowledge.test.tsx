@@ -168,6 +168,7 @@ describe('Knowledge', () => {
           items: [
             {
               ...itemRow,
+              key: null,
               statement: 'Engines cite retrieved pages.',
               works_when: 'Always',
               fails_when: 'Never',

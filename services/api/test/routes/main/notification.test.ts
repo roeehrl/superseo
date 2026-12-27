@@ -1,5 +1,5 @@
 import { codonic, createTestApp, people, type TestApp, tidewater } from '@superseo/api/testing';
-import { noticeRules } from '@superseo/api-contract/manifest/notices';
+import { noticeRules, unnamedNotices } from '@superseo/api-contract/manifest/notices';
 import {
   buildBrowserSession,
   buildConnection,
@@ -556,6 +556,53 @@ describe('notification.list', () => {
       if (event === 'pause.started') expect(notice.text.line).toBe('All outbound work of Codonic is paused.');
       if (record_kind === 'prompt_set') {
         expect(notice.text.line).toBe('Version 3 of the prompts was released without you.');
+      }
+    }
+  });
+
+  test('opens and words every unnamedNotice without throwing', async () => {
+    const of = { org_id, product_id: pad };
+    const thread = await app.build.row('chat_threads', {
+      ...of,
+      agent_type: 'supervisor',
+      title: 'Pricing question',
+      owner_identity_id: people.sam.identityId,
+    });
+    const placement = await buildPlacement(app.build, { ...of, venue_id: venue });
+    const task = await buildTask(app.build, of);
+    const source = await app.build.row('metric_sources', {
+      ...of,
+      source: 'search_console',
+      target: 'sc-domain:pad.example',
+      state: 'at_risk',
+    });
+    const cases = [
+      ['chat.question_asked', 'chat_thread', thread.id, 'Chats', { thread: thread.id }],
+      ['pull_request.opened', 'placement', placement.id, 'Placements', { placement: placement.id }],
+      ['issue_reply.prepared', 'task', task.id, 'Main', {}],
+      ['search.manual_action', 'product', pad, 'ProductSearch', { product: 'pad' }],
+      ['metric_source.at_risk', 'metric_source', source.id, 'ProductNumbers', { product: 'pad' }],
+    ] as const;
+    expect(new Set(cases.map(([event]) => event))).toEqual(new Set(unnamedNotices.map(({ event }) => event)));
+    for (const [event, record_kind, record_id, screen, params] of cases) {
+      const urgency = unnamedNotices.find((entry) => entry.event === event)?.urgency ?? 'needs_you';
+      const { id } = await tell(['sam'], {
+        event,
+        urgency,
+        record_kind,
+        record_id,
+        product_id: pad,
+        params: { name: 'Pricing question', who: 'Supervisor', reason: 'timeout' },
+        ends_at: ago(-day),
+      });
+      const notice = await read(id);
+      expect(notice, event).toMatchObject({
+        record: { id: record_id, is_gone: false },
+        opens: { screen, params },
+      });
+      for (const text of Object.values(notice.text)) {
+        expect(text, event).not.toBe('');
+        expect(text, event).not.toMatch(/[{}]|undefined|null/);
       }
     }
   });

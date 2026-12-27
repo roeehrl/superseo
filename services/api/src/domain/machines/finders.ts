@@ -11,8 +11,10 @@ import { queueOf } from '@superseo/agents/runs';
 import { collectors } from '@superseo/api-contract/manifest/collectors';
 import { emailPacing } from '@superseo/api-contract/manifest/guardrails';
 import { isJobKind, type JobKind, job as jobEntry } from '@superseo/api-contract/manifest/jobs';
+import { answerEngines, answerSampling } from '@superseo/api-contract/manifest/metrics';
 import type { ProviderKey } from '@superseo/api-contract/manifest/providers';
 import { type TimerKey, timer } from '@superseo/api-contract/manifest/timers';
+import type { PromptSetPayload } from '@superseo/api-contract/ops/main/sample';
 import {
   type JobToQueue,
   type MachinePort,
@@ -20,13 +22,14 @@ import {
   orgFileKey,
   type PortCall,
 } from '@superseo/api-contract/ports';
-import { json, planLimit, type Trx } from '@superseo/db';
+import { type JsonObject, json, planLimit, type Trx } from '@superseo/db';
 import { type RawBuilder, sql } from 'kysely';
 import { deliveryKey } from '../../hub/webhooks/schedule.ts';
 import { firstRunnerPolicy, runnerPolicyKey } from '../fleet/policy.ts';
 import { releaseWithRoom } from '../placements/over-pace.ts';
-import { actOf, follow } from '../release/desk.ts';
-import { type ApprovalRow, recordsReturn } from '../release/rows.ts';
+import { actOf, deskFor, follow } from '../release/desk.ts';
+import { payloadHash } from '../release/payload.ts';
+import { type ApprovalRow, insertRequest, recordsReturn, recordsWait, storedItem } from '../release/rows.ts';
 import { giveUpReading, readingKey } from '../release/step.ts';
 import { countNeverChecked } from '../releases/misses.ts';
 import { pathsAtOtherBar } from '../sources/entry-bars.ts';
@@ -34,6 +37,7 @@ import { holdFollowers } from '../tasks_drafts/let-go.ts';
 import { openStates } from '../tasks_drafts/tasks.ts';
 import { routeInForce } from '../venues/override.ts';
 import { type decisionKinds, decisionRecords } from './decision-records.ts';
+import { waits } from './default-for.ts';
 import { coversSends } from './guards.ts';
 import { raiseTask, unblocking } from './raise-task.ts';
 import { type ConnectionUse, connectionProduct, connectionUse, reconnectKind } from './reconnect.ts';
@@ -78,7 +82,8 @@ export type StoredTime =
   | 'export_next_run'
   | 'credential_renewal'
   | 'task_snooze'
-  | 'install_path_entry_bar';
+  | 'install_path_entry_bar'
+  | 'prompt_set_renewal';
 
 export interface Finder {
   readonly timer: TimerKey | StoredTime;
@@ -262,7 +267,10 @@ async function stepRamp(row: Found, { call, machines, when }: Acting): Promise<u
   const ceiling = Math.min(Number(row.cap_ceiling), ofPlan ?? Infinity);
   const cap = Number(row.cap_today);
   if (cap >= ceiling) {
-    const clean_weeks_at_ceiling = Number(row.clean_weeks_at_ceiling) + 1;
+    const clean_weeks_at_ceiling =
+      cap >= emailPacing.ceiling_default
+        ? Number(row.clean_weeks_at_ceiling) + 1
+        : Number(row.clean_weeks_at_ceiling);
     await write(call, 'mailboxes', row.id, { ...week, clean_weeks_at_ceiling });
   } else {
     const step = Math.min(Number(row.ramp_step) + 1, emailPacing.ramp.length);
@@ -390,6 +398,179 @@ const decision = (key: TimerKey, kinds: readonly (typeof decisionKinds)[number][
   });
 
 // ------------------------------------------------------------------------------------------------- the timers
+
+const dayString = (value: unknown): string | null =>
+  value === null || value === undefined
+    ? null
+    : value instanceof Date
+      ? value.toISOString().slice(0, 10)
+      : String(value).slice(0, 10);
+
+const engineMeta = new Map<string, (typeof answerEngines)[number]>(
+  answerEngines.map((one) => [one.key, one]),
+);
+
+/**
+ * One round before `ends_on`, open the unchanged next version and its renewal approval so sampling continues
+ * (or waits for a person) before `prompt_set_end` retires the running set (chapter 10 section 5.1, chapter 21 section 18).
+ */
+async function renewPromptSet(row: Found, { call, machines, when }: Acting): Promise<undefined> {
+  const productId = text(row.product_id);
+  if (productId === null) return undefined;
+  const setting = row.setting as JsonObject;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`prompt sets ${productId}`}, 0))`.execute(
+    call.trx,
+  );
+  const newer = await call.trx
+    .selectFrom('prompt_sets')
+    .select('id')
+    .where('org_id', '=', call.orgId)
+    .where('product_id', '=', productId)
+    .where(sql<boolean>`setting = ${json(setting)}`)
+    .where('version', '>', Number(row.version))
+    .where('state', 'in', ['draft', 'waiting_release', 'released'])
+    .limit(1)
+    .executeTakeFirst();
+  if (newer !== undefined) return undefined;
+
+  const heldIds = (row.prompt_ids as readonly string[]) ?? [];
+  const prompts =
+    heldIds.length === 0
+      ? []
+      : await call.trx
+          .selectFrom('prompts')
+          .select(['id', 'text', 'state'])
+          .where('org_id', '=', call.orgId)
+          .where('id', 'in', [...heldIds])
+          .execute();
+  const promptById = new Map(prompts.map((one) => [one.id, one]));
+  const promptIds = heldIds.filter((id) => promptById.get(id)?.state !== 'retired');
+  const retiredTexts = heldIds
+    .filter((id) => promptById.get(id)?.state === 'retired')
+    .map((id) => promptById.get(id)?.text ?? '');
+  if (promptIds.length === 0) return undefined;
+
+  const maxRow = await call.trx
+    .selectFrom('prompt_sets')
+    .select(sql<number>`coalesce(max(version), 0)::int`.as('max_version'))
+    .where('org_id', '=', call.orgId)
+    .where('product_id', '=', productId)
+    .where(sql<boolean>`setting = ${json(setting)}`)
+    .executeTakeFirstOrThrow();
+
+  const engines = ((row.engines as readonly string[]) ?? []).slice();
+  const apiEngines = ((row.api_engines as readonly string[]) ?? []).slice();
+  const runsPerRound = Number(row.runs_per_round);
+  const promptRuns = (row.prompt_runs as Record<string, number>) ?? {};
+  const pacing = (row.pacing as Record<string, unknown>) ?? {};
+  const endsOn = new Date(
+    when.now.getTime() + answerSampling.release_windows * answerSampling.rounds_per_block * 7 * 86_400_000,
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  const created = await call.trx
+    .insertInto('prompt_sets')
+    .values({
+      org_id: call.orgId,
+      product_id: productId,
+      version: Math.max(maxRow.max_version, Number(row.version)) + 1,
+      setting: json(setting),
+      engines,
+      api_engines: apiEngines,
+      runs_per_round: runsPerRound,
+      prompt_runs: json(promptRuns as JsonObject),
+      pacing: json(pacing as JsonObject),
+      prompt_ids: promptIds,
+      ends_on: endsOn,
+      created_by: null,
+      created_via_login_id: null,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+  const accountRows = await call.trx
+    .selectFrom('accounts as account')
+    .innerJoin('venues as venue', 'venue.id', 'account.venue_id')
+    .select(['account.id', 'venue.network as engine', 'account.handle'])
+    .where('account.org_id', '=', call.orgId)
+    .where('account.removed_at', 'is', null)
+    .where(
+      'venue.network',
+      'in',
+      answerEngines.map(({ key }) => key),
+    )
+    .orderBy('account.created_at')
+    .orderBy('account.id')
+    .execute();
+  const orderedEngines = answerEngines.map(({ key }) => key).filter((key) => engines.includes(key));
+  const payload: PromptSetPayload = {
+    prompt_set_id: created.id,
+    product_id: created.product_id,
+    version: created.version,
+    setting: setting as PromptSetPayload['setting'],
+    prompts: promptIds.map((id) => ({
+      id,
+      text: promptById.get(id)?.text ?? '',
+      runs: promptRuns[id] ?? runsPerRound,
+    })),
+    engines: orderedEngines.map((engine) => {
+      const byApi = apiEngines.includes(engine);
+      const needsAccount = engineMeta.get(engine)?.sign_in === 'sampling_account';
+      return {
+        engine,
+        interface: byApi ? 'api' : 'consumer',
+        accounts:
+          byApi || !needsAccount
+            ? []
+            : accountRows.filter((one) => one.engine === engine).map(({ id, handle }) => ({ id, handle })),
+      };
+    }),
+    runs_per_round: runsPerRound,
+    pacing: {
+      conversations_per_account_per_hour:
+        typeof pacing.conversations_per_account_per_hour === 'number'
+          ? pacing.conversations_per_account_per_hour
+          : answerSampling.conversations_per_account_per_hour,
+      hours_between_runs_of_a_prompt:
+        typeof pacing.hours_between_runs_of_a_prompt === 'number'
+          ? pacing.hours_between_runs_of_a_prompt
+          : answerSampling.hours_between_runs_of_a_prompt,
+    },
+    ends_on: endsOn,
+    changes_from: {
+      version: Number(row.version),
+      added: [],
+      retired: retiredTexts,
+      ends_on: dayString(row.ends_on),
+    },
+  };
+
+  const { answer_by, default_action } = await waits.promptSet(call, created);
+  await call.trx
+    .updateTable('prompt_sets')
+    .set({ answer_by, default_action, release_requested_at: when.now })
+    .where('org_id', '=', call.orgId)
+    .where('id', '=', created.id)
+    .execute();
+
+  const desk = deskFor(call, machines, { mcp: true, outbound: true, agents: true });
+  const approval = await insertRequest(desk, {
+    item: storedItem({
+      payload,
+      product_id: created.product_id,
+      record: { kind: 'prompt_set', id: created.id },
+      standing_kind: null,
+      note: null,
+    }),
+    hash: payloadHash(payload),
+    wait: { because: 'never_standing' },
+    told: true,
+    operation: 'sample.set_release',
+  });
+  await recordsWait(desk, approval, true);
+  return undefined;
+}
 
 export const finders: readonly Finder[] = [
   // Product
@@ -1073,6 +1254,26 @@ export const finders: readonly Finder[] = [
     query: ({ orgId }) => sql`select r.id, r.opened_at + ${later('sample_round_closing')} as due_at
       from sample_rounds r where r.org_id = ${orgId} and r.state = 'open'`,
     job: (row) => once('sample.round_close', { round_id: row.id }, row.id),
+  },
+  {
+    timer: 'prompt_set_renewal',
+    table: 'prompt_sets',
+    query: ({ orgId, now }) => sql`
+      select s.id, s.product_id, s.version, s.setting, s.engines, s.api_engines, s.runs_per_round,
+        s.prompt_runs, s.pacing, s.prompt_ids, s.ends_on, s.approval_id,
+        (s.ends_on - 7)::timestamp at time zone 'UTC' as due_at
+      from prompt_sets s
+      join products p on p.org_id = s.org_id and p.id = s.product_id
+      where s.org_id = ${orgId} and s.state = 'released' and s.ends_on is not null
+        and p.state <> 'archived'
+        and s.ends_on::timestamp at time zone 'UTC' > ${now}
+        and cardinality(s.prompt_ids) > 0 and cardinality(s.engines) > 0
+        and not exists (select from prompt_sets n where n.org_id = s.org_id and n.product_id = s.product_id
+          and n.setting = s.setting and n.version > s.version
+          and n.state in ('draft', 'waiting_release', 'released'))
+        and not exists (select from approvals a where a.org_id = s.org_id and a.record_kind = 'prompt_set'
+          and a.record_id = s.id and a.state = 'pending')`,
+    change: renewPromptSet,
   },
   {
     timer: 'prompt_set_end',

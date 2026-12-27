@@ -1,5 +1,6 @@
 /** Events become notices, by the rows of `notification_rules`. Chapter 28 section 8, chapter 21 section 27. */
 import { createHash } from 'node:crypto';
+import { unnamedNotices } from '@superseo/api-contract/manifest/notices';
 import type { PortCall } from '@superseo/api-contract/ports';
 import { type JsonObject, json, type Trx } from '@superseo/db';
 import type { EventConsumer } from '../api.ts';
@@ -163,11 +164,41 @@ async function handOver(
   await tell(call, { notice, rule, step: 'first', due_at: call.clock.now() }, [to]);
 }
 
+const epoch = new Date(0);
+/** In-memory rules for Ch 28 section 8.1 `unnamedNotices`, which are intentionally absent from `notification_rules`. */
+const unnamedRules: ReadonlyMap<string, Rule> = new Map(
+  unnamedNotices.map((entry) => {
+    const isStop = entry.urgency === 'stop';
+    return [
+      entry.event,
+      {
+        id: `unnamed:${entry.event}`,
+        event: entry.event,
+        urgency: entry.urgency,
+        channels: isStop ? ['in_app', 'push', 'email'] : ['in_app', 'push', 'email', 'digest'],
+        nudge_after_minutes: isStop ? [60, 240] : [],
+        nudge_every_minutes: isStop ? 1440 : null,
+        nudge_before_end_minutes: isStop ? null : 1440,
+        reaches: isStop ? 'approvers' : 'record_owner',
+        backup_after_minutes: isStop ? 240 : null,
+        owners_after_minutes: isStop ? 1440 : null,
+        created_at: epoch,
+        updated_at: epoch,
+      },
+    ];
+  }),
+);
+
+export const unnamedRule = (event: string): Rule | undefined => unnamedRules.get(event);
+
 export function createNoticeConsumer(parts: NotifierParts): EventConsumer {
-  const rulesOf = async (trx: Trx): Promise<ReadonlyMap<string, Rule>> =>
-    new Map(
-      (await trx.selectFrom('notification_rules').selectAll().execute()).map((rule) => [rule.event, rule]),
-    );
+  const rulesOf = async (trx: Trx): Promise<ReadonlyMap<string, Rule>> => {
+    const rules = new Map<string, Rule>(unnamedRules);
+    for (const rule of await trx.selectFrom('notification_rules').selectAll().execute()) {
+      rules.set(rule.event, rule);
+    }
+    return rules;
+  };
 
   async function takeIn(call: PortCall<Trx>, orgId: string, events: readonly EventRow[]): Promise<void> {
     const rules = await rulesOf(call.trx);

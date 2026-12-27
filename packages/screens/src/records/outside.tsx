@@ -3,8 +3,10 @@
  * the serif voice, long ones in a dashed box with where it is from and when it was read, and a link in it is not
  * live until the person opens it. Chapter 18a section 5, chapter 24 section 9.1.
  */
+import { isolate } from '@superseo/i18n';
 import { Button, Col, Mono, Row, Untrusted, Voice } from '@superseo/ui';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { useEngine } from '../define/engine.ts';
 import { useFrameWords } from '../shell/words.ts';
 
@@ -36,14 +38,16 @@ export function Outside({ text, language, short = false, anchor }: OutsideProps)
     source: text.source,
     at: words.format.dateTime(text.read_at),
   });
+  const content = Platform.OS === 'web' ? text.text : isolate(text.text);
   const said = {
     ...(language === undefined ? {} : { language }),
     ...(anchor === undefined ? {} : { anchor }),
+    ...(content === text.text ? {} : { text: text.text }),
   };
   if (short)
     return (
       <Voice caption={caption} size="small" {...said}>
-        {text.text}
+        {content}
       </Voice>
     );
   const found = [...new Set(text.text.match(links) ?? [])]
@@ -63,7 +67,7 @@ export function Outside({ text, language, short = false, anchor }: OutsideProps)
         )
       }
     >
-      {text.text}
+      {content}
     </Untrusted>
   );
 }

@@ -27,9 +27,9 @@ import {
   Radios,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-const { useReadPages, useAct, useForm } = screenHooks('AgentLogins');
+const { useReadPages, useAct } = screenHooks('AgentLogins');
 
 /** Chapter 24 section 4: a script that lives longer gets a new one. */
 const mostDays = 90;
@@ -39,21 +39,69 @@ const levelAbout = {
   administer: 'agentLogins.levels.about.administer',
 } as const satisfies Record<LoginLevel, string>;
 
+type TokenField = 'label' | 'level' | 'expires_in_days';
+
 /** The form, and in its place the value as soon as there is one. Nothing of it is left when the dialog closes. */
 function NewToken({ onClose }: { onClose: () => void }) {
   const { t, format, locale } = useWords();
   const { words } = useEngine();
   const role = useRole();
+  const isMountedRef = useRef(true);
   useHold('dialog', true);
-  const form = useForm('mcp.token_create', {
-    initial: { label: '', level: 'read_only', expires_in_days: 30 },
+  const [labelValue, setLabelValue] = useState('');
+  const [levelValue, setLevelValue] = useState<LoginLevel>('read_only');
+  const [daysValue, setDaysValue] = useState<number | undefined>(30);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<TokenField, string>>>({});
+  const [made, setMade] = useState<{
+    readonly label: string;
+    readonly token: string | undefined;
+    readonly expires_at: string;
+  } | null>(null);
+  const act = useAct('mcp.token_create', {
+    forgets: true,
+    forgetsAnswer: true,
     refresh: ['mcp.token_list'],
+    onDone: (data) => {
+      if (isMountedRef.current) {
+        setMade({ label: data.label, token: data.token, expires_at: data.expires_at });
+      }
+    },
   });
-  const label = form.field('label');
-  const level = form.field('level');
-  const days = form.field('expires_in_days');
-  const { now } = form.act;
-  const made = now.state === 'ok' ? now.data : null;
+  const closeAct = act.close;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      closeAct();
+    };
+  }, [closeAct]);
+  const { now } = act;
+  useEffect(() => {
+    if (now.state !== 'refused' || now.refusal.reason !== 'invalid' || now.refusal.field === undefined) {
+      return;
+    }
+    const { field, next } = now.refusal;
+    if (field === 'label' || field === 'level' || field === 'expires_in_days') {
+      setFieldErrors((held) => ({ ...held, [field]: next?.text ?? words('form.wrong') }));
+    }
+  }, [now, words]);
+  const clearFieldError = (field: TokenField) =>
+    setFieldErrors((held) => {
+      if (held[field] === undefined) return held;
+      const { [field]: _, ...rest } = held;
+      return rest;
+    });
+  const close = () => {
+    setMade(null);
+    closeAct();
+    onClose();
+  };
+  const isKnownFieldError =
+    now.state === 'refused' &&
+    now.refusal.reason === 'invalid' &&
+    (now.refusal.field === 'label' ||
+      now.refusal.field === 'level' ||
+      now.refusal.field === 'expires_in_days');
   return (
     <Modal
       open
@@ -63,25 +111,46 @@ function NewToken({ onClose }: { onClose: () => void }) {
       }
       lead={made === null ? t('agentLogins.tokens.lead') : made.token && t('form.shown_once')}
       closeLabel={words('answer.close')}
-      onClose={onClose}
+      onClose={close}
       anchor="new-token"
       footer={
         made === null ? (
-          <ActButton form={form} label={t('agentLogins.tokens.make')} kind="ink" anchor="make-token" />
+          <ActButton
+            act={act}
+            input={{ label: labelValue, level: levelValue, expires_in_days: daysValue ?? 0 }}
+            label={t('agentLogins.tokens.make')}
+            kind="ink"
+            anchor="make-token"
+            disabled={daysValue === undefined}
+            reason={daysValue === undefined ? words('form.needed') : undefined}
+            elsewhere
+          />
         ) : (
-          <Button label={t('agentLogins.tokens.done')} kind="ink" onPress={onClose} />
+          <Button label={t('agentLogins.tokens.done')} kind="ink" onPress={close} />
         )
       }
     >
       {made === null ? (
         <Col gap={16}>
-          <Field label={t('agentLogins.tokens.label')} error={label.error}>
-            <Input value={label.value ?? ''} onChange={label.onChange} anchor="token-label" maxLength={120} />
+          {isKnownFieldError ? null : <ActAnswer act={act} label={t('agentLogins.tokens.make')} />}
+          <Field label={t('agentLogins.tokens.label')} error={fieldErrors.label}>
+            <Input
+              value={labelValue}
+              onChange={(text) => {
+                setLabelValue(text);
+                clearFieldError('label');
+              }}
+              anchor="token-label"
+              maxLength={120}
+            />
           </Field>
-          <Field label={t('agentLogins.tokens.level')} error={level.error} group>
+          <Field label={t('agentLogins.tokens.level')} error={fieldErrors.level} group>
             <Radios
-              value={level.value ?? null}
-              onChange={level.onChange}
+              value={levelValue}
+              onChange={(next) => {
+                setLevelValue(next);
+                clearFieldError('level');
+              }}
               options={loginLevels.map(({ key }) => {
                 const isOver =
                   key === 'administer' && !mainRoleReaches((role ?? 'viewer') as MainRole, 'admin');
@@ -102,12 +171,15 @@ function NewToken({ onClose }: { onClose: () => void }) {
           <Field
             label={t('agentLogins.tokens.days')}
             hint={t('agentLogins.tokens.days_hint', { most: mostDays })}
-            error={days.error}
+            error={fieldErrors.expires_in_days}
           >
             <Input
               type="number"
-              value={days.value === undefined ? '' : String(days.value)}
-              onChange={(text) => days.onChange(/^\d+$/.test(text) ? Number(text) : undefined)}
+              value={daysValue === undefined ? '' : String(daysValue)}
+              onChange={(text) => {
+                setDaysValue(/^\d+$/.test(text) ? Number(text) : undefined);
+                clearFieldError('expires_in_days');
+              }}
               unit={t('agentLogins.tokens.days_unit')}
               anchor="token-days"
             />

@@ -7,6 +7,7 @@ import {
   Card,
   Checkbox,
   Chip,
+  Code,
   Col,
   Field,
   Input,
@@ -17,7 +18,7 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const { useReadPages, useAct } = screenHooks('Data');
 
@@ -49,6 +50,7 @@ export function WebhooksSection() {
   const list = useReadPages('event.webhook_list', { limit: 20 }, { events: ['webhook.*'] });
   const deliveries = useReadPages('event.webhook_delivery_list', { limit: 15 }, { events: ['webhook.*'] });
 
+  const isMountedRef = useRef(true);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [urlDraft, setUrlDraft] = useState('');
   const [eventsDraft, setEventsDraft] = useState(defaultEventsDraft);
@@ -71,12 +73,25 @@ export function WebhooksSection() {
 
   const saveAct = useAct('event.webhook_save', {
     forgets: true,
+    forgetsAnswer: true,
     refresh: ['event.webhook_list'],
     onDone: (data) => {
-      setShownSecret(data.signing_secret ?? null);
+      if (isMountedRef.current) setShownSecret(data.signing_secret ?? null);
       resetForm();
     },
   });
+  const closeSave = saveAct.close;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      closeSave();
+    };
+  }, [closeSave]);
+  const dismissSecret = () => {
+    setShownSecret(null);
+    closeSave();
+  };
   const testAct = useAct('event.webhook_test', {
     refresh: ['event.webhook_delivery_list', 'event.webhook_list'],
   });
@@ -103,19 +118,15 @@ export function WebhooksSection() {
             anchor="webhook-secret-once"
             title={t('data.webhooks.secret_once.title')}
             actions={
-              <Button
-                label={t('data.webhooks.secret_once.dismiss')}
-                size="small"
-                onPress={() => setShownSecret(null)}
-              />
+              <Button label={t('data.webhooks.secret_once.dismiss')} size="small" onPress={dismissSecret} />
             }
           >
             <Stack gap={8}>
               <Text size="small">{t('data.webhooks.secret_once.about')}</Text>
               <Row wrap gap={8} align="center">
-                <Text face="mono" size="small">
+                <Code secret label={t('data.webhooks.secret_once.title')}>
                   {shownSecret}
-                </Text>
+                </Code>
                 <CopyButton text={shownSecret} />
               </Row>
             </Stack>

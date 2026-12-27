@@ -202,3 +202,50 @@ describe('the protocol', () => {
     await until(() => app.clock.waiting === 0);
   });
 });
+
+describe('traceparent propagation', () => {
+  const headerTrace = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+  const metaTrace = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+
+  const startRunViaMcp = async (opts: { header?: string; meta?: Record<string, unknown> }) => {
+    const response = await mcp.app.main.http.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {
+        ...dana,
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+        ...(opts.header === undefined ? {} : { traceparent: opts.header }),
+      },
+      payload: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'superseo_write',
+          arguments: {
+            operation: 'run.start',
+            input: { agent_type: 'researcher', brief: { question: 'trace test' } },
+          },
+          ...(opts.meta === undefined ? {} : { _meta: opts.meta }),
+        },
+      },
+    });
+    expect(response.statusCode).toBe(200);
+    const dataLine = response.payload.split('\n').find((line) => line.startsWith('data: '));
+    const body = dataLine === undefined ? response.json() : JSON.parse(dataLine.slice(6));
+    const runId = body?.result?.structuredContent?.data?.run_id as string | undefined;
+    expect(runId, JSON.stringify(body)).toBeTruthy();
+    return mcp.app.find('runs', runId ?? '');
+  };
+
+  test('stores valid HTTP traceparent, prefers valid _meta.traceparent, and ignores invalid values', async () => {
+    expect(await startRunViaMcp({ header: headerTrace })).toMatchObject({ trace_context: headerTrace });
+    expect(await startRunViaMcp({ header: headerTrace, meta: { traceparent: metaTrace } })).toMatchObject({
+      trace_context: metaTrace,
+    });
+    expect(await startRunViaMcp({ header: 'not-a-valid-traceparent' })).toMatchObject({
+      trace_context: null,
+    });
+  });
+});

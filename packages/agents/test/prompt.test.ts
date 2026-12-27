@@ -1,4 +1,5 @@
-import { agentOperations, agentType, agentTypeKeys } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import { agentType, agentTypeKeys } from '@superseo/api-contract/manifest/agents';
 import { mainOperation } from '@superseo/api-contract/registry';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkOwnType } from '../src/own-type.ts';

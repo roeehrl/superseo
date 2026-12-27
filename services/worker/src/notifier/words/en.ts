@@ -238,6 +238,50 @@ export const en = {
     'Work goes on. At 100% the runs under it stop with what they have, until the next {period, select, day {day} other {month}}.',
   'notice.budget.warned.action': 'See what was spent on Control. An admin can change the budget there.',
 
+  // unnamedNotices (Ch 28 section 8.1)
+  'notice.chat.question_asked.subject': 'Question: {name}{product, select, none {} other { for {product}}}',
+  'notice.chat.question_asked.line':
+    'An agent asked a question{product, select, none {} other { about {product}}}: {name}.',
+  'notice.chat.question_asked.why': 'The agent paused this thread until a person answers.',
+  'notice.chat.question_asked.if_nobody_acts': 'The thread keeps waiting for your answer.',
+  'notice.chat.question_asked.action': 'Open the chat and reply to the question.',
+
+  'notice.pull_request.opened.subject':
+    'Review: pull request {name}{product, select, none {} other { for {product}}}',
+  'notice.pull_request.opened.line':
+    'Pull request {name}{product, select, none {} other { for {product}}} is open.',
+  'notice.pull_request.opened.why':
+    'It waits for review and merge{place, select, none {} other { on {place}}}.',
+  'notice.pull_request.opened.if_nobody_acts':
+    'It stays open until reviewed, merged or closed{ends_at, select, none {} other {, closing on {ends_at, date}}}.',
+  'notice.pull_request.opened.action':
+    'Open the placement, review the pull request, and merge it if it fits.',
+
+  'notice.issue_reply.prepared.subject':
+    'Review reply: “{name}”{product, select, none {} other { for {product}}}',
+  'notice.issue_reply.prepared.line':
+    'An issue reply is prepared{product, select, none {} other { for {product}}}: “{name}”.',
+  'notice.issue_reply.prepared.why':
+    'The draft passed checks and waits for the maintainer to review and post it.',
+  'notice.issue_reply.prepared.if_nobody_acts': 'Nothing is posted. The task keeps waiting for you.',
+  'notice.issue_reply.prepared.action': 'Open the draft, adjust it if needed, and post it yourself.',
+
+  'notice.search.manual_action.subject': 'Stopped: search manual action for {product}',
+  'notice.search.manual_action.line': 'A search manual action was reported for {product}.',
+  'notice.search.manual_action.why': 'A search engine flagged the site for manual action.',
+  'notice.search.manual_action.if_nobody_acts':
+    'The notice stays open until a person inspects and resolves the issue.',
+  'notice.search.manual_action.action': 'Open Search details and review the manual action notice.',
+
+  'notice.metric_source.at_risk.subject': 'Stopped: metric source {name} is at risk',
+  'notice.metric_source.at_risk.line':
+    'The metric source {name}{product, select, none {} other { for {product}}} is at risk.',
+  'notice.metric_source.at_risk.why':
+    'It has had no successful collection run within a quarter of its retention window{since, select, none {} other {, since {since, datetime}}}.',
+  'notice.metric_source.at_risk.if_nobody_acts': 'Older metrics may be lost before collection recovers.',
+  'notice.metric_source.at_risk.action':
+    'Open the product numbers or data settings and reconnect or re-run the source.',
+
   date: '{at, date}',
   moment: '{at, datetime}',
 

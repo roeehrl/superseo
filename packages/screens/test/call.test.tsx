@@ -292,6 +292,17 @@ describe('what is printed', () => {
     expect(JSON.stringify(withoutSecrets({ all: [{ key: 'hunter2' }] }, deep, 'typed'))).not.toContain(
       'hunter2',
     );
+    const tupleSecret = {
+      type: 'object',
+      properties: {
+        pair: {
+          type: 'array',
+          prefixItems: [{ type: 'string' }, { type: 'string', writeOnly: true }],
+          items: false,
+        },
+      },
+    } as never;
+    expect(holdsSecret(tupleSecret)).toBe(true);
   });
 
   it('has the tool of the line, and none for a line that no agent may call', () => {

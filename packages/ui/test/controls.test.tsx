@@ -279,6 +279,31 @@ describe('a choice', () => {
     await expectClean(container);
   });
 
+  it('uses 1px gaps instead of end borders so wrapped segments have clean dividers', () => {
+    draw(
+      <Segments
+        label="Filter"
+        anchor="filter-segments"
+        options={[
+          { value: 'one', label: 'Overview' },
+          { value: 'two', label: 'Campaigns' },
+          { value: 'three', label: 'Approvals' },
+        ]}
+        value="one"
+        onChange={() => {}}
+      />,
+      { width: 'phone' },
+    );
+    const group = screen.getByRole('group', { name: 'Filter' });
+    expect(group.style.flexWrap).toBe('wrap');
+    expect(group.style.gap).toBe('1px');
+    const buttons = screen.getAllByRole('button');
+    for (const button of buttons) {
+      expect(button.style.borderInlineEndWidth).toBe('');
+      expect(button.style.flexGrow).toBe('1');
+    }
+  });
+
   it('goes through radio buttons with the arrows, past one that is off, and round', () => {
     draw(<All />);
     expect(screen.getByRole('radiogroup', { name: 'Wait' })).toBeDefined();

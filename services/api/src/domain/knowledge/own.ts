@@ -85,11 +85,12 @@ export async function visibleItems(ctx: ReadContext): Promise<{
   readonly where: RawBuilder<boolean>;
   readonly shows: (row: Pick<OwnRow, 'fits' | 'plan_items' | 'has_say'>) => boolean;
   readonly readsAll: boolean;
+  readonly textScope: 'none' | 'summary' | 'all';
 }> {
   const level = (await levelsOf(ctx))('shared_knowledge');
   const { rank } = observabilityLevel(level);
   if (rank >= observabilityLevel('read').rank) {
-    return { where: sql<boolean>`true`, shows: () => true, readsAll: true };
+    return { where: sql<boolean>`true`, shows: () => true, readsAll: true, textScope: 'all' };
   }
   const byType = level === 'summaries';
   return {
@@ -98,6 +99,7 @@ export async function visibleItems(ctx: ReadContext): Promise<{
       : sql<boolean>`(o.plan_items > 0 or o.has_say)`,
     shows: ({ fits, plan_items, has_say }) => (byType && fits) || plan_items > 0 || has_say,
     readsAll: false,
+    textScope: byType ? 'summary' : 'none',
   };
 }
 

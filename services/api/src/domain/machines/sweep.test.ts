@@ -631,6 +631,12 @@ const cases: readonly Case[] = [
   ),
   ramp(
     'mailbox_ramp_step',
+    'a clean week at a lowered ceiling',
+    { state: 'sending', ramp_step: 8, cap_today: 10, cap_ceiling: 10, clean_weeks_at_ceiling: 1 },
+    { cap_today: 10, clean_weeks_at_ceiling: 1 },
+  ),
+  ramp(
+    'mailbox_ramp_step',
     'a clean week under a ceiling that a person raised',
     { state: 'sending', ramp_step: 8, cap_today: 20, cap_ceiling: 30 },
     { cap_today: 22, clean_weeks_at_ceiling: 0 },
@@ -923,6 +929,28 @@ const cases: readonly Case[] = [
     table: 'sample_rounds',
     make: record('sample_rounds', { state: 'open', opened_at: ago(2 * day) }),
     expected: (id) => ({ jobs: [['sample.round_close', { round_id: id }]] }),
+  },
+  {
+    timer: 'prompt_set_renewal',
+    table: 'prompt_sets',
+    due: new Date('2027-01-14T00:00:00Z'),
+    async make(one) {
+      const prompt = await one.insert('prompts', { text: 'What is the best plan checker?' });
+      const approvalId = await one.insert('approvals', {
+        ...approval,
+        operation: 'sample.set_release',
+        leaves_at: start,
+      });
+      return one.insert('prompt_sets', {
+        ...released(),
+        version: 1,
+        engines: ['chatgpt'],
+        prompt_ids: [prompt],
+        ends_on: '2027-01-21',
+        approval_id: approvalId,
+      });
+    },
+    expected: () => ({ row: { state: 'released' } }),
   },
   {
     timer: 'prompt_set_end',
@@ -1305,6 +1333,7 @@ describe('the sweep', () => {
       key: `decision.default:plan_item:${id}`,
       queue: null,
       run_at: null,
+      keep_later: true,
     });
   });
 
@@ -1540,5 +1569,63 @@ describe('the sweep', () => {
   it('never queues a default for a decision that is told to wait', async () => {
     const id = await world.insert('plan_items', { answer_by: due, default_action: 'wait' });
     expect((await sweepAt(at(30 * day))).filter((found) => found.record.id === id)).toEqual([]);
+  });
+
+  it('opens an unchanged next version and renewal approval one round before prompt_sets.ends_on', async () => {
+    const prompt = await world.insert('prompts', { text: 'Which tool checks plan sets?' });
+    const priorApproval = await world.insert('approvals', {
+      ...approval,
+      operation: 'sample.set_release',
+      leaves_at: start,
+    });
+    const current = await world.insert('prompt_sets', {
+      ...released(),
+      version: 1,
+      setting: JSON.stringify({ country: 'US', language: 'en' }),
+      engines: ['chatgpt'],
+      prompt_ids: [prompt],
+      ends_on: '2027-01-21',
+      approval_id: priorApproval,
+    });
+    const renewalDue = new Date('2027-01-14T00:00:00Z');
+    await sweepAt(new Date(renewalDue.getTime() - minute));
+    expect(
+      await world.query('select id from prompt_sets where product_id = $1 and version = 2', [
+        idOf('product'),
+      ]),
+    ).toEqual([]);
+
+    await sweepAt(renewalDue);
+    const [next] = await world.query<{
+      id: string;
+      version: number;
+      state: string;
+      default_action: string;
+      prompt_ids: string[];
+    }>('select id, version, state, default_action, prompt_ids from prompt_sets where version = 2');
+    expect(next).toMatchObject({
+      version: 2,
+      state: 'waiting_release',
+      default_action: 'release',
+      prompt_ids: [prompt],
+    });
+    const [pending] = await world.query<{ operation: string; state: string; record_id: string }>(
+      "select operation, state, record_id from approvals where record_kind = 'prompt_set' and record_id = $1",
+      [next?.id],
+    );
+    expect(pending).toMatchObject({
+      operation: 'sample.set_release',
+      state: 'pending',
+      record_id: next?.id,
+    });
+    expect((await world.row('prompt_sets', current)).state).toBe('released');
+
+    // Running again does not create version 3.
+    await sweepAt(new Date(renewalDue.getTime() + hour));
+    expect(
+      await world.query('select version from prompt_sets where product_id = $1 order by version', [
+        idOf('product'),
+      ]),
+    ).toEqual([{ version: 1 }, { version: 2 }]);
   });
 });

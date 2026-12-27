@@ -23,6 +23,8 @@ export interface OperationCall extends AnswerSize {
   readonly confirm?: boolean | undefined;
   /** Every WRITE and DANGER has one. */
   readonly idempotencyKey?: string | undefined;
+  /** Valid W3C `traceparent` from HTTP request header or MCP `_meta.traceparent`. */
+  readonly traceContext?: string | undefined;
 }
 
 /** One event of the hub: ids, names, dates and counts, never content. */

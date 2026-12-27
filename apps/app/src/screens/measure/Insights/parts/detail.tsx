@@ -58,7 +58,7 @@ export function InsightDetailCard({
     onDone: () => onDone(t('insights.dismiss_done')),
   });
   const discuss = useAct('chat.thread_open', {
-    onDone: (opened) => go.to('Chats', { thread: opened.thread_id }),
+    onDone: (opened) => go('Chats', { thread: opened.thread_id }),
   });
 
   return (

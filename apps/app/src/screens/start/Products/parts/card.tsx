@@ -102,7 +102,7 @@ export function ProductCard({
   const queueRead = useRead('queue.get', { product_id: product.id }, { events: ['task.*', 'approval.*'] });
 
   const ask = useAct('chat.thread_open', {
-    onDone: (data) => go.to('Chats', { thread: data.thread_id }),
+    onDone: (data) => go('Chats', { thread: data.thread_id }),
   });
 
   const targetWay =

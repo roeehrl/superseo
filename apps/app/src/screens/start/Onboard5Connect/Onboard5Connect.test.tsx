@@ -542,6 +542,14 @@ describe('Onboard5Connect', () => {
     await drawn.press('Make a code');
     await drawn.settle();
     expect(page.getByText('ONE-TIME-CODE-123')).not.toBeNull();
+    expect(JSON.stringify(drawn.anchors.read())).not.toContain('ONE-TIME-CODE-123');
+    expect(JSON.stringify(drawn.anchors.all().map((a) => a.label))).not.toContain('ONE-TIME-CODE-123');
+    for (const el of document.querySelectorAll('[aria-label]')) {
+      expect(el.getAttribute('aria-label')).not.toContain('ONE-TIME-CODE-123');
+    }
+    await drawn.user.click(within(page.getByTestId('runner')).getByRole('button', { name: 'Close' }));
+    await drawn.settle();
+    expect(page.queryByText('ONE-TIME-CODE-123')).toBeNull();
 
     await drawn.press('Authenticator');
     expect(page.getByText(/write-only authenticator secret/)).not.toBeNull();

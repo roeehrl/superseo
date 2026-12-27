@@ -17,6 +17,7 @@ const phone = vi.hoisted(() => ({
   asked: [] as string[],
   shared: [] as unknown[],
   os: 'android',
+  calendars: [{ timeZone: 'Asia/Jerusalem' }] as { timeZone: string | null }[],
   project: 'project' as string | undefined,
   picked: null as null | { uri: string; name: string; mimeType?: string; size?: number },
   uploads: [] as unknown[],
@@ -119,7 +120,7 @@ vi.mock('expo-constants', () => ({
 vi.mock('expo-device', () => ({ deviceName: null, modelName: 'Pixel 12' }));
 vi.mock('expo-localization', () => ({
   getLocales: () => [{ languageTag: 'en-GB' }],
-  getCalendars: () => [{ timeZone: 'Asia/Jerusalem' }],
+  getCalendars: () => phone.calendars,
 }));
 vi.mock('expo-notifications', () => ({
   AndroidImportance: { MAX: 7, DEFAULT: 5 },
@@ -164,6 +165,7 @@ beforeEach(() => {
   phone.asked = [];
   phone.files.clear();
   phone.secrets.clear();
+  phone.calendars = [{ timeZone: 'Asia/Jerusalem' }];
 });
 
 describe('sign-in', () => {
@@ -193,6 +195,14 @@ describe('sign-in', () => {
     });
     phone.back = { type: 'cancel', url: '' };
     expect(await signInWay.withGoogle('https://a.test')).toBeNull();
+  });
+  it('returns google_refused on a malformed callback URL', async () => {
+    phone.back = { type: 'success', url: 'not a valid url' };
+    expect(await signInWay.withGoogle('https://a.test')).toEqual({
+      error: 'google_refused',
+      detail: null,
+      retryAt: null,
+    });
   });
 });
 
@@ -316,4 +326,6 @@ it('reads what the build and the phone say', async () => {
     cancelUrl: null,
   });
   expect([device.name, device.locales, device.timeZone]).toEqual(['Pixel 12', ['en-GB'], 'Asia/Jerusalem']);
+  phone.calendars = [];
+  expect(device.timeZone).toBe('UTC');
 });

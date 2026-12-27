@@ -400,6 +400,35 @@ describe('Settings page', () => {
     expect(page.getByText('Internal. No invoice.')).not.toBeNull();
   });
 
+  it('rejects non-https and userinfo billing URLs for cancel_url and portal_open', async () => {
+    const drawn = await draw({
+      'billing.get': ok({
+        ...baseBilling,
+        cancel_url: 'https://user:pass@billing.example/cancel',
+      }),
+      'billing.portal_open': [
+        ok({
+          url: 'http://checkout.example/insecure',
+          expires_at: '2027-01-12T10:00:00.000Z',
+          opens: 'checkout',
+        }),
+        ok({
+          url: 'https://user:pass@app.example/settings?section=billing',
+          expires_at: null,
+          opens: 'settings',
+        }),
+      ],
+    });
+    expect(page.queryByRole('link', { name: 'Cancel a purchase without signing in' })).toBeNull();
+    await drawn.user.click(page.getByTestId('billing-portal-open'));
+    await drawn.settle();
+    expect(drawn.platform.seen.opened).toEqual([]);
+    await drawn.user.click(page.getByTestId('billing-portal-open'));
+    await drawn.settle();
+    expect(page.queryByTestId('billing-agent-portal-note')).toBeNull();
+    expect(drawn.platform.seen.opened).toEqual([]);
+  });
+
   it('requests a plan change with selected billing period and handles person approval wait', async () => {
     const drawn = await draw({
       'billing.plan_change': waits(fixedId('approval', 'plan')),

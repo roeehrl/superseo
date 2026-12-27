@@ -4,12 +4,14 @@
  * places and plural forms checked, and they stand in one file so that a catalog can take them over as they are.
  */
 import {
+  type AnyLocale,
   createFormatter,
   type Formatter,
   formatMessage,
-  type Locale,
   type Message,
   type Params,
+  pseudoLocale,
+  pseudoMessage,
 } from '@superseo/i18n';
 
 export const engineWords = {
@@ -122,9 +124,13 @@ export interface Words {
   readonly format: Formatter;
 }
 
-export function createWords(locale: Locale, timeZone: string): Words {
+export function createWords(locale: AnyLocale, timeZone: string): Words {
   const say = (key: EngineWord, values?: Readonly<Record<string, string | number>>) =>
-    formatMessage(locale, engineWords[key], values);
+    formatMessage(
+      locale,
+      locale === pseudoLocale.key ? pseudoMessage(engineWords[key]) : engineWords[key],
+      values,
+    );
   const isWord = (key: string): key is EngineWord => Object.hasOwn(engineWords, key);
   return Object.assign(say as Omit<Words, 'role' | 'format'> as Words, {
     role: (key: string) => (isWord(`role.${key}`) ? say(`role.${key}` as EngineWord) : key),

@@ -2,9 +2,9 @@
  * The rule of two, by the tools a run is given and by what a call may do once outside text was read.
  * Chapter 22 section 1.5, chapter 23 section 13, chapter 24 sections 9.2 and 9.3.
  */
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
 import {
   type AgentTypeKey,
-  agentOperations,
   agentType,
   heldByNoAgentType,
   ownSubagentTypes,

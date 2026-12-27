@@ -159,8 +159,8 @@ export default mainRoutes(contracts, {
       const words = [input.words, input.query, place?.name, place?.network?.replaceAll('_', ' ')]
         .filter((part) => part !== undefined && part !== '')
         .join(' ');
-      const vector = await vectorOf(ctx.model, words, ctx.orgId);
       const visible = await visibleItems(ctx);
+      const vector = visible.readsAll ? await vectorOf(ctx.model, words, ctx.orgId) : null;
       const found = await searchItems(ctx, {
         productId,
         productType: product_type,
@@ -168,6 +168,7 @@ export default mainRoutes(contracts, {
         kind,
         words,
         vector,
+        textScope: visible.textScope,
         limit: visible.readsAll ? limit : searchedAtMost,
       });
       const ids = found.map(({ id }) => id);

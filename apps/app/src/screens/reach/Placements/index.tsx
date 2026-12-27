@@ -4,6 +4,7 @@ import { ActAnswer, ActButton, LevelPlaceholder } from '@superseo/screens/answer
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
+  Announce,
   Button,
   Card,
   MainAside,
@@ -223,16 +224,18 @@ function Placements() {
           {list.placeholder.map((hidden) => (
             <LevelPlaceholder key={hidden.subject} hidden={hidden} />
           ))}
-          {list.waiting > 0 ? (
-            <Row>
-              <Button
-                label={t('placements.table.new_waiting', { count: list.waiting })}
-                size="small"
-                kind="sea"
-                onPress={list.showWaiting}
-              />
-            </Row>
-          ) : null}
+          <Announce>
+            {list.waiting > 0 ? (
+              <Row>
+                <Button
+                  label={t('placements.table.new_waiting', { count: list.waiting })}
+                  size="small"
+                  kind="sea"
+                  onPress={list.showWaiting}
+                />
+              </Row>
+            ) : null}
+          </Announce>
           <PlacementsTable
             list={list}
             selectedId={params.placement}

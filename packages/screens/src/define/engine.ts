@@ -496,6 +496,10 @@ export function createEngine(options: EngineOptions): Engine {
           if (support !== undefined) router.replace(addressOf(support));
           said.set(why);
         }),
+        life.onChange(() => {
+          // A restored network may have left the previous socket half-open even if data arrived recently.
+          if (life.isOnline() === true) live.wake(true);
+        }),
         life.onBack(() => {
           live.wake();
           const now = session.get();

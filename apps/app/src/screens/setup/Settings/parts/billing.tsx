@@ -79,6 +79,14 @@ const priceAnswerWords = {
 const formatCents = (cents: number, currency: string, format: ReturnType<typeof useWords>['format']) =>
   format.money(cents * 10_000, currency);
 
+function readHttpsUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value === '' || !URL.canParse(value)) return null;
+  const parsed = new URL(value);
+  return parsed.protocol === 'https:' && parsed.username === '' && parsed.password === ''
+    ? parsed.href
+    : null;
+}
+
 const formatLimit = (
   value: number,
   unit: 'count' | 'micros' | 'bytes',
@@ -104,13 +112,17 @@ export function BillingSection() {
     forgetsAnswer: true,
     refresh: ['billing.get'],
     onDone: (data) => {
-      if (data.url === undefined) return;
+      const safeUrl = readHttpsUrl(data.url);
+      if (safeUrl === null) {
+        setAgentPortalUrl(null);
+        return;
+      }
       if (data.opens === 'settings') {
-        setAgentPortalUrl(data.url);
+        setAgentPortalUrl(safeUrl);
         return;
       }
       setAgentPortalUrl(null);
-      void platform.outside.go(data.url);
+      void platform.outside.go(safeUrl);
     },
   });
   const planChangeAct = useAct('billing.plan_change', {
@@ -140,6 +152,8 @@ export function BillingSection() {
       <Reading read={billing}>
         {(data) => {
           const { payment, plan, change, limits, other_plans, plan_waits, cancel_url, read_at } = data;
+          const safeCancelUrl = readHttpsUrl(cancel_url);
+          const safeAgentPortalUrl = readHttpsUrl(agentPortalUrl);
           const isInternalEmpty = payment.state === 'none' && other_plans.length === 0;
           const isRunning =
             payment.state === 'active' ||
@@ -166,8 +180,8 @@ export function BillingSection() {
                     <Text size="tiny" tone="faint">
                       {t('settings.billing.read_at', { at: format.dateTime(read_at) })}
                     </Text>
-                    {cancel_url === null ? null : (
-                      <Link href={cancel_url}>{t('settings.billing.cancel_public')}</Link>
+                    {safeCancelUrl === null ? null : (
+                      <Link href={safeCancelUrl}>{t('settings.billing.cancel_public')}</Link>
                     )}
                   </Row>
                 }
@@ -459,13 +473,13 @@ export function BillingSection() {
                     </Row>
                   ) : null}
 
-                  {agentPortalUrl === null ? null : (
+                  {safeAgentPortalUrl === null ? null : (
                     <Note
                       state="plain"
                       title={t('settings.billing.portal.agent_settings')}
                       anchor="billing-agent-portal-note"
                     >
-                      <Link href={agentPortalUrl}>{agentPortalUrl}</Link>
+                      <Link href={safeAgentPortalUrl}>{safeAgentPortalUrl}</Link>
                     </Note>
                   )}
 

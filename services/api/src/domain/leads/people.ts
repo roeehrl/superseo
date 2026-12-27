@@ -66,11 +66,53 @@ export type ReadyPerson = Omit<Insertable<LeadPeople>, 'org_id' | 'lead_id' | 'i
   readonly wants_first: boolean | undefined;
 };
 
+/** Shared role prefixes flagged as risky when a named person is expected (chapter 14 section 5.2). */
+const sharedRolePrefixes = new Set([
+  'info',
+  'hello',
+  'contact',
+  'sales',
+  'support',
+  'admin',
+  'team',
+  'office',
+]);
+
+export const isSharedRoleAddress = (address: string): boolean => {
+  const local = address.trim().toLowerCase().split('@', 1)[0] ?? '';
+  return sharedRolePrefixes.has(local);
+};
+
+export type EmailCheckResult = 'ok' | 'risky' | 'bad';
+export type MxLookup = (domain: string) => Promise<boolean>;
+
+/**
+ * Pre-list email check (chapter 14 section 5.2): format and suppression are verified by `checkAddress`, an
+ * optional MX hook marks domains accepting no mail as `'bad'`, shared role prefixes are flagged `'risky'`
+ * when a named person is expected, and valid individual addresses are `'ok'`.
+ */
+export async function preListEmailCheck(
+  address: string,
+  options: { readonly namedPerson?: boolean; readonly checkMx?: MxLookup } = {},
+): Promise<EmailCheckResult> {
+  if (options.checkMx !== undefined) {
+    const domain = address.trim().toLowerCase().split('@')[1] ?? '';
+    if (domain === '' || !(await options.checkMx(domain))) return 'bad';
+  }
+  if ((options.namedPerson ?? true) && isSharedRoleAddress(address)) return 'risky';
+  return 'ok';
+}
+
 /** `needs_source`: an address with neither its page nor somebody who knows them is refused. */
 export async function readPerson(
   ctx: ReadContext,
   given: PersonInput,
-  at: { readonly field: string; readonly needs_source: boolean },
+  at: {
+    readonly field: string;
+    readonly needs_source: boolean;
+    readonly namedPerson?: boolean;
+    readonly checkMx?: MxLookup;
+  },
 ): Promise<ReadyPerson> {
   const field = (name: string) => `${at.field}${name}`;
   checkKnown(ctx, given.known_contact, field('known_contact'));
@@ -87,10 +129,18 @@ export async function readPerson(
       'Give the page where they publish this address, or say that you know them with known_contact.',
     );
   }
+  const email_check =
+    email === null
+      ? undefined
+      : await preListEmailCheck(email, {
+          ...(at.namedPerson === undefined ? {} : { namedPerson: at.namedPerson }),
+          ...(at.checkMx === undefined ? {} : { checkMx: at.checkMx }),
+        });
   return {
     name: given.name,
     role: given.role ?? null,
     email,
+    ...(email_check === undefined ? {} : { email_check }),
     email_source_url: page,
     email_read_at: page === null ? null : ctx.now,
     timezone: given.timezone ?? null,

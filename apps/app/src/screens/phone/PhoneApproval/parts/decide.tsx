@@ -3,6 +3,7 @@
  * like this one, and the way to the next request. The confirm step of the yes is the phone's own unlock.
  */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import type { DataOf } from '@superseo/screens/define';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { useLeftWords } from '@superseo/screens/records';
@@ -121,10 +122,12 @@ export function Foot({ request }: { request: Request }) {
   const [isAsking, setAsking] = useState(false);
   const [isSentBack, setSentBack] = useState(false);
   const yes = useAct('approval.give', { refresh: [...refresh] });
+  const whyNotSendBack = useWhyNot('approval.send_back');
   const { id, operation, payload_hash, state, proposed_standing: standing, left_until: left } = request;
   const label = t(starts.has(operation) ? 'phoneApproval.approve_start' : 'phoneApproval.approve');
   const isPending = state === 'pending';
   const whyNot = whyNotOf(request);
+  const sendBackReason = whyNotSendBack ?? whyNot;
   return (
     <Stack gap={8}>
       {yes.now.state === 'ok' ? (
@@ -144,12 +147,12 @@ export function Foot({ request }: { request: Request }) {
       ) : null}
       {isPending ? (
         <>
-          <Side isWide={whyNot !== undefined}>
+          <Side isWide={whyNot !== undefined || whyNotSendBack !== null || yes.whyNot !== null}>
             <Button
               label={t('phoneApproval.send_back')}
               anchor="open-send-back"
-              disabled={whyNot !== undefined}
-              reason={whyNot}
+              disabled={sendBackReason !== undefined}
+              reason={sendBackReason}
               onPress={() => setAsking(true)}
             />
             <ActButton

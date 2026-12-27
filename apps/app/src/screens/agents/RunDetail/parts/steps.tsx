@@ -1,5 +1,7 @@
 /** Steps tree, flat list and model calls view for RunDetail. Chapter 18b section 2.3. */
-import { useWords } from '@superseo/screens/define';
+import { observabilityWord } from '@superseo/i18n';
+import { isHidden, LevelPlaceholder } from '@superseo/screens/answer';
+import { useEngine, useWords } from '@superseo/screens/define';
 import { Card, Chip, Empty, RunTree, Segments, Stack, Table, Text, type TreeNode } from '@superseo/ui';
 import {
   flattenSteps,
@@ -25,7 +27,8 @@ export function StepsCard({
   selectedSeq: number | null;
   onSelectSeq: (seq: number) => void;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
+  const { words } = useEngine();
 
   const startMs = new Date(run.started_at ?? run.created_at).getTime();
   const totalMs = Math.max(run.active_ms, 1);
@@ -46,6 +49,9 @@ export function StepsCard({
       parts.push(step.tier !== null ? `${step.provider} · ${step.tier}` : step.provider);
     }
     if (typeof step.summary === 'string' && step.summary.length > 0) parts.push(step.summary);
+    else if (isHidden(step.summary)) {
+      parts.push(words('refused.hidden', { level: observabilityWord(locale, step.summary.level_needed) }));
+    }
     if (step.possible_injection) parts.push(t('runDetail.steps.injection'));
     const tookParts: string[] = [];
     if (step.duration_ms !== null) tookParts.push(format.duration(step.duration_ms, 'short'));
@@ -144,6 +150,8 @@ export function StepsCard({
                     <Text size="small" tone="dim">
                       {row.summary}
                     </Text>
+                  ) : isHidden(row.summary) ? (
+                    <LevelPlaceholder hidden={row.summary} />
                   ) : null}
                   {row.possible_injection ? (
                     <Text size="small" tone="foul">

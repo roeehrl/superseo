@@ -55,6 +55,7 @@ interface Asked {
   readonly words: string;
   readonly vector: readonly number[] | null;
   readonly limit: number;
+  readonly textScope?: 'none' | 'summary' | 'all';
 }
 
 /** What is pinned first, then the nearest. A vetoed or a retired item is never given. */
@@ -62,8 +63,16 @@ export async function searchItems(
   ctx: ReadContext,
   asked: Asked,
 ): Promise<{ id: string; pinned: boolean }[]> {
-  const { productId, productType = null, surface = null, kind = null, words, limit } = asked;
-  const vector = asked.vector === null ? null : `[${asked.vector.join(',')}]`;
+  const {
+    productId,
+    productType = null,
+    surface = null,
+    kind = null,
+    words,
+    limit,
+    textScope = 'all',
+  } = asked;
+  const vector = asked.vector === null || textScope !== 'all' ? null : `[${asked.vector.join(',')}]`;
   // The vectors of two models cannot be compared, also where their lengths agree.
   const model =
     vector === null ? null : ((await loadRoute(ctx.trx, 'embed.text', ctx.orgId))?.pairs[0]?.model ?? null);
@@ -71,9 +80,18 @@ export async function searchItems(
     vector === null
       ? sql`null::float8`
       : sql`case when k.embedding_model = ${model} then k.embedding operator(public.<=>) ${vector}::public.vector end`;
-  const text = sql`to_tsvector('simple', k.title || ' ' || k.summary || ' ' || k.statement || ' ' || k.works_when)`;
+  const text =
+    textScope === 'all'
+      ? sql`to_tsvector('simple', k.title || ' ' || k.summary || ' ' || k.statement || ' ' || k.works_when)`
+      : textScope === 'summary'
+        ? sql`to_tsvector('simple', k.title || ' ' || k.summary)`
+        : null;
   // Any of the words counts, and the items that match more of them come first.
   const terms = words.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const rankExpr =
+    text === null || terms.length === 0
+      ? sql`0::real`
+      : sql`ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')}))`;
   const org = sql`${ctx.orgId}::uuid`;
   const said = (word: 'pin' | 'veto') => sql`exists (select from org_knowledge_prefs f where f.org_id = ${org}
     and f.item_id = k.id and f.kind = ${word} and (f.product_id is null or f.product_id = ${productId}::uuid))`;
@@ -83,7 +101,7 @@ export async function searchItems(
       from (select 1) one left join products p on p.org_id = ${org} and p.id = ${productId}::uuid
     ), found as (
       select k.id, k.last_verified_at, ${distance} as distance,
-        ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')})) as rank, ${said('pin')} as pinned
+        ${rankExpr} as rank, ${said('pin')} as pinned
       from knowledge_items k cross join about
       where k.state <> 'retired'
         and (${surface}::text is null or k.surface = ${surface}::text)

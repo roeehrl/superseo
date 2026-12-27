@@ -45,6 +45,33 @@ end
 $body$`,
   },
   {
+    signature: 'app.queue_sweep_job(text, jsonb, text, timestamptz, text)',
+    roles: ['superseo_api', 'superseo_admin', 'superseo_system'],
+    // Used by sweep.timers so a minute tick never pulls forward a job waiting on a retry or a Later backoff.
+    body: `(kind text, payload jsonb, queue text, run_at timestamptz, key text) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $body$
+begin
+  if queue_sweep_job.key is not null and exists (
+    select from graphile_worker._private_jobs j join graphile_worker._private_tasks t on t.id = j.task_id
+    where j.key = queue_sweep_job.key and t.identifier = queue_sweep_job.kind
+      and j.payload::jsonb = queue_sweep_job.payload and j.locked_at is null and (
+        (j.attempts > 0 and j.attempts < j.max_attempts)
+        or j.run_at > coalesce(queue_sweep_job.run_at, app.now())
+      )
+  ) then
+    return;
+  end if;
+  perform app.queue_job(
+    queue_sweep_job.kind,
+    queue_sweep_job.payload,
+    queue_sweep_job.queue,
+    queue_sweep_job.run_at,
+    queue_sweep_job.key
+  );
+end
+$body$`,
+  },
+  {
     signature: 'app.queue_wake(text, text)',
     roles: ['superseo_api', 'superseo_admin', 'superseo_system'],
     // Moves a waiting retry of the same key to now, keeping its attempt count, for an on-demand request.

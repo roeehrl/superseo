@@ -79,7 +79,7 @@ function Onboard3Profile() {
 
   const confirm = useAct('product.profile_confirm', {
     refresh: ['product.get', 'product.profile_get', 'fact.list', 'fact.never_say_list', 'audience.list'],
-    onDone: () => go.to('Onboard4Plan', { product: params.product }),
+    onDone: () => go('Onboard4Plan', { product: params.product }),
   });
 
   const productsWay = go.way('Products');

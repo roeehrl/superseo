@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { actorsOf } from '../../../actors.ts';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { type OwnRow, ownItems, visibleItems } from '../../../domain/knowledge/index.ts';
 import { namesOf, recordsOf } from '../../../domain/runs/about.ts';
 import { levelsOf } from '../../../domain/runs/level.ts';
 import { shownReason, withoutModels } from '../../../domain/runs/models.ts';
@@ -119,16 +120,13 @@ const itemVersionsSchema = z.array(z.looseObject({ item_id: z.uuid(), version: z
 async function knowledgeOf(ctx: ReadContext, run: RunRecord): Promise<Run['knowledge_items']> {
   const items = itemVersionsSchema.parse(run.knowledge_item_versions);
   if (items.length === 0) return [];
-  const rows = await ctx.trx
-    .selectFrom('knowledge_items')
-    .select(['id', 'title'])
-    .where(
-      'id',
-      'in',
-      items.map(({ item_id }) => item_id),
-    )
-    .execute();
-  const titles = new Map(rows.map(({ id, title }) => [id, title]));
+  const ids = items.map(({ item_id }) => item_id);
+  const visible = await visibleItems(ctx);
+  const { rows } = await sql<Pick<OwnRow, 'id' | 'title' | 'fits' | 'plan_items' | 'has_say'>>`
+    select o.id, o.title, o.fits, o.plan_items, o.has_say
+    from ${ownItems(ctx, run.product_id)} o
+    where o.id = any (${ids}::uuid[])`.execute(ctx.trx);
+  const titles = new Map(rows.map((row) => [row.id, visible.shows(row) ? row.title : null] as const));
   return items.map(({ item_id: id, version }) => ({ id, version, title: titles.get(id) ?? null }));
 }
 

@@ -16,6 +16,7 @@ export {
   WentOutByItself,
 } from './chips.tsx';
 export { CopyButton, type CopyButtonProps } from './copy.tsx';
+export { type CsvCell, type CsvOptions, toCsv } from './csv.ts';
 export { type RunsAlone, type RunsAloneProps, RunsAloneUntil } from './horizon.tsx';
 export { RecordLink, type RecordLinkProps, useRecordAddress } from './link.tsx';
 export { dayIn, midnightOf, plusDays, startOfDay } from './moment.ts';

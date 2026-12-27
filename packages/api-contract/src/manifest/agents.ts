@@ -3,13 +3,14 @@
  * sections 1 to 15, chapter 03 sections 1 and 2, and the rule of two of chapter 24 section 9.2.
  *
  * An entry is a row of `agent_types` (chapter 27): the seed is made from it, with the operations of
- * `agentOperations`. The Orchestrator and the supervisors are also rows of `agents`. A subagent exists only
- * as a run. The second reader is a model task and not an agent type: it is `secondReader` in
- * `model-tasks.ts`. The result schemas themselves live in `packages/agents` (chapter 22 section 1.4).
+ * `agentOperations` in `agent-operations.ts`. The Orchestrator and the supervisors are also rows of `agents`.
+ * A subagent exists only as a run. The second reader is a model task and not an agent type: it is
+ * `secondReader` in `model-tasks.ts`. The result schemas themselves live in `packages/agents` (chapter 22
+ * section 1.4).
  */
 import { z } from 'zod';
-import { mainOperations } from '../registry/main.generated.ts';
-import { type MainRole, mainRoleReaches } from './access.ts';
+import type { mainOperations } from '../registry/main.generated.ts';
+import type { MainRole } from './access.ts';
 import type { ModelTaskKey } from './model-tasks.ts';
 
 /** The types, in the order of chapter 22 sections 2 to 14. */
@@ -1527,21 +1528,4 @@ export function agentType(key: AgentTypeKey): AgentTypeEntry {
   const entry = agentTypeByKey.get(key);
   if (entry === undefined) throw new Error(`Not in the manifest: ${key}`);
   return entry;
-}
-
-/**
- * The fixed list of an agent type, for `agent_types.operations`: its `READ` groups written out from the
- * registry, less what its profile removes and what its role does not reach, then the lines the chapter
- * names. In the order of the registry.
- */
-export function agentOperations(key: AgentTypeKey): MainOperationName[] {
-  const { role, operations } = agentType(key);
-  return mainOperations
-    .filter((line) => {
-      if (operations.named.includes(line.name)) return true;
-      if (line.effect !== 'READ' || operations.removed.includes(line.name)) return false;
-      if (operations.read_groups !== 'every' && !operations.read_groups.includes(line.group)) return false;
-      return line.role === 'signed_in' || mainRoleReaches(role, line.role);
-    })
-    .map((line) => line.name);
 }

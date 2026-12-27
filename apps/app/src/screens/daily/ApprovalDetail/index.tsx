@@ -7,7 +7,7 @@ import { WalkEnd } from '@superseo/screens/walk';
 import { Button, Chip, MainAside, PageHead, Stack, useAnchorRegistry } from '@superseo/ui';
 import { AccountHealth, CapsAndDates, MailboxHealth, WhoAsked } from './parts/asked.tsx';
 import { Bound } from './parts/bound.tsx';
-import { Checks } from './parts/checks.tsx';
+import { Checks, Overridden } from './parts/checks.tsx';
 import { Decide, Ended, noteAnchor, useYes, YesAnswer } from './parts/decide.tsx';
 import { AfterYes, SinceAsked } from './parts/next.tsx';
 import { readPayload } from './parts/payload.ts';
@@ -86,6 +86,7 @@ function OneRequest({ request }: { request: Request }) {
           </>
         }
       />
+      {isPending ? <Overridden request={request} /> : null}
       <YesAnswer yes={yes} />
       {isEnded(request) ? <Ended request={request} /> : <Why request={request} />}
       <StandingFor request={request} />

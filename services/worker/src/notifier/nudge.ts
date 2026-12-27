@@ -2,6 +2,7 @@
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { type Step, tell } from './deliveries.ts';
+import { unnamedRule } from './notices.ts';
 import { inOrg, type NotifierParts } from './parts.ts';
 import { backupPerson, everyOwner, firstToTell, type Person, type Rule } from './people.ts';
 import type { NoticeRow } from './rows.ts';
@@ -13,8 +14,9 @@ export async function lockNotice(trx: Trx, id: string): Promise<NoticeRow | unde
   return trx.selectFrom('notifications').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
 }
 
-export const ruleOf = (trx: Trx, event: string): Promise<Rule | undefined> =>
-  trx.selectFrom('notification_rules').selectAll().where('event', '=', event).executeTakeFirst();
+export const ruleOf = async (trx: Trx, event: string): Promise<Rule | undefined> =>
+  (await trx.selectFrom('notification_rules').selectAll().where('event', '=', event).executeTakeFirst()) ??
+  unnamedRule(event);
 
 /** Everyone who is on the notice by now: who was told first, and who joined at 4 and at 24 hours. */
 export async function onNotice(

@@ -210,6 +210,7 @@ async function askedOf(ctx: ReadContext, input: MainInput<'run.start'>): Promise
     venueId: input.venue_id ?? null,
     budgetMicros: input.budget_micros ?? null,
     startedBy: startedBy(ctx),
+    traceContext: ctx.traceContext ?? null,
   };
 }
 

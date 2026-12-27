@@ -955,6 +955,90 @@ describe('plan.item_propose', () => {
       next: { operation: 'product.restore' },
     });
   });
+
+  test('spaces changes to the same page or listing 28 days apart against active items and recent revisions', async () => {
+    const { product_id, item } = await planned();
+    const pageUrl = 'https://swap.example/pricing';
+    const existing = await item({
+      title: 'Refresh pricing',
+      surface: 'search',
+      state: 'accepted',
+      accepted_at: app.clock.now(),
+      evidence: json([{ what: 'Audit finding', class: 'measured', date: null, url: pageUrl, record: null }]),
+    });
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'Rewrite pricing section',
+          surface: 'search',
+          evidence: [{ what: 'Follow-up', class: 'measured', url: `${pageUrl}/` }],
+        }),
+      }),
+    ).toMatchObject({
+      reason: 'state',
+      next: { text: expect.stringContaining('28-day window'), operation: 'plan.item_get' },
+    });
+    await sql((trx) =>
+      trx
+        .updateTable('plan_items')
+        .set({ accepted_at: new Date(app.clock.now().getTime() - 29 * 24 * hour) })
+        .where('id', '=', existing.id)
+        .execute(),
+    );
+    expect(
+      (
+        await app.as.member.ok('plan.item_propose', {
+          product_id,
+          ...words({
+            title: 'Rewrite pricing section',
+            surface: 'search',
+            evidence: [{ what: 'Follow-up', class: 'measured', url: `${pageUrl}/` }],
+          }),
+        })
+      ).state,
+    ).toBe('proposed');
+
+    const audience = await buildAudience(app.build, { org_id, product_id, state: 'confirmed' });
+    const campaign = await buildCampaign(app.build, {
+      org_id,
+      product_id,
+      audience_id: audience.id,
+      state: 'active',
+    });
+    await sql((trx) =>
+      trx
+        .insertInto('revisions')
+        .values({
+          org_id,
+          product_id,
+          campaign_id: campaign.id,
+          subject: 'https://swap.example/docs',
+          diff: json({ added: [], removed: [], changed: [] }),
+          reasoning: 'Test',
+          expected_effect: 'Test',
+          insight_ids: [crypto.randomUUID()],
+          answer_by: app.clock.now(),
+          default_action: 'wait',
+          state: 'applied',
+          applied_at: app.clock.now(),
+        })
+        .execute(),
+    );
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'Refresh docs page',
+          surface: 'search',
+          evidence: [{ what: 'Recent revision', class: 'measured', url: 'https://swap.example/docs' }],
+        }),
+      }),
+    ).toMatchObject({
+      reason: 'state',
+      next: { text: expect.stringContaining('28 days apart'), operation: 'revision.get' },
+    });
+  });
 });
 
 describe('plan.item_revise', () => {

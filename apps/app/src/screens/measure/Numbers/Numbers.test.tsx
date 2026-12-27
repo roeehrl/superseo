@@ -530,4 +530,48 @@ describe('Numbers', () => {
       answer: 'Yes, Pad works on iPad.',
     });
   });
+
+  it('requests conversations.started once and renders both communities and outreach cells cleanly', async () => {
+    const conversations = {
+      ...record(metricValueSchema, {
+        metric: 'conversations.started',
+        product_id: mrfixId,
+        name: 'Replies and conversations',
+        surface: 'communities',
+        source: 'Network · Mail',
+        unit: 'count',
+        value: 14,
+        previous: 10,
+        difference: 4,
+        state: 'ok',
+        window: windowDays,
+        previous_window: prevDays,
+        last_day: '2027-01-11',
+        lineage: 'conversations.started?p=mrfix',
+      }),
+      series: [],
+    };
+    const drawn = await renderScreen('Numbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [searchClicks, answersNamed, storeInstalls, conversations],
+            window: windowDays,
+            previous_window: prevDays,
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    const firstQueryInput = drawn.api.callsOf('metric.query')[0]?.input as
+      | { readonly metrics: readonly string[] }
+      | undefined;
+    const queriedMetrics = firstQueryInput?.metrics ?? [];
+    expect(queriedMetrics.filter((m) => m === 'conversations.started')).toHaveLength(1);
+    expect(queriedMetrics).not.toContain('communities.conversations');
+    expect(queriedMetrics).not.toContain('outreach.replies');
+    expect(page.getByTestId('cell-mrfix-communities').textContent).toContain('14');
+    expect(page.getByTestId('cell-mrfix-outreach').textContent).toContain('14');
+  });
 });

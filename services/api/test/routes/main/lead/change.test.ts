@@ -136,7 +136,7 @@ describe('the people of a lead', () => {
       email: 'mia@studio.example',
       email_source_url: page,
       email_read_at: app.clock.now().toISOString(),
-      email_check: 'unchecked',
+      email_check: 'ok',
       is_primary: true,
       known_contact: null,
     });
@@ -212,7 +212,7 @@ describe('the people of a lead', () => {
       await update({ email: 'new@studio.example', email_source_url: page, role: 'Owner' }),
     ).toMatchObject({
       email: 'new@studio.example',
-      email_check: 'unchecked',
+      email_check: 'ok',
       email_source_url: page,
       role: 'Owner',
     });
@@ -231,6 +231,23 @@ describe('the people of a lead', () => {
     expect(
       (await app.as.member.refused('lead.person_update', { person_id: missing, role: 'x' })).reason,
     ).toBe('not_found');
+  });
+
+  test('flags shared role addresses as risky and checks MX when a lookup hook is provided', async () => {
+    const { preListEmailCheck } = await import('../../../../src/domain/leads/people.ts');
+    const lead = await buildLead(app.build, { org_id, product_id: pad });
+    for (const prefix of ['info', 'hello', 'contact', 'sales', 'support', 'admin', 'team', 'office']) {
+      const added = await app.as.member.ok('lead.person_add', {
+        lead_id: lead.id,
+        name: `Role ${prefix}`,
+        email: `${prefix}@studio.example`,
+        email_source_url: page,
+      });
+      expect(added).toMatchObject({ email_check: 'risky' });
+    }
+    expect(await preListEmailCheck('mia@studio.example', { checkMx: async () => false })).toBe('bad');
+    expect(await preListEmailCheck('mia@studio.example', { checkMx: async () => true })).toBe('ok');
+    expect(await preListEmailCheck('info@studio.example', { namedPerson: false })).toBe('ok');
   });
 
   test('the address of somebody in a released sequence stays the one that a person said yes to', async () => {

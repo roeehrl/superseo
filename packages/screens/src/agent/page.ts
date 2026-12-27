@@ -470,7 +470,8 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
 
   const ear: AgentEar = {
     intent(message) {
-      if (!isRecord(message) || message.view_id !== view?.id || !isRecord(message.intent)) return;
+      if (view === null || !isRecord(message) || message.view_id !== view.id || !isRecord(message.intent))
+        return;
       const { id, kind, body } = message.intent;
       if (typeof id !== 'string' || typeof kind !== 'string') return;
       const intent = { id, kind, body: isRecord(body) ? body : {} };
@@ -478,7 +479,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
       intents = intents.then(() => take(intent)).catch(() => {});
     },
     view(message) {
-      if (!isRecord(message) || message.view_id !== view?.id) return;
+      if (view === null || !isRecord(message) || message.view_id !== view.id) return;
       hear(readLink(message.link));
     },
     viewGone() {

@@ -22,8 +22,9 @@ import {
   Row,
   Stack,
   Text,
+  Unread,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { accountRefresh, type RunnerFull, runnerColor } from './shared.ts';
 
 const { useRead, useAct, useForm, useGo, useParams } = screenHooks('Accounts');
@@ -58,14 +59,28 @@ export function EnrollRunnerModal({ onClose }: { onClose: () => void }) {
   const { t, format } = useWords();
   const { words } = useEngine();
   useHold('dialog', true);
+  const isMountedRef = useRef(true);
   const [label, setLabel] = useState('');
+  const [created, setCreated] = useState<{ readonly code: string; readonly expires_at: string } | null>(null);
   const act = useAct('runner.enroll_start', {
     refresh: ['runner.list', ...accountRefresh],
     forgets: true,
+    forgetsAnswer: true,
+    onDone: (data) => {
+      if (isMountedRef.current) setCreated({ code: data.code ?? '', expires_at: data.expires_at });
+    },
   });
-  const created = act.now.state === 'ok' ? act.now.data : null;
+  const closeAct = act.close;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      closeAct();
+    };
+  }, [closeAct]);
   const close = () => {
-    act.close();
+    closeAct();
+    setCreated(null);
     setLabel('');
     onClose();
   };
@@ -82,8 +97,10 @@ export function EnrollRunnerModal({ onClose }: { onClose: () => void }) {
         <Col gap={12}>
           <Note state="fair" title={t('accounts.runners.enroll_code_label')} told />
           <Row wrap gap={8}>
-            <Mono size="body">{created.code ?? ''}</Mono>
-            <CopyButton text={created.code ?? ''} label={t('accounts.runners.enroll_code_label')} />
+            <Unread>
+              <Mono size="body">{created.code}</Mono>
+            </Unread>
+            <CopyButton text={created.code} label={t('accounts.runners.enroll_code_label')} />
           </Row>
           <Text size="small" tone="dim">
             {t('accounts.runners.enroll_expires', { at: format.dateTime(created.expires_at) })}

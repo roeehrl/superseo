@@ -10,6 +10,6 @@ export const device: Device = {
     return getLocales().map(({ languageTag }) => languageTag);
   },
   get timeZone() {
-    return getCalendars()[0].timeZone ?? 'UTC';
+    return getCalendars()[0]?.timeZone ?? 'UTC';
   },
 };

@@ -285,4 +285,15 @@ describe('the stream of a page', () => {
     await drawn.pass(30_000);
     expect(line.current).toBeNull();
   });
+
+  it('force-reopens a live stream when connectivity returns even if data arrived recently', async () => {
+    const drawn = await renderScreen('ProductProfile', { params: { product }, answers });
+    const openingsBefore = drawn.api.stream.openings.length;
+    await act(async () => drawn.platform.comeBack());
+    await drawn.settle();
+    expect(drawn.api.stream.openings.length).toBe(openingsBefore);
+    await act(async () => drawn.platform.setOnline(true));
+    await drawn.settle();
+    expect(drawn.api.stream.openings.length).toBe(openingsBefore + 1);
+  });
 });

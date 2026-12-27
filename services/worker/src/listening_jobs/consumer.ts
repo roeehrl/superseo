@@ -9,7 +9,7 @@
  */
 import { reasonsShape, risksShape } from '@superseo/api/domain/venues/opportunities';
 import type { PortCall } from '@superseo/api-contract/ports';
-import { type JsonArray, json, type Trx } from '@superseo/db';
+import { type Database, type JsonArray, json, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { type EventConsumer, jobCall } from '../api.ts';
@@ -195,6 +195,192 @@ async function release(call: OrgCall, runId: string, log: Log): Promise<void> {
 }
 
 const runEnds: ReadonlySet<string> = new Set(['run.done', 'run.failed', 'run.stopped', 'run.stopped_budget']);
+const dismissalTriggerCount = 3;
+const defaultBar = 0.85;
+const defaultDrop = 0.03;
+
+interface DismissedCase {
+  readonly opportunityId: string;
+  readonly scoredRunId: string;
+  readonly reason: string;
+  readonly url: string;
+  readonly title: string;
+  readonly extract: string;
+  readonly productType: string | null;
+}
+
+/**
+ * Records a dismissed opportunity scored by the Listener as an evaluation case when it came from the
+ * platform owner's own run (chapter 13 section 5.1, chapter 16 section 11.1). Customer runs never enter `evaluations`.
+ */
+async function recordDismissedCase(
+  admin: Database,
+  item: DismissedCase,
+  clock: { now(): Date },
+): Promise<void> {
+  await admin.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+    const { rows } = await sql<{ is_own: boolean }>`
+      select app.is_platform_owners_run(${item.scoredRunId}) as is_own`.execute(trx);
+    if (rows[0]?.is_own !== true) return;
+    await trx
+      .insertInto('evaluations')
+      .values({
+        task: 'listener.score',
+        pass_bar: `${defaultBar}`,
+        max_drop: `${defaultDrop}`,
+        created_at: clock.now(),
+      })
+      .onConflict((conflict) => conflict.column('task').doNothing())
+      .execute();
+    const suite = await trx
+      .selectFrom('evaluations')
+      .select(['id', 'cases'])
+      .where('task', '=', 'listener.score')
+      .forUpdate()
+      .executeTakeFirstOrThrow();
+    const existing = Array.isArray(suite.cases) ? (suite.cases as Readonly<Record<string, unknown>>[]) : [];
+    const key = `dismissed_${item.opportunityId}`;
+    if (existing.some((one) => one.key === key)) return;
+    const next = {
+      key,
+      input: {
+        job: `Score opportunity ${item.opportunityId}`,
+        outside: [
+          {
+            source: item.url,
+            text: `[${item.opportunityId}] ${item.title}\n\n${item.extract}`,
+          },
+        ],
+      },
+      expected: { dismissed: true, reason: item.reason },
+      graders: [{ kind: 'code', check: 'at_most', path: 'fit', value: 0.49 }],
+      tags: ['dismissed', item.reason],
+      product_type: item.productType,
+      came_from: `own_run:${item.scoredRunId}`,
+    };
+    await trx
+      .updateTable('evaluations')
+      .set({ cases: sql`${JSON.stringify([...existing, next])}::jsonb` })
+      .where('id', '=', suite.id)
+      .execute();
+  });
+}
+
+/**
+ * Handles `opportunity.dismissed` (chapter 13 section 5.1): queues evaluation-case recording when applicable,
+ * and once `(org_id, product_id, listening_query_id, dismissal_reason)` reaches 3, proposes a decision and
+ * wakes the product supervisor to adjust the query or close the venue for that product.
+ */
+async function takeDismissed(call: OrgCall, opportunityId: string): Promise<DismissedCase | null> {
+  const { trx, orgId, clock } = call;
+  const opp = await trx
+    .selectFrom('opportunities')
+    .select([
+      'id',
+      'product_id',
+      'venue_id',
+      'listening_query_id',
+      'dismissal_reason',
+      'scored_run_id',
+      'url',
+      'title',
+      'extract',
+      'state',
+    ])
+    .where('org_id', '=', orgId)
+    .where('id', '=', opportunityId)
+    .executeTakeFirst();
+  if (opp === undefined || opp.state !== 'dismissed' || opp.dismissal_reason === null) return null;
+
+  const product = await trx
+    .selectFrom('products')
+    .select('type')
+    .where('org_id', '=', orgId)
+    .where('id', '=', opp.product_id)
+    .executeTakeFirst();
+
+  if (opp.listening_query_id !== null) {
+    const { count } = await trx
+      .selectFrom('opportunities')
+      .select(sql<number>`count(*)::int`.as('count'))
+      .where('org_id', '=', orgId)
+      .where('product_id', '=', opp.product_id)
+      .where('listening_query_id', '=', opp.listening_query_id)
+      .where('state', '=', 'dismissed')
+      .where('dismissal_reason', '=', opp.dismissal_reason)
+      .executeTakeFirstOrThrow();
+    if (count >= dismissalTriggerCount) {
+      const reasonWords = opp.dismissal_reason.replaceAll('_', ' ');
+      const title = `Review listening query after 3 "${reasonWords}" dismissals`;
+      const existing = await trx
+        .selectFrom('plan_items')
+        .select('id')
+        .where('org_id', '=', orgId)
+        .where('product_id', '=', opp.product_id)
+        .where('venue_id', '=', opp.venue_id)
+        .where('title', '=', title)
+        .where('detail', 'like', `%${opp.listening_query_id}%`)
+        .where('state', 'in', ['proposed', 'accepted', 'running', 'disputed'])
+        .limit(1)
+        .executeTakeFirst();
+      if (existing === undefined) {
+        const plan = await trx
+          .selectFrom('plans')
+          .select('id')
+          .where('org_id', '=', orgId)
+          .where('product_id', '=', opp.product_id)
+          .orderBy('version', 'desc')
+          .limit(1)
+          .executeTakeFirst();
+        if (plan !== undefined) {
+          const settings = await trx
+            .selectFrom('org_settings')
+            .select('default_wait_hours')
+            .where('org_id', '=', orgId)
+            .executeTakeFirst();
+          const answerBy = new Date(clock.now().getTime() + (settings?.default_wait_hours ?? 24) * 3_600_000);
+          await trx
+            .insertInto('plan_items')
+            .values({
+              org_id: orgId,
+              product_id: opp.product_id,
+              plan_id: plan.id,
+              venue_id: opp.venue_id,
+              surface: 'communities',
+              title,
+              detail: `Listening query ${opp.listening_query_id} produced ${count} dismissed opportunities for "${opp.dismissal_reason}". Change the listening query or close the venue for this product.`,
+              reasoning: `Three or more opportunities from listening query ${opp.listening_query_id} were dismissed as ${reasonWords}.`,
+              confidence: 'medium',
+              state: 'proposed',
+              answer_by: answerBy,
+              default_action: 'wait',
+            })
+            .execute();
+        }
+        if (plan !== undefined || count === dismissalTriggerCount) {
+          await call.enqueue({
+            kind: 'run.supervisor_turn',
+            payload: { product_id: opp.product_id },
+            key: `run.supervisor_turn:${opp.product_id}`,
+            queue: `supervisor:${opp.product_id}`,
+          });
+        }
+      }
+    }
+  }
+
+  return opp.scored_run_id === null
+    ? null
+    : {
+        opportunityId: opp.id,
+        scoredRunId: opp.scored_run_id,
+        reason: opp.dismissal_reason,
+        url: opp.url,
+        title: opp.title,
+        extract: opp.extract,
+        productType: product?.type ?? null,
+      };
+}
 
 async function takeEnd(call: OrgCall, runId: string, log: Log): Promise<void> {
   const { trx, orgId } = call;
@@ -232,7 +418,7 @@ async function takeEnd(call: OrgCall, runId: string, log: Log): Promise<void> {
 }
 
 export default defineConsumer(
-  ({ jobs, clock, ids, log }): EventConsumer => ({
+  ({ admin, jobs, clock, ids, log }): EventConsumer => ({
     name: 'listening',
     async take(trx, orgId, events) {
       if (orgId === null) return;
@@ -240,9 +426,15 @@ export default defineConsumer(
         ...jobCall({ trx, jobKind: 'event.dispatch', orgId, clock, ids, jobs }),
         orgId,
       };
+      const pendingCases: DismissedCase[] = [];
       for (const { name, record_id } of events) {
         if (runEnds.has(name)) await takeEnd(call, record_id, log);
+        else if (name === 'opportunity.dismissed') {
+          const item = await takeDismissed(call, record_id);
+          if (item !== null) pendingCases.push(item);
+        }
       }
+      for (const item of pendingCases) await recordDismissedCase(admin, item, clock);
     },
   }),
 );

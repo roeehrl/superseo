@@ -217,9 +217,8 @@ export function createSession(options: SessionOptions): Session {
     const { data: person } = answer;
     const before = store.get();
     const old = before.state === 'signed_in' ? before.person : ((await readKept(kept, keptName)) as Person);
-    if (old !== null && ownerOf(old) !== ownerOf(person)) await forget();
-    // The page reads again by itself. What the phone kept was read under the old role.
-    else if (old !== null && old.role !== person.role) await onKept((all) => all.clear());
+    // A role change also clears in-memory readings and drains writes so pre-role data cannot write back.
+    if (old !== null && (ownerOf(old) !== ownerOf(person) || old.role !== person.role)) await forget();
     if (mine !== reading) return;
     measure(person, isNew);
     const written = onKept((all) => all.write(keptName, JSON.stringify(person)));

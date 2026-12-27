@@ -55,7 +55,7 @@ test('a person handles a hand-off, checks a post by hand, reads the inbox, and a
   await expect(phone.getByTestId('sent-ok')).toBeVisible();
 
   await endsWell(platform, {
-    operations: ['browser.handoff_take', 'browser.handoff_return', 'draft.check', 'approval.give'],
+    operations: ['browser.handoff_take', 'browser.handoff_return', 'approval.give'],
     events: ['handoff.taken', 'handoff.returned', 'approval.approved'],
     tasks: [],
     secrets: ['482913'],

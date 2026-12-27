@@ -5,7 +5,8 @@
  */
 
 import type { Pipeline } from '@superseo/api';
-import { type AgentTypeKey, agentOperations } from '@superseo/api-contract/manifest/agents';
+import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
+import type { AgentTypeKey } from '@superseo/api-contract/manifest/agents';
 import type { JobKind } from '@superseo/api-contract/manifest/jobs';
 import type { MainData, MainInput } from '@superseo/api-contract/ops';
 import type { Answer } from '@superseo/api-contract/primitives';

@@ -21,6 +21,7 @@ test('an admin inspects accounts and opens a held browser session', async ({ ope
   await page.getByTestId('take-over').click();
   await expect(page.getByTestId('hand-back')).toBeVisible();
   await page.getByTestId('hand-back').click();
+  await expect(page.getByText('Handed back. The Operator goes on.')).toBeVisible();
 
   await endsWell(platform, {
     operations: ['browser.handoff_take', 'browser.handoff_return'],

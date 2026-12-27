@@ -30,12 +30,16 @@ import { useStore } from './store.ts';
 /** What the router of the app puts beside a screen, to ask before the browser goes back. A test has none. */
 export const GuardContext = createContext<ComponentType | null>(null);
 
+/** Set by a frame that already renders a `main` landmark around the page. */
+export const InsideMainContext = createContext(false);
+
 /** A page of the engine's own: one sentence, and what to do. */
 function PlainPage({ title, children }: { title: string; children: ReactNode }) {
   // The head of the phone's frame has the title of the page already.
   const isInFrame = useIsPhoneFrame();
+  const insideMain = useContext(InsideMainContext);
   return (
-    <View role="main" style={{ flex: 1, padding: 24, maxWidth: 640 }}>
+    <View {...(insideMain ? {} : { role: 'main' })} style={{ flex: 1, padding: 24, maxWidth: 640 }}>
       <Stack>
         <Heading level={isInFrame ? 2 : 1}>{title}</Heading>
         {children}

@@ -1049,5 +1049,6 @@ describe('the states', () => {
     await drawn.settle();
     expect(said('payload')).toContain('Hello Maya, one question.');
     expect(page.getByTestId('approve').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('open-send-back').getAttribute('aria-disabled')).toBe('true');
   });
 });

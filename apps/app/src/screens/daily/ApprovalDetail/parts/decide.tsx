@@ -21,7 +21,6 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { LeaveUntil } from '../../StandingApprovals/parts/leave.tsx';
-import { Overridden } from './checks.tsx';
 import { readPayload } from './payload.ts';
 import { type Request, refresh, stateColour } from './request.ts';
 
@@ -114,7 +113,6 @@ export function Decide({ request, yes }: { request: Request; yes: Yes }) {
   return (
     <Card title={t('approvalDetail.decide.title')} level={2} edge="magenta" anchor="decide">
       <Stack>
-        <Overridden request={request} />
         <Text tone="dim">
           {t('approvalDetail.decide.about', { name: person.person.name, fingerprint: request.fingerprint })}
         </Text>

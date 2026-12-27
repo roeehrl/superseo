@@ -139,15 +139,32 @@ function NumberLineageScreen() {
     { events: ['metric_source.*', 'run.*'] },
   );
   const lineage = lineageRead.state === 'ready' ? lineageRead.data : null;
-  const runsSource = lineage?.value.parts.length === 1 ? lineage.value.parts[0]?.source : undefined;
+  const collectorsForRuns = [
+    ...new Set(
+      (lineage?.definition.sources ?? [])
+        .filter(
+          (entry) =>
+            lineage === null ||
+            lineage.value.parts.length === 0 ||
+            lineage.value.parts.some((part) => part.source === entry.source),
+        )
+        .flatMap((entry) => (entry.collector === null ? [] : [entry.collector])),
+    ),
+  ];
+  const runsSource =
+    collectorsForRuns.length === 1
+      ? collectorsForRuns[0]
+      : lineage?.value.parts.length === 1
+        ? lineage.value.parts[0]?.source
+        : undefined;
+  // `metric.runs` filters by UTC run creation day (`created_at`), whereas `lineage.value.window`
+  // is the covered data window (typically ending yesterday), so omit `from`/`to` here.
   const runsRead = useReadPages(
     'metric.runs',
     product === undefined || lineage === null
       ? null
       : {
           product_id: product.id,
-          from: lineage.value.window.from,
-          to: lineage.value.window.to,
           ...(runsSource === undefined ? {} : { source: runsSource }),
           limit: 20,
         },

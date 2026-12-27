@@ -23,6 +23,19 @@ const wrongRequest = (code: number, message: string) => ({
   error: { code, message },
 });
 
+const traceparentPattern = /^[\da-f]{2}-([\da-f]{32})-([\da-f]{16})-[\da-f]{2}$/i;
+const zeroTraceId = '00000000000000000000000000000000';
+const zeroParentId = '0000000000000000';
+
+function validTraceparent(value: string): string | null {
+  const trimmed = value.trim();
+  const match = traceparentPattern.exec(trimmed);
+  if (match === null) return null;
+  const [, traceId, parentId] = match;
+  if (traceId === zeroTraceId || parentId === zeroParentId) return null;
+  return trimmed.toLowerCase();
+}
+
 export default definePlugin({
   routes: ['mcp', 'mcp_directory'],
   async register(app, api) {
@@ -73,7 +86,13 @@ export default definePlugin({
           for (const [name, value] of Object.entries(request.headers)) {
             // The token was checked, and nothing after this may read it.
             if (value === undefined || name === 'authorization' || name === 'cookie') continue;
-            headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+            const joined = Array.isArray(value) ? value.join(', ') : value;
+            if (name === 'traceparent') {
+              const trace = validTraceparent(joined);
+              if (trace !== null) headers.set(name, trace);
+              continue;
+            }
+            headers.set(name, joined);
           }
           const asked = new Request(`${config.apiOrigin}${path}`, {
             method: request.method,

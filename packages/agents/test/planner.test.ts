@@ -345,6 +345,47 @@ describe('the Planner', () => {
     expect(types.inputs('plan.item_propose')).toHaveLength(0);
   });
 
+  it('enforces weekly_minutes for person-effort items and moves overflow into left_out', async () => {
+    const repo = {
+      id: id(),
+      name: 'The repository',
+      text_tier: 'draft_ok',
+      post_route: 'pull_request',
+      reply_route: 'pull_request',
+    };
+    types.answers({
+      'venue.list': { items: [forum, network, repo] },
+      'audience.list': { items: [] },
+      'product.get': { type: 'open_source', weekly_minutes: 30 },
+    });
+    const first = { ...byHand, title: 'First manual post', effort_minutes: 20 };
+    const overflow = { ...byHand, title: 'Second manual post', effort_minutes: 20 };
+    const unattended = item({
+      title: 'Pull request fix',
+      venue_id: repo.id,
+      route: 'pull_request',
+      standing_kind: null,
+      effort_minutes: 60,
+    });
+    types.world.script('planner.plan', plan(first, unattended, overflow));
+    const { result } = await types.run('planner', {});
+    expect(types.shown('planner.plan')).toContain('30 minutes a week');
+    expect(types.inputs('plan.item_propose').map(({ title }) => title)).toEqual([
+      'First manual post',
+      'Pull request fix',
+    ]);
+    expect(result).toMatchObject({
+      value: {
+        left_out: [
+          {
+            what: 'Second manual post',
+            why: expect.stringContaining('weekly person-effort budget of 30 minutes'),
+          },
+        ],
+      },
+    });
+  });
+
   it('is told of findings in the words of the agents, and never in quoted ones', () => {
     const page = 'https://a.example';
     const told = findingsOf([
