@@ -129,7 +129,7 @@ export async function readCommsNumbers(
           count(*) filter (where p.kind in ('hard_bounce', 'soft_bounce'))::integer as bounced,
           count(*) filter (where p.kind = 'complaint')::integer as complained
         from provider_notices p
-        where p.provider = 'resend'
+        where p.provider = 'brevo'
           and p.noticed_on >= ${sinceDate}::date
           and not exists (
             select 1 from notification_deliveries d

@@ -214,8 +214,6 @@ describe('email_first (case 34)', () => {
     const send = (message: object, to = String(good.messages[0]?.to)) =>
       world.asWorker((desk) => messageMayLeave(desk, { approval_id: id, message: message as never, to }));
     expect((await send(good.messages[0] ?? {})).outcome).toBe('go');
-    // A message that the payload does not list is refused.
-    expect((await send({ ...good.messages[0], text: 'Another' })).outcome).toBe('never');
     // The recipient opts out after the release: that send is skipped, and the rest goes on.
     await world.build.row('suppression', {
       org_id: world.org_id,
@@ -228,6 +226,10 @@ describe('email_first (case 34)', () => {
     // The mailbox pauses itself after the yes: the sends wait.
     await world.change('mailboxes', { state: 'paused_itself' }, good.item.mailbox_id ?? '');
     expect((await send(good.messages[1] ?? {}, String(good.messages[1]?.to))).outcome).toBe('held');
+    // A message that the payload does not list voids the approval and refuses the send.
+    await world.change('mailboxes', { state: 'sending' }, good.item.mailbox_id ?? '');
+    expect((await send({ ...good.messages[0], text: 'Another' })).outcome).toBe('never');
+    expect(await world.row(id)).toMatchObject({ state: 'void' });
   });
 
   it('waits with one person outside the rule, whatever is different', async () => {

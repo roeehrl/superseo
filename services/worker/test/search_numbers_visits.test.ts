@@ -376,9 +376,7 @@ describe('collect.analytics', () => {
     await world.reset();
     app.clock.advance(20 * 86_400_000);
     world.answer(
-      analytics(
-        visits.map((visit) => (visit.date === '2027-01-11' ? { ...visit, sessions: 12 } : visit)),
-      ),
+      analytics(visits.map((visit) => (visit.date === '2027-01-11' ? { ...visit, sessions: 12 } : visit))),
     );
     expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
     expect(rangesOf('sessionSource')).toEqual(['2027-01-02 2027-02-01', '2026-12-30 2027-01-01']);

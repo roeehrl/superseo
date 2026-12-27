@@ -12,7 +12,7 @@ beforeEach(async () => {
 afterEach(() => world.close());
 
 const rowsOf = async (channel: string) => (await world.deliveries()).filter((row) => row.channel === channel);
-/** What the route /hooks/resend writes for a report. */
+/** What the route /hooks/brevo writes for a report. */
 async function report(message_id: string | undefined, failed_reason: string): Promise<void> {
   const row = (await world.deliveries()).find((one) => one.provider_message_id === message_id);
   await world.set('notification_deliveries', row?.id ?? '', { failed_reason });

@@ -1,4 +1,4 @@
-/** POST /hooks/resend: the mail service's reports, written on the delivery they are about. 25 section 4. */
+/** POST /hooks/brevo: the mail service's reports, written on the delivery they are about. 25 section 4. */
 import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
 import { keepNotice } from '../../domain/controls/provider-notice.ts';
@@ -34,7 +34,7 @@ export default definePlugin({
       if (failure === null || failure === 'soft_bounce') return;
       await api.database.transaction({ kind: 'job', app: 'app' }, (trx) =>
         keepNotice(trx, {
-          provider: 'resend',
+          provider: 'brevo',
           kind: failure,
           at,
           ref: `${message_id}:${failure}`,
@@ -67,22 +67,13 @@ export default definePlugin({
         .catch(() => {});
     };
 
-    app.post('/hooks/resend', { bodyLimit: 256 * 1024 }, async (request, reply) => {
+    app.post('/hooks/brevo', { bodyLimit: 256 * 1024 }, async (request, reply) => {
       const header = (name: string) => {
         const value = request.headers[name];
         return typeof value === 'string' ? value : undefined;
       };
       const body = typeof request.body === 'string' ? request.body : '';
-      const signed = isSigned(
-        {
-          id: header('svix-id'),
-          timestamp: header('svix-timestamp'),
-          signature: header('svix-signature'),
-          body,
-        },
-        secret,
-        api.clock.now(),
-      );
+      const signed = isSigned(header('authorization'), secret);
       if (!signed) {
         return sendAnswer(reply, refused(refuse.invalid('signature', 'This report is not signed.'))).code(
           401,

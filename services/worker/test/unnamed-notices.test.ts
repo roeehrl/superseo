@@ -30,6 +30,7 @@ const row: NotifierWorld['build']['row'] = (table, values) =>
 const makers: Readonly<Record<UnnamedEvent, () => Promise<Made>>> = {
   'chat.question_asked': async () => {
     const made = await row('chat_threads', {
+      org_id: world.org_id,
       product_id: world.product.id,
       agent_type: 'supervisor',
       owner_identity_id: people.lin.identityId,
@@ -45,6 +46,7 @@ const makers: Readonly<Record<UnnamedEvent, () => Promise<Made>>> = {
   },
   'pull_request.opened': async () => {
     const made = await row('placements', {
+      org_id: world.org_id,
       product_id: world.product.id,
       venue_id: world.place.id,
       account_id: world.account.id,
@@ -61,6 +63,7 @@ const makers: Readonly<Record<UnnamedEvent, () => Promise<Made>>> = {
   },
   'issue_reply.prepared': async () => {
     const made = await row('tasks', {
+      org_id: world.org_id,
       product_id: world.product.id,
       kind: 'oss.issue_reply',
       engine: 'oss',
@@ -80,6 +83,7 @@ const makers: Readonly<Record<UnnamedEvent, () => Promise<Made>>> = {
   }),
   'metric_source.at_risk': async () => {
     const made = await row('metric_sources', {
+      org_id: world.org_id,
       product_id: world.product.id,
       source: 'github_stats',
       target: 'codonic/editor',

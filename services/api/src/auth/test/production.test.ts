@@ -17,13 +17,13 @@ test('the server finds both, and a link leaves through the mail service', async 
     plugins: [signIn],
     fetch: async (url) => {
       asked.push(String(url));
-      return Response.json({ id: 'message-1' });
+      return Response.json({ messageId: '<message-1@smtp-relay.mailin.fr>' }, { status: 201 });
     },
   });
   try {
     const answer = await createBrowser(app.main).post('/auth/link', { email: 'lin@codonic.dev' });
     expect(answer.status).toBe(200);
-    expect(asked).toEqual(['https://api.resend.com/emails']);
+    expect(asked).toEqual(['https://api.brevo.com/v3/smtp/email']);
   } finally {
     await app.close();
   }

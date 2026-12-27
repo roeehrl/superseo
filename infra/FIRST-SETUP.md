@@ -103,7 +103,7 @@ For each: what to make there, which value to write down, and where it goes later
 | **Tailscale** (the private network) | An account. Install its app on the Mac and on your phone, and sign in on both | | |
 | **GitHub**, for the images | Settings, Developer settings, Personal access tokens, Tokens (classic): one with `read:packages` and nothing else. The registry takes no other kind of token | The token | `docker login` in parts 4 and 14 |
 | **Cloudflare R2** (files and backups) | See 1.2 | Four values | `R2_ACCOUNT` and the two bucket names in the settings, secret `r2_key` |
-| **Resend** (the platform's own mail) | See 1.3 | Two values | Secrets `mail_key` and `mail_report_secret` |
+| **Brevo** (the platform's own mail and alert SMTP) | See 1.3 | Four values | `PAGER_MAIL_USER` in the settings, secrets `mail_key`, `mail_report_secret` and `pager_mail_key` |
 | **Google**, for signing in | See 1.4 | Two values | `SIGNIN_GOOGLE_CLIENT` in the settings, secret `signin_google_secret` |
 | **Expo** (push to the phones, and the builds of the phone app) | An account, and a project named `superseo` in it. Under Access tokens make a token, and turn on the enhanced push security there | The project's id. The token | The id: part 15. The token: secret `push_token` |
 | **Pushover** (what rings at night) | An account, and its app on your phone. In the phone's settings let it ring through silence ("critical alerts"). On the page: "Create an Application" | The user key. The application's token | Secrets `pushover_user` and `pushover_token` |
@@ -141,15 +141,14 @@ For each: what to make there, which value to write down, and where it goes later
 4. **The key of the server.** On the page of R2, Manage API Tokens: "Object Read & Write", for the two buckets `superseo-files` and
    `superseo-backups` alone. Write down the access key id and the secret access key. They are the secret `r2_key`.
 
-### 1.3 Resend
+### 1.3 Brevo
 
-1. Add the domain `<base-domain>`. Leave the tracking of opens and clicks off: it would rewrite the links that people sign in with.
-2. It shows records for the DNS. Put each into the DNS zone of `<base-domain>` as it stands. The domain is "Verified" some minutes later.
-3. API Keys: one with "Sending access" for this domain. It is `mail_key`.
-4. Webhooks: the address `https://api.<base-domain>/hooks/resend`, with the events `email.sent`, `email.delivered`,
-   `email.bounced`, `email.complained`, `email.suppressed` and `email.failed`. Its signing secret begins with `whsec_`. It is
-   `mail_report_secret`.
-5. Choose the sender, such as `notices@<base-domain>`. It is `MAIL_FROM`.
+1. Under **Senders, Domains & Dedicated IPs → Domains**, add and authenticate `<base-domain>`. Put its DKIM, Brevo code, and DMARC records into the DNS zone of `<base-domain>` as they stand. Leave open and click tracking **off**: they would rewrite the links that people sign in with.
+2. Under **Security → Authorized IPs**, once the server exists (part 2), add its public IPv4 address (or turn unrecognized-IP blocking off). Otherwise Brevo refuses API calls from the new server with `401 unauthorized`.
+3. Under **SMTP & API → API Keys**, create an API key (`xkeysib-...`). It is `mail_key`.
+4. Under **SMTP & API → SMTP**, write down the **SMTP Login** (such as `<id>@smtp-brevo.com`: it is `PAGER_MAIL_USER`) and create an **SMTP Key** (`xsmtpsib-...`: it is `pager_mail_key`, used by Grafana for alert emails).
+5. Generate a Bearer token with `openssl rand -hex 24`: it is `mail_report_secret`. Register the transactional webhook `https://api.<base-domain>/hooks/brevo` with Bearer authentication (in **Transactional → Email → Settings → Webhooks**, or via `POST https://api.brevo.com/v3/webhooks` with `"type": "transactional"`, `"auth": { "type": "bearer", "token": "<mail_report_secret>" }`, and `"events": ["sent", "delivered", "hardBounce", "softBounce", "blocked", "spam", "invalid", "error", "unsubscribed"]`).
+6. Choose `MAIL_FROM` (such as `SuperSEO <notices@<base-domain>>`) and `PAGER_MAIL_FROM` (a bare address such as `alerts@<base-domain>`).
 
 ### 1.4 Google, for signing in
 
@@ -544,7 +543,7 @@ You see three lines with a digest. These images did not pass the tests of the bu
 
 ## 6. The names
 
-At the DNS host of `<base-domain>`, beside the records of Resend:
+At the DNS host of `<base-domain>`, beside the records of Brevo:
 
 | Name | Type | Value |
 |---|---|---|
@@ -600,7 +599,8 @@ which the next lines write by themselves:
 | `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address, as `http://<private address>:8080` with no slash at the end: step 6 of [the runbook](runbooks/web-search-blocked.md) |
 | `OUTBOUND` | `off`, until part 13. Take the `#` away. It holds back emails of campaigns, posts and browser writes, and not the platform's own mail |
 | `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `<base-domain>`: when that is broken you have to hear of it. Add the line if it is not there |
-| `PAGER_MAIL_FROM` | A bare address at the domain of Resend, such as `alerts@<base-domain>`. Add the line if it is not there |
+| `PAGER_MAIL_FROM` | A bare address at the authenticated domain of Brevo, such as `alerts@<base-domain>`. Add the line if it is not there |
+| `PAGER_MAIL_USER` | The Brevo SMTP login of 1.3, such as `<id>@smtp-brevo.com` |
 
 **Mac.** The same line again names the images. Then what the watching needs on the server:
 
@@ -618,6 +618,7 @@ infra/secrets/secrets.sh put r2_key
 infra/secrets/secrets.sh put signin_google_secret
 infra/secrets/secrets.sh put mail_key
 infra/secrets/secrets.sh put mail_report_secret
+infra/secrets/secrets.sh put pager_mail_key
 infra/secrets/secrets.sh put push_token
 infra/secrets/secrets.sh put heartbeat_url
 infra/secrets/secrets.sh put backup_heartbeat_url
@@ -1157,7 +1158,7 @@ it off the list. "Look at" says where a fault would show.
 
 | Never run for real | Look at |
 |---|---|
-| Resend: sending, its signed reports, the three records | Send a sign-in link to Gmail, Outlook and Apple Mail. Look at the text, the spam folder and "signed by". On Notifications the delivery says "delivered" |
+| Brevo: sending, its Bearer-authenticated reports, the DNS records | Send a sign-in link to Gmail, Outlook and Apple Mail. Look at the text, the spam folder and "signed by". On Notifications the delivery says "delivered" |
 | Expo's push service and its receipts, web push in Chrome, Firefox, Safari and Edge | "Send a test" on Notifications, in each browser you use |
 | Webhooks to an address of yours | A test webhook to an address that shows what came |
 

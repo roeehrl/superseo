@@ -1,6 +1,6 @@
 /** What the notifier takes of the API server beyond `src/api.ts`: its mail service and the approver rule. */
 export {
-  createResendMailer,
+  createBrevoMailer,
   endsMailTo,
   isWorthRetry,
   type Mailer,

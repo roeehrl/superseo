@@ -22,7 +22,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/../backup/on-server.sh"
 usage() { sed -n '2,18s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
-brought='r2_key signin_google_secret mail_key mail_report_secret push_token heartbeat_url backup_heartbeat_url pushover_user pushover_token dns_token smoke_token'
+brought='r2_key signin_google_secret mail_key mail_report_secret pager_mail_key push_token heartbeat_url backup_heartbeat_url pushover_user pushover_token dns_token smoke_token'
 
 # ------------------------------------------------------------------------------- the parts that run on the server
 env="$root/infra/.env"
@@ -49,7 +49,7 @@ empty_file() { [ -e "$(folder)/$1" ] || install -m 444 /dev/null "$(folder)/$1";
 make_missing() {
   local image lines line name status=0
   open_folder
-  for name in backup_heartbeat_url pushover_user pushover_token; do empty_file "$name"; done
+  for name in backup_heartbeat_url pushover_user pushover_token pager_mail_key; do empty_file "$name"; done
   image="$(setting REGISTRY "$env")/app@$(setting APP_DIGEST "$env")"
   lines="$(docker run --rm --network none --user 0:0 --cap-drop ALL --volume "$(folder):/out" "$image" secrets /out)" ||
     status=$?
@@ -245,7 +245,9 @@ put() { # <name>
   [ -n "$value" ] || fail 'Nothing was given'
   # What can be seen to be wrong is said here, and not by a program that does not start.
   case "$name" in
-    mail_report_secret) [[ "$value" == whsec_* ]] || fail "It begins with 'whsec_'" ;;
+    mail_key) [[ "$value" == xkeysib-* ]] || fail "It begins with 'xkeysib-'" ;;
+    pager_mail_key) [[ "$value" == xsmtpsib-* ]] || fail "It begins with 'xsmtpsib-'" ;;
+    mail_report_secret) [ "${#value}" -ge 24 ] || fail 'Use a token of at least 24 characters' ;;
     heartbeat_url | backup_heartbeat_url) [[ "$value" == https://* ]] || fail 'It is an address that begins with https://' ;;
   esac
   printf '%s\n' "$value" | part --on-server-put "$name"

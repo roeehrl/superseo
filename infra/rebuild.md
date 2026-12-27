@@ -372,6 +372,7 @@ infra/secrets/secrets.sh put r2_key
 infra/secrets/secrets.sh put signin_google_secret
 infra/secrets/secrets.sh put mail_key
 infra/secrets/secrets.sh put mail_report_secret
+infra/secrets/secrets.sh put pager_mail_key
 infra/secrets/secrets.sh put push_token
 infra/secrets/secrets.sh put heartbeat_url
 infra/secrets/secrets.sh put backup_heartbeat_url

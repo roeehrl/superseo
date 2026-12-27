@@ -19,7 +19,7 @@ export const channels = {
   intent: (id: string) => `hub:intent:${id}`,
   /** The answer of one chat run grew. Its parts are in the list of the same name (`chat/text.ts`). */
   chat: (orgId: string, runId: string) => `hub:chat:${place(orgId)}:${runId}`,
-  /** The provider message id of a delivery report received by POST /hooks/resend. */
+  /** The provider message id of a delivery report received by POST /hooks/brevo. */
   mailReported: () => 'comms:mail_reported',
 } as const;
 

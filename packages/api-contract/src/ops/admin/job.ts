@@ -226,7 +226,10 @@ export const clockSchedules = [
   { kind: 'retention.purge', cron: '10 2 * * *', for_each: null },
   { kind: 'metric.ops_snapshot', cron: '55 23 * * *', for_each: 'organization' },
   { kind: 'collect.search_status', cron: '15 4 * * *', for_each: null },
+  { kind: 'billing.catalogue', cron: '25 4 * * *', for_each: null },
+  { kind: 'billing.read', cron: '40 4 * * *', for_each: 'paying organization' },
   { kind: 'connector.health_check', cron: '*/10 * * * *', for_each: 'provider' },
+  { kind: 'knowledge.embed', cron: '15 * * * *', for_each: 'knowledge item without an embedding' },
   { kind: 'playbook.watch', cron: '30 5 * * *', for_each: null },
   { kind: 'run.analyst_daily', cron: '30 4 * * *', for_each: 'product' },
   { kind: 'run.audit', cron: '0 3 * * *', for_each: 'surface whose audit is due' },
@@ -311,6 +314,7 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
 export const retriedAfterGivingUp: readonly JobKind[] = [
   'collect.account_activity',
   'collect.console_screen',
+  'collect.post_numbers',
   'collect.search_status',
   'collect.site_crawl',
   'collect.store_listing',

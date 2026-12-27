@@ -342,9 +342,6 @@ export async function readAnswer(ctx: JobContext, of: AnswerOf): Promise<Later |
     const { kind, message } = error;
     // No new try mends these. A clear match stands, and an unclear answer stays "not yet read".
     if (kind === 'refused' || kind === 'too_long' || kind === 'bad_request') throw new GiveUpError(message);
-    if (kind === 'rate_limited' || kind === 'overloaded') {
-      return later(new Date(now.getTime() + 10 * 60_000), `The reader cannot be asked now: ${kind}`);
-    }
     if (kind === 'budget' || kind === 'auth' || kind === 'no_route') {
       const asked = sample.asked_at ?? sample.sampled_at;
       if (now.getTime() - asked.getTime() > patienceMs) throw new GiveUpError(message);

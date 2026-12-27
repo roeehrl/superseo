@@ -3,10 +3,9 @@
  *
  *   const mail = createFakePlatformMail({ clock });
  *   mail.sent.at(-1)?.text
- *   mail.fail('retry')                              the next one is not taken
- *   mail.report('email.bounced', sent, { ... })     what the service posts to /hooks/resend, signed
+ *   mail.fail('retry')                               the next one is not taken
+ *   mail.report('hard_bounce', sent, { ... })        what Brevo posts to /hooks/brevo, with Bearer auth
  */
-import { createHmac } from 'node:crypto';
 
 export interface FakeMail {
   readonly kind: 'sign_in' | 'invitation' | 'notice';
@@ -26,8 +25,8 @@ export interface FakeMailReport {
   readonly payload: string;
 }
 
-/** The secret of the reports, as the service shows it. */
-export const fakeMailReportSecret = `whsec_${Buffer.from('a secret of the reports of a test').toString('base64')}`;
+/** The Bearer token of the reports, as configured on the Brevo transactional webhook. */
+export const fakeMailReportSecret = 'brevo_report_secret_for_tests_32chars';
 
 export class FakeMailFailed extends Error {
   readonly retry: boolean;
@@ -43,7 +42,6 @@ export function createFakePlatformMail(options: { clock: { now(): Date }; secret
   const { clock, secret = fakeMailReportSecret } = options;
   const sent: FakeSentMail[] = [];
   let failing: { retry: boolean; times: number } | undefined;
-  let reports = 0;
 
   return {
     mailer: {
@@ -76,31 +74,25 @@ export function createFakePlatformMail(options: { clock: { now(): Date }; secret
       failing = { retry: how === 'retry', times };
     },
 
-    /** A report as the service posts it. `more` goes into its `data`, `at` is when it happened. */
+    /** A report as Brevo posts it. `more` goes into its body, `at` is when it happened. */
     report(
-      type: string,
+      event: string,
       mail: Pick<FakeSentMail, 'message_id' | 'kind'>,
       more: Readonly<Record<string, unknown>> = {},
       at: Date = clock.now(),
     ): FakeMailReport {
-      reports += 1;
-      const now = clock.now();
-      const id = `msg_${reports}`;
-      const timestamp = String(Math.floor(now.getTime() / 1000));
       const payload = JSON.stringify({
-        type,
-        created_at: at.toISOString(),
-        data: { email_id: mail.message_id, tags: { kind: mail.kind }, ...more },
+        event,
+        'message-id': mail.message_id,
+        ts_epoch: at.getTime(),
+        tags: [`kind:${mail.kind}`],
+        ...more,
       });
-      const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-      const signature = createHmac('sha256', key).update(`${id}.${timestamp}.${payload}`).digest('base64');
       return {
         payload,
         headers: {
           'content-type': 'application/json',
-          'svix-id': id,
-          'svix-timestamp': timestamp,
-          'svix-signature': `v1,${signature}`,
+          authorization: `Bearer ${secret}`,
         },
       };
     },

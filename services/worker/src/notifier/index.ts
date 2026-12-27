@@ -11,7 +11,7 @@ import type { Redis } from 'ioredis';
 import type { EventConsumer } from '../api.ts';
 import type { Services } from '../context.ts';
 import { type CommsTracker, type PushService, processCommsTracker } from '../health/comms.ts';
-import { createResendMailer, type Mailer } from './api.ts';
+import { createBrevoMailer, type Mailer } from './api.ts';
 import { digest } from './digest.ts';
 import { createNoticeConsumer } from './notices.ts';
 import { nudge } from './nudge.ts';
@@ -130,7 +130,7 @@ export function trackExpoPush(
   };
 }
 
-/** Subscribes to Resend webhook delivery reports published by the API process. */
+/** Subscribes to Brevo webhook delivery reports published by the API process. */
 export function listenMailReports(
   redis: Redis,
   tracker: CommsTracker = processCommsTracker,
@@ -154,7 +154,7 @@ function build(services: NotifierServices): Notifier {
     jobs,
     machines: ports.machines,
     mailer: trackMailer(
-      createResendMailer({ key: config.api.secret('MAIL_KEY_FILE'), from: values.MAIL_FROM, fetch }),
+      createBrevoMailer({ key: config.api.secret('MAIL_KEY_FILE'), from: values.MAIL_FROM, fetch }),
       clock,
     ),
     push: createPush({

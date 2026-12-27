@@ -42,5 +42,5 @@ Chapter 25 section 14. The organizations are kept apart from the first day, so n
 
 - **Alerts are two kinds.** Yours go to you. An organization's notices go to its own people. A `stop` that reached nobody pages you with the organization's name, never with its text.
 - **Help** goes through "View as", with its limits. The customer sees every such session in their own AccessLog.
-- **The platform's own mail** now carries everybody's notices and digests. Look at the plan at Resend.
+- **The platform's own mail** now carries everybody's notices and digests. Look at the plan at Brevo.
 - **A fault is asked twice**: is it one organization, or all? `kill.org_agents` and `abuse.sending_suspend` stop one, and `kill.outbound` stops everybody.

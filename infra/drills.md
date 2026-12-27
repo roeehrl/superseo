@@ -183,7 +183,7 @@ down the temporary stack after recording results.
 
 **When:** Before phase 2 is called done.
 
-**Do:** Ensure push and the web/mobile app are signed in for the owner. Temporarily make Resend unreachable from the
+**Do:** Ensure push and the web/mobile app are signed in for the owner. Temporarily make Brevo unreachable from the
 worker (for example, test with an invalid `mail_key` rotated only for the drill, or block outbound SMTP/API briefly on
 the worker in a staging stack), then raise a `stop` notice with a test standing approval of the owner's.
 

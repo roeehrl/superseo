@@ -38,9 +38,9 @@ import { deviceName } from './device-name.ts';
 import { createGoogleAccounts } from './google.ts';
 import { acceptInvitation, invitationOf } from './invitations.ts';
 import { createLinkTokens, isBrowserKey, newBrowserKey } from './link-token.ts';
+import { createBrevoMailer } from './mail/brevo.ts';
 import type { Mailer } from './mail/mailer.ts';
 import { signInMail } from './mail/messages.ts';
-import { createResendMailer } from './mail/resend.ts';
 import { networkOf } from './network.ts';
 import type { Proof } from './prover.ts';
 import {
@@ -137,7 +137,7 @@ export function createAuthPlugin(options: AuthPluginOptions = {}): Plugin {
     async register(app, api) {
       const mailer =
         options.mailer ??
-        createResendMailer({
+        createBrevoMailer({
           key: api.config.secret('MAIL_KEY_FILE'),
           from: api.config.values.MAIL_FROM,
           fetch: api.fetch,

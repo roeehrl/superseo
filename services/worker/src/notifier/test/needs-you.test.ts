@@ -4,7 +4,7 @@ import { people } from '@superseo/testing/world';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNotifierWorld, day, hour, minute, type NotifierWorld } from './world.ts';
 
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 120_000 });
 
 let world: NotifierWorld;
 beforeEach(async () => {

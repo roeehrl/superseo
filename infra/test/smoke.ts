@@ -137,14 +137,14 @@ async function files(): Promise<string> {
   return 'written, read and deleted';
 }
 
-/** Asks the mail service who we are. A key that may only send is told so, which proves the key as well. */
+/** Asks the mail service who we are, proving that the Brevo API key is accepted from this server. */
 async function mail(): Promise<string> {
-  const answer = await get('https://api.resend.com/domains', {
-    headers: { authorization: `Bearer ${secret('MAIL_KEY_FILE')}` },
+  const answer = await get('https://api.brevo.com/v3/account', {
+    headers: { accept: 'application/json', 'api-key': secret('MAIL_KEY_FILE') },
   });
-  const said = (await answer.json().catch(() => ({}))) as { name?: string };
-  if (answer.ok || said.name === 'restricted_api_key') return 'the mail service takes the key';
-  throw new Error(`The mail service answered ${answer.status} ${said.name ?? ''}`);
+  const said = (await answer.json().catch(() => ({}))) as { code?: string };
+  if (answer.ok) return 'the mail service takes the key';
+  throw new Error(`The mail service answered ${answer.status} ${said.code ?? ''}`.trimEnd());
 }
 
 /** Never a failed deploy: the runner stands in a home. */

@@ -91,7 +91,7 @@ export const askStore = (
   ctx: JobContext,
   orgId: string,
   { store, connection_id }: Pick<Listing, 'store' | 'connection_id'>,
-): Asks => asksOf(ctx, orgId, { provider: providers[store], connection_id });
+): Asks => asksOf(ctx, orgId, { provider: providers[store], connection_id, keep_raw: true });
 
 /** The words of a store are compared without the breaks between its lines, which it sets as it likes. */
 export const sameText = (one: string | null | undefined, other: string | null | undefined): boolean =>

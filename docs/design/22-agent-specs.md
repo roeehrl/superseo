@@ -1022,9 +1022,9 @@ Operations this chapter relies on. Those not already named in 01 are new.
 | `model.shadow_start`, `model.shadow_stop` (admin) | `WRITE` | `none` | Starts or ends a shadow run |
 | `evaluation.run` (admin) | `DANGER` | `confirm` | Runs a suite on a route or an instruction version, which spends the platform's model budget |
 
-The ten lines from `standing.list` to `decision.list` are on the supervisor's list and on
-no other agent type's. The Orchestrator reads `queue.runway_get` through its `READ` in the
-group `queue`. No agent type holds any of these: `standing.give`, `standing.decline`,
+Nine of the ten lines from `standing.list` to `decision.list` are on the supervisor's list and on
+no other agent type's; the tenth, `queue.runway_get`, is also on the Orchestrator's list through
+its `READ` in the group `queue`. No agent type holds any of these: `standing.give`, `standing.decline`,
 `standing.renew`, `standing.resume`, `venue.autopost_set` and `account.code_source_set`,
 which are `agents: never`, and `decision.undo`, `notification.snooze`, `weekly.close`,
 `settings.default_wait_set` and `settings.backup_person_set`, which a person's coding agent

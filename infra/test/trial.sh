@@ -81,7 +81,7 @@ images() {
     cd "$dir/outside"
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 -subj '/CN=trial' -keyout ca.key -out ca.crt 2>/dev/null
     openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj '/CN=outside' -keyout site.key -out site.csr 2>/dev/null
-    printf 'subjectAltName=DNS:invented.r2.cloudflarestorage.com,DNS:api.resend.com' >san
+    printf 'subjectAltName=DNS:invented.r2.cloudflarestorage.com,DNS:api.brevo.com' >san
     openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -days 30 -extfile san -out site.crt 2>/dev/null
     chmod 644 ./*
     cat >Caddyfile <<'TEXT'
@@ -93,10 +93,10 @@ invented.r2.cloudflarestorage.com:443 {
 	tls /trial/site.crt /trial/site.key
 	reverse_proxy store:9090
 }
-api.resend.com:443 {
+api.brevo.com:443 {
 	tls /trial/site.crt /trial/site.key
 	header content-type application/json
-	respond `{"statusCode":401,"name":"restricted_api_key","message":"This API key is restricted to only send emails"}` 401
+	respond `{"email":"notices@superseo.localhost"}` 200
 }
 TEXT
   )
@@ -140,7 +140,7 @@ TEXT
   gives 0 bash "$repo/infra/deploy.sh" --prepare first
   gives 0 bash "$repo/infra/secrets/secrets.sh" make
   printf 'inventedinventedinvented\ninventedinventedinvented\n' | bash "$repo/infra/secrets/secrets.sh" put r2_key
-  for line in signin_google_secret=invented mail_key=invented "mail_report_secret=whsec_$(openssl rand -base64 24)" \
+  for line in signin_google_secret=invented mail_key=xkeysib-invented "mail_report_secret=$(openssl rand -hex 24)" \
     push_token=invented heartbeat_url=https://heartbeat.invalid/worker; do
     printf '%s\n' "${line#*=}" | bash "$repo/infra/secrets/secrets.sh" put "${line%%=*}" >/dev/null
   done

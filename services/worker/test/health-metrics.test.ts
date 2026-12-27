@@ -437,9 +437,7 @@ describe('worker Prometheus metrics coverage and accuracy', () => {
         values (${tenMinAgo}, ${codonic.id}, 'policy_refusal')`.execute(trx);
       await sql`
         insert into provider_notices (provider, kind, noticed_on, provider_ref)
-        values ('resend', 'hard_bounce', ${now.toISOString().slice(0, 10)}, 'inv-1:hard_bounce')`.execute(
-        trx,
-      );
+        values ('brevo', 'hard_bounce', ${now.toISOString().slice(0, 10)}, 'inv-1:hard_bounce')`.execute(trx);
       await trx
         .insertInto('browser_sessions')
         .values([

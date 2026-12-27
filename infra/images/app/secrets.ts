@@ -27,10 +27,17 @@ const brought = {
     invented: '{"access_key_id":"invented","secret_access_key":"invented"}',
   },
   signin_google_secret: { what: 'The secret of the Google sign-in client', invented: 'invented' },
-  mail_key: { what: 'The API key of the mail-sending service', invented: 'invented' },
+  mail_key: {
+    what: "The Brevo API key ('xkeysib-...') for the platform's own mail",
+    invented: 'xkeysib-invented',
+  },
   mail_report_secret: {
-    what: "The secret that the mail service signs its reports with. It begins with 'whsec_'",
-    invented: `whsec_${randomBytes(24).toString('base64')}`,
+    what: 'The Bearer token that Brevo sends on its mail delivery webhook (at least 24 characters)',
+    invented: randomBytes(24).toString('hex'),
+  },
+  pager_mail_key: {
+    what: "The Brevo SMTP key ('xsmtpsib-...') that Grafana uses to send alert emails",
+    invented: 'xsmtpsib-invented',
   },
   push_token: { what: "The access token of Expo's push service", invented: 'invented' },
   heartbeat_url: {

@@ -54,7 +54,7 @@ The stack reads `BASE_DOMAIN` from `infra/.env` (bare host, optional port, no sc
 
 6. **R2 CORS.** On `R2_BUCKET_FILES`, update the CORS policy `AllowedOrigins` to include `https://<APP_HOST>` (`GET`, `PUT`) and remove the old origin after cutover.
 
-7. **Mail domain (Resend).** Add and verify the new sending domain (DKIM, SPF, DMARC DNS records; keep open and click tracking **off**). Update the Resend webhook URL to `https://<API_HOST>/hooks/resend` (keep `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.suppressed`, and `email.failed`). Verify `MAIL_FROM` and `PAGER_MAIL_FROM` use the verified domain. See [platform-mail-down.md](platform-mail-down.md) for DNS checks.
+7. **Mail domain (Brevo).** Add and authenticate the new sending domain (DKIM, Brevo code, and DMARC DNS records; keep open and click tracking **off**). Update the Brevo transactional webhook URL to `https://<API_HOST>/hooks/brevo` (keep Bearer auth and events `sent`, `delivered`, `hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `error`, and `unsubscribed`). Verify `MAIL_FROM` and `PAGER_MAIL_FROM` use the authenticated domain. See [platform-mail-down.md](platform-mail-down.md) for DNS checks.
 
 8. **Google Sign-in OAuth client.** Add authorized redirect URIs `https://<API_HOST>/auth/callback/google` and `https://<ADMIN_API_HOST>/auth/callback/google`. Keep the old URIs briefly during cutover, then remove them once traffic drains.
 
@@ -93,4 +93,4 @@ The stack reads `BASE_DOMAIN` from `infra/.env` (bare host, optional port, no sc
 
 18. **Coding agents / MCP clients.** Point clients to `https://<API_HOST>/mcp` and re-authorize OAuth logins (both the issuer and resource URI changed).
 
-19. **Post-cutover verification.** Run `infra/test/smoke.sh` on the server; test email-link and Google sign-in on both web apps; send a test email and verify Resend webhook delivery; verify the cancel link on `/sign-in`; verify a phone connects and receives push; remove old DNS records and old OAuth redirect URIs only after traffic has drained.
+19. **Post-cutover verification.** Run `infra/test/smoke.sh` on the server; test email-link and Google sign-in on both web apps; send a test email and verify Brevo webhook delivery; verify the cancel link on `/sign-in`; verify a phone connects and receives push; remove old DNS records and old OAuth redirect URIs only after traffic has drained.

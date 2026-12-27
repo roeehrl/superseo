@@ -106,16 +106,16 @@ services:
       # part of the platform, and as an email through the mail service that the platform's own mail uses.
       PAGER_MAIL_TO: ${PAGER_MAIL_TO:?}
       GF_SMTP_ENABLED: 'true'
-      GF_SMTP_HOST: ${PAGER_MAIL_HOST:-smtp.resend.com:465}
-      GF_SMTP_USER: ${PAGER_MAIL_USER:-resend}
-      GF_SMTP_PASSWORD__FILE: /run/secrets/mail_key
+      GF_SMTP_HOST: ${PAGER_MAIL_HOST:-smtp-relay.brevo.com:587}
+      GF_SMTP_USER: ${PAGER_MAIL_USER:?}
+      GF_SMTP_PASSWORD__FILE: /run/secrets/pager_mail_key
       GF_SMTP_FROM_ADDRESS: ${PAGER_MAIL_FROM:?}
       GF_SMTP_FROM_NAME: SuperSEO monitoring
       GF_METRICS_ENABLED: 'true'
       GF_UNIFIED_ALERTING_MIN_INTERVAL: 10s
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/platform.json
       GOMEMLIMIT: 280MiB
-    secrets: [grafana_password, pushover_user, pushover_token, mail_key]
+    secrets: [grafana_password, pushover_user, pushover_token, pager_mail_key]
     mem_limit: 320m
     memswap_limit: 320m
     volumes:
@@ -145,4 +145,4 @@ secrets:
   # The two of the outside push service that pages: the owner's user key, and the token of the application there.
   pushover_user: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/pushover_user' }
   pushover_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/pushover_token' }
-  mail_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/mail_key' }
+  pager_mail_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/pager_mail_key' }

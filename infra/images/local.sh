@@ -86,6 +86,7 @@ MAIL_FROM=notices@superseo.localhost
 METRICS_DIR=$dir/metrics
 PAGER_MAIL_TO=alerts@invalid.example
 PAGER_MAIL_FROM=alerts@superseo.localhost
+PAGER_MAIL_USER=invented@smtp-brevo.com
 LOG_LEVEL=${LOG_LEVEL:-info}
 LOG_DRIVER=json-file
 $keys

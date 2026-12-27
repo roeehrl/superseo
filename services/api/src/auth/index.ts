@@ -15,9 +15,9 @@ export {
   sendInvitation,
   sendStaffInvitation,
 } from './invitations.ts';
+export { createBrevoMailer } from './mail/brevo.ts';
 export { isWorthRetry, type Mail, type Mailer, MailFailed, type MailKind } from './mail/mailer.ts';
 export { endsMailTo, type MailFailure, mailFailures } from './mail/report.ts';
-export { createResendMailer } from './mail/resend.ts';
 export { endSession, type ListedSession, listSessions } from './sessions.ts';
 export {
   enableViewAsWriting,

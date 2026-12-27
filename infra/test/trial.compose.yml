@@ -33,7 +33,7 @@ services:
     environment: { XDG_DATA_HOME: /tmp, XDG_CONFIG_HOME: /tmp }
     volumes: ['${TRIAL_DIR:?}/outside:/trial:ro']
     networks:
-      out: { aliases: [invented.r2.cloudflarestorage.com, api.resend.com] }
+      out: { aliases: [invented.r2.cloudflarestorage.com, api.brevo.com] }
       # The API is on no network with a way out but this one.
       edge: { aliases: [invented.r2.cloudflarestorage.com] }
     depends_on:

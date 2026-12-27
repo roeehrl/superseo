@@ -31,8 +31,9 @@ is changed.
    "Create an Application" there gives the token, which is the secret `pushover_token`. Give both with
    `infra/secrets/secrets.sh`.
 2. **The email.** In `infra/.env`: `PAGER_MAIL_TO` is where pages and the summary go, and it should not be an address at
-   the platform's own domain. `PAGER_MAIL_FROM` is a bare address at the domain that the mail service has verified. They go
-   out over SMTP with the secret `mail_key`. Another service is `PAGER_MAIL_HOST` (host and port) and `PAGER_MAIL_USER`.
+   the platform's own domain. `PAGER_MAIL_FROM` is a bare address at the domain that Brevo has authenticated. They go
+   out over SMTP (`smtp-relay.brevo.com:587` by default) with `PAGER_MAIL_USER` (the Brevo SMTP login) and the secret
+   `pager_mail_key` (the Brevo `xsmtpsib-...` SMTP key). Another service overrides `PAGER_MAIL_HOST` and `PAGER_MAIL_USER`.
 3. **The server.** `sudo bash infra/metrics/host/install.sh`, before the stack starts. `infra/deploy.sh` runs it too.
 4. **The outside checker.** A hosted one, with its own push to the phone. Any that can do these seven:
 

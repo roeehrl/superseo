@@ -416,7 +416,7 @@ const engineMeta = new Map<string, (typeof answerEngines)[number]>(
  */
 async function renewPromptSet(row: Found, { call, machines, when }: Acting): Promise<undefined> {
   const productId = text(row.product_id);
-  if (productId === null) return undefined;
+  if (productId === null || call.orgId === null) return undefined;
   const setting = row.setting as JsonObject;
   await sql`select pg_advisory_xact_lock(hashtextextended(${`prompt sets ${productId}`}, 0))`.execute(
     call.trx,

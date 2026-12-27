@@ -45,7 +45,7 @@ keep() { [ -s "$dir/$1" ] || printf '%s\n' "$2" >"$dir/$1"; }
 printf '%s\n' "$database" >"$dir/database"
 printf '%s\n' "${REDIS_URL:-redis://127.0.0.1:6379/9}" >"$dir/redis"
 for key in master pass session; do keep "$key" "$(openssl rand -base64 32)"; done
-keep report "whsec_$(openssl rand -base64 24)"
+keep report "$(openssl rand -hex 24)"
 keep r2 '{"access_key_id":"development","secret_access_key":"development"}'
 for name in google mail push; do keep "$name" development; done
 keep heartbeat https://heartbeat.superseo.example/development

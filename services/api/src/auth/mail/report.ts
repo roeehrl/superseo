@@ -1,36 +1,30 @@
 /**
- * What the mail service reports about a mail it took. Signed by the scheme of Standard Webhooks, as Svix
- * makes it: https://docs.svix.com/receiving/verifying-payloads/how-manual
+ * What the mail service (Brevo) reports about a mail it took. Authenticated by a shared Bearer token set on the
+ * transactional webhook: https://developers.brevo.com/docs/transactional-webhooks
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { kindTagPrefix } from './brevo.ts';
 import type { MailKind } from './mailer.ts';
-import { kindTag } from './resend.ts';
 
-/** A report that is older or newer than this is refused: a caught one cannot be played again later. */
-const toleranceMs = 5 * 60_000;
-
-export interface SignedReport {
-  readonly id: string | undefined;
-  readonly timestamp: string | undefined;
-  readonly signature: string | undefined;
-  /** The body byte for byte: the signature is over that. */
-  readonly body: string;
-}
-
-export function isSigned(report: SignedReport, secret: string, now: Date): boolean {
-  const { id, timestamp, signature, body } = report;
-  if (id === undefined || timestamp === undefined || signature === undefined) return false;
-  if (!/^\d{1,12}$/.test(timestamp)) return false;
-  if (Math.abs(now.getTime() - Number(timestamp) * 1000) > toleranceMs) return false;
-  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-  const wanted = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest();
-  // More than one while the secret is being changed.
-  return signature.split(' ').some((part) => {
-    const [version, value = ''] = part.split(',');
-    const given = Buffer.from(value, 'base64');
-    return version === 'v1' && given.length === wanted.length && timingSafeEqual(given, wanted);
-  });
+/**
+ * Checks `Authorization: Bearer <token>` in constant time. Supports one token, or two newline-separated tokens
+ * while the webhook secret is being rotated.
+ */
+export function isSigned(authorization: string | undefined, secret: string): boolean {
+  if (authorization === undefined) return false;
+  const match = /^Bearer\s+(\S+)$/i.exec(authorization.trim());
+  const given = match?.[1];
+  if (given === undefined || given.length === 0) return false;
+  const givenBuf = Buffer.from(given, 'utf8');
+  return secret
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length >= 16)
+    .some((expected) => {
+      const wanted = Buffer.from(expected, 'utf8');
+      return givenBuf.length === wanted.length && timingSafeEqual(givenBuf, wanted);
+    });
 }
 
 /** `notification_deliveries.failed_reason` of a mail. After the first three the address gets no more mail. */
@@ -53,44 +47,76 @@ export interface MailReport {
 }
 
 const reportSchema = z.object({
-  type: z.string(),
-  created_at: z.string(),
-  data: z.object({
-    email_id: z.string().min(1).optional(),
-    tags: z.record(z.string(), z.string()).optional().catch(undefined),
-    bounce: z.object({ type: z.string().optional() }).optional(),
-  }),
+  event: z.string(),
+  'message-id': z.string().min(1).optional(),
+  ts_epoch: z.number().int().optional(),
+  ts_event: z.number().int().optional(),
+  ts: z.number().int().optional(),
+  date: z.string().optional(),
+  tags: z.array(z.string()).optional().catch(undefined),
+  tag: z.string().optional(),
 });
 const kinds: readonly string[] = ['sign_in', 'invitation', 'notice'] satisfies MailKind[];
 
+function parseTagFallback(tag: string | undefined): readonly string[] {
+  if (tag === undefined || tag.length === 0) return [];
+  if (tag.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(tag);
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string');
+    } catch {
+      return [tag];
+    }
+  }
+  return [tag];
+}
+
 /** Undefined for a report that says nothing we keep, such as a delay or a click. Throws for a wrong body. */
 export function readReport(body: string): MailReport | undefined {
-  const { type, created_at, data } = reportSchema.parse(JSON.parse(body));
-  const failure = failureOf(type, data.bounce?.type);
-  if (failure === undefined || data.email_id === undefined) return undefined;
-  const kind = data.tags?.[kindTag];
-  const at = new Date(created_at);
+  const parsed = reportSchema.parse(JSON.parse(body));
+  const messageId = parsed['message-id'];
+  const failure = failureOf(parsed.event);
+  if (failure === undefined || messageId === undefined) return undefined;
+  const tagList = parsed.tags ?? parseTagFallback(parsed.tag);
+  const kindTag = tagList.find((item) => item.startsWith(kindTagPrefix));
+  const kind = kindTag?.slice(kindTagPrefix.length);
+  const at =
+    parsed.ts_epoch !== undefined
+      ? new Date(parsed.ts_epoch)
+      : parsed.ts_event !== undefined
+        ? new Date(parsed.ts_event * 1000)
+        : parsed.ts !== undefined
+          ? new Date(parsed.ts * 1000)
+          : parsed.date !== undefined
+            ? new Date(parsed.date)
+            : new Date('');
   if (Number.isNaN(at.getTime())) throw new Error('The report has no time');
   return {
-    message_id: data.email_id,
+    message_id: messageId,
     at,
     kind: kind !== undefined && kinds.includes(kind) ? (kind as MailKind) : null,
     failure,
   };
 }
 
-function failureOf(type: string, bounce: string | undefined): MailFailure | null | undefined {
-  switch (type) {
-    case 'email.sent':
-    case 'email.delivered':
+function failureOf(event: string): MailFailure | null | undefined {
+  switch (event) {
+    case 'request':
+    case 'sent':
+    case 'delivered':
       return null;
-    case 'email.bounced':
-      return bounce === 'Permanent' ? 'hard_bounce' : 'soft_bounce';
-    case 'email.complained':
+    case 'soft_bounce':
+      return 'soft_bounce';
+    case 'hard_bounce':
+    case 'invalid_email':
+      return 'hard_bounce';
+    case 'spam':
+    case 'complaint':
       return 'complaint';
-    case 'email.suppressed':
+    case 'blocked':
+    case 'unsubscribed':
       return 'suppressed';
-    case 'email.failed':
+    case 'error':
       return 'not_sent';
     default:
       return undefined;

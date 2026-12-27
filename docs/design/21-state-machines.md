@@ -238,7 +238,8 @@ Timers and notes:
   out behind it: each becomes `held`, with the reason "the launch post was not made". The
   supervisor proposes a new date for the launch as a revision (§19), which is accepted by
   default like any revision, and the held tasks are released when the launch post is
-  recorded. A held post whose own window passes first ends as `not_posted` too.
+  recorded. A held post whose own window passes first ends as `not_posted` too, and any other
+  `held` task whose own window expires before the hold clears closes as `not_posted` too.
 - `task.snooze` sets `remind_at`. The state stays `needs_person` and the task is hidden until
   then. When that time comes the sweep raises the event `task.due`, and so does the reminder
   of a by-hand task. No state changes: the event is what lets the page and a waiting agent
@@ -558,6 +559,8 @@ Binding to the payload:
 - A `standing` row is bound like any other. Its hash is made when the release step stores
   it, and the sender builds the payload again and compares. The sender does not know two
   kinds of approval: it refuses anything whose hash is not part of an approved row.
+- In a signed-in browser scope, `Operator` (in addition to `Supervisor` and `Member`) calls
+  `browser.act` through the release step ([22-agent-specs.md](22-agent-specs.md) §2).
 - While a pause or a kill switch is on, approvals can still be given and the work waits. An
   approval that passes `use_by` while it waits needs a new one (25 §12). Nothing is released
   under a standing approval while a pause is on: the call stores an ordinary request, with
@@ -1028,6 +1031,8 @@ Timers and notes:
   lift it, and lifting it does not resume a mailbox that paused itself
   ([23-guardrail-catalog.md](23-guardrail-catalog.md) §18).
 - After a reconnect, sending goes on at the same cap, with no catching up.
+- In addition to the 10-minute thread poll and the nightly full check, each mailbox runs a
+  24-hour reply-sync check so no reply on a platform-started thread is missed.
 
 ```mermaid
 stateDiagram-v2
@@ -1130,6 +1135,8 @@ Timers and notes:
   a standing approval of the kind `browser_post`, `listing_change` or `directory_form` the
   answer is `released`, and the same session does exactly that payload when `leaves_at` is
   now. With a hold or a full cap, a new session does it at `leaves_at`.
+- In a signed-in scope, `Operator` (alongside `Supervisor` and `Member`) calls `browser.act`
+  through the release step ([22-agent-specs.md](22-agent-specs.md) §2).
 - A new challenge at sign-in, one the account did not have before, trips the standing
   approvals of that account (`account_warning`, §8.1).
 - After a crash the profile is marked stale, and the next session starts with a fresh sign-in
@@ -1695,6 +1702,9 @@ stateDiagram-v2
 | Knowledge | Proposal expiry, verification | 90 days. 60, 90 or 180 days | From 16 |
 | Webhook | Tries of one failed delivery, then the webhook pauses itself | 12 tries over 24 hours, with growing gaps | Proposed, from 01 §8 |
 
+In addition to the 10-minute thread poll and nightly full check listed above, each mailbox
+runs a 24-hour reply-sync check so no reply on a platform-started thread is missed.
+
 ## 23. What goes wrong across machines
 
 | What happens | What the machines do |
@@ -1907,7 +1917,9 @@ Timers and notes:
   the person who was asked, or otherwise whoever may approve by the approver rule. That is
   `belongs_to`. A mailbox that paused itself belongs to more than one person: its owner and
   the organization's owners are told at once, since any of them may resume it. The backup
-  person then follows as for any `stop` (28 §8.2).
+  person then follows as for any `stop` (28 §8.2). When a `stop` notice is already
+  `escalated` at 4 hours (to the backup person), the 24-hour step escalates in place
+  (`escalated` to `escalated`) to every organization owner and emits `notice.escalated`.
 - A notice stops nudging the moment anyone acts, and says who did. A nudge that was planned
   and not yet sent is dropped.
 - A snooze changes nothing but the nudges. The thing stays as it is, and its own timer goes

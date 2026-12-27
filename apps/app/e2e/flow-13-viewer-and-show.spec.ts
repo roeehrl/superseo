@@ -319,12 +319,12 @@ async function waitForReadsToSettle(
   inFlight: Set<Request>,
   { quietMs = 100, timeoutMs = 5_000 } = {},
 ): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   let idleSince: number | null = null;
-  while (Date.now() < deadline) {
+  while (performance.now() < deadline) {
     if (inFlight.size === 0) {
-      idleSince ??= Date.now();
-      if (Date.now() - idleSince >= quietMs) return;
+      idleSince ??= performance.now();
+      if (performance.now() - idleSince >= quietMs) return;
     } else {
       idleSince = null;
     }

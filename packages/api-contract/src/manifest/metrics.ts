@@ -293,7 +293,7 @@ export const metrics = [
     unit: 'rate',
     aggregation: 'ratio',
     computed: 'Clicks over impressions',
-    sources: platformRecords,
+    sources: searchConsole,
     fresh: '3 days',
     fresh_days: 3,
     window: 'days_28',

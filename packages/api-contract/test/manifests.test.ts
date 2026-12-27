@@ -167,7 +167,7 @@ describe('parity checks 15 and 18', () => {
     const allNotices = new Map<string, string>(
       [...contract.noticeRules, ...contract.unnamedNotices].map((entry) => [entry.event, entry.urgency]),
     );
-    const knownEvents = new Set(contract.events.map(({ key }) => key));
+    const knownEvents = new Set<string>(contract.events.map(({ key }) => key));
     for (const [event, urgency] of required) {
       expect(knownEvents.has(event), `event ${event} exists`).toBe(true);
       expect(allNotices.get(event), `notice urgency for ${event}`).toBe(urgency);

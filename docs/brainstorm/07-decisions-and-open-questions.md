@@ -171,3 +171,21 @@ them on 2026-12-25 (decision 46).
    It covers the operations registry, the two MCP servers, the data model, the agents, the
    connectors and the two apps.
 5. Agree a phase plan and build the first loop.
+
+## Confirmed during the build (D63–D64)
+
+- **D63 (mailbox resume and do-not-contact removal):** An agent may pause a mailbox and add a
+  do-not-contact entry, and may never resume a mailbox or lift an entry. Both
+  `outreach.mailbox_resume` and `suppression.remove` stay `agents: never`
+  ([06-phases.md](../design/06-phases.md) §3, [18a](../design/18a-screens-product-work.md) §14 row 1).
+- **D64 (newer draft versions and open approvals):** Saving a newer version of a draft does not
+  cancel an open approval request. The request stays bound to its exact version and fingerprint,
+  and says that a newer version exists. Asking for approval of the newer version withdraws the
+  older request ([06-phases.md](../design/06-phases.md) §3,
+  [18a](../design/18a-screens-product-work.md) §14 row 16).
+- **Web search provider:** Self-hosted SearXNG inside the stack (no external paid search API key).
+- **Payment provider:** NimerPay via the pinned `nimerpay-sdk` package; customer-initiated plan
+  changes and per-seller catalogue pricing follow NimerPay's API.
+- **Platform transactional and pager mail:** Brevo (REST API `https://api.brevo.com/v3/smtp/email`,
+  Bearer-authenticated transactional webhook at `/hooks/brevo`, and Grafana alert SMTP via
+  `smtp-relay.brevo.com:587` with `PAGER_MAIL_USER` and `pager_mail_key`).

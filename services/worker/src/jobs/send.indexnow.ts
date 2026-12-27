@@ -62,6 +62,7 @@ function telling(
     },
     record: (call, { outcome }) => recordIndexNow(call, placement_id, { source_id, asked_at }, { outcome }),
     refuse: (call, reason) => recordIndexNow(call, placement_id, { source_id, asked_at }, { error: reason }),
+    unknown: (call, reason) => recordIndexNow(call, placement_id, { source_id, asked_at }, { error: reason }),
   };
 }
 

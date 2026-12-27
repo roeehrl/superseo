@@ -209,7 +209,7 @@ export async function sendInvitation(
       invitedBy: found.by,
       role: found.role,
       expiresAt: found.expires_at,
-      // Same token hash on retries for the same invitation send so Resend deduplicates.
+      // Same token hash on retries for the same invitation send so the mail service deduplicates.
       key: `invitation-${found.tokenHash.toString('hex')}`,
     }),
   );

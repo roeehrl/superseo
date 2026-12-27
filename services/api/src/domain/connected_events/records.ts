@@ -166,12 +166,15 @@ const readers: Readonly<Record<string, Read>> = {
       .where('r.org_id', '=', ctx.orgId)
       .where('r.id', 'in', ids)
       .execute();
-    return rows.map(({ id, state, product_key }) => ({
-      id,
-      state,
-      screen: product_key === null ? 'Data' : 'ProductNumbers',
-      params: product_key === null ? {} : { product: product_key },
-    }));
+    return rows.map(({ id, state, product_key }) => {
+      const params: Record<string, string> = product_key === null ? {} : { product: product_key };
+      return {
+        id,
+        state,
+        screen: product_key === null ? 'Data' : 'ProductNumbers',
+        params,
+      };
+    });
   },
 };
 

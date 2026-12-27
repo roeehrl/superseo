@@ -1,16 +1,15 @@
-/** The platform's own mail: the service's adapter, and its signed reports. Chapter 25 section 4. */
+/** The platform's own mail: Brevo's adapter, and its authenticated reports. Chapter 25 section 4. */
 import { randomUUID } from 'node:crypto';
 import { codonic, people } from '@superseo/api/testing';
-import { minutes } from '@superseo/testing';
 import { buildNotification, buildNotificationDelivery } from '@superseo/testing/builders/tenancy';
 import type { FakeMailReport } from '@superseo/testing/fakes/platform-mail';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { busOf, channels } from '../../hub/bus.ts';
+import { createBrevoMailer } from '../mail/brevo.ts';
 import { isWorthRetry, type Mail } from '../mail/mailer.ts';
 import { invitationMail } from '../mail/messages.ts';
-import { endsMailTo } from '../mail/report.ts';
-import { createResendMailer } from '../mail/resend.ts';
+import { endsMailTo, isSigned } from '../mail/report.ts';
 import { type AuthWorld, createAuthWorld } from './world.ts';
 
 const mail: Mail = {
@@ -23,12 +22,12 @@ const mail: Mail = {
   headers: { 'List-Unsubscribe': '<https://app.superseo.example/notifications>' },
 };
 
-describe('the adapter of Resend', () => {
-  function answering(status: number, body: unknown) {
+describe('the adapter of Brevo', () => {
+  function answering(status: number, body: unknown, from = 'SuperSEO <hello@superseo.example>') {
     const asked: { url: string; init: RequestInit }[] = [];
-    const mailer = createResendMailer({
-      key: 're_key',
-      from: 'SuperSEO <hello@superseo.example>',
+    const mailer = createBrevoMailer({
+      key: 'xkeysib-key',
+      from,
       fetch: (async (url: string, init: RequestInit) => {
         asked.push({ url, init });
         return typeof body === 'string' ? new Response(body, { status }) : Response.json(body, { status });
@@ -38,34 +37,43 @@ describe('the adapter of Resend', () => {
   }
 
   test('sends one mail, with its key and what it is for', async () => {
-    const { mailer, asked } = answering(200, { id: 'message-1' });
-    expect(await mailer.send(mail)).toEqual({ message_id: 'message-1' });
+    const { mailer, asked } = answering(201, { messageId: '<message-1@smtp-relay.mailin.fr>' });
+    expect(await mailer.send(mail)).toEqual({ message_id: '<message-1@smtp-relay.mailin.fr>' });
     const [call] = asked;
-    expect(call?.url).toBe('https://api.resend.com/emails');
+    expect(call?.url).toBe('https://api.brevo.com/v3/smtp/email');
     expect(call?.init.headers).toEqual({
-      authorization: 'Bearer re_key',
+      accept: 'application/json',
+      'api-key': 'xkeysib-key',
       'content-type': 'application/json',
-      'idempotency-key': 'delivery-1',
     });
     expect(JSON.parse(String(call?.init.body))).toEqual({
-      from: 'SuperSEO <hello@superseo.example>',
-      to: ['dana@codonic.dev'],
+      sender: { name: 'SuperSEO', email: 'hello@superseo.example' },
+      to: [{ email: 'dana@codonic.dev' }],
       subject: 'One approval waits',
-      text: 'It waits.',
-      html: '<p>It waits.</p>',
-      tags: [{ name: 'kind', value: 'notice' }],
-      headers: mail.headers,
+      textContent: 'It waits.',
+      htmlContent: '<p>It waits.</p>',
+      tags: ['kind:notice'],
+      headers: { ...mail.headers, 'Idempotency-Key': 'delivery-1' },
+    });
+
+    const bare = answering(
+      201,
+      { messageId: '<message-2@smtp-relay.mailin.fr>' },
+      'notices@superseo.example',
+    );
+    await bare.mailer.send(mail);
+    expect(JSON.parse(String(bare.asked[0]?.init.body)).sender).toEqual({
+      email: 'notices@superseo.example',
     });
   });
 
   test('says which failures are worth another try, and never the address', async () => {
     for (const [status, body, retry] of [
-      [429, { name: 'rate_limit_exceeded' }, true],
+      [429, { code: 'too_many_requests' }, true],
       [500, 'broken', true],
-      [409, { name: 'concurrent_idempotent_requests' }, true],
-      [409, { name: 'invalid_idempotent_request' }, false],
-      [422, { name: 'validation_error', message: 'dana@codonic.dev is wrong' }, false],
-      [403, { name: 'invalid_api_key' }, false],
+      [400, { code: 'invalid_parameter', message: 'dana@codonic.dev is wrong' }, false],
+      [401, { code: 'unauthorized' }, false],
+      [402, { code: 'not_enough_credits' }, false],
       [200, {}, true],
     ] as const) {
       const failure = await answering(status, body)
@@ -75,9 +83,9 @@ describe('the adapter of Resend', () => {
       expect(isWorthRetry(failure)).toBe(retry);
       expect(String(failure)).not.toContain('dana@');
     }
-    const unreachable = createResendMailer({
-      key: 'k',
-      from: 'f',
+    const unreachable = createBrevoMailer({
+      key: 'xkeysib-key',
+      from: 'notices@superseo.example',
       fetch: () => Promise.reject(new TypeError('no network')),
     });
     await expect(unreachable.send(mail)).rejects.toMatchObject({ retry: true });
@@ -100,6 +108,15 @@ test('a name that someone typed is text in the mail', () => {
   expect(made.text).toContain('open until 19 January 2027');
 });
 
+test('accepts either token while the webhook secret rotates', () => {
+  const pair = 'first_token_at_least_16_chars\nsecond_token_at_least_16_chars';
+  expect(isSigned('Bearer first_token_at_least_16_chars', pair)).toBe(true);
+  expect(isSigned('Bearer second_token_at_least_16_chars', pair)).toBe(true);
+  expect(isSigned('Bearer wrong_token_at_least_16_chars', pair)).toBe(false);
+  expect(isSigned('Basic first_token_at_least_16_chars', pair)).toBe(false);
+  expect(isSigned('Bearer short', 'short')).toBe(false);
+});
+
 describe('a report of the mail service', () => {
   let world: AuthWorld;
   beforeAll(async () => {
@@ -108,7 +125,7 @@ describe('a report of the mail service', () => {
   afterAll(() => world.app.close());
 
   const post = ({ headers, payload }: FakeMailReport) =>
-    world.app.main.http.inject({ method: 'POST', url: '/hooks/resend', headers, payload });
+    world.app.main.http.inject({ method: 'POST', url: '/hooks/brevo', headers, payload });
 
   /** A notice that the service took. */
   async function delivery() {
@@ -118,7 +135,7 @@ describe('a report of the mail service', () => {
       record_kind: 'draft',
       record_id: randomUUID(),
     });
-    const sent = { message_id: randomUUID(), kind: 'notice' as const };
+    const sent = { message_id: `<${randomUUID()}@smtp-relay.mailin.fr>`, kind: 'notice' as const };
     const row = await buildNotificationDelivery(build, {
       org_id: codonic.id,
       notification_id: notification.id,
@@ -142,22 +159,23 @@ describe('a report of the mail service', () => {
     });
     try {
       const { sent, now } = await delivery();
-      expect((await post(world.mail.report('email.delivered', sent))).statusCode).toBe(204);
+      expect((await post(world.mail.report('delivered', sent))).statusCode).toBe(204);
       expect(await now()).toEqual({ sent_at: world.app.clock.now(), failed_reason: null });
       await vi.waitFor(() => expect(reported).toContain(sent.message_id));
     } finally {
       stop();
     }
 
-    for (const [type, more, reason, ends] of [
-      ['email.bounced', { bounce: { type: 'Transient' } }, 'soft_bounce', false],
-      ['email.bounced', { bounce: { type: 'Permanent' } }, 'hard_bounce', true],
-      ['email.complained', {}, 'complaint', true],
-      ['email.suppressed', {}, 'suppressed', true],
-      ['email.failed', { failed: { reason: 'quota' } }, 'not_sent', false],
+    for (const [event, reason, ends] of [
+      ['soft_bounce', 'soft_bounce', false],
+      ['hard_bounce', 'hard_bounce', true],
+      ['invalid_email', 'hard_bounce', true],
+      ['spam', 'complaint', true],
+      ['blocked', 'suppressed', true],
+      ['error', 'not_sent', false],
     ] as const) {
       const failed = await delivery();
-      expect((await post(world.mail.report(type, failed.sent, more))).statusCode).toBe(204);
+      expect((await post(world.mail.report(event, failed.sent))).statusCode).toBe(204);
       expect(await failed.now()).toEqual({ sent_at: null, failed_reason: reason });
       expect(endsMailTo(reason)).toBe(ends);
     }
@@ -171,64 +189,51 @@ describe('a report of the mail service', () => {
           from provider_notices where provider_ref like ${`${messageId}:%`}`.execute(trx);
         return found.rows;
       });
-    const notice = { provider: 'resend', noticed_on: '2027-01-12', mailbox_id: null, state: 'new' };
+    const notice = { provider: 'brevo', noticed_on: '2027-01-12', mailbox_id: null, state: 'new' };
     const { sent } = await delivery();
-    await post(world.mail.report('email.bounced', sent, { bounce: { type: 'Transient' } }));
+    await post(world.mail.report('soft_bounce', sent));
     expect(await notices(sent.message_id)).toEqual([]);
-    await post(world.mail.report('email.complained', sent));
-    await post(world.mail.report('email.complained', sent));
+    await post(world.mail.report('spam', sent));
+    await post(world.mail.report('spam', sent));
     expect(await notices(sent.message_id)).toEqual([{ ...notice, kind: 'complaint', org_id: codonic.id }]);
 
     // The mail of a sign-in is nobody's: the notice names no organization.
-    const link = { message_id: randomUUID(), kind: 'sign_in' as const };
-    await post(world.mail.report('email.bounced', link, { bounce: { type: 'Permanent' } }));
+    const link = { message_id: `<${randomUUID()}@smtp-relay.mailin.fr>`, kind: 'sign_in' as const };
+    await post(world.mail.report('hard_bounce', link));
     expect(await notices(link.message_id)).toEqual([{ ...notice, kind: 'hard_bounce', org_id: null }]);
   });
 
-  test('without the right signature is refused, and changes nothing', async () => {
+  test('without the right bearer token is refused, and changes nothing', async () => {
     const { sent, now } = await delivery();
-    const good = world.mail.report('email.bounced', sent, { bounce: { type: 'Permanent' } });
-    const without = (name: string) =>
-      Object.fromEntries(Object.entries(good.headers).filter(([key]) => key !== name));
-    for (const wrong of [
-      { ...good, payload: good.payload.replace('Permanent', 'Transient') },
-      { ...good, headers: { ...good.headers, 'svix-id': 'msg_other' } },
-      { ...good, headers: { ...good.headers, 'svix-signature': 'v1,AAAA' } },
-      { ...good, headers: { ...good.headers, 'svix-signature': 'v2,AAAA' } },
-      { ...good, headers: without('svix-signature') },
-      { ...good, headers: without('svix-timestamp') },
-    ]) {
-      expect((await post(wrong)).statusCode).toBe(401);
+    const good = world.mail.report('hard_bounce', sent);
+    const badHeaders: readonly Readonly<Record<string, string>>[] = [
+      { 'content-type': 'application/json' },
+      { 'content-type': 'application/json', authorization: 'Bearer wrong_token_at_least_16_chars' },
+      { 'content-type': 'application/json', authorization: 'Basic brevo_report_secret_for_tests_32chars' },
+    ];
+    for (const headers of badHeaders) {
+      expect((await post({ ...good, headers })).statusCode).toBe(401);
     }
-    const start = world.app.clock.now();
-    await world.app.clock.advance(minutes(6));
-    expect((await post(good)).statusCode).toBe(401);
-    world.app.clock.set(start);
     expect(await now()).toEqual({ sent_at: null, failed_reason: null });
-    // While the secret is being changed there are two signatures.
-    const both = `v1,AAAA ${good.headers['svix-signature']}`;
-    expect((await post({ ...good, headers: { ...good.headers, 'svix-signature': both } })).statusCode).toBe(
-      204,
-    );
   });
 
   test('that comes before its row is asked for again, and for an hour only', async () => {
-    const early = { message_id: randomUUID(), kind: 'notice' as const };
-    expect((await post(world.mail.report('email.delivered', early))).statusCode).toBe(503);
+    const early = { message_id: `<${randomUUID()}@smtp-relay.mailin.fr>`, kind: 'notice' as const };
+    expect((await post(world.mail.report('delivered', early))).statusCode).toBe(503);
     const old = new Date('2027-01-12T07:59:00Z');
-    expect((await post(world.mail.report('email.delivered', early, {}, old))).statusCode).toBe(204);
+    expect((await post(world.mail.report('delivered', early, {}, old))).statusCode).toBe(204);
     await world.askLink(world.main(), people.lin.email);
     const link = world.mail.sent.at(-1);
     if (link === undefined) throw new Error('No mail');
-    expect((await post(world.mail.report('email.bounced', link))).statusCode).toBe(204);
-    expect((await post(world.mail.report('email.opened', early))).statusCode).toBe(204);
+    expect((await post(world.mail.report('hard_bounce', link))).statusCode).toBe(204);
+    expect((await post(world.mail.report('opened', early))).statusCode).toBe(204);
   });
 
   test('has no address on the admin server', async () => {
-    const { headers, payload } = world.mail.report('email.delivered', { message_id: 'm', kind: 'notice' });
+    const { headers, payload } = world.mail.report('delivered', { message_id: 'm', kind: 'notice' });
     const response = await world.app.admin.http.inject({
       method: 'POST',
-      url: '/hooks/resend',
+      url: '/hooks/brevo',
       headers,
       payload,
     });

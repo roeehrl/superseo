@@ -258,7 +258,7 @@ beforeAll(async () => {
     post_route: 'api',
     reply_route: 'api',
     text_tier: 'draft_ok',
-    rules: json([{ text: M.rulebookNote }]),
+    rules: json([{ text: M.rulebookNote }]) as never,
     tier_reason: M.rulebookTierReason,
     verify_state: 'verified',
     last_verified_at: app.clock.now(),
@@ -271,7 +271,7 @@ beforeAll(async () => {
     post_route: 'by_hand',
     reply_route: 'by_hand',
     text_tier: 'brief_only',
-    rules: json([{ text: M.rulebookNote }]),
+    rules: json([{ text: M.rulebookNote }]) as never,
     tier_reason: M.rulebookTierReason,
     verify_state: 'verified',
     last_verified_at: app.clock.now(),
@@ -757,8 +757,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   streamedChatChunks.length = 0;
-  mail.sent.length = 0;
-  push.sent.length = 0;
+  (mail.sent as { length: number }).length = 0;
+  (push.sent as { length: number }).length = 0;
   await worker.pool.query('delete from graphile_worker._private_jobs');
   await setLevel('full');
 });
