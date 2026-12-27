@@ -106,6 +106,19 @@ export const taskMachine = {
       refused_when: [],
       source: '21 §4 row 3',
     },
+    // 16 section 20: a veto holds the tasks that are not released yet, and one that waits for a yes is not.
+    {
+      key: 'hold_vetoed',
+      from: ['needs_person'],
+      to: ['held'],
+      cause: 'What its plan item rests on was vetoed, and its approval was not given yet',
+      who: ['member', 'supervisor'],
+      operations: ['knowledge.veto'],
+      events: ['task.held'],
+      refused_when: ['It was released'],
+      derived: true,
+      source: '16 §20',
+    },
     {
       key: 'release_hold',
       from: ['held'],
@@ -129,6 +142,20 @@ export const taskMachine = {
       events: ['task.needs_person'],
       refused_when: [],
       source: '21 §4 row 5',
+    },
+    // 19 section 7 step 7: with its pull request open the task waits for the customer's merge.
+    {
+      key: 'wait_for_merge',
+      from: ['preparing'],
+      to: ['needs_person'],
+      cause:
+        'Its pull request was opened, or its release notes were saved as a draft release: the merge and the publishing are the customer’s',
+      who: ['sender'],
+      operations: [],
+      events: ['task.needs_person'],
+      refused_when: [],
+      derived: true,
+      source: '19 §7 step 7, 12 §5.5',
     },
     {
       key: 'release_standing',
@@ -336,6 +363,34 @@ export const taskMachine = {
       derived: true,
       note: 'From the notes of 21 §4, with 19 §7 and 20 §3 `placement`. The table has no row for it. The event is that of the other changes to `sending`',
       source: '21 §4',
+    },
+    // 21 section 14: a session that is held shows its task under "Would move faster with you". The task of an
+    // approved item is `sending` by then (19 section 10, the Browser route), and section 4 has no row for it.
+    {
+      key: 'handoff_while_sending',
+      from: ['sending'],
+      to: ['needs_person'],
+      to_when: '`queue_group` is `unblock`',
+      cause: 'The session that sends its approved item was handed to a person',
+      who: ['supervisor'],
+      operations: ['browser.handoff_open', 'browser.act'],
+      events: ['task.needs_person'],
+      refused_when: [],
+      derived: true,
+      source: '21 §14, 19 §10',
+    },
+    {
+      key: 'handoff_returned',
+      from: ['needs_person'],
+      to: ['sending'],
+      from_when: '`queue_group` is `unblock`, and its approved item has not left',
+      cause: 'The person handed the session back, which goes on to send the approved item',
+      who: ['person_only'],
+      operations: ['browser.handoff_return'],
+      events: ['task.sending'],
+      refused_when: [],
+      derived: true,
+      source: '21 §14, 19 §10',
     },
   ],
   events: [

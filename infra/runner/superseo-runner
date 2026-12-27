@@ -1,0 +1,406 @@
+#!/usr/bin/env bash
+# The runner on this machine: installs it, starts it, and replaces it with a newer signed release (chapter 24 section
+# 11). It lives outside the container it replaces, and a timer calls `superseo-runner tick` every minute. The
+# container can only leave a release file in offers/. Everything about that file is checked again here.
+set -euo pipefail
+
+home="${SUPERSEO_RUNNER_HOME:-/opt/superseo-runner}"
+link="${SUPERSEO_RUNNER_LINK:-/usr/local/bin/superseo-runner}"
+units="${SUPERSEO_RUNNER_UNITS:-/etc/systemd/system}"
+# How long a release may take until it is healthy, and how often a pull is tried again.
+healthy_within="${SUPERSEO_RUNNER_HEALTHY_WITHIN:-300}"
+pulls_most="${SUPERSEO_RUNNER_PULLS_MOST:-60}"
+# The user of the image.
+uid=10001
+version_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]{1,30})?$'
+
+usage() {
+  cat <<'TEXT'
+superseo-runner <command>
+
+  install --origin <address> --repository <image>    installs the release in the folder this file is in
+  enroll                      asks for the one-time code of the app, and connects this machine
+  status                      how it stands
+  sites [list]                the sites that this machine may open
+  sites add|remove <host>     changes them. It counts for the next session
+  start | stop                stop lets the sessions end first
+  logs                        what it said last
+  update <runner.release>     installs a signed release by hand
+  retry                       lets a release that did not stay be tried again
+  tick                        what the timer calls
+  remove                      takes the runner, its sign-ins, its secrets and its recordings off this machine
+TEXT
+}
+fail() { echo "$*" >&2; exit 1; }
+say() { echo "$*"; }
+now() { date -u +%Y-%m-%dT%H:%M:%S.000Z; }
+scratch=''
+trap '[ -z "$scratch" ] || rm -rf "$scratch"' EXIT
+make_scratch() { [ -n "$scratch" ] || scratch="$(mktemp -d)"; }
+
+needs_root() { [ "$(id -u)" = 0 ] || fail "Run this as root: sudo superseo-runner $*"; }
+needs_install() { [ -L "$home/current" ] || fail 'The runner is not installed here. Run: superseo-runner install'; }
+only_one() {
+  exec 9>"$home/lock"
+  flock --timeout "${1:-900}" 9 || fail 'Another superseo-runner is at work. Try again in a minute.'
+}
+setting() { sed -n "s/^$1=//p" "$home/.env" | tail -n 1; }
+current() { basename "$(readlink "$home/current")"; }
+
+compose() { # <version> <arguments ...>
+  local version="$1"
+  shift
+  docker compose --project-directory "$home/releases/$version" --file "$home/releases/$version/compose.yml" \
+    --env-file "$home/.env" --env-file "$home/releases/$version/release.env" "$@" 9>&-
+}
+
+# ---------------------------------------------------------------------------------------------- a signed release
+
+# Reads <file> and checks it with the public keys in <folder>. Sets release_version and release_digest.
+# The form of the file is in services/broker/src/runner/release.ts.
+# `refusal` is the reason in the words of the platform: packages/browser-protocol/src/dial.ts, updateReasonSchema.
+problem=''
+refusal=''
+release_version=''
+release_digest=''
+check_release() { # <file> <keys folder>
+  local file="$1" keys="$2" key_id signature
+  make_scratch
+  problem='it is no signed release'
+  refusal=malformed
+  release_version=''
+  release_digest=''
+  [ "$(sed -n 1p "$file")" = 'superseo runner release file 1' ] || return 1
+  key_id="$(sed -n '2s/^key //p' "$file")"
+  signature="$(sed -n '3s/^signature //p' "$file")"
+  [ -z "$(sed -n 4p "$file")" ] || return 1
+  printf '%s' "$(tail -n +5 "$file")" >"$scratch/signed"
+  [ "$(sed -n 1p "$scratch/signed")" = 'superseo runner release 1' ] || return 1
+  release_version="$(sed -n 2p "$scratch/signed")"
+  [[ "$release_version" =~ $version_pattern ]] || { release_version=''; return 1; }
+  release_digest="$(sed -n 's/^container=//p' "$scratch/signed")"
+  [[ "$release_digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  [[ "$key_id" =~ ^[0-9A-Za-z][0-9A-Za-z-]{0,39}$ ]] || return 1
+  problem="it is signed with a key that this machine does not know: $key_id"
+  refusal=unknown_key
+  [ -f "$keys/$key_id.pem" ] || return 1
+  problem="its signature does not check with the key $key_id"
+  refusal=bad_signature
+  printf '%s' "$signature" | base64 -d >"$scratch/signature" 2>/dev/null || return 1
+  openssl pkeyutl -verify -pubin -inkey "$keys/$key_id.pem" -rawin -in "$scratch/signed" \
+    -sigfile "$scratch/signature" >/dev/null 2>&1 || return 1
+  problem=''
+}
+
+# Whether version $1 is newer than $2. 1.2.0-rc.1 comes before 1.2.0.
+is_newer() {
+  [ "$1" != "$2" ] || return 1
+  local a="${1/-/\~}" b="${2/-/\~}"
+  [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -n 1)" = "$a" ]
+}
+
+# Gets the image by its digest and takes out what belongs to it. Answers 2 when it could not be pulled.
+unpack_release() { # <release file>
+  local version="$release_version" digest="$release_digest" repository folder container
+  repository="$(setting RUNNER_REPOSITORY)"
+  folder="$home/releases/$version"
+  docker pull --quiet "$repository@$digest" >/dev/null 2>"$scratch/pull" 9>&- || {
+    problem="its image could not be fetched: $(tail -n 1 "$scratch/pull")"
+    return 2
+  }
+  rm -rf "$folder.part"
+  container="$(docker create "$repository@$digest")"
+  docker cp --quiet "$container:/opt/superseo-runner" "$folder.part" >/dev/null || {
+    docker rm "$container" >/dev/null
+    problem='its image is no runner'
+    return 1
+  }
+  docker rm --volumes "$container" >/dev/null
+  install -m 0644 "$1" "$folder.part/runner.release"
+  printf 'RUNNER_DIGEST=%s\nRUNNER_HOME=%s\n' "$digest" "$home" >"$folder.part/release.env"
+  chown -R 0:0 "$folder.part"
+  chmod -R u=rwX,go=rX "$folder.part"
+  chmod 0755 "$folder.part/superseo-runner"
+  rm -rf "$folder"
+  mv "$folder.part" "$folder"
+}
+
+point_to() { # <version>
+  ln -sfn "releases/$1" "$home/current.new"
+  mv -T "$home/current.new" "$home/current"
+}
+container_of() { compose "$1" ps --all --quiet runner; }
+becomes_healthy() { # <version>
+  local until=$((SECONDS + healthy_within)) state
+  while [ "$SECONDS" -lt "$until" ]; do
+    state="$(docker inspect --format '{{.State.Health.Status}} {{.RestartCount}}' "$(container_of "$1")" 2>/dev/null || true)"
+    case "$state" in
+      healthy\ *) return 0 ;;
+      *\ [3-9] | *\ [1-9][0-9]*) return 1 ;; # It ends again and again.
+    esac
+    sleep 2
+  done
+  return 1
+}
+
+# ---------------------------------------------------------------------------------------------------- an update
+
+write_result() { # <version> <stayed> <seconds> <back to> <why it did not stay> [<file>]
+  local back=null why=null file="$home/results/${6:-last}.json"
+  [ -z "$4" ] || back="\"$4\""
+  [ -z "$5" ] || why="\"$5\""
+  printf '{"version":"%s","at":"%s","stayed":%s,"took_seconds":%s,"back_to":%s,"reason":%s}\n' \
+    "$1" "$(now)" "$2" "$3" "$back" "$why" >"$file.new"
+  chmod 0644 "$file.new"
+  mv "$file.new" "$file"
+}
+did_not_stay() { [ -f "$home/results/last.json" ] && grep -qF "{\"version\":\"$1\"" "$home/results/last.json" && grep -qF '"stayed":false' "$home/results/last.json"; }
+
+# From the note in `updating`, so that it goes on after the power went in the middle of it.
+finish_update() {
+  local from to started
+  read -r from to started <"$home/updating"
+  point_to "$to"
+  if compose "$to" up --detach --quiet-pull && becomes_healthy "$to"; then
+    write_result "$to" true "$(($(date +%s) - started))" '' ''
+    rm -f "$home/updating"
+    say "Release $to runs."
+    forget_old "$from" "$to"
+    return 0
+  fi
+  compose "$to" logs --tail 20 runner >&2 || true
+  point_to "$from"
+  compose "$from" up --detach --quiet-pull || true
+  becomes_healthy "$from" || say "Release $from is not healthy either. Look at: superseo-runner logs"
+  write_result "$to" false "$(($(date +%s) - started))" "$from" did_not_start
+  rm -f "$home/updating"
+  say "Release $to did not become healthy. Release $from runs again."
+  return 1
+}
+
+# The release that runs and the one before it stay.
+forget_old() { # <from> <to>
+  local folder version digest
+  for folder in "$home"/releases/*/; do
+    version="$(basename "$folder")"
+    case "$version" in "$1" | "$2") continue ;; esac
+    digest="$(sed -n 's/^RUNNER_DIGEST=//p' "$folder/release.env" 2>/dev/null || true)"
+    rm -rf "$folder"
+    [ -z "$digest" ] || docker image rm "$(setting RUNNER_REPOSITORY)@$digest" >/dev/null 2>&1 || true
+  done
+}
+
+install_newer() { # <release file, a copy that nobody else can write>
+  local own code=0
+  own="$(current)"
+  if ! check_release "$1" "$home/current/keys"; then
+    # In a file of its own: as the result of a try it would keep the true release of this version away.
+    [ -z "$release_version" ] || write_result "$release_version" false 0 "$own" "$refusal" refused
+    say "The release was refused: $problem."
+    return 1
+  fi
+  if ! is_newer "$release_version" "$own"; then
+    say "Release $release_version is not newer than $own, which runs here."
+    return 1
+  fi
+  if did_not_stay "$release_version"; then
+    say "Release $release_version did not stay here before. To try it again: superseo-runner retry"
+    return 1
+  fi
+  unpack_release "$1" || code=$?
+  [ "$code" != 2 ] || return 2
+  if [ "$code" != 0 ]; then
+    write_result "$release_version" false 0 "$own" malformed
+    say "The release was refused: $problem."
+    return 1
+  fi
+  echo "$own $release_version $(date +%s)" >"$home/updating"
+  finish_update
+}
+
+tick() {
+  local offer="$home/offers/next.release" pulls=0 code=0
+  if [ -f "$home/updating" ]; then
+    finish_update
+    return
+  fi
+  # The container writes this folder. A link in it could name any file of the machine.
+  if [ -L "$offer" ] || [ ! -f "$offer" ]; then return 0; fi
+  make_scratch
+  head -c 8192 "$offer" >"$scratch/offer"
+  install_newer "$scratch/offer" || code=$?
+  if [ "$code" = 2 ]; then
+    [ ! -f "$home/pulls" ] || pulls="$(cat "$home/pulls")"
+    pulls=$((pulls + 1))
+    say "Release $release_version waits: $problem."
+    if [ "$pulls" -lt "$pulls_most" ]; then
+      echo "$pulls" >"$home/pulls"
+      return 0
+    fi
+    write_result "$release_version" false 0 "$(current)" not_fetched
+  fi
+  rm -f "$offer" "$home/pulls"
+  return "$code"
+}
+
+# ------------------------------------------------------------------------------------------------- the commands
+
+install_runner() {
+  local origin='' repository='' kind=container from
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --origin) origin="${2:?}" ;;
+      --repository) repository="${2:?}" ;;
+      --image-kind) kind="${2:?}" ;;
+      *) fail "install does not know $1" ;;
+    esac
+    shift 2
+  done
+  # Codes and pictures of pages travel on this line. In clear it may only go to a name of one container network.
+  [[ "$origin" =~ ^https://[^/[:space:]]+$ || "$origin" =~ ^http://[A-Za-z][A-Za-z0-9-]*(:[0-9]+)?$ ]] ||
+    fail 'Give the address of the platform: --origin https://runner.<your platform>'
+  [[ "$repository" =~ ^[^@[:space:]]+$ ]] || fail 'Give the name of the image, without a tag: --repository <registry>/<name>'
+  [[ "$kind" =~ ^(container|vm)$ ]] || fail 'The kind is container or vm'
+  [ ! -L "$home/current" ] || fail "Release $(current) is installed already. It updates by itself."
+  for program in docker openssl flock base64; do
+    command -v "$program" >/dev/null || fail "This machine has no $program."
+  done
+  docker compose version >/dev/null 2>&1 || fail 'This machine has no docker compose.'
+  from="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+  [ -f "$from/runner.release" ] || fail "There is no runner.release beside this file, in $from."
+  check_release "$from/runner.release" "$from/keys" || fail "This release is not installed: $problem."
+
+  install -d -m 0755 "$home" "$home/config" "$home/results" "$home/releases"
+  install -d -m 0755 -o "$uid" -g "$uid" "$home/offers"
+  only_one
+  printf 'RUNNER_ORIGIN=%s\nRUNNER_REPOSITORY=%s\nRUNNER_IMAGE_KIND=%s\n' "$origin" "$repository" "$kind" >"$home/.env"
+  [ -f "$home/config/sites.txt" ] || cat >"$home/config/sites.txt" <<'TEXT'
+# The sites that this machine may open, one in a line, such as forum.example or *.forum.example.
+# A session for any other site is refused here, whoever asks for it. An empty list opens nothing.
+TEXT
+  unpack_release "$from/runner.release" || fail "This release is not installed: $problem."
+  point_to "$release_version"
+  mkdir -p "$(dirname "$link")"
+  ln -sfn "$home/current/superseo-runner" "$link"
+  compose "$release_version" up --detach --quiet-pull
+  install_timer
+  becomes_healthy "$release_version" || {
+    compose "$release_version" logs --tail 20 runner >&2
+    fail 'The runner does not come up. What it says is above.'
+  }
+  say "Release $release_version is installed. Next: superseo-runner sites add <host>, then superseo-runner enroll"
+}
+
+install_timer() {
+  if [ ! -d /run/systemd/system ]; then
+    say 'This machine has no systemd. Let its own timer call "superseo-runner tick" every minute, as root.'
+    return 0
+  fi
+  cat >"$units/superseo-runner.service" <<TEXT
+[Unit]
+Description=Looks for a new release of the superseo runner
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$link tick
+TimeoutStartSec=30min
+TEXT
+  cat >"$units/superseo-runner.timer" <<'TEXT'
+[Unit]
+Description=Looks for a new release of the superseo runner every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target
+TEXT
+  systemctl daemon-reload
+  systemctl enable --now superseo-runner.timer
+}
+
+change_sites() {
+  local list="$home/config/sites.txt" action="${1:-list}" host="${2:-}"
+  if [ "$action" = list ]; then
+    sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$list"
+    return
+  fi
+  needs_root "sites $action $host"
+  host="${host,,}"
+  [[ "$host" =~ ^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,63}$ ]] ||
+    fail 'Name a host, such as forum.example or *.forum.example, without https:// and without a path.'
+  only_one
+  # Another line stays as the person wrote it.
+  awk -v host="$host" '{ line = tolower($0); sub(/#.*/, "", line); gsub(/[ \t\r]/, "", line); if (line != host) print }' \
+    "$list" >"$list.new"
+  case "$action" in
+    add) echo "$host" >>"$list.new" ;;
+    remove) ;;
+    *) rm "$list.new"; fail 'sites list, sites add <host>, sites remove <host>' ;;
+  esac
+  chmod 0644 "$list.new"
+  mv "$list.new" "$list"
+  change_sites list
+}
+
+command="${1:-help}"
+[ $# -eq 0 ] || shift
+case "$command" in
+  install) needs_root install && install_runner "$@" ;;
+  enroll)
+    needs_root enroll && needs_install
+    tty=(); [ -t 0 ] || tty=(-T)
+    compose "$(current)" exec "${tty[@]}" runner node runner.js enroll
+    ;;
+  status) needs_root status && needs_install && compose "$(current)" exec -T runner node runner.js status ;;
+  logs) needs_root logs && needs_install && compose "$(current)" logs --tail "${1:-100}" runner ;;
+  sites) needs_install && change_sites "$@" ;;
+  start) needs_root start && needs_install && only_one && compose "$(current)" up --detach ;;
+  stop) needs_root stop && needs_install && only_one && compose "$(current)" stop ;;
+  update)
+    needs_root update && needs_install && only_one
+    [ -f "${1:-}" ] || fail 'Name the file: superseo-runner update runner.release'
+    make_scratch
+    head -c 8192 "$1" >"$scratch/offer"
+    code=0
+    install_newer "$scratch/offer" || code=$?
+    [ "$code" != 2 ] || say "The release was not installed: $problem."
+    exit "$code"
+    ;;
+  retry)
+    needs_root retry && needs_install && only_one
+    rm -f "$home/results/last.json" "$home/results/refused.json" "$home/pulls"
+    # The platform offers it again at the next dial-in.
+    compose "$(current)" restart runner
+    ;;
+  tick)
+    needs_root tick && needs_install
+    exec 9>"$home/lock"
+    # Somebody else is at work, or the update before this one still is.
+    flock --nonblock 9 || exit 0
+    tick
+    ;;
+  remove)
+    needs_root remove && needs_install
+    [ "${1:-}" = --yes ] || {
+      read -r -p 'This deletes the sign-ins, secrets and recordings on this machine. Type remove: ' answer
+      [ "$answer" = remove ] || fail 'Nothing was changed.'
+    }
+    only_one
+    if [ -f "$units/superseo-runner.timer" ]; then
+      systemctl disable --now superseo-runner.timer || true
+      rm -f "$units/superseo-runner.timer" "$units/superseo-runner.service"
+      systemctl daemon-reload || true
+    fi
+    compose "$(current)" down --volumes --timeout 330
+    rm -f "$link"
+    rm -rf "${home:?}"
+    say 'The runner is gone from this machine. Revoke it on Accounts too, if that is not done.'
+    ;;
+  help | --help | -h) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

@@ -44,7 +44,8 @@ export const fileMachine = {
       to: ['preparing'],
       cause:
         'An export is started, by an admin or by its schedule, an upload starts, a capture runs, or a trace is exported',
-      who: ['admin', 'member', 'supervisor', 'job'],
+      // An export of the platform's own audit log has no organization: `audit.export`, 20 section 4.
+      who: ['admin', 'member', 'supervisor', 'platform_admin', 'job'],
       who_when: 'The job for an export on its schedule',
       operations: [
         'org.export_start',
@@ -52,6 +53,7 @@ export const fileMachine = {
         'file.upload_start',
         'asset.capture_start',
         'run.trace_export',
+        'audit.export',
       ],
       events: [],
       refused_when: [],

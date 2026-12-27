@@ -1,0 +1,907 @@
+{
+  "paths": {
+    "/v1/suppression/list": {
+      "get": {
+        "operationId": "suppression.list",
+        "summary": "Lists the do-not-contact entries with the reason and source of each.",
+        "tags": ["suppression"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["address", "domain"] }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["opt_out_link", "reply", "hard_bounce", "complaint", "address_changed", "person"]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 320 }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "kind": { "type": "string", "enum": ["address", "domain"] },
+                                  "value": { "type": "string" },
+                                  "reason": { "type": "string" },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "opt_out_link",
+                                      "reply",
+                                      "hard_bounce",
+                                      "complaint",
+                                      "address_changed",
+                                      "person"
+                                    ]
+                                  },
+                                  "maybe_automatic": { "type": "boolean" },
+                                  "added": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "from_sequence": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" },
+                                          "step": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["id", "name", "step"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "value",
+                                  "reason",
+                                  "source",
+                                  "maybe_automatic",
+                                  "added",
+                                  "from_sequence"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "counts": {
+                              "type": "object",
+                              "properties": {
+                                "all": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "addresses": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "domains": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "by_source": {
+                                  "type": "object",
+                                  "properties": {
+                                    "opt_out_link": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "reply": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "hard_bounce": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complaint": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "address_changed": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "person": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                  },
+                                  "required": [
+                                    "opt_out_link",
+                                    "reply",
+                                    "hard_bounce",
+                                    "complaint",
+                                    "address_changed",
+                                    "person"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "written_to": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["all", "addresses", "domains", "by_source", "written_to"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["items", "next_cursor", "counts"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suppression/check": {
+      "get": {
+        "operationId": "suppression.check",
+        "summary": "Says whether an address or its domain is on the list.",
+        "tags": ["suppression"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 3, "maxLength": 320 }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "address": { "type": "string" },
+                            "is_suppressed": { "type": "boolean" },
+                            "entries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "kind": { "type": "string", "enum": ["address", "domain"] },
+                                  "value": { "type": "string" },
+                                  "reason": { "type": "string" },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "opt_out_link",
+                                      "reply",
+                                      "hard_bounce",
+                                      "complaint",
+                                      "address_changed",
+                                      "person"
+                                    ]
+                                  },
+                                  "maybe_automatic": { "type": "boolean" },
+                                  "added": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "value",
+                                  "reason",
+                                  "source",
+                                  "maybe_automatic",
+                                  "added"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["address", "is_suppressed", "entries"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suppression/add": {
+      "post": {
+        "operationId": "suppression.add",
+        "summary": "Adds an address or a domain. It applies at once, in every sequence.",
+        "tags": ["suppression"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["address", "domain"] },
+                      "value": { "type": "string", "minLength": 3, "maxLength": 320 },
+                      "reason": { "default": "", "type": "string", "maxLength": 1000 },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "opt_out_link",
+                          "reply",
+                          "hard_bounce",
+                          "complaint",
+                          "address_changed",
+                          "person"
+                        ]
+                      }
+                    },
+                    "required": ["kind", "value"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "entry": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "kind": { "type": "string", "enum": ["address", "domain"] },
+                                "value": { "type": "string" },
+                                "reason": { "type": "string" },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "opt_out_link",
+                                    "reply",
+                                    "hard_bounce",
+                                    "complaint",
+                                    "address_changed",
+                                    "person"
+                                  ]
+                                },
+                                "maybe_automatic": { "type": "boolean" },
+                                "added": {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "value",
+                                "reason",
+                                "source",
+                                "maybe_automatic",
+                                "added"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "was_there": { "type": "boolean" },
+                            "stopped": {
+                              "type": "object",
+                              "properties": {
+                                "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "messages": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "sequences": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": { "type": "string", "format": "uuid" },
+                                      "name": { "type": "string" }
+                                    },
+                                    "required": ["id", "name"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["people", "messages", "sequences"],
+                              "additionalProperties": false
+                            },
+                            "leads": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["entry", "was_there", "stopped", "leads"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suppression/import": {
+      "post": {
+        "operationId": "suppression.import",
+        "summary": "Adds many entries at once.",
+        "tags": ["suppression"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "entries": {
+                        "minItems": 1,
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": { "type": "string", "enum": ["address", "domain"] },
+                            "value": { "type": "string", "minLength": 1, "maxLength": 320 },
+                            "reason": { "type": "string", "maxLength": 1000 }
+                          },
+                          "required": ["value"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "reason": { "default": "", "type": "string", "maxLength": 1000 },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "opt_out_link",
+                          "reply",
+                          "hard_bounce",
+                          "complaint",
+                          "address_changed",
+                          "person"
+                        ]
+                      }
+                    },
+                    "required": ["entries"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "added": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "were_there": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "left_out": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "row": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                                  "value": { "type": "string" },
+                                  "why": { "type": "string" }
+                                },
+                                "required": ["row", "value", "why"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "stopped": {
+                              "type": "object",
+                              "properties": {
+                                "people": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "messages": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["people", "messages"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["added", "were_there", "left_out", "stopped"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suppression/remove": {
+      "post": {
+        "operationId": "suppression.remove",
+        "summary": "Lifts an entry, with a typed reason, within the rule of chapter 14 §7.",
+        "tags": ["suppression"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "never",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "suppression_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["suppression_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "entry": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "kind": { "type": "string", "enum": ["address", "domain"] },
+                                "value": { "type": "string" },
+                                "reason": { "type": "string" },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "opt_out_link",
+                                    "reply",
+                                    "hard_bounce",
+                                    "complaint",
+                                    "address_changed",
+                                    "person"
+                                  ]
+                                },
+                                "maybe_automatic": { "type": "boolean" },
+                                "added": {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "value",
+                                "reason",
+                                "source",
+                                "maybe_automatic",
+                                "added"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "lifted_at": { "type": "string", "format": "date-time" },
+                            "leads": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "still_held_by": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "kind": { "type": "string", "enum": ["address", "domain"] },
+                                  "value": { "type": "string" },
+                                  "reason": { "type": "string" },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "opt_out_link",
+                                      "reply",
+                                      "hard_bounce",
+                                      "complaint",
+                                      "address_changed",
+                                      "person"
+                                    ]
+                                  },
+                                  "maybe_automatic": { "type": "boolean" },
+                                  "added": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "value",
+                                  "reason",
+                                  "source",
+                                  "maybe_automatic",
+                                  "added"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["entry", "lifted_at", "leads", "still_held_by"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

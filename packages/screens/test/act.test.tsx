@@ -1,0 +1,199 @@
+/** Every answer that an act can have, as a person meets it. Chapter 20 section 2. */
+import { screen as page } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import {
+  away,
+  needsConfirm,
+  ok,
+  personOf,
+  refused,
+  released,
+  signedInJustNow,
+  waits,
+} from '../src/testing/index.ts';
+import { factOf, factsPage, product, renderScreen } from './sample.tsx';
+
+const one = 'Pad runs offline';
+const button = `Confirm ${one}`;
+const read = {
+  'fact.list': factsPage([one]),
+  'fact.names_get': ok({ own_names: [], other_products: [] }),
+};
+const done = ok({ fact: factOf(one, 'confirmed'), drafts_checked_again: 0 });
+const text = () => document.body.textContent ?? '';
+const draw = (answers: object, more: object = {}) =>
+  renderScreen('ProductProfile', { params: { product }, answers: { ...read, ...answers }, ...more });
+
+describe('an act', () => {
+  it('asks first, says what it does and costs, and uses one key for both calls', async () => {
+    const { api, press, user, settle } = await draw({
+      'fact.confirm': (_: unknown, { confirm }: { confirm: boolean }) =>
+        confirm ? done : needsConfirm('Three drafts are checked again.', 1_500_000),
+    });
+    await press(button);
+    const dialog = page.getByRole('alertdialog');
+    expect(dialog.textContent).toContain('Three drafts are checked again.');
+    expect(dialog.textContent).toContain('$1.50');
+    // Enter does not say yes.
+    await user.keyboard('{Enter}');
+    await settle();
+    expect(api.callsOf('fact.confirm')).toHaveLength(1);
+    await press('Confirm the fact');
+    const calls = api.callsOf('fact.confirm');
+    expect(calls.map(({ confirm }) => confirm)).toEqual([false, true]);
+    expect(new Set(calls.map(({ key }) => key)).size).toBe(1);
+    expect(page.queryByRole('alertdialog')).toBeNull();
+    expect(api.callsOf('fact.list')).toHaveLength(2);
+    expect(text()).toContain('Confirmed');
+  });
+
+  it('does nothing when the person says no, and is a new act the next time', async () => {
+    const { api, press } = await draw({ 'fact.confirm': needsConfirm('Three drafts are checked again.') });
+    await press(button);
+    await press('Cancel');
+    expect(page.queryByRole('alertdialog')).toBeNull();
+    await press(button);
+    const keys = api.callsOf('fact.confirm').map(({ key }) => key);
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it('tries again with the key of the first try', async () => {
+    const { api, press } = await draw({ 'fact.confirm': [away, done] });
+    await press(button);
+    expect(text()).toContain('Trying again does it once at most.');
+    await press('Retry');
+    const [first, second] = api.callsOf('fact.confirm');
+    expect(second?.key).toBe(first?.key);
+    expect(text()).toContain('Confirmed');
+  });
+
+  it('undoes a decision', async () => {
+    const { api, press } = await draw({ 'fact.confirm': done, 'decision.undo': ok({}) });
+    await press(button);
+    await press('Undo');
+    expect(api.callsOf('decision.undo')).toMatchObject([{ input: { decision_id: expect.any(String) } }]);
+    expect(text()).toContain('Undone');
+  });
+
+  it('says that it waits for an approval, until when, and where', async () => {
+    const { press, address } = await draw({ 'fact.confirm': waits() });
+    await press(button);
+    expect(text()).toContain('Waits for approval');
+    expect(text()).toContain('14 Jan');
+    await press('Open the request');
+    expect(address()).toMatch(/^\/approvals\/[0-9a-f-]{36}$/);
+  });
+
+  it('says that it goes out by itself, and stops it', async () => {
+    const { api, press } = await draw({ 'fact.confirm': released(), 'approval.cancel': ok({}) });
+    await press(button);
+    expect(text()).toContain('10:00');
+    await press('Stop it');
+    expect(api.callsOf('approval.cancel')).toMatchObject([{ input: { approval_id: expect.any(String) } }]);
+    expect(page.queryByRole('button', { name: 'Stop it' })).toBeNull();
+  });
+
+  it.each([
+    ['guardrail', 'A check stopped it.'],
+    ['budget', 'The budget of the month is spent.'],
+    ['limit', 'The plan has no more room.'],
+    ['switch', 'Everything that goes out is paused.'],
+    ['never', 'Nobody can do this.'],
+    ['scope', 'It belongs to another product.'],
+    ['level', 'This login may only read.'],
+  ] as const)('gives the sentence of a refusal for %s', async (reason, sentence) => {
+    const { press } = await draw({ 'fact.confirm': refused(reason, sentence) });
+    await press(button);
+    expect(text()).toContain(sentence);
+  });
+
+  it('reads the page again when something changed in the meantime', async () => {
+    const { api, press } = await draw({ 'fact.confirm': refused('state', 'It was rejected a minute ago.') });
+    await press(button);
+    expect(text()).toContain('It was rejected a minute ago.');
+    expect(api.callsOf('fact.list')).toHaveLength(2);
+  });
+
+  it('is off below the role, with the reason beside it', async () => {
+    const { api } = await draw({}, { person: 'viewer' });
+    const control = page.getByRole('button', { name: button });
+    expect(control.getAttribute('aria-disabled')).toBe('true');
+    expect(text()).toContain('Needs a member');
+    expect(api.callsOf('fact.confirm')).toEqual([]);
+  });
+
+  it('is off without a connection, and nothing waits to be sent', async () => {
+    const { platform, settle } = await draw({});
+    platform.setOnline(false);
+    await settle();
+    expect(page.getByRole('button', { name: button }).getAttribute('aria-disabled')).toBe('true');
+    expect(text()).toContain('No connection');
+    expect(text()).toContain('You are offline. This is from 09:00.');
+    platform.setOnline(true);
+    await settle();
+    expect(page.getByRole('button', { name: button }).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('goes to sign in when the session is over, and comes back', async () => {
+    const { api, press, address, settle } = await draw({ 'fact.confirm': done });
+    api.setPerson(null);
+    await press(button);
+    await settle();
+    expect(address()).toBe(`/sign-in?next=${encodeURIComponent(`/p/${product}/profile`)}`);
+  });
+});
+
+describe('a sensitive act', () => {
+  it('asks for a new sign-in before anything is sent, unless one is recent', async () => {
+    const old = await draw({});
+    const { createAct } = await import('../src/data/act.ts');
+    const act = createAct(old.engine, 'member.remove', () => ({}));
+    await act.act({ membership_id: product });
+    expect(old.address()).toMatch(/^\/sign-in\?fresh=true&next=/);
+    expect(old.api.callsOf('member.remove')).toEqual([]);
+
+    const fresh = await draw(
+      {
+        'member.remove': ok({
+          membership_id: product,
+          name: 'Sam Okafor',
+          email: 'sam@codonic.example',
+          role: 'member',
+          state: 'removed',
+          is_disabled: false,
+          is_you: false,
+          approves: 'nothing',
+          signs_in_with: 'google',
+          last_sign_in_at: null,
+          last_active_at: null,
+          joined_at: '2027-01-04T09:00:00.000Z',
+          standing_approvals_paused: 0,
+          was_backup_person: false,
+          logins_ended: 0,
+          tokens_ended: 0,
+        }),
+      },
+      { person: personOf('main', 'owner', signedInJustNow) },
+    );
+    const second = createAct(fresh.engine, 'member.remove', () => ({}));
+    await second.act({ membership_id: product });
+    expect(second.store.get().state).toBe('ok');
+  });
+
+  it('waits for the lock of a phone before a yes', async () => {
+    const { createAct } = await import('../src/data/act.ts');
+    const { engine, platform, api } = await draw({ 'approval.give': ok({}) }, { onPhone: true });
+    const give = createAct(engine, 'approval.give', () => ({}));
+    platform.setUnlock('no');
+    await give.act({ approval_id: product });
+    expect(give.store.get().state).toBe('idle');
+    platform.setUnlock('none');
+    await give.act({ approval_id: product });
+    expect(give.store.get().state).toBe('no_lock');
+    expect(api.callsOf('approval.give')).toEqual([]);
+    platform.setUnlock('yes');
+    await give.act({ approval_id: product });
+    expect(give.store.get().state).toBe('ok');
+    expect(platform.seen.asked_to_unlock).toHaveLength(3);
+  });
+});

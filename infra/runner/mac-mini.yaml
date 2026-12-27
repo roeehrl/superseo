@@ -1,0 +1,49 @@
+# The virtual machine that the runner has on a Mac mini (chapter 25 sections 2 and 3), for Lima 2.2 or newer:
+#
+#   limactl create --name superseo mac-mini.yaml
+#
+# The container needs a Linux of its own, and nothing of the Mac is in sight from inside: no folder is shared, and no
+# port is opened. services/broker/README.md has the whole way.
+minimumLimaVersion: 2.2.0
+vmType: vz
+cpus: 2
+memory: 4GiB
+disk: 40GiB
+
+images:
+  - location: https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-arm64-20261217-2695.qcow2
+    arch: aarch64
+    digest: sha512:d9edec26f04bb196caa6d49e351be5b2b1e34db01cfb954b4a70da605b4c64e2128b7520c8ca25e226da2c504ca56c35df186c3ee62368aa62b5a615c283135c
+  - location: https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.qcow2
+    arch: x86_64
+    digest: sha512:95353a3ba8480eb3560ccbb6cff82738d9d0fb066cc30fff9ce8d6978468f8cb82d5b935b8f150d3f481f33dba62be6b2236e7a79111e33569762269867a2e42
+
+mounts: []
+containerd:
+  system: false
+  user: false
+ssh:
+  forwardAgent: false
+portForwards:
+  - guestPortRange: [1, 65535]
+    ignore: true
+
+provision:
+  # It runs at every start of the machine, so it only does what is missing.
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eu
+      export DEBIAN_FRONTEND=noninteractive
+      if ! docker compose version >/dev/null 2>&1; then
+        apt-get update
+        apt-get install --yes --no-install-recommends ca-certificates docker.io docker-cli docker-compose openssl unattended-upgrades
+      fi
+      systemctl enable --now docker unattended-upgrades
+
+probes:
+  - description: Docker answers
+    script: |
+      #!/bin/bash
+      timeout 300s bash -c 'until docker compose version >/dev/null 2>&1; do sleep 3; done'
+    hint: 'Look at /var/log/cloud-init-output.log inside the machine: limactl shell superseo'

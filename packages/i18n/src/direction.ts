@@ -3,7 +3,7 @@
  * Hebrew works when it is added. These helpers are for the few places that need the physical side, and for
  * text of one direction inside a sentence of the other.
  */
-import { type Locale, localeEntry } from './locales.ts';
+import { type AnyLocale, localeEntry } from './locales.ts';
 
 /** The languages that are written from right to left, by their ISO 639 code. */
 const rightToLeft = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi']);
@@ -19,7 +19,7 @@ export function directionOfTag(tag: string): Direction {
   return rightToLeft.has(language) ? 'rtl' : 'ltr';
 }
 
-export const directionOf = (locale: Locale): Direction => localeEntry(locale).direction;
+export const directionOf = (locale: AnyLocale): Direction => localeEntry(locale).direction;
 
 /** The physical side of a logical one, for what a platform cannot take as start or end. */
 export function physicalSide(direction: Direction, side: 'start' | 'end'): 'left' | 'right' {

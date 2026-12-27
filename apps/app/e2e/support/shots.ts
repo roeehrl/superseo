@@ -1,0 +1,197 @@
+/** Takes a picture of a screen and of its mockup at the same size. scripts/screen-shot.sh says how to call it. */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { type Browser, chromium, type Page } from '@playwright/test';
+import { codonic, people, staff } from '../../../../packages/testing/src/world/index.ts';
+import { adminScreens } from '../../../admin/src/gui/screens.ts';
+import { screens } from '../../src/gui/screens.ts';
+import type { AppName } from './addresses.ts';
+import { browserOptions } from './browser.ts';
+import { prepareBuilds, prepareServices } from './build.ts';
+import { createVisitors } from './people.ts';
+import { type Platform, startPlatform } from './platform.ts';
+import { createProblems } from './problems.ts';
+
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const folder = at('../../dist/shots');
+const fonts = at('../../../../packages/ui/fonts/web');
+
+interface Mockup {
+  readonly file: string;
+  readonly width: number;
+  /** Null: as high as what is in it. */
+  readonly height: number | null;
+}
+interface Target {
+  readonly name: string;
+  readonly app: AppName;
+  readonly address: string;
+  readonly phone: boolean;
+}
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { night: { type: 'boolean', default: false }, as: { type: 'string' }, at: { type: 'string' } },
+});
+
+function find(name: string): Target {
+  const main = screens.find((screen) => screen.name === name);
+  if (main !== undefined) return { name, app: 'app', address: main.address, phone: main.shell === 'phone' };
+  const admin = adminScreens.find((screen) => screen.name === name);
+  if (admin !== undefined) return { name, app: 'admin', address: admin.path, phone: false };
+  throw new Error(`No app has a screen ${name}`);
+}
+
+/** Where the id in an address comes from: the first record of Codonic, as the sample world makes it. */
+const recordOf = {
+  approval: 'approvals',
+  draft: 'drafts',
+  standing: 'standing_approvals',
+  product: 'products',
+  lead: 'leads',
+  sequence: 'sequences',
+  revision: 'revisions',
+  run: 'runs',
+  venue: 'venues',
+  session: 'browser_sessions',
+  thread: 'mail_threads',
+} as const;
+
+async function fill(platform: Platform, address: string): Promise<string> {
+  let filled = address;
+  for (const [whole, param = ''] of address.matchAll(/\[(\w+)\]/g)) {
+    const table = Object.entries(recordOf).find(([name]) => name === param)?.[1];
+    if (table === undefined) throw new Error(`Which record is [${param}]? Say the address with --at`);
+    const row = await platform.app.owner.transaction(
+      { kind: 'job', app: 'app' },
+      async (trx) => {
+        if (table === 'products') {
+          const found = await trx
+            .selectFrom('products')
+            .select('key')
+            .where('org_id', '=', codonic.id)
+            .orderBy('created_at')
+            .executeTakeFirst();
+          return found?.key;
+        }
+        const found = await trx
+          .selectFrom(table as 'approvals')
+          .select('id')
+          .where((where) => where.or([where('org_id', '=', codonic.id), where('org_id', 'is', null)]))
+          .orderBy('created_at')
+          .orderBy('id')
+          .executeTakeFirst();
+        return found?.id;
+      },
+      { readOnly: true },
+    );
+    if (row === undefined) throw new Error(`The sample world has no row in ${table}. Fill it, or say --at`);
+    filled = filled.replace(whole, row);
+  }
+  return filled;
+}
+
+/** Pictures and moving parts stand still, and the letters are there. */
+async function settle(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+const picture = (page: Page, file: string) =>
+  page.screenshot({ path: file, animations: 'disabled', caret: 'hide' });
+
+async function takeMockup(browser: Browser, name: string, mockup: Mockup): Promise<number> {
+  const context = await browser.newContext({
+    viewport: { width: mockup.width, height: mockup.height ?? 900 },
+  });
+  await context.route('**/*', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const font = join(fonts, pathname.replace('/fonts/', ''));
+    if (pathname === '/') await route.fulfill({ path: mockup.file, contentType: 'text/html; charset=utf-8' });
+    else if (pathname.startsWith('/fonts/') && existsSync(font)) await route.fulfill({ path: font });
+    else await route.fulfill({ status: 404 });
+  });
+  const page = await context.newPage();
+  await page.goto('https://mockup.superseo.example/');
+  await settle(page);
+  const height = mockup.height ?? (await page.evaluate(() => document.documentElement.scrollHeight));
+  await page.setViewportSize({ width: mockup.width, height });
+  await picture(page, join(folder, `${name}.mockup.png`));
+  await context.close();
+  return height;
+}
+
+async function sideBySide(browser: Browser, name: string, width: number, height: number): Promise<void> {
+  const image = (kind: string) =>
+    `<img src="data:image/png;base64,${readFileSync(join(folder, `${name}.${kind}.png`)).toString('base64')}">`;
+  const page = await browser.newPage({ viewport: { width: 2 * width + 24, height } });
+  await page.setContent(
+    `<style>body{margin:0;display:flex;gap:24px;background:#c0c}img{display:block}</style>${image('mockup')}${image('app')}`,
+  );
+  await picture(page, join(folder, `${name}.both.png`));
+  await page.close();
+}
+
+const someone =
+  values.as === undefined ? null : Object.entries({ ...people }).find(([name]) => name === values.as)?.[1];
+if (someone === undefined) throw new Error(`Nobody of the sample world is called ${values.as}`);
+if (values.at !== undefined && positionals.length > 1) throw new Error('--at is the address of one screen');
+if (process.env.WITH_LOCK_HELD === undefined)
+  throw new Error('Call it as: bash scripts/screen-shot.sh <Name>');
+
+const targets = positionals.map(find);
+mkdirSync(folder, { recursive: true });
+/** The four screens whose night is drawn have a mockup of it. The others are drawn by the same rule. */
+const mockupOf = ({ name }: Target) => (values.night ? `${name}Night` : name);
+const mockups = JSON.parse(
+  execFileSync(
+    'python3',
+    [at('../../../../scripts/mockup-shots.py'), join(folder, 'pages'), ...targets.map(mockupOf)],
+    { encoding: 'utf8' },
+  ),
+) as Record<string, Mockup>;
+const apps = [...new Set(targets.map(({ app }) => app))];
+prepareServices();
+prepareBuilds(apps);
+const platform = await startPlatform({ builds: apps });
+let failed = 0;
+try {
+  const browser = await chromium.launch(browserOptions(platform.edge));
+  try {
+    for (const target of targets) {
+      const mockup = mockups[mockupOf(target)];
+      if (mockup === undefined) throw new Error(`No mockup of ${target.name}`);
+      const height = await takeMockup(browser, target.name, mockup);
+      const problems = createProblems();
+      const visitors = createVisitors({ browser, platform, problems });
+      try {
+        const page = await visitors.open(target.app === 'admin' ? staff.owner : (someone ?? people.dana), {
+          app: target.app,
+          at: values.at ?? (await fill(platform, target.address)),
+          phone: target.phone,
+          size: { width: mockup.width, height },
+          theme: values.night ? 'night' : 'day',
+        });
+        await settle(page);
+        await page.setViewportSize({ width: mockup.width, height });
+        await picture(page, join(folder, `${target.name}.app.png`));
+        await page.context().close();
+        await sideBySide(browser, target.name, mockup.width, height);
+        process.stdout.write(`${join(folder, `${target.name}.both.png`)}  ${mockup.width} x ${height}\n`);
+      } catch (error) {
+        failed += 1;
+        process.stdout.write(`${target.name}: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+      for (const problem of problems.heard) process.stdout.write(`${target.name}: ${problem}\n`);
+      failed += problems.heard.length;
+    }
+  } finally {
+    await browser.close();
+  }
+  writeFileSync(join(folder, 'platform.log'), platform.log.join(''));
+} finally {
+  await platform.close();
+}
+process.exitCode = failed === 0 ? 0 : 1;

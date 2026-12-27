@@ -220,6 +220,106 @@ are `src/<folder>/plugin.ts` with `export default definePlugin({ routes, registe
 not start while one is missing. What the worker or another package needs of the API is exported in
 `services/api/package.json` and reaches the worker through `services/worker/src/api.ts`.
 
+## Implementing a screen
+
+A screen is a line of `apps/<app>/src/gui/screens.ts`. The line fixes its address, its parameters, its lowest role, its
+marks and the operations it may call. The models are `AgentLogins` (a list, a filter, a value shown once, a fresh
+sign-in), `Connections` (one record in a drawer, forms, DANGER, a check that is awaited), `PhoneNotifications` (a
+phone screen) and `AdminConnectors` (the admin app, a secret that is typed). Copy them.
+
+**Read first, in this order.** The line of the screen. Its section of chapter 18a or 18b. The settled changes, 18a
+section 14 or 18b section 8: there the mockup is wrong. The mockup, `mockups/screens/<folder>/<Name>.html`. The
+contracts of its operations, `packages/api-contract/src/ops/<server>/<group>.ts`. An operation in
+`services/api/src/routes/unbuilt.generated.json` is no ground to build on: wait for it.
+
+**Your files, and no other.** No route, no menu and no registry is written by hand.
+
+| File | Holds |
+|---|---|
+| `apps/<app>/src/screens/<group>/<Name>/index.tsx` | The page: `export default defineScreen('<Name>', { Component, title })` |
+| `.../<Name>/parts/*.tsx` | Its parts. Each calls `screenHooks('<Name>')` itself, at the top of the file |
+| `.../<Name>/<Name>.test.tsx` | The tests |
+| `packages/i18n/src/catalog/en/screens/<main or admin>/<Name>.ts` | Its words: `screenWords('<Name>', { ... })` |
+| `apps/<app>/e2e/<words>.spec.ts` | A flow against the real API, where the design has one through this screen |
+
+After a new file, and after a new word: `pnpm --filter @superseo/i18n generate`, then
+`pnpm --filter @superseo/app generate` or `pnpm --filter @superseo/admin generate`. The frame draws the menu, the path,
+the tab row and the tab bar of a phone. A screen draws `PageHead` and what is under it. A phone screen draws
+`PhonePage` of `@superseo/screens/shell`, which is the head of the phone and a page head everywhere else.
+
+**A read and an act.** `const { useRead, useReadPages, useAct, useForm, useParams, useGo } = screenHooks('<Name>')`
+takes the operations of the line and no other. What is typed is the contract: `DataOf<'main', 'mcp.login_list'>`.
+
+- `useRead(operation, input, { events })` names each event that makes it old, as `mcp.login_ended` or `mcp.*`, and
+  the stream reads it again. A null input asks nothing. `useReadPages` has `items`, `more`, and in `beside` what
+  the page holds next to its items. Where no event tells of the end of a job, such as a check, `useJobEnd` reads
+  again and says when it is late. No screen has a timer of its own.
+- An act is `<ActButton act={act} input={...} label={...} />`, or with `form={form}` for a `useForm`. It shows every
+  answer: the question before a DANGER line, done, let go by a standing approval, waiting for a yes, refused, no
+  answer. It asks for the fresh sign-in and the lock of the phone, and says who may press it. Do none of that again.
+  Where the button goes away with its row, give it `elsewhere` and draw `<ActAnswer act={act} />` in a place that stays.
+- `refresh` names the operations whose answers the act changes. `forgets` is for an answer or an input that is
+  secret, and a form has it already: a secret field is empty after the answer, and "Show the call" leaves it out.
+- Nothing is shown as done before the answer. The four that may be are `notification.read_mark`,
+  `notification.snooze`, `gui.prefs_set` and `task.snooze`, with `shows`.
+- A form is given `source`, the record as it was read, and draws `ChangedNote`. A form with edits, a confirmation and
+  a field that is typed in hold an agent back by themselves. A dialog of your own says `useHold('dialog', isOpen)`.
+- What a person can come back to is a parameter of the address, through `useParams`, and never a state: a filter, a
+  tab, the record that is open.
+
+**The states.** `<Reading read={read}>` and `<ListReading read={list} empty={...}>` show them. Each one is tested.
+
+| State | What stands there |
+|---|---|
+| Loading | The title and the shape of the page. Never a zero that was not read |
+| Empty | What goes here and the one thing to do next, and another sentence where a filter is what empties it |
+| A part of a long list | "Showing n of m", with the way to narrow it |
+| A placeholder | `LevelPlaceholder` where a value is withheld, and `MissingNumber` with its reason where a number is missing |
+| Refused | The sentence of the server and its next step. A record that is not there is a refusal with words of its own |
+| Could not refresh | The last reading stays, with its time and Retry |
+| Offline | The page can be read, and what changes something is off and says why |
+
+**Words, outside text and anchors.**
+
+- No text of ours is in the code. `const { t, format } = useWords()`, and every date, number and list goes through
+  `format`. A key is written out in full where it is used. For a family, such as the words of the states, write a
+  table `as const satisfies Record<State, string>`. A count is `{ one, other }` with `{count}`.
+- Text from outside is `<Outside text={...} />` with an entry of `outside`, and is never put into a sentence of ours.
+- An anchor is the `anchor` of a ui piece. Each mark of the line has one, `login-<id>` among them, and so has each
+  control and each field: agents and tests find the page by them. `anchorOf` of a table is that of its rows.
+- Where a table repeats a word, such as "Manage", the button has a `name`, "Manage LinkedIn", which begins with it.
+  A column of buttons alone is `quiet`. What is copied is copied by `CopyButton`.
+- Headings go down by one. The first card straight under the title has `level={2}`.
+
+**Tests.** `conformsToList('<Name>', { params, answers })` of `screens/testing.generated.ts` proves the title, the lowest
+role, "Needs ..." on what is out of reach, each mark, axe at both widths, and the parameters. Its answers have
+something in every part of the page. The answers are checked against the contracts, so type them: `Answers<'main'>`,
+`DataOf`, `ok(data, { part })`, `refused`, `needsConfirm`, `waits`, `released`, `broken`, `away`, `stuck` for one that has
+not come, and `fixedId` for ids. Tests of your own:
+
+- the title and the figures of the sample, and where each link goes;
+- each state of the table above;
+- each act: its operation and its exact input with `drawn.api.callsOf`, and the page after each answer it can give.
+  Of a DANGER line, that nothing was sent with `confirm` before the yes;
+- each event reads again (`drawn.event`), and a form with edits is not overwritten.
+
+```
+pnpm --filter @superseo/<app or admin> test <Name>
+pnpm --filter @superseo/<app or admin> typecheck
+bash scripts/screen-shot.sh <Name>            the mockup and the page side by side, in apps/app/dist/shots
+bash scripts/with-lock.sh pnpm --filter @superseo/<app or admin> exec playwright test <words>
+```
+
+Look at the picture and set right each difference that is not a settled change or sample data. The web build, the
+browser and a whole package of tests run one at a time, through `scripts/with-lock.sh`, which `screen-shot.sh` takes
+itself. An end-to-end test ends with `endsWell`: the audit rows, the events, and no secret in any log.
+`E2E_BUILD=keep` takes the build that is there, for when only the test changed.
+
+**What not to do.** No new ui piece, colour or size in a screen folder: what is missing is asked of the owner of
+`packages/ui`. No change of `screens.ts`, of `packages/screens` or of another screen. No invented field, and no number
+worked out from half of a list: what the contract does not give is reported to the owner of the operation, and is
+not drawn. No link to a screen that the line does not name.
+
 ## Implementing a job kind
 
 The kinds, their payloads, schedules and keys are `packages/api-contract/src/manifest/jobs.ts`. A kind is one file,

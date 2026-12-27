@@ -1,0 +1,678 @@
+{
+  "paths": {
+    "/v1/price/list": {
+      "get": {
+        "operationId": "price.list",
+        "summary": "Lists prices per model and kind of token, with start dates.",
+        "tags": ["price"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["anthropic", "gemini"] }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1 }
+          },
+          {
+            "name": "token_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["input", "output", "cache_read", "cache_write", "reasoning"]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["current", "coming", "past", "replaced"] }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "token_kind": {
+                                    "type": "string",
+                                    "enum": ["input", "output", "cache_read", "cache_write", "reasoning"]
+                                  },
+                                  "is_batch": { "type": "boolean" },
+                                  "from_input_tokens": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "price_per_million_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "starts_on": { "type": "string", "format": "date" },
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "provider": { "type": "string" },
+                                  "model": { "type": "string" },
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": ["most_capable", "balanced", "fast", "embedding"]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["current", "coming", "past", "replaced"]
+                                  },
+                                  "ends_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "set_by": { "type": ["string", "null"] },
+                                  "set_at": { "type": "string", "format": "date-time" },
+                                  "replaced_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "token_kind",
+                                  "is_batch",
+                                  "from_input_tokens",
+                                  "price_per_million_micros",
+                                  "starts_on",
+                                  "id",
+                                  "provider",
+                                  "model",
+                                  "tier",
+                                  "state",
+                                  "ends_on",
+                                  "set_by",
+                                  "set_at",
+                                  "replaced_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/price/set": {
+      "post": {
+        "operationId": "price.set",
+        "summary": "Adds a price row with a start date. The ledger is computed again from stored tokens.",
+        "tags": ["price"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "provider": { "type": "string", "enum": ["anthropic", "gemini"] },
+                      "model": { "type": "string", "minLength": 1 },
+                      "token_kind": {
+                        "type": "string",
+                        "enum": ["input", "output", "cache_read", "cache_write", "reasoning"]
+                      },
+                      "is_batch": { "default": false, "type": "boolean" },
+                      "from_input_tokens": {
+                        "default": 0,
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "price_per_million_micros": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "starts_on": { "type": "string", "format": "date" }
+                    },
+                    "required": ["provider", "model", "token_kind", "price_per_million_micros", "starts_on"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "price": {
+                              "type": "object",
+                              "properties": {
+                                "token_kind": {
+                                  "type": "string",
+                                  "enum": ["input", "output", "cache_read", "cache_write", "reasoning"]
+                                },
+                                "is_batch": { "type": "boolean" },
+                                "from_input_tokens": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "price_per_million_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "starts_on": { "type": "string", "format": "date" },
+                                "id": { "type": "string", "format": "uuid" },
+                                "provider": { "type": "string" },
+                                "model": { "type": "string" },
+                                "tier": {
+                                  "type": "string",
+                                  "enum": ["most_capable", "balanced", "fast", "embedding"]
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": ["current", "coming", "past", "replaced"]
+                                },
+                                "ends_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "set_at": { "type": "string", "format": "date-time" },
+                                "replaced_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                }
+                              },
+                              "required": [
+                                "token_kind",
+                                "is_batch",
+                                "from_input_tokens",
+                                "price_per_million_micros",
+                                "starts_on",
+                                "id",
+                                "provider",
+                                "model",
+                                "tier",
+                                "state",
+                                "ends_on",
+                                "set_by",
+                                "set_at",
+                                "replaced_at"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "replaced_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "recomputes": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": { "type": "string", "format": "date" },
+                                    "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                  },
+                                  "required": ["from", "calls"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["price", "replaced_id", "recomputes"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/price/usage": {
+      "get": {
+        "operationId": "price.usage",
+        "summary": "Returns cost by organization, task, provider and tier.",
+        "tags": ["price"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1 }
+          },
+          {
+            "name": "task",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "orchestrator.turn",
+                "orchestrator.generalize",
+                "supervisor.step",
+                "chat.reply",
+                "chat.summarize",
+                "learner.read",
+                "learner.profile",
+                "researcher.search",
+                "researcher.report",
+                "auditor.check",
+                "planner.plan",
+                "listener.score",
+                "drafter.write",
+                "drafter.brief",
+                "reviewer.check",
+                "reviewer.second",
+                "outreach.qualify",
+                "outreach.write",
+                "sorter.classify",
+                "analyst.read",
+                "analyst.revise",
+                "analyst.read_answer",
+                "operator.act",
+                "decide.route",
+                "decide.judge",
+                "eval.grade",
+                "guard.claims",
+                "guard.leak",
+                "guard.asset",
+                "embed.text",
+                "custom.run"
+              ]
+            }
+          },
+          {
+            "name": "tier",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["most_capable", "balanced", "fast", "embedding"] }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "from": { "type": "string", "format": "date-time" },
+                            "until": { "type": "string", "format": "date-time" },
+                            "total": {
+                              "type": "object",
+                              "properties": {
+                                "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "cost_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "shadow": {
+                                  "type": "object",
+                                  "properties": {
+                                    "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "cost_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["calls", "cost_micros"],
+                                  "additionalProperties": false
+                                },
+                                "batch": {
+                                  "type": "object",
+                                  "properties": {
+                                    "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "cost_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["calls", "cost_micros"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["calls", "cost_micros", "shadow", "batch"],
+                              "additionalProperties": false
+                            },
+                            "step": { "type": "string", "enum": ["hour", "day"] },
+                            "over_time": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "provider": { "type": "string" },
+                                  "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["at", "provider", "calls", "cost_micros"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_organization": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "org_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "org_name": { "type": ["string", "null"] },
+                                  "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["org_id", "org_name", "calls", "cost_micros"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_task": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "task": { "type": "string" },
+                                  "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "providers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "provider": { "type": "string" },
+                                        "calls": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "cost_micros": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["provider", "calls", "cost_micros"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["task", "calls", "cost_micros", "providers"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_provider": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "calls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "tiers": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "tier": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "enum": ["most_capable", "balanced", "fast", "embedding"]
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "calls": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "cost_micros": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["tier", "calls", "cost_micros"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["provider", "name", "calls", "cost_micros", "tiers"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "task": { "type": "string" },
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "provider": { "type": "string" },
+                                  "model": { "type": "string" },
+                                  "tier": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["most_capable", "balanced", "fast", "embedding"]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "chosen": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["task", "at", "provider", "model", "tier", "chosen"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "until",
+                            "total",
+                            "step",
+                            "over_time",
+                            "by_organization",
+                            "by_task",
+                            "by_provider",
+                            "choices"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

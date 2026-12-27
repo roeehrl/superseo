@@ -134,3 +134,54 @@ export function levelForRole(effect: Effect, role: string, server: 'main' | 'adm
   if (server === 'admin') return 'administer';
   return role === 'admin' || role === 'owner' ? 'administer' : 'operate';
 }
+
+interface PlanLimitEntry {
+  key: string;
+  name: string;
+  /** What is counted against it. */
+  counts: string;
+  /** A count, millionths of a dollar or bytes. */
+  unit: 'count' | 'micros' | 'bytes';
+}
+
+/** The limits a plan sets: `plan_limits.key`. The mockup AdminCustomers, "Limits", for chapter 18b section 5.2. */
+export const planLimits = [
+  { key: 'products', name: 'Products', counts: 'Products that are not archived', unit: 'count' },
+  { key: 'people', name: 'People', counts: 'Members today', unit: 'count' },
+  { key: 'agent_logins', name: 'Agent logins', counts: 'Active logins of coding agents', unit: 'count' },
+  { key: 'model_spend_day', name: 'Model spend a day', counts: 'What models cost today', unit: 'micros' },
+  { key: 'runs_at_once', name: 'Agent runs at once', counts: 'Runs that are worked now', unit: 'count' },
+  {
+    key: 'browser_sessions_at_once',
+    name: 'Browser sessions at once',
+    counts: 'Sessions that are open now',
+    unit: 'count',
+  },
+  { key: 'mailboxes', name: 'Outreach mailboxes', counts: 'Connected mailboxes', unit: 'count' },
+  {
+    key: 'emails_a_day',
+    name: 'Emails a day, each mailbox',
+    counts: 'The highest cap of a mailbox today',
+    unit: 'count',
+  },
+  {
+    key: 'tracked_prompts',
+    name: 'Prompts tracked in AI answers',
+    counts: 'Prompts that are not retired',
+    unit: 'count',
+  },
+  { key: 'runners', name: 'Runners', counts: 'Enrolled runners', unit: 'count' },
+  { key: 'files_kept', name: 'Files kept', counts: 'The size of the files that are kept', unit: 'bytes' },
+  {
+    key: 'calls_a_minute',
+    name: 'Calls a minute, each agent login',
+    counts: 'The highest minute of a login in 7 days',
+    unit: 'count',
+  },
+] as const satisfies readonly PlanLimitEntry[];
+
+export const planLimitSchema = z.enum(planLimits.map((limit) => limit.key));
+export type PlanLimitKey = z.infer<typeof planLimitSchema>;
+
+/** The plan every organization starts on, which has no price. Chapter 27 section 19 and the mockup AdminCustomers. */
+export const internalPlan = { key: 'internal', name: 'Internal' } as const;

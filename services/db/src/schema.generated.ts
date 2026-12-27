@@ -174,9 +174,11 @@ export interface AgentTrials {
   agent: string;
   asked_by: string | null;
   asked_via_login_id: string | null;
+  check_command: string | null;
   cost_micros: Generated<number>;
   created_at: Generated<Timestamp>;
   duration_ms: number | null;
+  failed_reason: string | null;
   finished_at: Timestamp | null;
   id: Generated<string>;
   image: string;
@@ -219,13 +221,18 @@ export interface AiProviders {
   check_ok: boolean | null;
   checked_at: Timestamp | null;
   created_at: Generated<Timestamp>;
+  day_budget_micros: number | null;
   disabled_at: Timestamp | null;
   disabled_by: string | null;
   disabled_reason: string | null;
   id: Generated<string>;
+  input_tokens_per_minute: number | null;
   is_enabled: Generated<boolean>;
   key: string;
+  month_budget_micros: number | null;
   name: string;
+  output_tokens_per_minute: number | null;
+  requests_per_minute: number | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -335,6 +342,7 @@ export interface Approvals {
   replaced_by_id: string | null;
   route: string | null;
   second_reader: string | null;
+  second_reader_call_id: string | null;
   second_reader_reason: string | null;
   second_reader_words: Generated<string[]>;
   sending_since: Timestamp | null;
@@ -362,6 +370,8 @@ export interface Assets {
   created_at: Generated<Timestamp>;
   demo_check_result: Generated<string>;
   demo_checked_at: Timestamp | null;
+  demo_seen_at: Timestamp | null;
+  demo_seen_by: string | null;
   demo_statement_at: Timestamp | null;
   demo_statement_by: string | null;
   demo_statement_by_via_login_id: string | null;
@@ -372,11 +382,15 @@ export interface Assets {
   kind: string;
   locale: string | null;
   made_how: string | null;
+  name: Generated<string>;
   org_id: string;
+  place: number | null;
   plan_item_id: string | null;
   product_id: string;
+  shows_version: string | null;
   source_id: string | null;
   state: Generated<string>;
+  state_reason: string | null;
   store: string | null;
   store_size: string | null;
   updated_at: Generated<Timestamp>;
@@ -399,6 +413,7 @@ export interface Audiences {
   name: string;
   org_id: string;
   product_id: string;
+  proposed_at: Generated<Timestamp>;
   proposed_by: string | null;
   proposed_run_id: string | null;
   proposed_via_login_id: string | null;
@@ -407,6 +422,7 @@ export interface Audiences {
   state: Generated<string>;
   traits: Generated<string[]>;
   updated_at: Generated<Timestamp>;
+  written_from: Generated<Json>;
 }
 
 export interface AuditFindings {
@@ -437,6 +453,7 @@ export interface AuditFindings {
 export interface AuditLog {
   about_org_id: string | null;
   agent_type: string | null;
+  app: Generated<string>;
   at: Generated<Timestamp>;
   caller_kind: string;
   channel: string | null;
@@ -471,7 +488,9 @@ export interface Audits {
   finished_at: Timestamp | null;
   id: Generated<string>;
   org_id: string;
+  pages_read: number | null;
   product_id: string;
+  results: Generated<Json>;
   run_id: string | null;
   source_id: string | null;
   started_at: Generated<Timestamp>;
@@ -489,6 +508,10 @@ export interface BrowserProfiles {
   last_used_at: Timestamp | null;
   org_id: string;
   place: string;
+  /**
+   * The revision of its last reset. Nothing was written back since while the two are the same. 0: never reset
+   */
+  reset_revision: Generated<number>;
   revision: Generated<number>;
   runner_id: string | null;
   sign_in_ends_at: Timestamp | null;
@@ -593,6 +616,7 @@ export interface Campaigns {
   paused_via_login_id: string | null;
   product_id: string;
   proposed_by: string | null;
+  proposed_run_id: string | null;
   proposed_via_login_id: string | null;
   short_name: string | null;
   state: Generated<string>;
@@ -608,7 +632,9 @@ export interface CaptureScripts {
   languages: Generated<string[]>;
   last_run_at: Timestamp | null;
   last_run_error: string | null;
+  last_run_files: Generated<Json>;
   last_run_id: string | null;
+  last_run_source_id: string | null;
   name: Generated<string>;
   org_id: string;
   product_id: string;
@@ -802,6 +828,18 @@ export interface Drafts {
   mailbox_id: string | null;
   org_id: string;
   product_id: string;
+  release_name: string | null;
+  release_saved: Json | null;
+  release_tag: string | null;
+  release_target: string | null;
+  release_url: string | null;
+  repository_asked_at: Timestamp | null;
+  repository_asked_by: string | null;
+  repository_asked_via_login_id: string | null;
+  repository_error: string | null;
+  repository_source_id: string | null;
+  repository_state: string | null;
+  repository_version_id: string | null;
   review_rounds: Generated<number>;
   route: string | null;
   second_reader_retry_at: Timestamp | null;
@@ -1023,6 +1061,7 @@ export interface GuardrailChecks {
   created_at: Generated<Timestamp>;
   draft_version_id: string | null;
   evidence: Generated<Json>;
+  first_failed_at: Timestamp | null;
   flags: Generated<Json>;
   id: Generated<string>;
   not_run_reason: string | null;
@@ -1129,6 +1168,8 @@ export interface Insights {
   reading_id: string | null;
   revision_id: string | null;
   run_id: string | null;
+  saved_by: string | null;
+  saved_via_login_id: string | null;
   sentence: string;
   slots: Generated<Json>;
   state: Generated<string>;
@@ -1139,6 +1180,7 @@ export interface Insights {
 }
 
 export interface InstallPaths {
+  check_command: Generated<string>;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   install_line: Generated<string>;
@@ -1197,6 +1239,7 @@ export interface InstructionVersions {
   made_current_at: Timestamp | null;
   made_current_by: string | null;
   made_current_via_login_id: string | null;
+  note: Generated<string>;
   org_id: string | null;
   override_reason: string | null;
   proposal_id: string | null;
@@ -1230,8 +1273,9 @@ export interface JobAcks {
   acked_via_login_id: string | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
-  job_id: number;
+  job_id: number | null;
   note: string;
+  notification_id: string | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -1304,6 +1348,8 @@ export interface KnowledgeVersions {
   id: Generated<string>;
   item_id: string;
   proposal_id: string | null;
+  verified: Generated<boolean>;
+  verified_before: Timestamp | null;
   version: number;
 }
 
@@ -1431,6 +1477,7 @@ export interface LearningProposals {
   proposed_by_identity_id: string | null;
   proposed_via_login_id: string | null;
   question: string | null;
+  rollback_reason: string | null;
   rolled_back_at: Timestamp | null;
   rolled_back_by_identity_id: string | null;
   scope: Generated<string>;
@@ -1542,6 +1589,7 @@ export interface Mailboxes {
 
 export interface MailHealth {
   automatic_replies: Generated<number>;
+  cap: number | null;
   complaints: Generated<number>;
   created_at: Generated<Timestamp>;
   day: string;
@@ -1553,6 +1601,7 @@ export interface MailHealth {
   planned: Generated<number>;
   policy_blocks: Generated<number>;
   replies_from_people: Generated<number>;
+  self_pauses: Generated<number>;
   sent: Generated<number>;
   soft_bounces: Generated<number>;
   unsubscribes: Generated<number>;
@@ -1582,6 +1631,7 @@ export interface MailMessages {
   sorted_at: Timestamp | null;
   sorted_by: string | null;
   sorted_by_member_id: string | null;
+  sorted_run_id: string | null;
   sorted_via_login_id: string | null;
   thread_id: string;
   updated_at: Generated<Timestamp>;
@@ -1808,6 +1858,7 @@ export interface ModelRoutes {
   deadline_ms: number;
   draft: Generated<boolean>;
   eval_run_id: string | null;
+  gate_overridden_at: Timestamp | null;
   gate_overridden_by: string | null;
   gate_override_reason: string | null;
   id: Generated<string>;
@@ -1816,7 +1867,12 @@ export interface ModelRoutes {
   note: Generated<string>;
   org_id: string | null;
   pairs: Json;
+  previous_id: string | null;
+  promoted_at: Timestamp | null;
   retries: Generated<number>;
+  rolled_back_at: Timestamp | null;
+  rolled_back_by: string | null;
+  rolled_back_reason: string | null;
   rules: Generated<Json>;
   task: string;
   updated_at: Generated<Timestamp>;
@@ -1996,6 +2052,7 @@ export interface Opportunities {
   risks: Generated<Json>;
   route: string | null;
   scored_at: Timestamp | null;
+  scored_run_id: string | null;
   seen_at: Generated<Timestamp>;
   stale_at: Timestamp | null;
   state: Generated<string>;
@@ -2020,6 +2077,7 @@ export interface OptOutTokens {
 }
 
 export interface Organizations {
+  billing_change: Json | null;
   billing_ref: string | null;
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
@@ -2030,6 +2088,8 @@ export interface Organizations {
   org_id: Generated<string>;
   other_languages: Generated<string[]>;
   plan: Generated<string>;
+  plan_ends_on: string | null;
+  plan_terms: Json | null;
   runs_alone_until: Timestamp | null;
   time_zone: Generated<string>;
   updated_at: Generated<Timestamp>;
@@ -2069,6 +2129,9 @@ export interface OrgLessons {
   evidence: Generated<Json>;
   expired_at: Timestamp | null;
   expires_at: Timestamp | null;
+  grade_reason: string | null;
+  grade_supports: boolean | null;
+  graded_at: Timestamp | null;
   id: Generated<string>;
   instruction_version_id: string | null;
   knowledge_item_id: string | null;
@@ -2135,6 +2198,7 @@ export interface OrgSettings {
 
 export interface OrgVenueOverrides {
   autopost: Generated<Json>;
+  autopost_off: Generated<Json>;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   listen_route: string | null;
@@ -2161,6 +2225,7 @@ export interface PageSets {
   completeness_min: Numeric;
   created_at: Generated<Timestamp>;
   dataset_source: string;
+  frozen_at: Timestamp | null;
   id: Generated<string>;
   intent: Generated<string>;
   kill_rule: string;
@@ -2190,6 +2255,8 @@ export interface Placements {
   evidence: Json | null;
   first_missed_at: Timestamp | null;
   id: Generated<string>;
+  indexnow_asked_at: Timestamp | null;
+  indexnow_notices: Generated<Json>;
   is_promotional: Generated<boolean>;
   is_shared_url: Generated<boolean>;
   last_checked_at: Timestamp | null;
@@ -2233,6 +2300,7 @@ export interface PlanItems {
   accepted_at: Timestamp | null;
   accepted_by: string | null;
   accepted_via_login_id: string | null;
+  after_titles: Generated<string[]>;
   answer_by: Timestamp | null;
   audience_id: string | null;
   blocked_on: string | null;
@@ -2272,6 +2340,7 @@ export interface PlanItems {
   product_id: string;
   proof: string | null;
   proposed_by: string | null;
+  proposed_run_id: string | null;
   proposed_via_login_id: string | null;
   reasoning: Generated<string>;
   rejected_alternatives: Generated<Json>;
@@ -2306,6 +2375,7 @@ export interface PlanLimits {
 
 export interface Plans {
   change_summary: string | null;
+  changes: Generated<Json>;
   created_at: Generated<Timestamp>;
   earlier_versions: Generated<Json>;
   id: Generated<string>;
@@ -2315,6 +2385,9 @@ export interface Plans {
   run_id: string | null;
   updated_at: Generated<Timestamp>;
   version: Generated<number>;
+  version_at: Generated<Timestamp>;
+  version_by: string | null;
+  version_via_login_id: string | null;
 }
 
 export interface PlatformApprovals {
@@ -2351,6 +2424,7 @@ export interface PlatformSettings {
 export interface PlatformStaff {
   created_at: Generated<Timestamp>;
   email: string;
+  former_identity_id: string | null;
   id: Generated<string>;
   identity_id: string | null;
   invited_at: Generated<Timestamp>;
@@ -2372,7 +2446,9 @@ export interface PlaybookVersions {
   eval_run_id: string | null;
   id: Generated<string>;
   instruction_version_id: string | null;
+  note: Generated<string>;
   override_reason: string | null;
+  previous_id: string | null;
   product_type: string;
   promoted_at: Timestamp | null;
   promoted_by_identity_id: string | null;
@@ -2406,11 +2482,13 @@ export interface ProductProfile {
   confirmed_via_login_id: string | null;
   created_at: Generated<Timestamp>;
   description: Generated<string>;
+  description_from: Generated<Json>;
   gaps: Generated<Json>;
   id: Generated<string>;
   name_is_ambiguous: Generated<boolean>;
   next_answer_by: Timestamp | null;
   one_line: Generated<string>;
+  one_line_from: Generated<Json>;
   org_id: string;
   pricing: Generated<string>;
   product_id: string;
@@ -2437,6 +2515,7 @@ export interface Products {
   key: string;
   languages: Generated<string[]>;
   name: string;
+  note_for_learner: string | null;
   org_id: string;
   paused: Generated<boolean>;
   paused_at: Timestamp | null;
@@ -2446,10 +2525,13 @@ export interface Products {
   profile_reminder_at: Timestamp | null;
   runs_alone_until: Timestamp | null;
   sample_day: Generated<string>;
+  sample_day_set_at: Timestamp | null;
   state: Generated<string>;
+  state_changed_at: Generated<Timestamp>;
   state_reason: string | null;
   streams: Generated<Json>;
   type: string | null;
+  type_from_profile: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   weekly_minutes: Generated<number>;
 }
@@ -2462,6 +2544,7 @@ export interface ProductSources {
   file_id: string | null;
   github_installation_id: string | null;
   id: Generated<string>;
+  indexnow_key: string | null;
   is_demo: Generated<boolean>;
   kind: string;
   last_read_at: Timestamp | null;
@@ -2771,6 +2854,10 @@ export interface Runners {
   revoked_by: string | null;
   revoked_via_login_id: string | null;
   round_trip_ms: number | null;
+  /**
+   * The public half of the X25519 key pair that opens its vault entries
+   */
+  sealing_key: Buffer | null;
   signature_ok: boolean | null;
   state: Generated<string>;
   update_channel: Generated<string>;
@@ -2782,6 +2869,10 @@ export interface Runs {
   agent_id: string | null;
   agent_type: string;
   budget_micros: number;
+  /**
+   * What it read and wrote was deleted with its chat, and none is stored
+   */
+  content_deleted_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   deadline_at: Timestamp | null;
   finished_at: Timestamp | null;
@@ -3028,16 +3119,21 @@ export interface Sequences {
   approval_id: string | null;
   campaign_id: string | null;
   cap_per_day: number;
+  claims_left_out: Generated<Json>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  created_run_id: string | null;
   created_via_login_id: string | null;
+  facts_used: Generated<Json>;
   finished_at: Timestamp | null;
   id: Generated<string>;
+  language: string | null;
   lead_kind: string;
   mailbox_id: string | null;
   name: string;
   not_after: Timestamp | null;
   not_before: Timestamp | null;
+  note: string | null;
   opt_out_line: string | null;
   org_id: string;
   paused_at: Timestamp | null;
@@ -3054,6 +3150,7 @@ export interface Sequences {
   stopped_at: Timestamp | null;
   stopped_by: string | null;
   stopped_via_login_id: string | null;
+  text_draft_id: string | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -3350,6 +3447,11 @@ export interface Tasks {
   held_reason: string | null;
   id: Generated<string>;
   kind: string;
+  label_changes: Json | null;
+  labels_asked_at: Timestamp | null;
+  labels_asked_by: string | null;
+  labels_asked_via_login_id: string | null;
+  labels_state: string | null;
   language: string | null;
   minutes: Generated<number>;
   moved_at: Timestamp | null;
@@ -3551,6 +3653,10 @@ export interface Webhooks {
   last_ok_at: Timestamp | null;
   made_by: string | null;
   made_via_login_id: string | null;
+  /**
+   * Set by a resume: the number after which the address missed events, to read them with event.list. Empty: none
+   */
+  missed_after_number: number | null;
   org_id: string;
   paused_at: Timestamp | null;
   resumed_at: Timestamp | null;

@@ -1,5 +1,6 @@
 /** Numbers, dates, durations and money through Intl, in the locale's way (05 section 7). */
-import { type Locale, localeEntry } from './locales.ts';
+import { type AnyLocale, localeEntry, pseudoLocale, sourceLocale } from './locales.ts';
+import { pseudoFormatted } from './pseudo.ts';
 
 export interface FormatOptions {
   /** The person's time zone, as `Europe/London`. Times are UTC without one. */
@@ -36,7 +37,18 @@ export interface Formatter {
   list(items: readonly string[], type?: 'conjunction' | 'disjunction' | 'unit'): string;
 }
 
-export function createFormatter(locale: Locale, options: FormatOptions = {}): Formatter {
+export function createFormatter(locale: AnyLocale, options: FormatOptions = {}): Formatter {
+  if (locale === pseudoLocale.key) {
+    const english = createFormatter(sourceLocale(locale), options);
+    return {
+      ...english,
+      day: (moment) => pseudoFormatted(english.day(moment)),
+      date: (moment) => pseudoFormatted(english.date(moment)),
+      dateTime: (moment) => pseudoFormatted(english.dateTime(moment)),
+      duration: (ms, style) => pseudoFormatted(english.duration(ms, style)),
+      list: (items, type) => pseudoFormatted(english.list(items, type)),
+    };
+  }
   const { intl } = localeEntry(locale);
   const timeZone = options.timeZone ?? 'UTC';
 

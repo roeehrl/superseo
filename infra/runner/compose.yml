@@ -1,0 +1,49 @@
+# The runner on a person's machine (chapter 24 section 11, chapter 25 sections 2 and 3). `superseo-runner` starts it,
+# with the variables of /opt/superseo-runner/.env and of the release that is installed. It opens no port.
+name: ${RUNNER_PROJECT:-superseo-runner}
+
+services:
+  runner:
+    image: ${RUNNER_REPOSITORY:?}@${RUNNER_DIGEST:?}
+    init: true
+    restart: unless-stopped
+    # Sessions have five minutes to end by themselves, and then their profile is written back.
+    stop_grace_period: 6m
+    environment:
+      RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+      RUNNER_DIGEST: ${RUNNER_DIGEST:?}
+      RUNNER_IMAGE_KIND: ${RUNNER_IMAGE_KIND:-container}
+      RUNNER_MAX_SESSIONS: ${RUNNER_MAX_SESSIONS:-2}
+      # Where the file store of the platform is. A film and a released file go nowhere else.
+      RUNNER_FILES_HOST: ${RUNNER_FILES_HOST:-*.r2.cloudflarestorage.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    read_only: true
+    cap_drop: [ALL]
+    # Each session gets a jail of namespaces of its own, its network among them, so that a page finds no way to
+    # this machine or its network. The profile lets the program make them, and the container's
+    # masks over /proc have to go for a jail to have a /proc. It stays without any privilege.
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp.json
+      - systempaths=unconfined
+      - apparmor=unconfined
+    mem_limit: ${RUNNER_MEMORY:-3g}
+    pids_limit: 2000
+    tmpfs:
+      - /tmp:mode=1777,size=128m
+      # Cookies in clear are here alone, and never on a disk.
+      - /work:mode=0700,uid=10001,gid=10001,size=1536m
+    volumes:
+      - keys:/keys
+      - data:/data
+      - ${RUNNER_HOME:?}/config:/config:ro
+      - ${RUNNER_HOME:?}/offers:/offers
+      - ${RUNNER_HOME:?}/results:/results:ro
+      - .:/release:ro
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '5' }
+
+volumes:
+  keys:
+  data:

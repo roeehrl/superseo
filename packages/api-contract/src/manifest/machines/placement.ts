@@ -88,6 +88,19 @@ export const placementMachine = {
       note: 'A job that learns of the removal from the place itself records it at once (19 §25 step 11)',
       source: '21 §9 row 4',
     },
+    // 21 section 9: a pull request is `removed` when it is closed without a merge. It was never live.
+    {
+      key: 'pull_request_closed',
+      from: ['recorded', 'not_found'],
+      to: ['removed'],
+      cause: 'Its pull request was closed without a merge, or closed for a newer one',
+      who: ['job', 'provider'],
+      operations: [],
+      events: ['placement.removed'],
+      refused_when: [],
+      derived: true,
+      source: '21 §9, 09 §5.3',
+    },
     {
       key: 'found_again',
       from: ['removed'],

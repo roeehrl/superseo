@@ -44,12 +44,13 @@ export const insightMachine = {
   state_column: 'state',
   initial: 'new',
   states: insightStates,
+  // A member may save an insight as well: 20 section 3 gives `insight.save` the role Member.
   transitions: [
     {
       from: [],
       to: ['new'],
       cause: 'The Analyst returns',
-      who: ['supervisor'],
+      who: ['supervisor', 'member'],
       operations: ['insight.save'],
       events: ['insight.saved'],
       refused_when: [
@@ -72,7 +73,7 @@ export const insightMachine = {
       from: ['disputed'],
       to: ['new', 'superseded'],
       cause: 'The Analyst reads it again',
-      who: ['supervisor'],
+      who: ['supervisor', 'member'],
       operations: ['insight.save'],
       events: ['insight.saved'],
       refused_when: [],
@@ -92,7 +93,7 @@ export const insightMachine = {
       from: ['new', 'dismissed'],
       to: ['superseded'],
       cause: 'The next reading',
-      who: ['supervisor'],
+      who: ['supervisor', 'member'],
       operations: ['insight.save'],
       events: ['insight.superseded'],
       refused_when: [],

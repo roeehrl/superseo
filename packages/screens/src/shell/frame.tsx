@@ -1,0 +1,225 @@
+/** What stands around every screen. Chapter 18a sections 1 to 3, chapter 18b sections 5.0 and 6.0. */
+import {
+  AnchorProvider,
+  createAnchorRegistry,
+  Logo,
+  OverlayInset,
+  Row,
+  Text,
+  useAnchorRegistry,
+  useTheme,
+} from '@superseo/ui';
+import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
+import { type HostInstance, Pressable, View } from 'react-native';
+import { AgentProvider, LinkedBar, ScrolledPage } from '../agent/index.ts';
+import { CallProvider } from '../call/context.tsx';
+import type { ScreenInfo } from '../define/app.ts';
+import { useEngine } from '../define/engine.ts';
+import { usePlace } from '../define/place.tsx';
+import { PaletteProvider } from '../palette/context.tsx';
+import { usePreferences, useSession } from '../session/use-session.ts';
+import { type MenuCounts, useAdminCounts, useMainCounts } from './counts.ts';
+import { relatedOf } from './menu.ts';
+import { createPageFrame, PageFrameProvider } from './page-frame.tsx';
+import { PauseLine } from './pause-line.tsx';
+import { PhoneShell } from './phone.tsx';
+import { ProductHead, useNamedProduct } from './product-head.tsx';
+import { productKeyOf, useProducts } from './products.ts';
+import { RelatedTabs } from './related.tsx';
+import { SideMenu } from './side-menu.tsx';
+import { StepLadder } from './step-ladder.tsx';
+import { TopBar } from './top-bar.tsx';
+import { useFrameWords } from './words.ts';
+
+export interface FrameProps {
+  /** Null at an address that no screen has. */
+  screen: ScreenInfo | null;
+  children: ReactNode;
+}
+
+/** The frame of either app. `generate` puts it into the app that it writes. */
+export function Frame({ screen, children }: FrameProps) {
+  const { app } = useEngine();
+  const session = useSession();
+  // The pieces of the frame are kept apart from those of the page: an agent looks at the page, and marks it.
+  const [chrome] = useState(createAnchorRegistry);
+  const [page] = useState(createPageFrame);
+  const [inset, setInset] = useState(0);
+  const isIn = session.state === 'signed_in';
+  const isBare = screen?.frame === 'bare' || !isIn;
+  const Inside = isBare ? BareFrame : app.server === 'admin' ? AdminFrame : MainFrame;
+  return (
+    <PageFrameProvider value={page}>
+      <AgentProvider screen={isIn ? screen : null}>
+        <OverlayInset top={inset}>
+          <CallProvider chrome={chrome}>
+            <PaletteProvider screen={screen} isOn={!isBare} chrome={chrome}>
+              <Inside screen={screen} chrome={chrome} onInset={setInset}>
+                {children}
+              </Inside>
+            </PaletteProvider>
+          </CallProvider>
+        </OverlayInset>
+      </AgentProvider>
+    </PageFrameProvider>
+  );
+}
+
+type Registry = ReturnType<typeof createAnchorRegistry>;
+interface InsideProps extends FrameProps {
+  chrome: Registry;
+  onInset: (height: number) => void;
+}
+
+function MainFrame(props: InsideProps) {
+  return <Signed {...props} counts={useMainCounts()} />;
+}
+function AdminFrame(props: InsideProps) {
+  return <Signed {...props} counts={useAdminCounts()} />;
+}
+
+function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { counts: MenuCounts }) {
+  const { app } = useEngine();
+  const { colors, width } = useTheme();
+  const { raw, pattern, address } = usePlace();
+  const { mode } = usePreferences();
+  const { t } = useFrameWords();
+  const products = useProducts();
+  const key = productKeyOf(screen, raw);
+  const list = products.state === 'ready' ? products.data.items : null;
+  const named = useNamedProduct(key);
+  const product = named?.product ?? null;
+  const main = useRef<HostInstance>(null);
+  const isTabbed = named !== null && screen !== null && screen.tab !== null && screen.shell === 'desktop';
+  const path = address.split('?')[0] ?? address;
+
+  const over = (
+    <>
+      {isTabbed && named !== null && screen !== null ? (
+        <ProductHead key={named.product.id} {...named} screen={screen} />
+      ) : null}
+      <RelatedTabs screens={relatedOf(app, mode, screen)} current={screen} />
+    </>
+  );
+  const bar = <LinkedBar screen={screen} product={product?.name ?? null} onHeight={onInset} />;
+
+  if (width === 'phone')
+    return (
+      <Chrome registry={chrome}>
+        <PhoneShell screen={screen} pattern={pattern} counts={counts}>
+          <OfPage>
+            {screen?.shell === 'phone' ? null : over}
+            {children}
+          </OfPage>
+        </PhoneShell>
+      </Chrome>
+    );
+  return (
+    <Chrome registry={chrome}>
+      <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
+        {bar}
+        <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
+          <SkipLink to={main} label={t('shell.nav.skip')} />
+          <SideMenu
+            screen={screen}
+            products={list ?? []}
+            product={key}
+            counts={counts}
+            narrow={width === 'medium'}
+          />
+          <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <TopBar screen={screen} product={product} />
+            {app.server === 'main' ? <PauseLine product={product} /> : null}
+            <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
+              <OfPage>
+                <ScrolledPage page={path}>
+                  {over}
+                  <View style={{ flexGrow: 1, gap: 16, padding: width === 'wide' ? 24 : 16 }}>
+                    {children}
+                  </View>
+                </ScrolledPage>
+              </OfPage>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Chrome>
+  );
+}
+
+/** Everything of the frame says itself to the frame's own list. */
+const Chrome = ({ registry, children }: { registry: Registry; children: ReactNode }) => {
+  const page = useAnchorRegistry();
+  return (
+    <PageRegistry value={page}>
+      <AnchorProvider registry={registry}>{children}</AnchorProvider>
+    </PageRegistry>
+  );
+};
+
+/** Back to the list of the page, for the page inside the frame. */
+function OfPage({ children }: { children: ReactNode }) {
+  const page = useContext(PageRegistry);
+  return page === null ? children : <AnchorProvider registry={page}>{children}</AnchorProvider>;
+}
+const PageRegistry = createContext<Registry | null>(null);
+
+/** The first thing that Tab reaches: past the menu, to the page. It is seen while it has the focus. */
+function SkipLink({ to, label }: { to: RefObject<HostInstance | null>; label: string }) {
+  const { colors } = useTheme();
+  const [isSeen, setSeen] = useState(false);
+  return (
+    <Pressable
+      role="button"
+      onPress={() => to.current?.focus()}
+      onFocus={() => setSeen(true)}
+      onBlur={() => setSeen(false)}
+      style={{
+        position: 'absolute',
+        top: isSeen ? 8 : -80,
+        start: 8,
+        zIndex: 5,
+        padding: 12,
+        borderRadius: 6,
+        backgroundColor: colors.ink,
+      }}
+    >
+      <Text tone="onInk">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The mark only. Setting a product up has its five steps under it. */
+function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
+  const { colors } = useTheme();
+  const { t } = useFrameWords();
+  const { raw, address } = usePlace();
+  const isStep = screen?.step != null;
+  const products = useProducts();
+  const key = typeof raw.product === 'string' ? raw.product : null;
+  const product = products.data?.items.find((one) => one.key === key) ?? null;
+  return (
+    <Chrome registry={chrome}>
+      <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
+        <LinkedBar screen={screen} product={product?.name ?? null} onHeight={onInset} />
+        <View
+          role="banner"
+          style={{ paddingHorizontal: 24, paddingVertical: 12, backgroundColor: colors.chart, gap: 8 }}
+        >
+          <Row gap={8}>
+            <Logo />
+            <Text weight={600}>{t('shell.name')}</Text>
+          </Row>
+        </View>
+        {isStep && screen !== null ? <StepLadder screen={screen} product={product} /> : null}
+        <View role="main" style={{ flex: 1, minHeight: 0 }}>
+          <OfPage>
+            <ScrolledPage page={address.split('?')[0] ?? address}>
+              <View style={{ flexGrow: 1, gap: 16, padding: 24 }}>{children}</View>
+            </ScrolledPage>
+          </OfPage>
+        </View>
+      </View>
+    </Chrome>
+  );
+}

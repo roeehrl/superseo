@@ -1,0 +1,252 @@
+/** The answer to an act, beside the control that asked for it. Chapter 20 section 2, chapter 01 section 7. */
+
+import {
+  Announce,
+  Button,
+  type ButtonProps,
+  Hidden,
+  Link,
+  Modal,
+  Note,
+  Row,
+  Stack,
+  Text,
+} from '@superseo/ui';
+import type { ReactNode } from 'react';
+import type { ActState } from '../data/act.ts';
+import { type Act, useActOperation } from '../data/use-act.ts';
+import { useEngine } from '../define/engine.ts';
+import type { Form } from '../form/use-form.ts';
+import { FaultNote, RefusalNote } from './refusal.tsx';
+
+type StateOf<Name extends ActState<unknown>['state']> = Extract<ActState<unknown>, { state: Name }>;
+// biome-ignore lint/suspicious/noExplicitAny: an act of any operation is drawn the same way
+type AnyAct = Act<any, any>;
+
+/**
+ * What a `DANGER` act would do, before it does it. The button says the act. Focus begins at the title, so Enter
+ * does not run it, and no key does (18a section 5).
+ */
+function ConfirmDialog({
+  act,
+  would,
+  label,
+}: {
+  act: AnyAct;
+  would: StateOf<'asks'>['would'];
+  label: string;
+}) {
+  const { words } = useEngine();
+  const cost = would.cost_micros;
+  return (
+    <Modal
+      open
+      strict
+      size="small"
+      title={label}
+      closeLabel={words('answer.close')}
+      onClose={act.close}
+      anchor="confirm"
+      footer={
+        <>
+          <Button label={words('answer.cancel')} onPress={act.close} />
+          <Button label={label} kind="danger" anchor="confirm-yes" onPress={() => void act.confirm()} />
+        </>
+      }
+    >
+      <Stack gap={8}>
+        <Text>{would.what}</Text>
+        {cost === undefined ? null : (
+          <Text>{words('answer.confirm_costs', { cost: words.format.money(cost) })}</Text>
+        )}
+      </Stack>
+    </Modal>
+  );
+}
+
+/** "Goes out by itself under ...", with the way to stop it while it has not left. */
+function ReleasedNote({ under, name }: { under: StateOf<'released'>['under']; name: string | undefined }) {
+  const engine = useEngine();
+  const { words, clock } = engine;
+  const stop = useActOperation('approval.cancel', { refresh: ['approval.list', 'approval.get'] });
+  const link = engine.inside(under.link) ?? under.link;
+  const isStopped = stop.now.state === 'ok';
+  const hasLeft = new Date(under.leaves_at).getTime() <= clock.now().getTime();
+  return (
+    <Stack gap={8}>
+      <Note
+        state={isStopped ? 'plain' : 'sea'}
+        title={
+          isStopped
+            ? words('answer.stopped')
+            : name === undefined
+              ? words('answer.released')
+              : words('answer.released_named', { name })
+        }
+        told
+        anchor="released"
+        actions={
+          isStopped || hasLeft ? null : (
+            <Button
+              label={words('answer.stop_it')}
+              size="small"
+              busy={stop.isBusy}
+              disabled={stop.whyNot !== null}
+              reason={stop.whyNot ?? undefined}
+              call={{ operation: 'approval.cancel', input: { approval_id: under.approval_id } }}
+              onPress={() => void stop.act({ approval_id: under.approval_id })}
+            />
+          )
+        }
+      >
+        <Stack gap={4}>
+          {isStopped ? null : (
+            <Text>{words('answer.leaves_at', { at: words.format.dateTime(under.leaves_at) })}</Text>
+          )}
+          <Link href={link}>{words('answer.open_standing')}</Link>
+        </Stack>
+      </Note>
+      <ActAnswer act={stop} label={words('answer.stop_it')} />
+    </Stack>
+  );
+}
+
+/** Undo, where the act was a decision that can be taken back. */
+function UndoLine({ decisionId, said }: { decisionId: string; said: string }) {
+  const { words } = useEngine();
+  const undo = useActOperation('decision.undo', { refresh: ['decision.list'] });
+  if (undo.now.state === 'ok') return <Note title={words('answer.undone')} told anchor="undone" />;
+  return (
+    <Stack gap={8}>
+      <Row wrap>
+        <Announce>
+          <Text>{said}</Text>
+        </Announce>
+        <Button
+          label={words('answer.undo')}
+          kind="ghost"
+          size="small"
+          anchor="undo"
+          busy={undo.isBusy}
+          disabled={undo.whyNot !== null}
+          reason={undo.whyNot ?? undefined}
+          call={{ operation: 'decision.undo', input: { decision_id: decisionId } }}
+          onPress={() => void undo.act({ decision_id: decisionId })}
+        />
+      </Row>
+      <ActAnswer act={undo} label={words('answer.undo')} />
+    </Stack>
+  );
+}
+
+export interface ActAnswerProps {
+  readonly act: AnyAct;
+  /** The act in words, as on its button: "Retire the lesson". It is the title and the button of the dialog. */
+  readonly label: string;
+  /** What to say when it was done. Without it only a screen reader is told. */
+  readonly done?: string | undefined;
+  /** The decision that Undo takes back, where the answer names one that can be undone. */
+  readonly undo?: ((data: never) => string | null) | undefined;
+  /** The name of the standing approval, where the page knows it. */
+  readonly standing?: ((id: string) => string | undefined) | undefined;
+}
+
+export function ActAnswer({ act, label, done, undo, standing }: ActAnswerProps): ReactNode {
+  const engine = useEngine();
+  const { words } = engine;
+  const now = act.now as ActState<unknown>;
+  switch (now.state) {
+    case 'idle':
+    case 'busy':
+      return null;
+    case 'asks':
+      return <ConfirmDialog act={act} would={now.would} label={label} />;
+    case 'ok': {
+      const decisionId = undo?.(now.data as never) ?? null;
+      if (decisionId !== null)
+        return <UndoLine decisionId={decisionId} said={done ?? words('answer.done')} />;
+      return (
+        <Announce>
+          {done === undefined ? <Hidden>{words('answer.done')}</Hidden> : <Text>{done}</Text>}
+        </Announce>
+      );
+    }
+    case 'released':
+      return <ReleasedNote under={now.under} name={standing?.(now.under.standing_approval_id)} />;
+    case 'waits': {
+      const { link, expires_at } = now.approval;
+      return (
+        <Note state="magenta" title={words('answer.waits')} told anchor="waits">
+          <Stack gap={4}>
+            <Text>{words('answer.waits_until', { at: words.format.dateTime(expires_at) })}</Text>
+            <Link href={engine.inside(link) ?? link}>{words('answer.open_request')}</Link>
+          </Stack>
+        </Note>
+      );
+    }
+    case 'refused':
+      return <RefusalNote refusal={now.refusal} />;
+    case 'failed':
+      return <FaultNote fault={now.fault} about={words('fault.about')} onRetry={() => void act.retry()} />;
+    case 'no_lock':
+      return <Note state="foul" title={words('phone.no_lock')} told anchor="no-lock" />;
+  }
+}
+
+type ButtonOnly = Omit<ButtonProps, 'onPress' | 'busy' | 'reason' | 'call' | 'href'>;
+
+export type ActButtonProps<Input> = ButtonOnly &
+  Omit<ActAnswerProps, 'act' | 'label'> & {
+    /** Off for a reason of the page's own, such as "Nothing changed". */
+    readonly reason?: string | undefined;
+    /** The page draws `ActAnswer` in another place, because the row of this button may go with the act. */
+    readonly elsewhere?: boolean | undefined;
+  } & (
+    | { readonly act: Act<unknown, Input>; readonly input: Input; readonly form?: undefined }
+    // biome-ignore lint/suspicious/noExplicitAny: a form of any operation is sent the same way
+    | { readonly form: Form<any, any>; readonly act?: undefined; readonly input?: undefined }
+  );
+
+/**
+ * The button of an act, off with the reason beside it where the person cannot do it, and under it what was answered.
+ *
+ *   <ActButton act={retire} input={{ lesson_id }} label={t('lessons.retire')} kind="danger" />
+ *   <ActButton form={form} label={t('lessons.save')} kind="ink" />
+ */
+export function ActButton<Input>({
+  act: given,
+  input,
+  form,
+  done,
+  undo,
+  standing,
+  reason,
+  disabled = false,
+  elsewhere = false,
+  ...button
+}: ActButtonProps<Input>) {
+  const act: AnyAct = form === undefined ? given : form.act;
+  const why = act.whyNot ?? reason;
+  const isMine = form !== undefined || act.isAbout(input);
+  const { now } = act;
+  // The form says it at the field.
+  const isAtField = form !== undefined && now.state === 'refused' && now.refusal.field !== undefined;
+  return (
+    <Stack gap={8}>
+      <Button
+        {...button}
+        busy={act.isBusy && isMine}
+        disabled={disabled || why !== undefined || (act.isBusy && !isMine)}
+        reason={why}
+        call={{ operation: act.operation, input: form === undefined ? input : form.shown }}
+        onPress={() => (form === undefined ? void act.act(input) : form.submit())}
+      />
+      {form === undefined || form.stray.length === 0 ? null : (
+        <Note state="foul" title={form.stray.join('. ')} told anchor="form-error" />
+      )}
+      {elsewhere || !isMine || (isAtField && now.refusal.reason === 'invalid') ? null : (
+        <ActAnswer act={act} label={button.label} done={done} undo={undo} standing={standing} />
+      )}
+    </Stack>
+  );
+}

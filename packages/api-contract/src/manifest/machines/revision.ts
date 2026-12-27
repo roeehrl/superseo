@@ -140,6 +140,17 @@ export const revisionMachine = {
       refused_when: [],
       source: '21 §19 row 13',
     },
+    {
+      from: ['proposed', 'in_discussion'],
+      to: ['expired'],
+      cause: 'A newer revision on the same subject takes its place',
+      who: ['supervisor', 'member'],
+      operations: ['revision.propose'],
+      events: ['revision.expired'],
+      refused_when: [],
+      note: 'Chapter 21 has no row for it. Chapter 15 says that at most one revision for each page, listing or setting is open, and that a newer one replaces an open one on the same subject',
+      source: '15 §12.3',
+    },
   ],
   events: [
     'revision.proposed',

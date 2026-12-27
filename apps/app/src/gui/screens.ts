@@ -2596,7 +2596,14 @@ export const screens = [
     otherAddresses: [],
     sentence:
       'See how the platform reaches this person when it needs them, choose the channels where the choice is theirs, set quiet hours, the digest and the day of the weekly review, and check what was sent.',
-    params: [],
+    params: [
+      {
+        name: 'notice',
+        in: 'query',
+        type: 'id',
+        note: 'The notice that an email links to. It is scrolled to and marked as opened',
+      },
+    ],
     role: 'viewer',
     actsAs: null,
     powerMode: false,

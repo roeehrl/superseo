@@ -1,0 +1,68 @@
+{
+  "name": "@superseo/screens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#platform/*": {
+      "react-native": "./src/platform/native/*",
+      "default": "./src/platform/web/*"
+    }
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./globals": "./src/globals.ts",
+    "./generate": "./src/define/generate.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "test": "vitest run",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@formatjs/intl-listformat": "^9.1.4",
+    "@formatjs/intl-locale": "^5.6.1",
+    "@formatjs/intl-pluralrules": "^8.0.0",
+    "@superseo/api-client": "workspace:*",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/i18n": "workspace:*",
+    "@superseo/sealing": "workspace:*",
+    "@superseo/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "expo": "catalog:",
+    "expo-clipboard": "catalog:",
+    "expo-constants": "catalog:",
+    "expo-crypto": "catalog:",
+    "expo-device": "catalog:",
+    "expo-document-picker": "catalog:",
+    "expo-file-system": "catalog:",
+    "expo-linking": "catalog:",
+    "expo-local-authentication": "catalog:",
+    "expo-localization": "catalog:",
+    "expo-notifications": "catalog:",
+    "expo-router": "catalog:",
+    "expo-secure-store": "catalog:",
+    "expo-sharing": "catalog:",
+    "expo-web-browser": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-web": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/testing": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
+    "happy-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

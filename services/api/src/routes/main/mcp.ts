@@ -1,5 +1,13 @@
+import type { MainRole } from '@superseo/api-contract/manifest/access';
 import contracts from '@superseo/api-contract/ops/main/mcp';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import { callsByEffect, callsByHour, countCalls, listCalls } from '../../domain/access/calls.ts';
+import { listClients } from '../../domain/access/clients.ts';
+import { whoseOf } from '../../domain/access/filters.ts';
+import { listLogins, nameLogin, nameRequest } from '../../domain/access/logins.ts';
+import { listOperations, operationOf } from '../../domain/access/registry.ts';
+import { listTokens } from '../../domain/access/tokens.ts';
+import { callerParts } from '../../domain/access/whoami.ts';
 import {
   approveLogin,
   createScriptToken,
@@ -9,16 +17,80 @@ import {
 } from '../../oauth/index.ts';
 
 export default mainRoutes(contracts, {
-  'mcp.whoami': unbuilt,
-  'mcp.operation_list': unbuilt,
-  'mcp.operation_get': unbuilt,
-  'mcp.client_list': unbuilt,
-  'mcp.login_list': unbuilt,
-  'mcp.login_approve': { run: approveLogin },
-  'mcp.login_refuse': { run: refuseLogin },
-  'mcp.login_end': { run: endLogin },
-  'mcp.call_list': unbuilt,
-  'mcp.token_list': unbuilt,
+  'mcp.whoami': {
+    async run(ctx) {
+      const { caller } = ctx;
+      if (caller.kind === 'support') throw new Error('"View as" has no session on the main server');
+      const organization = await ctx.trx
+        .selectFrom('organizations')
+        .select(['id', 'name'])
+        .where('id', '=', ctx.orgId)
+        .executeTakeFirstOrThrow();
+      return {
+        kind: caller.kind,
+        ...(await callerParts(ctx)),
+        organization,
+        role: 'role' in caller ? (caller.role as MainRole | null) : null,
+        agent:
+          caller.kind === 'platform_agent'
+            ? { type: caller.agentType, run_id: caller.runId, product_id: caller.productId }
+            : null,
+      };
+    },
+  },
+  'mcp.operation_list': { run: (ctx, input) => listOperations('main', ctx.caller, input) },
+  'mcp.operation_get': { run: (ctx, input) => operationOf('main', ctx.caller, input.name) },
+  'mcp.client_list': { run: listClients },
+  'mcp.login_list': {
+    async run(ctx, input) {
+      const identity_id = whoseOf(ctx, input.identity_id);
+      const { items, next_cursor } = await listLogins(ctx, {
+        ...input,
+        server: 'main',
+        org_id: ctx.orgId,
+        identity_id,
+      });
+      return { items: items.map(({ login }) => login), next_cursor };
+    },
+  },
+  'mcp.login_approve': {
+    async run(ctx, input) {
+      await nameRequest(ctx, input.login_id);
+      return approveLogin(ctx, input);
+    },
+  },
+  'mcp.login_refuse': {
+    async run(ctx, input) {
+      await nameRequest(ctx, input.login_id);
+      return refuseLogin(ctx, input);
+    },
+  },
+  'mcp.login_end': {
+    async run(ctx, input) {
+      await nameLogin(ctx, input.login_id);
+      return endLogin(ctx, input);
+    },
+  },
+  'mcp.call_list': {
+    async run(ctx, input) {
+      const { cursor, limit, ...asked } = input;
+      const filter = {
+        ...asked,
+        server: 'main' as const,
+        org_id: ctx.orgId,
+        identity_id: whoseOf(ctx, asked.identity_id),
+      };
+      const { items, next_cursor } = await listCalls(ctx, { ...filter, cursor, limit });
+      const page = { items: items.map(({ call }) => call), next_cursor };
+      if (cursor !== undefined) return { ...page, counts: null, hours: [] };
+      return {
+        ...page,
+        counts: { ...(await countCalls(ctx, filter)), by_effect: await callsByEffect(ctx, filter) },
+        hours: await callsByHour(ctx, filter),
+      };
+    },
+  },
+  'mcp.token_list': { run: listTokens },
   'mcp.token_create': { run: createScriptToken },
   'mcp.token_revoke': { run: revokeScriptToken },
 });

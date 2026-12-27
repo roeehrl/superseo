@@ -1,25 +1,18 @@
+/** Collected numbers with their lineage. Chapter 15, chapter 09 section 7. */
 import contracts from '@superseo/api-contract/ops/main/metric';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import checks from './metric/checks.ts';
+import paid from './metric/paid.ts';
+import recorded from './metric/recorded.ts';
+import search from './metric/search.ts';
+import sources from './metric/sources.ts';
+import values from './metric/values.ts';
 
 export default mainRoutes(contracts, {
-  'metric.list': unbuilt,
-  'metric.get': unbuilt,
-  'metric.query': unbuilt,
-  'metric.lineage': unbuilt,
-  'metric.source_list': unbuilt,
-  'metric.source_set': unbuilt,
-  'metric.runs': unbuilt,
-  'metric.collect': unbuilt,
-  'metric.collect_paid': unbuilt,
-  'metric.annotation_list': unbuilt,
-  'metric.annotation_add': unbuilt,
-  'metric.value_record': unbuilt,
-  'metric.answer_record': unbuilt,
-  'metric.check_list': unbuilt,
-  'metric.export': unbuilt,
-  'metric.search_report': unbuilt,
-  'metric.query_group_list': unbuilt,
-  'metric.query_group_update': unbuilt,
-  'metric.earned_link_list': unbuilt,
-  'metric.earned_link_update': unbuilt,
+  ...values,
+  ...sources,
+  ...paid,
+  ...recorded,
+  ...checks,
+  ...search,
 });

@@ -33,6 +33,7 @@ export const readingMachine = {
   state_column: 'state',
   initial: 'due',
   states: readingStates,
+  // A member may save an insight as well: 20 section 3 gives `insight.save` the role Member.
   transitions: [
     {
       from: [],
@@ -50,7 +51,7 @@ export const readingMachine = {
       from: ['due'],
       to: ['read'],
       cause: 'The Analyst reads the block. `read_at` is set',
-      who: ['supervisor'],
+      who: ['supervisor', 'member'],
       operations: ['insight.save'],
       events: ['insight.saved'],
       refused_when: [],
@@ -61,7 +62,7 @@ export const readingMachine = {
       from: ['read'],
       to: ['read_again'],
       cause: 'At the next reading the block before is read once more',
-      who: ['supervisor'],
+      who: ['supervisor', 'member'],
       operations: ['insight.save'],
       events: ['insight.saved'],
       refused_when: [],

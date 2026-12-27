@@ -1,11 +1,8 @@
 import contracts from '@superseo/api-contract/ops/main/thread';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import { answering } from './thread/answer.ts';
+import { closing } from './thread/close.ts';
+import { reading } from './thread/read.ts';
+import { sorting } from './thread/sort.ts';
 
-export default mainRoutes(contracts, {
-  'thread.list': unbuilt,
-  'thread.get': unbuilt,
-  'thread.kind_set': unbuilt,
-  'thread.reply_draft': unbuilt,
-  'thread.reply_send': unbuilt,
-  'thread.close': unbuilt,
-});
+export default mainRoutes(contracts, { ...reading, ...sorting, ...answering, ...closing });

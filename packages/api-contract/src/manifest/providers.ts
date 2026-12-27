@@ -832,7 +832,8 @@ export const providers = [
         'A search adapter in `packages/connectors`. Which search provider is used is chosen at build time',
       scopes: [],
     },
-    platform_credential: null,
+    // The platform's own app or key there (22 section 17, 18b section 5.7).
+    platform_credential: 'held',
     reads: ['Addresses with short extracts, through `browser.search`'],
     writes: [],
     gaps: null,
@@ -1081,7 +1082,8 @@ export const providers = [
     role: 'public_source',
     connection_kind: null,
     connect: { credential: 'api_key', steps: 'Tag feeds and the read API with a key', scopes: [] },
-    platform_credential: null,
+    // The platform's own app or key there (13 section 4.1, 18b section 5.7).
+    platform_credential: 'held',
     reads: ['Questions by tag'],
     writes: [{ what: 'Answers', route: 'by_hand' }],
     gaps: null,
@@ -1112,7 +1114,8 @@ export const providers = [
     role: 'customer_connection',
     connection_kind: 'network',
     connect: { credential: 'oauth', steps: 'The member’s consent', scopes: [] },
-    platform_credential: null,
+    // The platform's own app or key there (13 section 4.1, 18b section 5.7).
+    platform_credential: 'held',
     reads: ['Keyword search, which returns only the member’s own posts until the application passes review'],
     writes: [{ what: 'Posts and replies', route: 'api' }],
     gaps: 'No listening at first. No standing approval covers it',
@@ -1268,7 +1271,8 @@ export const providers = [
     role: 'platform_service',
     connection_kind: null,
     connect: { credential: 'api_key', steps: 'Which vendor is chosen at build time', scopes: [] },
-    platform_credential: null,
+    // The platform's own app or key there (11 section 4.3, 18b section 5.7).
+    platform_credential: 'held',
     reads: ['App Store keyword readings, which have no public search page'],
     writes: [],
     gaps: 'A reading is a sample, never a fact',
@@ -1567,6 +1571,35 @@ export const providers = [
     health: [],
     source: '10 §4.5 and §5.6',
     note: 'The adapters are data in the admin app',
+  },
+  // D47, 20 section 3 `billing`, 26 section 15 and 27 section 22 row 16.
+  {
+    key: 'nimerpay',
+    name: 'NimerPay',
+    role: 'platform_service',
+    connection_kind: null,
+    connect: {
+      credential: 'api_key',
+      steps:
+        'The platform’s own key. An organization keeps its customer id there, `organizations.billing_ref`',
+      scopes: [],
+    },
+    platform_credential: 'held',
+    reads: [
+      'The paid plan of a customer and its next invoice (`subscription.get`)',
+      'Invoices, each with its file (`invoice.list`)',
+      'A link to its own page for card details (`portal.open`)',
+    ],
+    writes: [
+      { what: 'A change of the paid plan (`subscription.change`)', route: 'api' },
+      { what: 'The end of the paid plan with its period (`subscription.end`)', route: 'api' },
+    ],
+    gaps: null,
+    posting: null,
+    rate_and_pacing: [],
+    health: [],
+    source: '20 §3, 27 §22, 26 §15',
+    note: 'Invoices and card details stay there. Its signed notices come to the connector that receives them',
   },
   {
     key: 'outside_checker',

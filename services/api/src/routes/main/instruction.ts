@@ -1,15 +1,13 @@
 import contracts from '@superseo/api-contract/ops/main/instruction';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import cases from './instruction/cases.ts';
+import read from './instruction/read.ts';
+import serve from './instruction/serve.ts';
+import write from './instruction/write.ts';
 
 export default mainRoutes(contracts, {
-  'instruction.list': unbuilt,
-  'instruction.get': unbuilt,
-  'instruction.version_list': unbuilt,
-  'instruction.save': unbuilt,
-  'instruction.test': unbuilt,
-  'instruction.activate': unbuilt,
-  'instruction.rollback': unbuilt,
-  'instruction.case_list': unbuilt,
-  'instruction.case_save': unbuilt,
-  'instruction.case_remove': unbuilt,
+  ...read,
+  ...write,
+  ...serve,
+  ...cases,
 });

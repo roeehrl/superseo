@@ -19,7 +19,6 @@ const knowledgeItemStates = [
     key: 'retired',
     meaning: 'No longer used. Never deleted. `superseded_by` names what replaced it',
     seen: '`Knowledge`: gone, and plan items that rested on it are marked. `AdminKnowledge`, under retired',
-    end: true,
   },
 ] as const satisfies readonly MachineState[];
 
@@ -75,6 +74,42 @@ export const knowledgeItemMachine = {
       events: ['knowledge.retired'],
       refused_when: [],
       source: '21 §21 row 11',
+    },
+    // 16 section 10: a new version of an item that was due is live, verified with the sources of its proposal.
+    {
+      from: ['due'],
+      to: ['live'],
+      cause: 'An edit of it is approved',
+      who: ['platform_admin'],
+      operations: ['review.approve'],
+      events: ['knowledge.changed'],
+      refused_when: [],
+      derived: true,
+      source: '16 §10, 21 §21 row 4',
+    },
+    // 16 section 10: with its first version taken back, an item has nothing left to say.
+    {
+      from: ['live', 'due'],
+      to: ['retired'],
+      cause: 'The proposal that added it is rolled back',
+      who: ['platform_admin'],
+      operations: ['review.rollback'],
+      events: ['knowledge.retired'],
+      refused_when: [],
+      derived: true,
+      source: '16 §10, 21 §21 row 8',
+    },
+    // 21 section 21, the state `rolled_back` of a proposal: the earlier version is live again.
+    {
+      from: ['retired'],
+      to: ['live'],
+      cause: 'The proposal that retired it is rolled back',
+      who: ['platform_admin'],
+      operations: ['review.rollback'],
+      events: ['knowledge.changed'],
+      refused_when: [],
+      derived: true,
+      source: '16 §10, 21 §21 row 8',
     },
   ],
   events: [

@@ -1,30 +1,21 @@
 import contracts from '@superseo/api-contract/ops/main/source';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import audits from './source/audits.ts';
+import installs from './source/installs.ts';
+import pageSets from './source/page-sets.ts';
+import pages from './source/pages.ts';
+import pullRequests from './source/pull-requests.ts';
+import repository from './source/repository.ts';
+import sources from './source/sources.ts';
+import trials from './source/trials.ts';
 
 export default mainRoutes(contracts, {
-  'source.list': unbuilt,
-  'source.add': unbuilt,
-  'source.update': unbuilt,
-  'source.remove': unbuilt,
-  'source.read': unbuilt,
-  'source.audit_start': unbuilt,
-  'source.audit_get': unbuilt,
-  'source.finding_list': unbuilt,
-  'source.finding_update': unbuilt,
-  'source.page_list': unbuilt,
-  'source.page_get': unbuilt,
-  'source.page_update': unbuilt,
-  'source.page_set_list': unbuilt,
-  'source.page_set_update': unbuilt,
-  'source.pull_request_open': unbuilt,
-  'source.pull_request_list': unbuilt,
-  'source.pull_request_get': unbuilt,
-  'source.indexnow_submit': unbuilt,
-  'source.release_draft_save': unbuilt,
-  'source.label_set': unbuilt,
-  'source.install_list': unbuilt,
-  'source.install_save': unbuilt,
-  'source.trial_start': unbuilt,
-  'source.trial_list': unbuilt,
-  'source.trial_get': unbuilt,
+  ...sources,
+  ...audits,
+  ...pages,
+  ...pageSets,
+  ...pullRequests,
+  ...repository,
+  ...installs,
+  ...trials,
 });

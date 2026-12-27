@@ -8,11 +8,16 @@ import {
   directionOfTag,
   formatMessage,
   isolate,
+  markWord,
+  needsRole,
   physicalSide,
+  refusalWord,
   resolveLocale,
+  screenName,
   stateWord,
   translate,
   urgencyWord,
+  withheldWord,
 } from '../src/index.ts';
 
 describe('translate', () => {
@@ -41,6 +46,11 @@ describe('translate', () => {
     expect(stateWord('en', 'tasks.gates', 'not_met')).toBe('Not met');
     expect(stateWord('en', 'tasks', 'needs_person')).toBe('Needs you');
     expect(urgencyWord('en', 'fyi')).toBe('For your information');
+    expect(needsRole('en', 'admin')).toBe('Needs an admin');
+    expect(refusalWord('en', 'budget')).toBe('The budget is spent');
+    expect(screenName('en', 'Main')).toBe('Today');
+    expect(markWord('en', 'step', { n: 2, what: 'Send for approval' })).toBe('Step 2, at Send for approval');
+    expect(withheldWord('en', 5)).toBe('under 5');
     expect(designPhrases('en').runsAloneUntil('Mon 1 Feb')).toBe('Runs alone until Mon 1 Feb');
   });
 

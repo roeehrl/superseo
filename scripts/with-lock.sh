@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Runs a heavy command (an export of an app, Playwright, all the tests of a package) while no other one runs.
+# The machine is shared and has no swap, so everyone puts this before such a command:
+#   bash scripts/with-lock.sh pnpm --filter @superseo/ui test
+# A command inside one that holds the lock already runs at once. WITH_LOCK_WAIT is how many seconds to wait
+# for the lock, an hour without it. WITH_LOCK_LIMIT is how long the command may take, half an hour without it.
+set -euo pipefail
+[ "$#" -gt 0 ] || { echo "with-lock.sh <command> [arguments]" >&2; exit 2; }
+if [ -n "${WITH_LOCK_HELD:-}" ]; then exec "$@"; fi
+
+# One place for everyone, whatever TMPDIR says.
+lock="/tmp/superseo-heavy-$(id -u).lock"
+holder="$lock.holder"
+wait="${WITH_LOCK_WAIT:-3600}"
+
+exec 9>"$lock"
+if ! flock --nonblock 9; then
+  echo "Waiting for the heavy lock. It runs: $(cat "$holder" 2>/dev/null || echo unknown)" >&2
+  flock --timeout "$wait" 9 || { echo "Waited $wait seconds for the heavy lock." >&2; exit 75; }
+fi
+printf '%s\n' "$*" >"$holder"
+
+# The command does not inherit the lock: something it left running would hold it for ever. It is a group of
+# its own, so that stopping this script stops all of it.
+export WITH_LOCK_HELD=1
+timeout --kill-after=20 "${WITH_LOCK_LIMIT:-1800}" "$@" 9>&- &
+child=$!
+trap 'kill -TERM "$child" 2>/dev/null || true' INT TERM HUP
+status=0
+wait "$child" || status=$?
+# A signal ends the first wait before the command has ended.
+while kill -0 "$child" 2>/dev/null; do wait "$child" || status=$?; done
+if [ "$status" = 124 ]; then echo "Stopped after ${WITH_LOCK_LIMIT:-1800} seconds: $*" >&2; fi
+rm -f "$holder"
+exit "$status"

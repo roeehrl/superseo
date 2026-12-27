@@ -1,0 +1,2805 @@
+{
+  "paths": {
+    "/v1/notification/list": {
+      "get": {
+        "operationId": "notification.list",
+        "summary": "Lists the notices that reached the caller, each with its urgency (`stop`, `needs_you` or `fyi`), what it is about, and who acted on it or left it until when.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "notification_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "record_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "urgencies",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["stop", "needs_you", "fyi"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "is_open",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          {
+            "name": "is_new",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "event": { "type": "string" },
+                                  "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["sent", "nudged", "escalated", "snoozed", "acted", "closed"]
+                                  },
+                                  "product": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "key": { "type": "string" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "key", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "record": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": { "type": "string" },
+                                      "id": { "type": "string", "format": "uuid" },
+                                      "state": { "type": ["string", "null"] },
+                                      "is_gone": { "type": "boolean" }
+                                    },
+                                    "required": ["kind", "id", "state", "is_gone"],
+                                    "additionalProperties": false
+                                  },
+                                  "opens": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "screen": { "type": "string" },
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": { "type": "string" },
+                                            "additionalProperties": { "type": "string" }
+                                          },
+                                          "path": { "type": "string" }
+                                        },
+                                        "required": ["screen", "params", "path"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "object",
+                                    "properties": {
+                                      "subject": { "type": "string" },
+                                      "line": { "type": "string" },
+                                      "why": { "type": "string" },
+                                      "if_nobody_acts": { "type": "string" },
+                                      "action": { "type": "string" }
+                                    },
+                                    "required": ["subject", "line", "why", "if_nobody_acts", "action"],
+                                    "additionalProperties": false
+                                  },
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "ends_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "is_new": { "type": "boolean" },
+                                  "opened_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "belongs_to": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "via": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["id", "name", "via"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "nudged": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "next_at": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["count", "next_at"],
+                                    "additionalProperties": false
+                                  },
+                                  "also_told": {
+                                    "type": "object",
+                                    "properties": {
+                                      "backup_person_at": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "owners_at": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["backup_person_at", "owners_at"],
+                                    "additionalProperties": false
+                                  },
+                                  "left": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "anyOf": [
+                                                      { "type": "string", "format": "uuid" },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "name": { "type": "string" },
+                                                  "via": { "type": ["string", "null"] }
+                                                },
+                                                "required": ["id", "name", "via"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "until": { "type": "string", "format": "date-time" },
+                                          "is_on": { "type": "boolean" }
+                                        },
+                                        "required": ["by", "until", "is_on"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "acted": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "anyOf": [
+                                                      { "type": "string", "format": "uuid" },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "name": { "type": "string" },
+                                                  "via": { "type": ["string", "null"] }
+                                                },
+                                                "required": ["id", "name", "via"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "at": { "type": "string", "format": "date-time" }
+                                        },
+                                        "required": ["by", "at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "closed": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "event": { "type": ["string", "null"] },
+                                          "at": { "type": "string", "format": "date-time" }
+                                        },
+                                        "required": ["event", "at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "can_leave": { "type": "boolean" },
+                                  "why_not_leave": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "needs": { "type": "string" },
+                                          "text": { "type": "string" }
+                                        },
+                                        "required": ["needs", "text"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "event",
+                                  "urgency",
+                                  "state",
+                                  "product",
+                                  "record",
+                                  "opens",
+                                  "text",
+                                  "at",
+                                  "ends_at",
+                                  "is_new",
+                                  "opened_at",
+                                  "belongs_to",
+                                  "nudged",
+                                  "also_told",
+                                  "left",
+                                  "acted",
+                                  "closed",
+                                  "can_leave",
+                                  "why_not_leave"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "counts": {
+                              "type": "object",
+                              "properties": {
+                                "new": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "open": {
+                                  "type": "object",
+                                  "properties": {
+                                    "stop": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "needs_you": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["stop", "needs_you"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["new", "open"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["items", "next_cursor", "counts"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/read_mark": {
+      "post": {
+        "operationId": "notification.read_mark",
+        "summary": "Marks notifications as read.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "notification_ids": {
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "type": "array",
+                        "items": { "type": "string", "format": "uuid" }
+                      },
+                      "all": { "type": "boolean", "const": true }
+                    },
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "marked": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "new": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["marked", "new"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/pref_get": {
+      "get": {
+        "operationId": "notification.pref_get",
+        "summary": "Returns the switches: each event against each channel.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "switches": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "enum": [
+                                      "standing.paused",
+                                      "mailbox.paused_itself",
+                                      "sequence.paused_itself",
+                                      "handoff.opened",
+                                      "handoff.lapsed",
+                                      "connection.lost",
+                                      "mailbox.access_lost",
+                                      "pause.started",
+                                      "runway.low",
+                                      "webhook.paused_itself",
+                                      "approval.requested",
+                                      "standing.proposed",
+                                      "standing.ending_soon",
+                                      "thread.reply_sorted",
+                                      "thread.needs_reading",
+                                      "product.profile_proposed",
+                                      "plan_item.proposed",
+                                      "campaign.proposed",
+                                      "revision.proposed",
+                                      "lesson.proposed",
+                                      "standing.released",
+                                      "decision.defaulted",
+                                      "task.needs_person",
+                                      "task.due",
+                                      "placement.live",
+                                      "insight.saved",
+                                      "experiment.read",
+                                      "budget.warned"
+                                    ]
+                                  },
+                                  "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                  "channels": {
+                                    "type": "object",
+                                    "properties": {
+                                      "push": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "email": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "in_app": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": ["push", "email", "in_app"],
+                                    "additionalProperties": false
+                                  },
+                                  "last_sent_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_7_days": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["event", "urgency", "channels", "last_sent_at", "last_7_days"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "push_devices": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["switches", "push_devices"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/pref_set": {
+      "post": {
+        "operationId": "notification.pref_set",
+        "summary": "Changes one switch. A channel may be turned off for `needs_you` and `fyi` notices. The last remaining channel of a `stop` notice cannot be.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "enum": [
+                          "standing.paused",
+                          "mailbox.paused_itself",
+                          "sequence.paused_itself",
+                          "handoff.opened",
+                          "handoff.lapsed",
+                          "connection.lost",
+                          "mailbox.access_lost",
+                          "pause.started",
+                          "runway.low",
+                          "webhook.paused_itself",
+                          "approval.requested",
+                          "standing.proposed",
+                          "standing.ending_soon",
+                          "thread.reply_sorted",
+                          "thread.needs_reading",
+                          "product.profile_proposed",
+                          "plan_item.proposed",
+                          "campaign.proposed",
+                          "revision.proposed",
+                          "lesson.proposed",
+                          "standing.released",
+                          "decision.defaulted",
+                          "task.needs_person",
+                          "task.due",
+                          "placement.live",
+                          "insight.saved",
+                          "experiment.read",
+                          "budget.warned"
+                        ]
+                      },
+                      "channel": { "type": "string", "enum": ["push", "email", "in_app"] },
+                      "is_on": { "type": "boolean" }
+                    },
+                    "required": ["event", "channel", "is_on"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "standing.paused",
+                                "mailbox.paused_itself",
+                                "sequence.paused_itself",
+                                "handoff.opened",
+                                "handoff.lapsed",
+                                "connection.lost",
+                                "mailbox.access_lost",
+                                "pause.started",
+                                "runway.low",
+                                "webhook.paused_itself",
+                                "approval.requested",
+                                "standing.proposed",
+                                "standing.ending_soon",
+                                "thread.reply_sorted",
+                                "thread.needs_reading",
+                                "product.profile_proposed",
+                                "plan_item.proposed",
+                                "campaign.proposed",
+                                "revision.proposed",
+                                "lesson.proposed",
+                                "standing.released",
+                                "decision.defaulted",
+                                "task.needs_person",
+                                "task.due",
+                                "placement.live",
+                                "insight.saved",
+                                "experiment.read",
+                                "budget.warned"
+                              ]
+                            },
+                            "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                            "channels": {
+                              "type": "object",
+                              "properties": {
+                                "push": {
+                                  "type": "object",
+                                  "properties": {
+                                    "is_on": { "type": "boolean" },
+                                    "by_default": { "type": "boolean" },
+                                    "sends": {
+                                      "type": "string",
+                                      "enum": [
+                                        "at_once",
+                                        "at_once_outside_quiet_hours",
+                                        "at_once_if_ends_within_window",
+                                        "in_digest",
+                                        "never"
+                                      ]
+                                    },
+                                    "is_locked": { "type": "boolean" },
+                                    "why_locked": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["is_on", "by_default", "sends", "is_locked", "why_locked"],
+                                  "additionalProperties": false
+                                },
+                                "email": {
+                                  "type": "object",
+                                  "properties": {
+                                    "is_on": { "type": "boolean" },
+                                    "by_default": { "type": "boolean" },
+                                    "sends": {
+                                      "type": "string",
+                                      "enum": [
+                                        "at_once",
+                                        "at_once_outside_quiet_hours",
+                                        "at_once_if_ends_within_window",
+                                        "in_digest",
+                                        "never"
+                                      ]
+                                    },
+                                    "is_locked": { "type": "boolean" },
+                                    "why_locked": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["is_on", "by_default", "sends", "is_locked", "why_locked"],
+                                  "additionalProperties": false
+                                },
+                                "in_app": {
+                                  "type": "object",
+                                  "properties": {
+                                    "is_on": { "type": "boolean" },
+                                    "by_default": { "type": "boolean" },
+                                    "sends": {
+                                      "type": "string",
+                                      "enum": [
+                                        "at_once",
+                                        "at_once_outside_quiet_hours",
+                                        "at_once_if_ends_within_window",
+                                        "in_digest",
+                                        "never"
+                                      ]
+                                    },
+                                    "is_locked": { "type": "boolean" },
+                                    "why_locked": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["is_on", "by_default", "sends", "is_locked", "why_locked"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["push", "email", "in_app"],
+                              "additionalProperties": false
+                            },
+                            "last_sent_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_7_days": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["event", "urgency", "channels", "last_sent_at", "last_7_days"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/pref_reset": {
+      "post": {
+        "operationId": "notification.pref_reset",
+        "summary": "Returns every one of the caller's switches to its start value.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": { "type": "object", "properties": {}, "additionalProperties": false },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "switches": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "enum": [
+                                      "standing.paused",
+                                      "mailbox.paused_itself",
+                                      "sequence.paused_itself",
+                                      "handoff.opened",
+                                      "handoff.lapsed",
+                                      "connection.lost",
+                                      "mailbox.access_lost",
+                                      "pause.started",
+                                      "runway.low",
+                                      "webhook.paused_itself",
+                                      "approval.requested",
+                                      "standing.proposed",
+                                      "standing.ending_soon",
+                                      "thread.reply_sorted",
+                                      "thread.needs_reading",
+                                      "product.profile_proposed",
+                                      "plan_item.proposed",
+                                      "campaign.proposed",
+                                      "revision.proposed",
+                                      "lesson.proposed",
+                                      "standing.released",
+                                      "decision.defaulted",
+                                      "task.needs_person",
+                                      "task.due",
+                                      "placement.live",
+                                      "insight.saved",
+                                      "experiment.read",
+                                      "budget.warned"
+                                    ]
+                                  },
+                                  "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                  "channels": {
+                                    "type": "object",
+                                    "properties": {
+                                      "push": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "email": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "in_app": {
+                                        "type": "object",
+                                        "properties": {
+                                          "is_on": { "type": "boolean" },
+                                          "by_default": { "type": "boolean" },
+                                          "sends": {
+                                            "type": "string",
+                                            "enum": [
+                                              "at_once",
+                                              "at_once_outside_quiet_hours",
+                                              "at_once_if_ends_within_window",
+                                              "in_digest",
+                                              "never"
+                                            ]
+                                          },
+                                          "is_locked": { "type": "boolean" },
+                                          "why_locked": { "type": ["string", "null"] }
+                                        },
+                                        "required": [
+                                          "is_on",
+                                          "by_default",
+                                          "sends",
+                                          "is_locked",
+                                          "why_locked"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": ["push", "email", "in_app"],
+                                    "additionalProperties": false
+                                  },
+                                  "last_sent_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_7_days": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["event", "urgency", "channels", "last_sent_at", "last_7_days"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "push_devices": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["switches", "push_devices"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/schedule_get": {
+      "get": {
+        "operationId": "notification.schedule_get",
+        "summary": "Returns the caller's own quiet hours, the time of their daily digest and the day of their weekly review.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "quiet_hours": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                                    "until": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" }
+                                  },
+                                  "required": ["from", "until"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "time_zone": { "type": "string" },
+                            "time_zone_is_own": { "type": "boolean" },
+                            "digest_on": { "type": "boolean" },
+                            "digest_at": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                            "digest_at_is_own": { "type": "boolean" },
+                            "next_digest_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "review_day": {
+                              "type": "string",
+                              "enum": [
+                                "monday",
+                                "tuesday",
+                                "wednesday",
+                                "thursday",
+                                "friday",
+                                "saturday",
+                                "sunday"
+                              ]
+                            },
+                            "review_day_is_own": { "type": "boolean" },
+                            "next_review_on": { "type": "string", "format": "date" },
+                            "last_review": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "opened_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "closed_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["opened_at", "closed_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "quiet_hours",
+                            "time_zone",
+                            "time_zone_is_own",
+                            "digest_on",
+                            "digest_at",
+                            "digest_at_is_own",
+                            "next_digest_at",
+                            "review_day",
+                            "review_day_is_own",
+                            "next_review_on",
+                            "last_review"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/schedule_set": {
+      "post": {
+        "operationId": "notification.schedule_set",
+        "summary": "Sets the caller's own quiet hours, the time of their daily digest and the day of their weekly review. Quiet hours never hold back a `stop` notice.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "quiet_hours": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "from": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                              "until": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" }
+                            },
+                            "required": ["from", "until"],
+                            "additionalProperties": false
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "time_zone": {
+                        "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }]
+                      },
+                      "digest_on": { "type": "boolean" },
+                      "digest_at": {
+                        "anyOf": [
+                          { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                          { "type": "null" }
+                        ]
+                      },
+                      "review_day": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "monday",
+                              "tuesday",
+                              "wednesday",
+                              "thursday",
+                              "friday",
+                              "saturday",
+                              "sunday"
+                            ]
+                          },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "quiet_hours": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                                    "until": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" }
+                                  },
+                                  "required": ["from", "until"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "time_zone": { "type": "string" },
+                            "time_zone_is_own": { "type": "boolean" },
+                            "digest_on": { "type": "boolean" },
+                            "digest_at": { "type": "string", "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$" },
+                            "digest_at_is_own": { "type": "boolean" },
+                            "next_digest_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "review_day": {
+                              "type": "string",
+                              "enum": [
+                                "monday",
+                                "tuesday",
+                                "wednesday",
+                                "thursday",
+                                "friday",
+                                "saturday",
+                                "sunday"
+                              ]
+                            },
+                            "review_day_is_own": { "type": "boolean" },
+                            "next_review_on": { "type": "string", "format": "date" },
+                            "last_review": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "opened_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "closed_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["opened_at", "closed_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "quiet_hours",
+                            "time_zone",
+                            "time_zone_is_own",
+                            "digest_on",
+                            "digest_at",
+                            "digest_at_is_own",
+                            "next_digest_at",
+                            "review_day",
+                            "review_day_is_own",
+                            "next_review_on",
+                            "last_review"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/test_send": {
+      "post": {
+        "operationId": "notification.test_send",
+        "summary": "Sends one test notice to the caller's own devices.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": { "type": "object", "properties": {}, "additionalProperties": false },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "devices": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["devices"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/device_list": {
+      "get": {
+        "operationId": "notification.device_list",
+        "summary": "Lists the caller's devices.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "kind": { "type": "string", "enum": ["ios", "android", "web"] },
+                                  "name": { "type": "string" },
+                                  "push_on": { "type": "boolean" },
+                                  "last_push_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_seen_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "registered_at": { "type": "string", "format": "date-time" },
+                                  "is_this_one": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "name",
+                                  "push_on",
+                                  "last_push_at",
+                                  "last_seen_at",
+                                  "registered_at",
+                                  "is_this_one"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/device_register": {
+      "post": {
+        "operationId": "notification.device_register",
+        "summary": "Registers a phone for push notifications, or a desktop browser where the person allowed web push.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "enum": ["ios", "android", "web"] },
+                      "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                      "push_address": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                      "web_push_keys": {
+                        "type": "object",
+                        "properties": {
+                          "p256dh": { "type": "string", "maxLength": 200 },
+                          "auth": { "type": "string", "maxLength": 100 }
+                        },
+                        "required": ["p256dh", "auth"],
+                        "additionalProperties": false
+                      },
+                      "push_on": { "default": true, "type": "boolean" }
+                    },
+                    "required": ["kind", "name", "push_address"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": { "type": "string", "enum": ["ios", "android", "web"] },
+                            "name": { "type": "string" },
+                            "push_on": { "type": "boolean" },
+                            "last_push_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_seen_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "registered_at": { "type": "string", "format": "date-time" },
+                            "is_this_one": { "type": "boolean" }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "name",
+                            "push_on",
+                            "last_push_at",
+                            "last_seen_at",
+                            "registered_at",
+                            "is_this_one"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/device_remove": {
+      "post": {
+        "operationId": "notification.device_remove",
+        "summary": "Removes a device.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "device_id": { "type": "string", "format": "uuid" } },
+                    "required": ["device_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "device_id": { "type": "string", "format": "uuid" },
+                            "removed": { "type": "boolean", "const": true }
+                          },
+                          "required": ["device_id", "removed"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/rule_list": {
+      "get": {
+        "operationId": "notification.rule_list",
+        "summary": "Lists the platform's rules for notices: for each event its urgency, its channels, its nudge times and who is reached.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "urgencies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                  "chip": { "type": "string" },
+                                  "when": { "type": "string" },
+                                  "sends": {
+                                    "type": "object",
+                                    "properties": {
+                                      "in_app": {
+                                        "type": "string",
+                                        "enum": [
+                                          "at_once",
+                                          "at_once_outside_quiet_hours",
+                                          "at_once_if_ends_within_window",
+                                          "in_digest",
+                                          "never"
+                                        ]
+                                      },
+                                      "push": {
+                                        "type": "string",
+                                        "enum": [
+                                          "at_once",
+                                          "at_once_outside_quiet_hours",
+                                          "at_once_if_ends_within_window",
+                                          "in_digest",
+                                          "never"
+                                        ]
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "enum": [
+                                          "at_once",
+                                          "at_once_outside_quiet_hours",
+                                          "at_once_if_ends_within_window",
+                                          "in_digest",
+                                          "never"
+                                        ]
+                                      }
+                                    },
+                                    "required": ["in_app", "push", "email"],
+                                    "additionalProperties": false
+                                  },
+                                  "held_by_quiet_hours": { "type": "boolean" },
+                                  "can_be_left": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "urgency",
+                                  "chip",
+                                  "when",
+                                  "sends",
+                                  "held_by_quiet_hours",
+                                  "can_be_left"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "enum": [
+                                      "standing.paused",
+                                      "mailbox.paused_itself",
+                                      "sequence.paused_itself",
+                                      "handoff.opened",
+                                      "handoff.lapsed",
+                                      "connection.lost",
+                                      "mailbox.access_lost",
+                                      "pause.started",
+                                      "runway.low",
+                                      "webhook.paused_itself",
+                                      "approval.requested",
+                                      "standing.proposed",
+                                      "standing.ending_soon",
+                                      "thread.reply_sorted",
+                                      "thread.needs_reading",
+                                      "product.profile_proposed",
+                                      "plan_item.proposed",
+                                      "campaign.proposed",
+                                      "revision.proposed",
+                                      "lesson.proposed",
+                                      "standing.released",
+                                      "decision.defaulted",
+                                      "task.needs_person",
+                                      "task.due",
+                                      "placement.live",
+                                      "insight.saved",
+                                      "experiment.read",
+                                      "budget.warned"
+                                    ]
+                                  },
+                                  "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                  "channels": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": ["in_app", "push", "email", "digest"]
+                                    }
+                                  },
+                                  "when": { "type": ["string", "null"] },
+                                  "nudges": {
+                                    "type": "object",
+                                    "properties": {
+                                      "after_minutes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "every_minutes": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "before_end_minutes": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["after_minutes", "every_minutes", "before_end_minutes"],
+                                    "additionalProperties": false
+                                  },
+                                  "reaches": {
+                                    "type": "string",
+                                    "enum": [
+                                      "record_owner",
+                                      "asked_person",
+                                      "approvers",
+                                      "record_owner_and_owners"
+                                    ]
+                                  },
+                                  "backup_person_after_minutes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "owners_after_minutes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "event",
+                                  "urgency",
+                                  "channels",
+                                  "when",
+                                  "nudges",
+                                  "reaches",
+                                  "backup_person_after_minutes",
+                                  "owners_after_minutes"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["urgencies", "rules"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/delivery_list": {
+      "get": {
+        "operationId": "notification.delivery_list",
+        "summary": "Lists what was sent: each notice with its channel, to whom, when, whether it was opened and who acted on it. The caller's own, or everyone's for an admin.",
+        "tags": ["notification"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "notification_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "urgencies",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["stop", "needs_you", "fyi"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "channels",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["in_app", "push", "email", "digest"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "default": ["sent", "failed"],
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["sent", "waiting", "dropped", "failed"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "notice": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": { "type": "string", "format": "uuid" },
+                                      "event": { "type": "string" },
+                                      "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["sent", "nudged", "escalated", "snoozed", "acted", "closed"]
+                                      },
+                                      "product": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": { "type": "string", "format": "uuid" },
+                                              "key": { "type": "string" },
+                                              "name": { "type": "string" }
+                                            },
+                                            "required": ["id", "key", "name"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "record": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": { "type": "string" },
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "state": { "type": ["string", "null"] },
+                                          "is_gone": { "type": "boolean" }
+                                        },
+                                        "required": ["kind", "id", "state", "is_gone"],
+                                        "additionalProperties": false
+                                      },
+                                      "opens": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "screen": { "type": "string" },
+                                              "params": {
+                                                "type": "object",
+                                                "propertyNames": { "type": "string" },
+                                                "additionalProperties": { "type": "string" }
+                                              },
+                                              "path": { "type": "string" }
+                                            },
+                                            "required": ["screen", "params", "path"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "text": {
+                                        "type": "object",
+                                        "properties": {
+                                          "subject": { "type": "string" },
+                                          "line": { "type": "string" },
+                                          "why": { "type": "string" },
+                                          "if_nobody_acts": { "type": "string" },
+                                          "action": { "type": "string" }
+                                        },
+                                        "required": ["subject", "line", "why", "if_nobody_acts", "action"],
+                                        "additionalProperties": false
+                                      },
+                                      "left": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "by": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "id": {
+                                                        "anyOf": [
+                                                          { "type": "string", "format": "uuid" },
+                                                          { "type": "null" }
+                                                        ]
+                                                      },
+                                                      "name": { "type": "string" },
+                                                      "via": { "type": ["string", "null"] }
+                                                    },
+                                                    "required": ["id", "name", "via"],
+                                                    "additionalProperties": false
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "until": { "type": "string", "format": "date-time" },
+                                              "is_on": { "type": "boolean" }
+                                            },
+                                            "required": ["by", "until", "is_on"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "acted": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "by": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "id": {
+                                                        "anyOf": [
+                                                          { "type": "string", "format": "uuid" },
+                                                          { "type": "null" }
+                                                        ]
+                                                      },
+                                                      "name": { "type": "string" },
+                                                      "via": { "type": ["string", "null"] }
+                                                    },
+                                                    "required": ["id", "name", "via"],
+                                                    "additionalProperties": false
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "at": { "type": "string", "format": "date-time" }
+                                            },
+                                            "required": ["by", "at"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "closed": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "event": { "type": ["string", "null"] },
+                                              "at": { "type": "string", "format": "date-time" }
+                                            },
+                                            "required": ["event", "at"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "event",
+                                      "urgency",
+                                      "state",
+                                      "product",
+                                      "record",
+                                      "opens",
+                                      "text",
+                                      "left",
+                                      "acted",
+                                      "closed"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "to": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                      },
+                                      "name": { "type": "string" },
+                                      "via": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["id", "name", "via"],
+                                    "additionalProperties": false
+                                  },
+                                  "channel": {
+                                    "type": "string",
+                                    "enum": ["in_app", "push", "email", "digest"]
+                                  },
+                                  "step": { "type": "string", "enum": ["first", "nudge", "escalation"] },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["sent", "waiting", "dropped", "failed"]
+                                  },
+                                  "due_at": { "type": "string", "format": "date-time" },
+                                  "sent_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "opened_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "why_not": { "type": ["string", "null"] }
+                                },
+                                "required": [
+                                  "id",
+                                  "notice",
+                                  "to",
+                                  "channel",
+                                  "step",
+                                  "state",
+                                  "due_at",
+                                  "sent_at",
+                                  "opened_at",
+                                  "why_not"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notification/snooze": {
+      "post": {
+        "operationId": "notification.snooze",
+        "summary": "Leaves a `stop` or `needs_you` notice until a date, 28 days ahead at most: the nudges stop until then, the thing stays as it is, and every screen that shows it says who left it and until when. With no date it ends the snooze.",
+        "tags": ["notification"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "notification_id": { "type": "string", "format": "uuid" },
+                      "until": {
+                        "default": null,
+                        "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                      }
+                    },
+                    "required": ["notification_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "event": { "type": "string" },
+                            "urgency": { "type": "string", "enum": ["stop", "needs_you", "fyi"] },
+                            "state": {
+                              "type": "string",
+                              "enum": ["sent", "nudged", "escalated", "snoozed", "acted", "closed"]
+                            },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "key": { "type": "string" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "key", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "record": {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string" },
+                                "id": { "type": "string", "format": "uuid" },
+                                "state": { "type": ["string", "null"] },
+                                "is_gone": { "type": "boolean" }
+                              },
+                              "required": ["kind", "id", "state", "is_gone"],
+                              "additionalProperties": false
+                            },
+                            "opens": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "screen": { "type": "string" },
+                                    "params": {
+                                      "type": "object",
+                                      "propertyNames": { "type": "string" },
+                                      "additionalProperties": { "type": "string" }
+                                    },
+                                    "path": { "type": "string" }
+                                  },
+                                  "required": ["screen", "params", "path"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "text": {
+                              "type": "object",
+                              "properties": {
+                                "subject": { "type": "string" },
+                                "line": { "type": "string" },
+                                "why": { "type": "string" },
+                                "if_nobody_acts": { "type": "string" },
+                                "action": { "type": "string" }
+                              },
+                              "required": ["subject", "line", "why", "if_nobody_acts", "action"],
+                              "additionalProperties": false
+                            },
+                            "at": { "type": "string", "format": "date-time" },
+                            "ends_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "is_new": { "type": "boolean" },
+                            "opened_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "belongs_to": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "nudged": {
+                              "type": "object",
+                              "properties": {
+                                "count": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "next_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["count", "next_at"],
+                              "additionalProperties": false
+                            },
+                            "also_told": {
+                              "type": "object",
+                              "properties": {
+                                "backup_person_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "owners_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["backup_person_at", "owners_at"],
+                              "additionalProperties": false
+                            },
+                            "left": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "until": { "type": "string", "format": "date-time" },
+                                    "is_on": { "type": "boolean" }
+                                  },
+                                  "required": ["by", "until", "is_on"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "acted": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "event": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["event", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "can_leave": { "type": "boolean" },
+                            "why_not_leave": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "needs": { "type": "string" },
+                                    "text": { "type": "string" }
+                                  },
+                                  "required": ["needs", "text"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "event",
+                            "urgency",
+                            "state",
+                            "product",
+                            "record",
+                            "opens",
+                            "text",
+                            "at",
+                            "ends_at",
+                            "is_new",
+                            "opened_at",
+                            "belongs_to",
+                            "nudged",
+                            "also_told",
+                            "left",
+                            "acted",
+                            "closed",
+                            "can_leave",
+                            "why_not_leave"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

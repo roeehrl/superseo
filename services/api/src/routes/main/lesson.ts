@@ -1,12 +1,11 @@
 import contracts from '@superseo/api-contract/ops/main/lesson';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import decide from './lesson/decide.ts';
+import propose from './lesson/propose.ts';
+import read from './lesson/read.ts';
 
 export default mainRoutes(contracts, {
-  'lesson.list': unbuilt,
-  'lesson.get': unbuilt,
-  'lesson.shared_get': unbuilt,
-  'lesson.propose': unbuilt,
-  'lesson.accept': unbuilt,
-  'lesson.reject': unbuilt,
-  'lesson.rollback': unbuilt,
+  ...read,
+  ...propose,
+  ...decide,
 });

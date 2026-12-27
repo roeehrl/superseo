@@ -1,0 +1,1082 @@
+{
+  "paths": {
+    "/v1/budget/get": {
+      "get": {
+        "operationId": "budget.get",
+        "summary": "Returns the budgets by organization, product, campaign and agent, with what is spent.",
+        "tags": ["budget"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "budgets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "subject": {
+                                    "type": "string",
+                                    "enum": ["organization", "product", "campaign", "agent", "connection"]
+                                  },
+                                  "subject_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "name": { "type": "string" },
+                                  "product_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "period": { "type": "string", "enum": ["day", "month"] },
+                                  "amount_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "spent_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "left_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "percent": { "type": "number" },
+                                  "state": { "type": "string", "enum": ["open", "warned", "spent"] },
+                                  "period_starts_at": { "type": "string", "format": "date-time" },
+                                  "period_ends_at": { "type": "string", "format": "date-time" },
+                                  "pace_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "set_by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "via": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["id", "name", "via"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "set_at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": [
+                                  "id",
+                                  "subject",
+                                  "subject_id",
+                                  "name",
+                                  "product_id",
+                                  "period",
+                                  "amount_micros",
+                                  "spent_micros",
+                                  "left_micros",
+                                  "percent",
+                                  "state",
+                                  "period_starts_at",
+                                  "period_ends_at",
+                                  "pace_micros",
+                                  "set_by",
+                                  "set_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "spent": {
+                              "type": "object",
+                              "properties": {
+                                "day_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "month_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["day_micros", "month_micros"],
+                              "additionalProperties": false
+                            },
+                            "by_product": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "product": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "day_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "month_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["product", "day_micros", "month_micros"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "days": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": { "type": "string", "format": "date" },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["day", "cost_micros"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "run_defaults": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "agent_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "orchestrator",
+                                      "supervisor",
+                                      "learner",
+                                      "researcher",
+                                      "auditor",
+                                      "planner",
+                                      "listener",
+                                      "drafter",
+                                      "reviewer",
+                                      "outreach",
+                                      "sorter",
+                                      "analyst",
+                                      "operator",
+                                      "custom"
+                                    ]
+                                  },
+                                  "agent_name": { "type": "string" },
+                                  "budget_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["agent_type", "agent_name", "budget_micros"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "plan_day_limit_micros": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "reserve_percent": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "time_zone": { "type": "string" },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "budgets",
+                            "spent",
+                            "by_product",
+                            "days",
+                            "run_defaults",
+                            "plan_day_limit_micros",
+                            "reserve_percent",
+                            "time_zone",
+                            "read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/budget/ledger": {
+      "get": {
+        "operationId": "budget.ledger",
+        "summary": "Returns the cost ledger by day, agent type, provider and tier.",
+        "tags": ["budget"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "agent_types",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "orchestrator",
+                      "supervisor",
+                      "learner",
+                      "researcher",
+                      "auditor",
+                      "planner",
+                      "listener",
+                      "drafter",
+                      "reviewer",
+                      "outreach",
+                      "sorter",
+                      "analyst",
+                      "operator",
+                      "custom"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "agent_type", "type": "string", "enum": ["agent_type", "product", "run"] }
+          },
+          {
+            "name": "by_day",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "default": true, "type": "boolean" } } }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "from": { "type": "string", "format": "date" },
+                            "to": { "type": "string", "format": "date" },
+                            "time_zone": { "type": "string" },
+                            "rows": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "agent_type": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "orchestrator",
+                                          "supervisor",
+                                          "learner",
+                                          "researcher",
+                                          "auditor",
+                                          "planner",
+                                          "listener",
+                                          "drafter",
+                                          "reviewer",
+                                          "outreach",
+                                          "sorter",
+                                          "analyst",
+                                          "operator",
+                                          "custom"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "agent_name": { "type": ["string", "null"] },
+                                  "product": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "run_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "provider": { "type": "string" },
+                                  "tier": { "type": ["string", "null"] },
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "input_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cached_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "output_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "day",
+                                  "agent_type",
+                                  "agent_name",
+                                  "product",
+                                  "run_id",
+                                  "provider",
+                                  "tier",
+                                  "calls",
+                                  "input_tokens",
+                                  "cached_tokens",
+                                  "output_tokens",
+                                  "cost_micros"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "cut": { "type": "boolean" },
+                            "total": {
+                              "type": "object",
+                              "properties": {
+                                "calls": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "cost_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "input_tokens": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "output_tokens": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["calls", "cost_micros", "input_tokens", "output_tokens"],
+                              "additionalProperties": false
+                            },
+                            "today": {
+                              "type": "object",
+                              "properties": {
+                                "calls": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "cost_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["calls", "cost_micros"],
+                              "additionalProperties": false
+                            },
+                            "by_provider": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "provider": { "type": "string" }
+                                },
+                                "required": ["calls", "cost_micros", "provider"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_tier": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "tier": { "type": ["string", "null"] }
+                                },
+                                "required": ["calls", "cost_micros", "tier"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "time_zone",
+                            "rows",
+                            "cut",
+                            "total",
+                            "today",
+                            "by_provider",
+                            "by_tier",
+                            "read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/budget/quota_get": {
+      "get": {
+        "operationId": "budget.quota_get",
+        "summary": "Returns queues and provider quotas with their use.",
+        "tags": ["budget"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "queues": {
+                              "type": "object",
+                              "properties": {
+                                "runs": {
+                                  "type": "object",
+                                  "properties": {
+                                    "running": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "queued": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "places": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "oldest_queued_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["running", "queued", "places", "oldest_queued_at"],
+                                  "additionalProperties": false
+                                },
+                                "waits": {
+                                  "type": "object",
+                                  "properties": {
+                                    "for_a_person": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "for_a_timer": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["for_a_person", "for_a_timer"],
+                                  "additionalProperties": false
+                                },
+                                "browser_sessions": {
+                                  "type": "object",
+                                  "properties": {
+                                    "held": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "queued": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["held", "queued"],
+                                  "additionalProperties": false
+                                },
+                                "outbound_mail": {
+                                  "type": "object",
+                                  "properties": {
+                                    "queued": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "sent_today": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "cap_today": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["queued", "sent_today", "cap_today"],
+                                  "additionalProperties": false
+                                },
+                                "releases": {
+                                  "type": "object",
+                                  "properties": {
+                                    "queued": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "next_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["queued", "next_at"],
+                                  "additionalProperties": false
+                                },
+                                "collectors": {
+                                  "type": "object",
+                                  "properties": {
+                                    "queued": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "today": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "failed_today": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["queued", "today", "failed_today"],
+                                  "additionalProperties": false
+                                },
+                                "answer_samples": {
+                                  "type": "object",
+                                  "properties": {
+                                    "open": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "next_round_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "next_round_answers": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "next_round_cost_micros": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "open",
+                                    "next_round_at",
+                                    "next_round_answers",
+                                    "next_round_cost_micros"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "runs",
+                                "waits",
+                                "browser_sessions",
+                                "outbound_mail",
+                                "releases",
+                                "collectors",
+                                "answer_samples"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "what": { "type": "string" },
+                                  "unit": { "type": "string", "enum": ["count", "micros", "of_whole"] },
+                                  "used": { "type": ["number", "null"] },
+                                  "limit": { "type": ["number", "null"] },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "read_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "connection_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "provider",
+                                  "name",
+                                  "what",
+                                  "unit",
+                                  "used",
+                                  "limit",
+                                  "resets_at",
+                                  "read_at",
+                                  "connection_id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["queues", "quotas", "read_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/budget/set": {
+      "post": {
+        "operationId": "budget.set",
+        "summary": "Sets a budget by day or by month at one level.",
+        "tags": ["budget"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "enum": ["organization", "product", "campaign", "agent", "connection"]
+                      },
+                      "subject_id": { "type": "string", "format": "uuid" },
+                      "period": { "type": "string", "enum": ["day", "month"] },
+                      "amount_micros": {
+                        "anyOf": [
+                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": ["subject", "period", "amount_micros"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "budget": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "subject": {
+                                      "type": "string",
+                                      "enum": ["organization", "product", "campaign", "agent", "connection"]
+                                    },
+                                    "subject_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "product_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "period": { "type": "string", "enum": ["day", "month"] },
+                                    "amount_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "spent_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "left_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "percent": { "type": "number" },
+                                    "state": { "type": "string", "enum": ["open", "warned", "spent"] },
+                                    "period_starts_at": { "type": "string", "format": "date-time" },
+                                    "period_ends_at": { "type": "string", "format": "date-time" },
+                                    "pace_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "set_by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "set_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "subject",
+                                    "subject_id",
+                                    "name",
+                                    "product_id",
+                                    "period",
+                                    "amount_micros",
+                                    "spent_micros",
+                                    "left_micros",
+                                    "percent",
+                                    "state",
+                                    "period_starts_at",
+                                    "period_ends_at",
+                                    "pace_micros",
+                                    "set_by",
+                                    "set_at"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["budget"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,17 +1,8 @@
 import contracts from '@superseo/api-contract/ops/main/run';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import { activity } from './run/activity.ts';
+import { change } from './run/change.ts';
+import { read } from './run/read.ts';
+import { traces } from './run/traces.ts';
 
-export default mainRoutes(contracts, {
-  'run.list': unbuilt,
-  'run.get': unbuilt,
-  'run.step_get': unbuilt,
-  'run.activity': unbuilt,
-  'run.start': unbuilt,
-  'run.stop': unbuilt,
-  'run.retry': unbuilt,
-  'run.replay': unbuilt,
-  'run.fork': unbuilt,
-  'run.trace_export': unbuilt,
-  'run.trace_destination_get': unbuilt,
-  'run.trace_destination_set': unbuilt,
-});
+export default mainRoutes(contracts, { ...read, ...activity, ...change, ...traces });

@@ -201,6 +201,18 @@ export const sequenceMachine = {
       refused_when: ['Called without confirm: true'],
       source: '21 §12 row 12',
     },
+    {
+      from: ['running', 'paused', 'paused_itself'],
+      to: ['draft'],
+      cause: 'A fact that an unsent message rests on is taken away',
+      who: ['member', 'supervisor'],
+      operations: ['lead.fact_remove'],
+      events: ['sequence.returned'],
+      refused_when: [],
+      derived: true,
+      note: 'Row 10 names a change of the text by a person, and a running sequence alone. 14 §17 returns the sequence whatever it does at that moment: a paused one that is resumed would send the sentence.',
+      source: '14 §17',
+    },
   ],
   events: [
     'sequence.created',

@@ -92,6 +92,19 @@ export const invitationMachine = {
     },
     {
       from: ['open'],
+      to: ['cancelled'],
+      // 20 section 4: `customer.invite` is open to agents, and it is the way to invite a first owner again.
+      cause:
+        'The platform invites the first owner of an organization again. The link that was sent before stops working',
+      who: ['platform_admin'],
+      operations: ['customer.invite'],
+      events: [],
+      refused_when: ['The first owner came'],
+      derived: true,
+      source: '20',
+    },
+    {
+      from: ['open'],
       to: ['expired'],
       cause: '`expires_at` passes',
       who: ['job'],

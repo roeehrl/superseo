@@ -1,0 +1,335 @@
+/**
+ * The paid source of keyword data: volumes and related terms of Google Ads, by DataForSEO. Chapter 09
+ * section 4. Bing's free methods are in the connector of Bing Webmaster Tools.
+ *
+ * It is used in its standard form, where a task is set now and read an hour or more later: that costs about
+ * $0.06 for up to 1,000 keywords, and the form that answers at once costs half as much again. Setting the task
+ * is what is paid. Reading it is free for 30 days.
+ *
+ * https://docs.dataforseo.com/v3/keywords_data/google_ads/search_volume/task_post/ and the pages beside it
+ */
+import { z } from 'zod';
+import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
+import { ConnectorError } from '../../core/errors.ts';
+import { readPages } from '../../core/pages.ts';
+import { ask, provider, readFailure, resultOf } from './client.ts';
+
+/** https://dataforseo.com/pricing/keywords-data/google-ads */
+const taskMicros = 60_000;
+
+const functions = { volumes: 'search_volume', related: 'keywords_for_keywords' } as const;
+type TaskKind = keyof typeof functions;
+const kinds = z.enum(['volumes', 'related']);
+const pathOf = (kind: TaskKind, step: string) => `keywords_data/google_ads/${functions[kind]}/${step}`;
+
+const keyword = z.string().trim().min(1).max(80);
+const taskFields = {
+  /** Of the read `locations`. Left out: the whole world. */
+  location_code: z.int().positive().optional(),
+  /** Such as `en`. Left out: every language. */
+  language_code: z
+    .string()
+    .regex(/^[a-z]{2}(?:[-_][A-Za-z]{2,4})?$/)
+    .optional(),
+  /** Comes back with the task. One whose answer was lost is found by it (`find_task`), and not paid again. */
+  reference: z.string().min(1).max(255),
+};
+
+async function start(
+  context: ConnectorContext,
+  kind: TaskKind,
+  { reference, ...task }: { reference: string; keywords: string[] },
+): Promise<{ task_id: string; cost_micros: number }> {
+  try {
+    const { id, cost } = await ask(context, pathOf(kind, 'task_post'), {
+      json: [{ ...task, tag: reference }],
+    });
+    const cost_micros = Math.round(cost * 1_000_000);
+    context.cost(cost_micros);
+    return { task_id: id, cost_micros };
+  } catch (error) {
+    // Refused is not paid. One that nobody knows about stays counted.
+    if (error instanceof ConnectorError && error.kind !== 'unexpected_answer' && error.happened === 'no') {
+      context.cost(0);
+    }
+    throw error;
+  }
+}
+
+const rowSchema = z.object({
+  keyword: z.string(),
+  /** Where Google read the keyword as another one, the numbers are of that. Volumes alone have it. */
+  spell: z.string().nullish(),
+  /** Searches a month, on average. */
+  search_volume: z.int().nonnegative().nullable(),
+  competition_index: z.int().min(0).max(100).nullable(),
+  monthly_searches: z
+    .array(
+      z.object({
+        year: z.int(),
+        month: z.int().min(1).max(12),
+        search_volume: z.int().nonnegative().nullable(),
+      }),
+    )
+    .nullable(),
+});
+
+export type KeywordTask =
+  | { readonly state: 'waiting' }
+  /** It will not be ready any more. Only a new task gives the answer. */
+  | { readonly state: 'failed'; readonly reason: string }
+  | {
+      readonly state: 'ready';
+      readonly keywords: readonly {
+        readonly keyword: string;
+        readonly read_as: string | null;
+        /** Null: Google has too little of it, or does not tell. That is not a volume of 0. */
+        readonly volume: number | null;
+        /** How many advertisers want it, from 0 to 100. */
+        readonly competition_index: number | null;
+        /** Oldest first. `month` is `2026-11`. */
+        readonly months: readonly { readonly month: string; readonly volume: number | null }[];
+      }[];
+    };
+
+/** Handed over, and in the queue. */
+const waiting = [40601, 40602];
+const noResults = 40102;
+/** What stands behind it did not answer, or the task could not be done. */
+const failed = [40101, 40103];
+
+async function result(
+  context: ConnectorContext,
+  { kind, task_id }: { kind: TaskKind; task_id: string },
+): Promise<KeywordTask> {
+  const task = await ask(context, pathOf(kind, `task_get/${task_id}`), {
+    answers: [...waiting, ...failed, noResults],
+  });
+  // Created and not begun.
+  if (waiting.includes(task.status_code) || task.status_code === 20100) return { state: 'waiting' };
+  if (failed.includes(task.status_code)) return { state: 'failed', reason: task.status_message };
+  if (task.status_code === noResults) return { state: 'ready', keywords: [] };
+  return {
+    state: 'ready',
+    keywords: resultOf(task, rowSchema).map((row) => ({
+      keyword: row.keyword,
+      read_as: row.spell ?? null,
+      volume: row.search_volume,
+      competition_index: row.competition_index,
+      months: (row.monthly_searches ?? [])
+        .map(({ year, month, search_volume }) => ({
+          month: `${year}-${String(month).padStart(2, '0')}`,
+          volume: search_volume,
+        }))
+        .sort((a, b) => (a.month < b.month ? -1 : 1)),
+    })),
+  };
+}
+
+const month = 30 * 24 * 60 * 60_000;
+const mostListed = 1_000;
+/** `2027-01-12 09:00:00 +00:00`, as the source writes a moment. */
+const momentOf = (at: Date): string => `${at.toISOString().slice(0, 19).replace('T', ' ')} +00:00`;
+
+/**
+ * Looks through every task that was set since then, whatever became of it: `ready_tasks` does not have one that
+ * is still in the queue, which is where a task is for an hour or more after its answer was lost.
+ */
+async function findTask(
+  context: ConnectorContext,
+  { reference, since }: { reference: string; since: string },
+): Promise<{ task_id: string; kind: TaskKind; cost_micros: number | null }[]> {
+  const now = context.clock.now();
+  const from = new Date(since);
+  if (from >= now || now.getTime() - from.getTime() > month) {
+    throw new ConnectorError('invalid', 'since: the source tells the references of the last 30 days', {
+      provider,
+    });
+  }
+  const { items, next } = await readPages({
+    most_pages: 10,
+    async page(offset: number | null) {
+      const task = await ask(context, 'keywords_data/id_list', {
+        json: [
+          {
+            datetime_from: momentOf(from),
+            datetime_to: momentOf(now),
+            limit: mostListed,
+            offset: offset ?? 0,
+            sort: 'asc',
+            include_metadata: true,
+          },
+        ],
+        answers: [noResults],
+        repeat: 'safe',
+      });
+      const rows = resultOf(
+        task,
+        z.object({
+          id: z.string().min(1),
+          cost: z.number().nonnegative().nullish(),
+          metadata: z.object({ function: z.string().nullish(), tag: z.string().nullish() }).nullable(),
+        }),
+      );
+      return {
+        items: rows.flatMap(({ id: task_id, cost, metadata }) => {
+          const kind = kinds.options.find((one) => functions[one] === metadata?.function);
+          if (kind === undefined || metadata?.tag !== reference) return [];
+          return [{ task_id, kind, cost_micros: cost == null ? null : Math.round(cost * 1_000_000) }];
+        }),
+        next: rows.length < mostListed ? null : (offset ?? 0) + mostListed,
+      };
+    },
+    enough: (found) => found.length > 0,
+  });
+  if (items.length === 0 && next !== null) {
+    // An empty answer would say that it was never set.
+    throw new ConnectorError('invalid', 'since: more tasks were set since then than can be looked through', {
+      provider,
+    });
+  }
+  return items;
+}
+
+async function account(context: ConnectorContext) {
+  const [user] = resultOf(
+    await ask(context, 'appendix/user_data'),
+    z.object({ login: z.string().min(1), money: z.object({ balance: z.number() }) }),
+  );
+  if (user === undefined) {
+    throw new ConnectorError('unexpected_answer', 'The keyword data source named no account', { provider });
+  }
+  return user;
+}
+
+const capability = 'keywords.read';
+
+export default defineConnector({
+  provider,
+  hosts: ['api.dataforseo.com'],
+  capabilities: [capability],
+  // The smallest of its limits: the list of all tasks may be asked for 10 times a minute.
+  limits: [{ name: 'calls', scope: 'connection', amount: 10, per_ms: 60_000 }],
+  // A paid source waits for its budget: nothing is spent before a person set one (chapter 13 section 6).
+  month_budget_micros: 0,
+  public_fields: ['login'],
+  connect: {
+    kind: 'key',
+    fields: [
+      { name: 'login', label: 'API login', secret: false, required: true },
+      { name: 'password', label: 'API password', secret: true, required: true },
+    ],
+    async accept(context, { values }) {
+      const { login } = await account(context);
+      return {
+        credential: { login: values.login, password: values.password },
+        expires_at: null,
+        ends_at: null,
+        external_id: login.toLowerCase(),
+        external_name: login,
+        scopes: [],
+        can_write: false,
+        resources: [],
+      };
+    },
+  },
+  authorize(context, { headers }) {
+    const { login, password } = context.credential;
+    headers.set('authorization', `Basic ${Buffer.from(`${login}:${password}`).toString('base64')}`);
+  },
+  readError: readFailure,
+  async check(context) {
+    const { money } = await account(context);
+    return {
+      capabilities: {
+        [capability]:
+          money.balance * 1_000_000 >= taskMicros
+            ? { state: 'works' }
+            : { state: 'refused', reason: 'The account at the keyword data source has no money left' },
+      },
+      quota_used: null,
+    };
+  },
+  reads: {
+    /**
+     * Free. The code of a whole country or territory, for the two that start a task. Empty: the source has no
+     * numbers for it, and a task without the code would be about the whole world.
+     */
+    locations: read({
+      args: z.strictObject({
+        country: z
+          .string()
+          .regex(/^[a-z]{2}$/i)
+          .transform((given) => given.toLowerCase()),
+      }),
+      capability,
+      async run(context, { country }) {
+        const rows = resultOf(
+          await ask(context, `keywords_data/google_ads/locations/${country}`),
+          z.object({
+            location_code: z.int(),
+            location_name: z.string(),
+            country_iso_code: z.string(),
+            location_code_parent: z.int().nullable(),
+          }),
+        );
+        return (
+          rows
+            // By its place and not its type: Hong Kong, Taiwan and Puerto Rico are each a `Region`.
+            .filter(({ location_code_parent }) => location_code_parent === null)
+            .map(({ location_code, location_name: name, country_iso_code }) => ({
+              location_code,
+              name,
+              country: country_iso_code.toLowerCase(),
+            }))
+        );
+      },
+    }),
+    start_volumes: read({
+      args: z.strictObject({
+        keywords: z
+          .array(keyword.refine((words) => words.split(/\s+/).length <= 10, 'A keyword has up to 10 words'))
+          .min(1)
+          .max(1_000),
+        ...taskFields,
+      }),
+      capability,
+      cost_micros: () => taskMicros,
+      run: (context, args) => start(context, 'volumes', args),
+    }),
+    start_related: read({
+      args: z.strictObject({ keywords: z.array(keyword).min(1).max(20), ...taskFields }),
+      capability,
+      cost_micros: () => taskMicros,
+      run: (context, args) => start(context, 'related', args),
+    }),
+    /** Free. The tasks of three days that are ready and were not read yet. */
+    ready_tasks: read({
+      args: z.strictObject({ kind: kinds }),
+      capability,
+      async run(context, { kind }) {
+        const rows = resultOf(
+          await ask(context, pathOf(kind, 'tasks_ready')),
+          z.object({ id: z.string(), tag: z.string().nullish() }),
+        );
+        return rows.map(({ id: task_id, tag }) => ({ task_id, reference: tag ?? null }));
+      },
+    }),
+    /**
+     * Free. The tasks with this reference that were set since then, also those in the queue. Ask it after a
+     * start whose outcome is unknown, before another one is paid.
+     */
+    find_task: read({
+      args: z.strictObject({ reference: taskFields.reference, since: z.iso.datetime() }),
+      capability,
+      run: findTask,
+    }),
+    /** Free, for 30 days. */
+    result: read({
+      args: z.strictObject({ kind: kinds, task_id: z.string().regex(/^[\w-]{1,64}$/) }),
+      capability,
+      run: result,
+    }),
+  },
+  writes: {},
+});

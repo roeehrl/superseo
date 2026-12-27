@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing.ts",
+    "./testing/browser": "./src/browser/test/world.ts",
     "./testing/release": "./src/domain/release/test/world.ts",
     "./adapters": "./src/adapters/index.ts",
     "./auth": "./src/auth/index.ts",
@@ -33,8 +34,10 @@
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/lib-storage": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@fastify/websocket": "^11.3.8",
     "@superseo/agents": "workspace:*",
     "@superseo/api-contract": "workspace:*",
+    "@superseo/browser-protocol": "workspace:*",
     "@superseo/connectors": "workspace:*",
     "@superseo/db": "workspace:*",
     "@superseo/guardrails": "workspace:*",

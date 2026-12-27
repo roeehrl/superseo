@@ -1,0 +1,708 @@
+{
+  "paths": {
+    "/v1/approval/list": {
+      "get": {
+        "operationId": "approval.list",
+        "summary": "Lists the approval requests of the admin registry by state: who asked, for which operation and which organization.",
+        "tags": ["approval"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["pending", "approved", "rejected", "expired", "used"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "operation": { "type": "string" },
+                                  "does": { "type": "string" },
+                                  "organization": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "asked_by": {
+                                    "type": "object",
+                                    "properties": {
+                                      "identity_id": { "type": "string", "format": "uuid" },
+                                      "name": { "type": "string" },
+                                      "via": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["identity_id", "name", "via"],
+                                    "additionalProperties": false
+                                  },
+                                  "asked_at": { "type": "string", "format": "date-time" },
+                                  "reason": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["pending", "approved", "rejected", "expired", "used"]
+                                  },
+                                  "expires_at": { "type": "string", "format": "date-time" },
+                                  "fingerprint": { "type": "string" },
+                                  "decided": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": { "type": ["string", "null"] },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["by", "at", "reason"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "used_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "operation",
+                                  "does",
+                                  "organization",
+                                  "asked_by",
+                                  "asked_at",
+                                  "reason",
+                                  "state",
+                                  "expires_at",
+                                  "fingerprint",
+                                  "decided",
+                                  "used_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approval/get": {
+      "get": {
+        "operationId": "approval.get",
+        "summary": "Returns one request: the operation, the organization it names, who asked and why, its state, and what happens when it is approved. Never content.",
+        "tags": ["approval"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "operation": { "type": "string" },
+                            "does": { "type": "string" },
+                            "organization": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "asked_by": {
+                              "type": "object",
+                              "properties": {
+                                "identity_id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "via": { "type": ["string", "null"] }
+                              },
+                              "required": ["identity_id", "name", "via"],
+                              "additionalProperties": false
+                            },
+                            "asked_at": { "type": "string", "format": "date-time" },
+                            "reason": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["pending", "approved", "rejected", "expired", "used"]
+                            },
+                            "expires_at": { "type": "string", "format": "date-time" },
+                            "fingerprint": { "type": "string" },
+                            "decided": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "used_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "counts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "row_count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "size_bytes": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "row_count", "size_bytes"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "what_happens": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": [
+                            "id",
+                            "operation",
+                            "does",
+                            "organization",
+                            "asked_by",
+                            "asked_at",
+                            "reason",
+                            "state",
+                            "expires_at",
+                            "fingerprint",
+                            "decided",
+                            "used_at",
+                            "counts",
+                            "what_happens"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approval/approve": {
+      "post": {
+        "operationId": "approval.approve",
+        "summary": "Approves a waiting request under the platform owner's own session, after a fresh sign-in. The operation it waited for then runs.",
+        "tags": ["approval"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "owner",
+        "x-agents": "never",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "approval_id": { "type": "string", "format": "uuid" },
+                      "fingerprint": { "type": "string", "minLength": 1, "maxLength": 100 }
+                    },
+                    "required": ["approval_id", "fingerprint"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "operation": { "type": "string" },
+                            "does": { "type": "string" },
+                            "organization": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "asked_by": {
+                              "type": "object",
+                              "properties": {
+                                "identity_id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "via": { "type": ["string", "null"] }
+                              },
+                              "required": ["identity_id", "name", "via"],
+                              "additionalProperties": false
+                            },
+                            "asked_at": { "type": "string", "format": "date-time" },
+                            "reason": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["pending", "approved", "rejected", "expired", "used"]
+                            },
+                            "expires_at": { "type": "string", "format": "date-time" },
+                            "fingerprint": { "type": "string" },
+                            "decided": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "used_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "counts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "row_count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "size_bytes": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "row_count", "size_bytes"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "what_happens": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": [
+                            "id",
+                            "operation",
+                            "does",
+                            "organization",
+                            "asked_by",
+                            "asked_at",
+                            "reason",
+                            "state",
+                            "expires_at",
+                            "fingerprint",
+                            "decided",
+                            "used_at",
+                            "counts",
+                            "what_happens"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approval/reject": {
+      "post": {
+        "operationId": "approval.reject",
+        "summary": "Rejects a waiting request with a reason. Nothing runs.",
+        "tags": ["approval"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "owner",
+        "x-agents": "never",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "approval_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["approval_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "operation": { "type": "string" },
+                            "does": { "type": "string" },
+                            "organization": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "asked_by": {
+                              "type": "object",
+                              "properties": {
+                                "identity_id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "via": { "type": ["string", "null"] }
+                              },
+                              "required": ["identity_id", "name", "via"],
+                              "additionalProperties": false
+                            },
+                            "asked_at": { "type": "string", "format": "date-time" },
+                            "reason": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["pending", "approved", "rejected", "expired", "used"]
+                            },
+                            "expires_at": { "type": "string", "format": "date-time" },
+                            "fingerprint": { "type": "string" },
+                            "decided": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "used_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "counts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "row_count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "size_bytes": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "row_count", "size_bytes"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "what_happens": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": [
+                            "id",
+                            "operation",
+                            "does",
+                            "organization",
+                            "asked_by",
+                            "asked_at",
+                            "reason",
+                            "state",
+                            "expires_at",
+                            "fingerprint",
+                            "decided",
+                            "used_at",
+                            "counts",
+                            "what_happens"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

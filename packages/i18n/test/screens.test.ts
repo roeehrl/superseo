@@ -17,6 +17,7 @@ describe('screens', () => {
           <Input placeholder={'Search'} name="q" />
           <Text> · </Text>
           <Text>{t('urgency.stop')}</Text>
+          <Link>SuperSEO</Link>
         </View>
       );`;
     expect(literalTextIn('a.tsx', screen).map((line) => line.split(': ')[1])).toEqual([

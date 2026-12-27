@@ -39,9 +39,16 @@ conforms(
   'mcp',
   () => app,
   {
+    'mcp.whoami': () => ({}),
+    'mcp.operation_list': () => ({ limit: 5 }),
+    'mcp.operation_get': () => ({ name: 'mcp.token_revoke' }),
+    'mcp.client_list': () => ({}),
+    'mcp.login_list': () => ({}),
     'mcp.login_approve': async (given) => ({ login_id: (await asked(given)).id, level: 'read_only' }),
     'mcp.login_refuse': async (given) => ({ login_id: (await asked(given)).id }),
     'mcp.login_end': async (given) => ({ login_id: (await loginOf(given, sam.identityId)).id }),
+    'mcp.call_list': () => ({}),
+    'mcp.token_list': () => ({}),
     'mcp.token_create': () => ({ label: 'The nightly export', level: 'read_only', expires_in_days: 30 }),
     'mcp.token_revoke': async (given) => ({ token_id: (await tokenOf(given, sam.identityId)).id }),
   },
@@ -70,5 +77,72 @@ describe('what a member may end', () => {
     await app.as.admin.ok('mcp.token_revoke', { token_id: token.id });
     await app.as.admin.ok('mcp.login_end', { login_id: login.id });
     expect((await app.find('mcp_logins', login.id))?.ended_reason).toBe('by_admin');
+  });
+});
+
+describe('the audit row of an answer and of an end', () => {
+  const rowOf = async (operation: string, id: string) =>
+    (await app.audit(operation)).find((row) => row.record_id === id);
+
+  test('names the client, and whose login an admin ended', async () => {
+    const client = await buildMcpClient(app.build, { name: 'The agent on the laptop' });
+    const login = (more: object) =>
+      buildLogin(app.build, {
+        client_id: client.id,
+        identity_id: lin.identityId,
+        org_id: codonic.id,
+        ...more,
+      });
+    const pending = {
+      identity_id: null,
+      org_id: null,
+      state: 'pending',
+      level: null,
+      approved_at: null,
+      expires_at: app.build.at(600_000),
+    };
+    const named = { record_kind: 'mcp_login', record_name: 'The agent on the laptop' };
+
+    const approved = await login(pending);
+    await app.as.member.ok('mcp.login_approve', { login_id: approved.id, level: 'read_only' });
+    expect(await rowOf('mcp.login_approve', approved.id)).toMatchObject({
+      ...named,
+      details: { level: 'read_only' },
+    });
+    const refused = await login(pending);
+    await app.as.member.ok('mcp.login_refuse', { login_id: refused.id });
+    expect(await rowOf('mcp.login_refuse', refused.id)).toMatchObject(named);
+
+    await app.as.member.ok('mcp.login_end', { login_id: approved.id });
+    expect(await rowOf('mcp.login_end', approved.id)).toMatchObject({ ...named, details: {} });
+    const members = await login({});
+    await app.as.admin.ok('mcp.login_end', { login_id: members.id });
+    const row = await rowOf('mcp.login_end', members.id);
+    expect(row).toMatchObject(named);
+    expect(row?.details).toEqual({ of_identity_id: lin.identityId });
+  });
+
+  test('is not written for a request that ran out, or that is of the admin server', async () => {
+    const late = await asked(app);
+    const { id: client_id } = await buildMcpClient(app.build, { server: 'admin' });
+    const ofAdmin = await buildLogin(app.build, {
+      client_id,
+      server: 'admin',
+      identity_id: null,
+      org_id: null,
+      state: 'pending',
+      level: null,
+      approved_at: null,
+      expires_at: app.build.at(3_600_000),
+    });
+    app.clock.advance(600_000);
+    for (const login_id of [late.id, ofAdmin.id]) {
+      const refusals = [
+        await app.as.owner.refused('mcp.login_refuse', { login_id }),
+        await app.as.owner.refused('mcp.login_approve', { login_id, level: 'read_only' }),
+      ];
+      expect(refusals.map(({ reason }) => reason)).toEqual(['expired', 'expired']);
+      expect((await app.find('mcp_logins', login_id))?.state).toBe('pending');
+    }
   });
 });

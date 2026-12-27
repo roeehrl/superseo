@@ -1,25 +1,21 @@
 import contracts from '@superseo/api-contract/ops/main/lead';
-import { mainRoutes, unbuilt } from '../../declare.ts';
+import { mainRoutes } from '../../declare.ts';
+import { adding } from './lead/add.ts';
+import { closing } from './lead/close.ts';
+import { facts } from './lead/facts.ts';
+import { people } from './lead/people.ts';
+import { reading } from './lead/read.ts';
+import { records } from './lead/records.ts';
+import { stages } from './lead/stage.ts';
+import { update } from './lead/update.ts';
 
 export default mainRoutes(contracts, {
-  'lead.list': unbuilt,
-  'lead.get': unbuilt,
-  'lead.find': unbuilt,
-  'lead.add': unbuilt,
-  'lead.import': unbuilt,
-  'lead.update': unbuilt,
-  'lead.refresh': unbuilt,
-  'lead.person_add': unbuilt,
-  'lead.person_update': unbuilt,
-  'lead.person_remove': unbuilt,
-  'lead.fact_remove': unbuilt,
-  'lead.note_add': unbuilt,
-  'lead.qualify': unbuilt,
-  'lead.close': unbuilt,
-  'lead.reopen': unbuilt,
-  'lead.snooze': unbuilt,
-  'lead.stage_set': unbuilt,
-  'lead.outcome_record': unbuilt,
-  'lead.merge': unbuilt,
-  'lead.delete': unbuilt,
+  ...reading,
+  ...adding,
+  ...update,
+  ...people,
+  ...facts,
+  ...stages,
+  ...closing,
+  ...records,
 });

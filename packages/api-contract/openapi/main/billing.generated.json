@@ -1,0 +1,1080 @@
+{
+  "paths": {
+    "/v1/billing/get": {
+      "get": {
+        "operationId": "billing.get",
+        "summary": "Returns the plan, its limits, use against them and the next invoice.",
+        "tags": ["billing"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "plan": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "ends_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                },
+                                "may_start": { "type": "boolean" }
+                              },
+                              "required": ["key", "name", "price", "ends_on", "may_start"],
+                              "additionalProperties": false
+                            },
+                            "change": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "changes": { "type": "string", "enum": ["plan", "end"] },
+                                    "to": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "key": {
+                                              "type": "string",
+                                              "maxLength": 40,
+                                              "pattern": "^[a-z][a-z0-9_]*$"
+                                            },
+                                            "name": { "type": "string" },
+                                            "price": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "amount_cents": {
+                                                      "type": "integer",
+                                                      "minimum": 1,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                                    "per": { "type": "string", "enum": ["month", "year"] }
+                                                  },
+                                                  "required": ["amount_cents", "currency", "per"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["key", "name", "price"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "state": { "type": "string", "enum": ["waiting", "refused"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "note": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["changes", "to", "state", "at", "note"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "limits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "products",
+                                      "people",
+                                      "agent_logins",
+                                      "model_spend_day",
+                                      "runs_at_once",
+                                      "browser_sessions_at_once",
+                                      "mailboxes",
+                                      "emails_a_day",
+                                      "tracked_prompts",
+                                      "runners",
+                                      "files_kept",
+                                      "calls_a_minute"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "counts": { "type": "string" },
+                                  "unit": { "type": "string", "enum": ["count", "micros", "bytes"] },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "plan_value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "set_by": { "type": "string", "enum": ["plan", "own"] },
+                                  "used": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "state": { "type": "string", "enum": ["open", "reached", "over"] }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "counts",
+                                  "unit",
+                                  "value",
+                                  "plan_value",
+                                  "set_by",
+                                  "used",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "other_plans": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "maxLength": 40,
+                                    "pattern": "^[a-z][a-z0-9_]*$"
+                                  },
+                                  "name": { "type": "string" },
+                                  "price": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "amount_cents": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                          "per": { "type": "string", "enum": ["month", "year"] }
+                                        },
+                                        "required": ["amount_cents", "currency", "per"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "limits": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "enum": [
+                                            "products",
+                                            "people",
+                                            "agent_logins",
+                                            "model_spend_day",
+                                            "runs_at_once",
+                                            "browser_sessions_at_once",
+                                            "mailboxes",
+                                            "emails_a_day",
+                                            "tracked_prompts",
+                                            "runners",
+                                            "files_kept",
+                                            "calls_a_minute"
+                                          ]
+                                        },
+                                        "name": { "type": "string" },
+                                        "counts": { "type": "string" },
+                                        "unit": { "type": "string", "enum": ["count", "micros", "bytes"] },
+                                        "value": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        }
+                                      },
+                                      "required": ["key", "name", "counts", "unit", "value"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["key", "name", "price", "limits"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "payment": {
+                              "type": "object",
+                              "properties": {
+                                "state": { "type": "string", "enum": ["none", "connected", "not_reachable"] },
+                                "next_invoice": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "on": { "type": "string", "format": "date" },
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                                      },
+                                      "required": ["on", "amount_cents", "currency"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "period_ends_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                },
+                                "ends_with_period": { "type": ["boolean", "null"] },
+                                "needs_card": { "type": ["boolean", "null"] }
+                              },
+                              "required": [
+                                "state",
+                                "next_invoice",
+                                "period_ends_on",
+                                "ends_with_period",
+                                "needs_card"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["plan", "change", "limits", "other_plans", "payment", "read_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/invoice_list": {
+      "get": {
+        "operationId": "billing.invoice_list",
+        "summary": "Lists invoices, each with its file. They are read from the payment provider and are not stored.",
+        "tags": ["billing"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string" },
+                                  "number": { "type": ["string", "null"] },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["draft", "open", "paid", "void", "uncollectible"]
+                                  },
+                                  "issued_on": { "type": "string", "format": "date" },
+                                  "due_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "paid_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "period_from": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "period_to": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "amount_cents": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                  "file_url": {
+                                    "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "number",
+                                  "state",
+                                  "issued_on",
+                                  "due_on",
+                                  "paid_on",
+                                  "period_from",
+                                  "period_to",
+                                  "amount_cents",
+                                  "currency",
+                                  "file_url"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/portal_open": {
+      "post": {
+        "operationId": "billing.portal_open",
+        "summary": "Returns a link to the payment provider's own page, where the owner types card details.",
+        "tags": ["billing"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": { "type": "object", "properties": {}, "additionalProperties": false },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "url": { "type": "string", "format": "uri" },
+                            "expires_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["expires_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/plan_change": {
+      "post": {
+        "operationId": "billing.plan_change",
+        "summary": "Asks to change the plan, showing the plan and price before and after (D33).",
+        "tags": ["billing"],
+        "x-effect": "DANGER",
+        "x-release": "person",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "plan": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                      "note": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                    },
+                    "required": ["plan"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "changes": { "type": "string", "const": "plan" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "before": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "after": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "limits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "products",
+                                      "people",
+                                      "agent_logins",
+                                      "model_spend_day",
+                                      "runs_at_once",
+                                      "browser_sessions_at_once",
+                                      "mailboxes",
+                                      "emails_a_day",
+                                      "tracked_prompts",
+                                      "runners",
+                                      "files_kept",
+                                      "calls_a_minute"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "unit": { "type": "string", "enum": ["count", "micros", "bytes"] },
+                                  "before": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "after": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["key", "name", "unit", "before", "after"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "what": { "type": "string" },
+                            "state": { "type": "string", "const": "waiting" }
+                          },
+                          "required": [
+                            "changes",
+                            "org_id",
+                            "organization",
+                            "before",
+                            "after",
+                            "limits",
+                            "what",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "released" },
+                        "released_under": { "$ref": "#/components/schemas/ReleasedUnder" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "changes": { "type": "string", "const": "plan" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "before": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "after": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "limits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "products",
+                                      "people",
+                                      "agent_logins",
+                                      "model_spend_day",
+                                      "runs_at_once",
+                                      "browser_sessions_at_once",
+                                      "mailboxes",
+                                      "emails_a_day",
+                                      "tracked_prompts",
+                                      "runners",
+                                      "files_kept",
+                                      "calls_a_minute"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "unit": { "type": "string", "enum": ["count", "micros", "bytes"] },
+                                  "before": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "after": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["key", "name", "unit", "before", "after"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "what": { "type": "string" },
+                            "state": { "type": "string", "const": "waiting" }
+                          },
+                          "required": [
+                            "changes",
+                            "org_id",
+                            "organization",
+                            "before",
+                            "after",
+                            "limits",
+                            "what",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "released_under"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/cancel": {
+      "post": {
+        "operationId": "billing.cancel",
+        "summary": "Asks to end the paid plan at the end of the period (D33).",
+        "tags": ["billing"],
+        "x-effect": "DANGER",
+        "x-release": "person",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 1000 } },
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "changes": { "type": "string", "const": "end" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "before": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "after": { "type": "null" },
+                            "ends_on": {
+                              "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                            },
+                            "what": { "type": "string" },
+                            "state": { "type": "string", "const": "waiting" }
+                          },
+                          "required": [
+                            "changes",
+                            "org_id",
+                            "organization",
+                            "before",
+                            "after",
+                            "ends_on",
+                            "what",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "released" },
+                        "released_under": { "$ref": "#/components/schemas/ReleasedUnder" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "changes": { "type": "string", "const": "end" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "before": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount_cents": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                        "per": { "type": "string", "enum": ["month", "year"] }
+                                      },
+                                      "required": ["amount_cents", "currency", "per"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["key", "name", "price"],
+                              "additionalProperties": false
+                            },
+                            "after": { "type": "null" },
+                            "ends_on": {
+                              "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                            },
+                            "what": { "type": "string" },
+                            "state": { "type": "string", "const": "waiting" }
+                          },
+                          "required": [
+                            "changes",
+                            "org_id",
+                            "organization",
+                            "before",
+                            "after",
+                            "ends_on",
+                            "what",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "released_under"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

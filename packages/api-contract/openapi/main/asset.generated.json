@@ -1,0 +1,2566 @@
+{
+  "paths": {
+    "/v1/asset/list": {
+      "get": {
+        "operationId": "asset.list",
+        "summary": "Lists assets with their state, their check and where they are used.",
+        "tags": ["asset"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["current", "needs_update", "missing"] }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "screenshot",
+                "preview_video",
+                "icon",
+                "feature_graphic",
+                "promo_tile",
+                "social_preview",
+                "press_kit",
+                "demo_recording"
+              ]
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                    { "type": "string", "const": "none" }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 35,
+              "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "product_id": { "type": "string", "format": "uuid" },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "screenshot",
+                                      "preview_video",
+                                      "icon",
+                                      "feature_graphic",
+                                      "promo_tile",
+                                      "social_preview",
+                                      "press_kit",
+                                      "demo_recording"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "store": {
+                                    "anyOf": [
+                                      { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "store_size": { "type": ["string", "null"] },
+                                  "locale": { "type": ["string", "null"] },
+                                  "place": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "width_px": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "height_px": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "duration_seconds": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "file": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" },
+                                          "content_type": { "type": "string" },
+                                          "size_bytes": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": ["preparing", "ready", "failed", "deleted"]
+                                          }
+                                        },
+                                        "required": ["id", "name", "content_type", "size_bytes", "state"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "video_url": { "type": ["string", "null"] },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["current", "needs_update", "missing"]
+                                  },
+                                  "state_reason": { "type": ["string", "null"] },
+                                  "shows_version": { "type": ["string", "null"] },
+                                  "check": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "result": {
+                                            "type": "string",
+                                            "enum": ["pending", "pass", "warn", "fail", "not_run", "stale"]
+                                          },
+                                          "checked_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "reasons": { "type": "array", "items": { "type": "string" } },
+                                          "seen": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "by": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "id": {
+                                                            "anyOf": [
+                                                              { "type": "string", "format": "uuid" },
+                                                              { "type": "null" }
+                                                            ]
+                                                          },
+                                                          "name": { "type": "string" },
+                                                          "via": { "type": ["string", "null"] }
+                                                        },
+                                                        "required": ["id", "name", "via"],
+                                                        "additionalProperties": false
+                                                      },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "at": { "type": "string", "format": "date-time" }
+                                                },
+                                                "required": ["by", "at"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["result", "checked_at", "reasons", "seen"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "can_be_used": { "type": "boolean" },
+                                  "where_used": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "listing",
+                                            "page",
+                                            "readme",
+                                            "press_kit",
+                                            "other",
+                                            "draft",
+                                            "experiment"
+                                          ]
+                                        },
+                                        "name": { "type": "string" },
+                                        "url": { "type": ["string", "null"] },
+                                        "record_id": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "uuid" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "waits": { "type": "boolean" }
+                                      },
+                                      "required": ["kind", "name", "url", "record_id", "waits"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "made": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "how": { "type": "string", "enum": ["captured", "uploaded"] },
+                                          "by": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "anyOf": [
+                                                      { "type": "string", "format": "uuid" },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "name": { "type": "string" },
+                                                  "via": { "type": ["string", "null"] }
+                                                },
+                                                "required": ["id", "name", "via"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "ai_made_or_edited": { "type": "boolean" },
+                                          "demo_statement": { "type": "boolean" },
+                                          "scene": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": { "type": "string", "format": "uuid" },
+                                                  "scene": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "name": { "type": "string" }
+                                                },
+                                                "required": ["id", "scene", "name"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "run_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "source_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "how",
+                                          "by",
+                                          "at",
+                                          "ai_made_or_edited",
+                                          "demo_statement",
+                                          "scene",
+                                          "run_id",
+                                          "source_id"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "plan_item": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "title": { "type": "string" }
+                                        },
+                                        "required": ["id", "title"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "updated_at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": [
+                                  "id",
+                                  "product_id",
+                                  "kind",
+                                  "name",
+                                  "store",
+                                  "store_size",
+                                  "locale",
+                                  "place",
+                                  "width_px",
+                                  "height_px",
+                                  "duration_seconds",
+                                  "file",
+                                  "video_url",
+                                  "state",
+                                  "state_reason",
+                                  "shows_version",
+                                  "check",
+                                  "can_be_used",
+                                  "where_used",
+                                  "made",
+                                  "plan_item",
+                                  "created_at",
+                                  "updated_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "counts": {
+                              "type": "object",
+                              "properties": {
+                                "current": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "needs_update": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "missing": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["current", "needs_update", "missing"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["items", "next_cursor", "counts"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/get": {
+      "get": {
+        "operationId": "asset.get",
+        "summary": "Returns one asset. The file comes through `superseo_file`.",
+        "tags": ["asset"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "screenshot",
+                                "preview_video",
+                                "icon",
+                                "feature_graphic",
+                                "promo_tile",
+                                "social_preview",
+                                "press_kit",
+                                "demo_recording"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "store": {
+                              "anyOf": [
+                                { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "store_size": { "type": ["string", "null"] },
+                            "locale": { "type": ["string", "null"] },
+                            "place": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "width_px": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "height_px": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "duration_seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "file": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" },
+                                    "content_type": { "type": "string" },
+                                    "size_bytes": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": ["preparing", "ready", "failed", "deleted"]
+                                    }
+                                  },
+                                  "required": ["id", "name", "content_type", "size_bytes", "state"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "video_url": { "type": ["string", "null"] },
+                            "state": { "type": "string", "enum": ["current", "needs_update", "missing"] },
+                            "state_reason": { "type": ["string", "null"] },
+                            "shows_version": { "type": ["string", "null"] },
+                            "check": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "result": {
+                                      "type": "string",
+                                      "enum": ["pending", "pass", "warn", "fail", "not_run", "stale"]
+                                    },
+                                    "checked_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "reasons": { "type": "array", "items": { "type": "string" } },
+                                    "seen": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "by": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "via": { "type": ["string", "null"] }
+                                                  },
+                                                  "required": ["id", "name", "via"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "at": { "type": "string", "format": "date-time" }
+                                          },
+                                          "required": ["by", "at"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["result", "checked_at", "reasons", "seen"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "can_be_used": { "type": "boolean" },
+                            "where_used": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "listing",
+                                      "page",
+                                      "readme",
+                                      "press_kit",
+                                      "other",
+                                      "draft",
+                                      "experiment"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "url": { "type": ["string", "null"] },
+                                  "record_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "waits": { "type": "boolean" }
+                                },
+                                "required": ["kind", "name", "url", "record_id", "waits"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "made": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "how": { "type": "string", "enum": ["captured", "uploaded"] },
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "ai_made_or_edited": { "type": "boolean" },
+                                    "demo_statement": { "type": "boolean" },
+                                    "scene": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "scene": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "name": { "type": "string" }
+                                          },
+                                          "required": ["id", "scene", "name"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "run_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "source_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": [
+                                    "how",
+                                    "by",
+                                    "at",
+                                    "ai_made_or_edited",
+                                    "demo_statement",
+                                    "scene",
+                                    "run_id",
+                                    "source_id"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "plan_item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" }
+                                  },
+                                  "required": ["id", "title"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "kind",
+                            "name",
+                            "store",
+                            "store_size",
+                            "locale",
+                            "place",
+                            "width_px",
+                            "height_px",
+                            "duration_seconds",
+                            "file",
+                            "video_url",
+                            "state",
+                            "state_reason",
+                            "shows_version",
+                            "check",
+                            "can_be_used",
+                            "where_used",
+                            "made",
+                            "plan_item",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/save": {
+      "post": {
+        "operationId": "asset.save",
+        "summary": "Registers an uploaded or captured asset and runs the demo-data check.",
+        "tags": ["asset"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "product_id": { "type": "string", "format": "uuid" },
+                      "asset_id": { "type": "string", "format": "uuid" },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "screenshot",
+                          "preview_video",
+                          "icon",
+                          "feature_graphic",
+                          "promo_tile",
+                          "social_preview",
+                          "press_kit",
+                          "demo_recording"
+                        ]
+                      },
+                      "name": { "type": "string", "maxLength": 200 },
+                      "store": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                          { "type": "null" }
+                        ]
+                      },
+                      "store_size": {
+                        "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 80 }, { "type": "null" }]
+                      },
+                      "locale": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 35,
+                            "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "place": {
+                        "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 1000 }, { "type": "null" }]
+                      },
+                      "width_px": {
+                        "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 20000 }, { "type": "null" }]
+                      },
+                      "height_px": {
+                        "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 20000 }, { "type": "null" }]
+                      },
+                      "duration_seconds": {
+                        "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 86400 }, { "type": "null" }]
+                      },
+                      "shows_version": {
+                        "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 60 }, { "type": "null" }]
+                      },
+                      "plan_item_id": {
+                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                      },
+                      "where_used": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["listing", "page", "readme", "press_kit", "other"]
+                            },
+                            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+                            "url": { "type": "string", "maxLength": 2000, "format": "uri" }
+                          },
+                          "required": ["kind", "name"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "demo_data_seen": { "type": "boolean", "const": true },
+                      "content": {
+                        "type": "object",
+                        "properties": {
+                          "file_id": { "type": "string", "format": "uuid" },
+                          "video_url": { "type": "string", "maxLength": 2000, "format": "uri" },
+                          "made_how": { "type": "string", "enum": ["uploaded", "captured"] },
+                          "shows_demo_data_only": { "type": "boolean", "const": true },
+                          "capture_script_id": { "type": "string", "format": "uuid" },
+                          "source_id": { "type": "string", "format": "uuid" },
+                          "ai_made_or_edited": { "default": false, "type": "boolean" }
+                        },
+                        "required": ["made_how"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["product_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "screenshot",
+                                "preview_video",
+                                "icon",
+                                "feature_graphic",
+                                "promo_tile",
+                                "social_preview",
+                                "press_kit",
+                                "demo_recording"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "store": {
+                              "anyOf": [
+                                { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "store_size": { "type": ["string", "null"] },
+                            "locale": { "type": ["string", "null"] },
+                            "place": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "width_px": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "height_px": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "duration_seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "file": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" },
+                                    "content_type": { "type": "string" },
+                                    "size_bytes": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": ["preparing", "ready", "failed", "deleted"]
+                                    }
+                                  },
+                                  "required": ["id", "name", "content_type", "size_bytes", "state"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "video_url": { "type": ["string", "null"] },
+                            "state": { "type": "string", "enum": ["current", "needs_update", "missing"] },
+                            "state_reason": { "type": ["string", "null"] },
+                            "shows_version": { "type": ["string", "null"] },
+                            "check": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "result": {
+                                      "type": "string",
+                                      "enum": ["pending", "pass", "warn", "fail", "not_run", "stale"]
+                                    },
+                                    "checked_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "reasons": { "type": "array", "items": { "type": "string" } },
+                                    "seen": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "by": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "via": { "type": ["string", "null"] }
+                                                  },
+                                                  "required": ["id", "name", "via"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "at": { "type": "string", "format": "date-time" }
+                                          },
+                                          "required": ["by", "at"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["result", "checked_at", "reasons", "seen"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "can_be_used": { "type": "boolean" },
+                            "where_used": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "listing",
+                                      "page",
+                                      "readme",
+                                      "press_kit",
+                                      "other",
+                                      "draft",
+                                      "experiment"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "url": { "type": ["string", "null"] },
+                                  "record_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "waits": { "type": "boolean" }
+                                },
+                                "required": ["kind", "name", "url", "record_id", "waits"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "made": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "how": { "type": "string", "enum": ["captured", "uploaded"] },
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "ai_made_or_edited": { "type": "boolean" },
+                                    "demo_statement": { "type": "boolean" },
+                                    "scene": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "scene": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "name": { "type": "string" }
+                                          },
+                                          "required": ["id", "scene", "name"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "run_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "source_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": [
+                                    "how",
+                                    "by",
+                                    "at",
+                                    "ai_made_or_edited",
+                                    "demo_statement",
+                                    "scene",
+                                    "run_id",
+                                    "source_id"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "plan_item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" }
+                                  },
+                                  "required": ["id", "title"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "kind",
+                            "name",
+                            "store",
+                            "store_size",
+                            "locale",
+                            "place",
+                            "width_px",
+                            "height_px",
+                            "duration_seconds",
+                            "file",
+                            "video_url",
+                            "state",
+                            "state_reason",
+                            "shows_version",
+                            "check",
+                            "can_be_used",
+                            "where_used",
+                            "made",
+                            "plan_item",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/capture_plan_get": {
+      "get": {
+        "operationId": "asset.capture_plan_get",
+        "summary": "Returns a product's capture plan: its scenes, and the sizes and languages each is recorded in.",
+        "tags": ["asset"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "scenes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "scene": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "name": { "type": "string" },
+                                  "steps": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                                        "still": { "type": "boolean" }
+                                      },
+                                      "required": ["text"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "sizes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "screenshot",
+                                            "preview_video",
+                                            "icon",
+                                            "feature_graphic",
+                                            "promo_tile",
+                                            "social_preview",
+                                            "press_kit",
+                                            "demo_recording"
+                                          ]
+                                        },
+                                        "store": {
+                                          "type": "string",
+                                          "maxLength": 40,
+                                          "pattern": "^[a-z][a-z0-9_]*$"
+                                        },
+                                        "store_size": { "type": "string", "minLength": 1, "maxLength": 80 },
+                                        "width_px": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                                        "height_px": { "type": "integer", "minimum": 1, "maximum": 20000 }
+                                      },
+                                      "required": ["kind", "width_px", "height_px"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "languages": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 35,
+                                      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+                                    }
+                                  },
+                                  "duration_seconds": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "repository_path": { "type": ["string", "null"] },
+                                  "demo_source": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" },
+                                          "is_demo": { "type": "boolean" }
+                                        },
+                                        "required": ["id", "name", "is_demo"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "can_record": { "type": "boolean" },
+                                  "cannot_record": { "type": ["string", "null"] },
+                                  "last_run": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "run_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "state": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "queued",
+                                                  "running",
+                                                  "waiting",
+                                                  "done",
+                                                  "failed",
+                                                  "stopped_budget",
+                                                  "stopped"
+                                                ]
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "error": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["run_id", "at", "state", "error"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "used_in": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "store": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 40,
+                                              "pattern": "^[a-z][a-z0-9_]*$"
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "screenshot",
+                                            "preview_video",
+                                            "icon",
+                                            "feature_graphic",
+                                            "promo_tile",
+                                            "social_preview",
+                                            "press_kit",
+                                            "demo_recording"
+                                          ]
+                                        },
+                                        "assets": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["store", "kind", "assets"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "updated": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "scene",
+                                  "name",
+                                  "steps",
+                                  "sizes",
+                                  "languages",
+                                  "duration_seconds",
+                                  "repository_path",
+                                  "demo_source",
+                                  "can_record",
+                                  "cannot_record",
+                                  "last_run",
+                                  "used_in",
+                                  "updated"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "duration_seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "demo_sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["product_id", "scenes", "duration_seconds", "demo_sources"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/capture_plan_save": {
+      "post": {
+        "operationId": "asset.capture_plan_save",
+        "summary": "Saves a product's capture plan: its scenes, and the sizes and languages each is recorded in.",
+        "tags": ["asset"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "product_id": { "type": "string", "format": "uuid" },
+                      "scenes": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+                            "steps": {
+                              "default": [],
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                                  "still": { "type": "boolean" }
+                                },
+                                "required": ["text"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "sizes": {
+                              "default": [],
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "screenshot",
+                                      "preview_video",
+                                      "icon",
+                                      "feature_graphic",
+                                      "promo_tile",
+                                      "social_preview",
+                                      "press_kit",
+                                      "demo_recording"
+                                    ]
+                                  },
+                                  "store": {
+                                    "type": "string",
+                                    "maxLength": 40,
+                                    "pattern": "^[a-z][a-z0-9_]*$"
+                                  },
+                                  "store_size": { "type": "string", "minLength": 1, "maxLength": 80 },
+                                  "width_px": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                                  "height_px": { "type": "integer", "minimum": 1, "maximum": 20000 }
+                                },
+                                "required": ["kind", "width_px", "height_px"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "languages": {
+                              "default": [],
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 35,
+                                "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+                              }
+                            },
+                            "duration_seconds": {
+                              "default": null,
+                              "anyOf": [
+                                { "type": "integer", "minimum": 1, "maximum": 3600 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "repository_path": {
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500,
+                                  "pattern": "^(?!\\/)(?!.*(?:^|\\/)\\.\\.(?:\\/|$))[^\\\\\\r\\n]+$"
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "demo_source_id": {
+                              "default": null,
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["name"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["product_id", "scenes"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "scenes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "scene": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "name": { "type": "string" },
+                                  "steps": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                                        "still": { "type": "boolean" }
+                                      },
+                                      "required": ["text"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "sizes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "screenshot",
+                                            "preview_video",
+                                            "icon",
+                                            "feature_graphic",
+                                            "promo_tile",
+                                            "social_preview",
+                                            "press_kit",
+                                            "demo_recording"
+                                          ]
+                                        },
+                                        "store": {
+                                          "type": "string",
+                                          "maxLength": 40,
+                                          "pattern": "^[a-z][a-z0-9_]*$"
+                                        },
+                                        "store_size": { "type": "string", "minLength": 1, "maxLength": 80 },
+                                        "width_px": { "type": "integer", "minimum": 1, "maximum": 20000 },
+                                        "height_px": { "type": "integer", "minimum": 1, "maximum": 20000 }
+                                      },
+                                      "required": ["kind", "width_px", "height_px"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "languages": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 35,
+                                      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+                                    }
+                                  },
+                                  "duration_seconds": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "repository_path": { "type": ["string", "null"] },
+                                  "demo_source": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" },
+                                          "is_demo": { "type": "boolean" }
+                                        },
+                                        "required": ["id", "name", "is_demo"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "can_record": { "type": "boolean" },
+                                  "cannot_record": { "type": ["string", "null"] },
+                                  "last_run": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "run_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "state": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "queued",
+                                                  "running",
+                                                  "waiting",
+                                                  "done",
+                                                  "failed",
+                                                  "stopped_budget",
+                                                  "stopped"
+                                                ]
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "error": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["run_id", "at", "state", "error"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "used_in": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "store": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 40,
+                                              "pattern": "^[a-z][a-z0-9_]*$"
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "screenshot",
+                                            "preview_video",
+                                            "icon",
+                                            "feature_graphic",
+                                            "promo_tile",
+                                            "social_preview",
+                                            "press_kit",
+                                            "demo_recording"
+                                          ]
+                                        },
+                                        "assets": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["store", "kind", "assets"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "updated": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["by", "at"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "scene",
+                                  "name",
+                                  "steps",
+                                  "sizes",
+                                  "languages",
+                                  "duration_seconds",
+                                  "repository_path",
+                                  "demo_source",
+                                  "can_record",
+                                  "cannot_record",
+                                  "last_run",
+                                  "used_in",
+                                  "updated"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "duration_seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "demo_sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["product_id", "scenes", "duration_seconds", "demo_sources"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/capture_start": {
+      "post": {
+        "operationId": "asset.capture_start",
+        "summary": "Starts a run of a capture script on a scripted demo.",
+        "tags": ["asset"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "capture_script_id": { "type": "string", "format": "uuid" } },
+                    "required": ["capture_script_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "capture_script_id": { "type": "string", "format": "uuid" },
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "session_id": { "type": "string", "format": "uuid" },
+                            "task_id": { "type": "string", "format": "uuid" },
+                            "started_at": { "type": "string", "format": "date-time" },
+                            "files": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "file_id": { "type": "string", "format": "uuid" },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "screenshot",
+                                      "preview_video",
+                                      "icon",
+                                      "feature_graphic",
+                                      "promo_tile",
+                                      "social_preview",
+                                      "press_kit",
+                                      "demo_recording"
+                                    ]
+                                  },
+                                  "store": {
+                                    "anyOf": [
+                                      { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "store_size": { "type": ["string", "null"] },
+                                  "locale": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 35,
+                                        "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "width_px": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "height_px": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "file_id",
+                                  "kind",
+                                  "store",
+                                  "store_size",
+                                  "locale",
+                                  "width_px",
+                                  "height_px"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "capture_script_id",
+                            "run_id",
+                            "session_id",
+                            "task_id",
+                            "started_at",
+                            "files"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/asset/remove": {
+      "post": {
+        "operationId": "asset.remove",
+        "summary": "Removes an asset. Refused while a waiting draft uses it.",
+        "tags": ["asset"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "asset_id": { "type": "string", "format": "uuid" } },
+                    "required": ["asset_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "asset_id": { "type": "string", "format": "uuid" },
+                            "asset": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "product_id": { "type": "string", "format": "uuid" },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "screenshot",
+                                        "preview_video",
+                                        "icon",
+                                        "feature_graphic",
+                                        "promo_tile",
+                                        "social_preview",
+                                        "press_kit",
+                                        "demo_recording"
+                                      ]
+                                    },
+                                    "name": { "type": "string" },
+                                    "store": {
+                                      "anyOf": [
+                                        { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "store_size": { "type": ["string", "null"] },
+                                    "locale": { "type": ["string", "null"] },
+                                    "place": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "width_px": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "height_px": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "duration_seconds": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "file": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "name": { "type": "string" },
+                                            "content_type": { "type": "string" },
+                                            "size_bytes": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "state": {
+                                              "type": "string",
+                                              "enum": ["preparing", "ready", "failed", "deleted"]
+                                            }
+                                          },
+                                          "required": ["id", "name", "content_type", "size_bytes", "state"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "video_url": { "type": ["string", "null"] },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": ["current", "needs_update", "missing"]
+                                    },
+                                    "state_reason": { "type": ["string", "null"] },
+                                    "shows_version": { "type": ["string", "null"] },
+                                    "check": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "result": {
+                                              "type": "string",
+                                              "enum": ["pending", "pass", "warn", "fail", "not_run", "stale"]
+                                            },
+                                            "checked_at": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "date-time" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "reasons": { "type": "array", "items": { "type": "string" } },
+                                            "seen": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "by": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "id": {
+                                                              "anyOf": [
+                                                                { "type": "string", "format": "uuid" },
+                                                                { "type": "null" }
+                                                              ]
+                                                            },
+                                                            "name": { "type": "string" },
+                                                            "via": { "type": ["string", "null"] }
+                                                          },
+                                                          "required": ["id", "name", "via"],
+                                                          "additionalProperties": false
+                                                        },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "at": { "type": "string", "format": "date-time" }
+                                                  },
+                                                  "required": ["by", "at"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["result", "checked_at", "reasons", "seen"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "can_be_used": { "type": "boolean" },
+                                    "where_used": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "listing",
+                                              "page",
+                                              "readme",
+                                              "press_kit",
+                                              "other",
+                                              "draft",
+                                              "experiment"
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "url": { "type": ["string", "null"] },
+                                          "record_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "waits": { "type": "boolean" }
+                                        },
+                                        "required": ["kind", "name", "url", "record_id", "waits"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "made": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "how": { "type": "string", "enum": ["captured", "uploaded"] },
+                                            "by": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "via": { "type": ["string", "null"] }
+                                                  },
+                                                  "required": ["id", "name", "via"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "at": { "type": "string", "format": "date-time" },
+                                            "ai_made_or_edited": { "type": "boolean" },
+                                            "demo_statement": { "type": "boolean" },
+                                            "scene": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": { "type": "string", "format": "uuid" },
+                                                    "scene": {
+                                                      "type": "integer",
+                                                      "minimum": -9007199254740991,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "name": { "type": "string" }
+                                                  },
+                                                  "required": ["id", "scene", "name"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "run_id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "source_id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "how",
+                                            "by",
+                                            "at",
+                                            "ai_made_or_edited",
+                                            "demo_statement",
+                                            "scene",
+                                            "run_id",
+                                            "source_id"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "plan_item": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "title": { "type": "string" }
+                                          },
+                                          "required": ["id", "title"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "created_at": { "type": "string", "format": "date-time" },
+                                    "updated_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "product_id",
+                                    "kind",
+                                    "name",
+                                    "store",
+                                    "store_size",
+                                    "locale",
+                                    "place",
+                                    "width_px",
+                                    "height_px",
+                                    "duration_seconds",
+                                    "file",
+                                    "video_url",
+                                    "state",
+                                    "state_reason",
+                                    "shows_version",
+                                    "check",
+                                    "can_be_used",
+                                    "where_used",
+                                    "made",
+                                    "plan_item",
+                                    "created_at",
+                                    "updated_at"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "file_deleted": { "type": "boolean" }
+                          },
+                          "required": ["asset_id", "asset", "file_deleted"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

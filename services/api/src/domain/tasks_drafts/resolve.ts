@@ -1,0 +1,101 @@
+/** What a new task takes from its plan item, its conversation, its place and the record it is about. */
+import { type TextTier, textTier } from '@superseo/api-contract/manifest/guardrails';
+import { type TaskKind, type TaskRoute, taskKind } from '@superseo/api-contract/manifest/task-kinds';
+import type { RecordRef } from '@superseo/api-contract/ports';
+import type { Trx } from '@superseo/db';
+import { unblocking } from '../machines/raise-task.ts';
+import type { Place } from '../release/place.ts';
+
+/**
+ * The kind of a task that has none of its own. A run that could not finish and a draft take that of the task
+ * they worked for. For the rest it is a look by the person: at a mail thread, or at a place.
+ */
+export async function kindAbout(trx: Trx, orgId: string, record: RecordRef | undefined): Promise<TaskKind> {
+  if (record === undefined) return unblocking({});
+  if (record.kind === 'mail_thread') return 'outreach.unsorted';
+  const task = trx.selectFrom('tasks').select('tasks.kind').where('tasks.org_id', '=', orgId);
+  const found =
+    record.kind === 'task'
+      ? await task.where('tasks.id', '=', record.id).executeTakeFirst()
+      : record.kind === 'draft'
+        ? await task
+            .innerJoin('drafts', (join) =>
+              join.onRef('drafts.task_id', '=', 'tasks.id').onRef('drafts.org_id', '=', 'tasks.org_id'),
+            )
+            .where('drafts.id', '=', record.id)
+            .executeTakeFirst()
+        : record.kind === 'run'
+          ? await task.where('tasks.run_id', '=', record.id).orderBy('tasks.created_at').executeTakeFirst()
+          : undefined;
+  const mailbox_id = record.kind === 'draft' ? await mailboxOf(trx, orgId, record.id) : null;
+  return unblocking({ mailbox_id, ...(found === undefined ? {} : { task_kind: found.kind }) });
+}
+
+async function mailboxOf(trx: Trx, orgId: string, draftId: string): Promise<string | null> {
+  const draft = await trx
+    .selectFrom('drafts')
+    .select('mailbox_id')
+    .where('org_id', '=', orgId)
+    .where('id', '=', draftId)
+    .executeTakeFirst();
+  return draft?.mailbox_id ?? null;
+}
+
+export const engineOf = (kind: TaskKind): string => kind.slice(0, kind.indexOf('.'));
+
+const isRoute = (route: string | null | undefined): route is TaskRoute =>
+  route === 'api' || route === 'browser' || route === 'by_hand' || route === 'pull_request';
+
+/**
+ * How it goes out. The caller's word first, then the plan's and the conversation's, then the place with what
+ * the organization set there, and last the one route that its kind has. Chapter 13 section 5.4.
+ */
+export function routeOf(of: {
+  readonly kind: TaskKind;
+  readonly given: string | undefined;
+  readonly planned: string | null;
+  readonly found: string | null;
+  readonly place: Place | null;
+  readonly answers: boolean;
+  readonly account_id: string | null;
+}): TaskRoute | null {
+  const { routes } = taskKind(of.kind);
+  const fits = (route: string | null | undefined): route is TaskRoute =>
+    isRoute(route) && (routes.length === 0 || routes.includes(route));
+  const { place } = of;
+  // "Let the platform post here as me" is on for this account. Chapter 28 section 3.
+  const asThem = place !== null && of.account_id !== null && place.posts_as.has(of.account_id);
+  const there = place === null ? null : of.answers ? place.reply_route : place.post_route;
+  const candidates = [
+    of.given,
+    of.planned,
+    of.found,
+    asThem && there === 'by_hand' ? 'browser' : there,
+    routes.length === 1 ? routes[0] : null,
+  ];
+  return candidates.find(fits) ?? null;
+}
+
+/** The strictest of what the caller, the plan and the place say. Null: the task has no text. */
+export function tierFor(of: {
+  readonly kind: TaskKind;
+  readonly given: string | undefined;
+  readonly planned: string | null;
+  readonly place: Place | null;
+  readonly account_id: string | null;
+}): TextTier | null {
+  const { text_tiers, tier_from } = taskKind(of.kind);
+  const { place } = of;
+  const switched = place !== null && of.account_id !== null && place.posts_as.has(of.account_id);
+  const there =
+    place === null || (text_tiers.length === 0 && tier_from === null)
+      ? null
+      : switched
+        ? 'draft_ok'
+        : place.text_tier;
+  const said = [of.given, of.planned, there].filter((tier) => tier !== undefined && tier !== null);
+  const strictest = (said as TextTier[]).toSorted(
+    (a, b) => textTier(b).strictness - textTier(a).strictness,
+  )[0];
+  return strictest ?? (text_tiers.length === 1 ? (text_tiers[0] ?? null) : null);
+}

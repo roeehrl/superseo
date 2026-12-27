@@ -1,23 +1,40 @@
 /** Reads source files with the TypeScript parser: the keys they use, and the text they write themselves. */
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { adminScreenManifest, mainScreenManifest } from '@superseo/api-contract/screens';
 import ts from 'typescript';
 
 export const repository = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** The source files of apps, packages and services, without tests, fakes, builders and the catalogs. */
 export function sourceFiles(): string[] {
-  return ['apps', 'packages', 'services']
-    .flatMap((top) =>
-      globSync(`${top}/*/src/**/*.{ts,tsx}`, {
+  return ['apps/*/src', 'apps/*/app', 'packages/*/src', 'services/*/src']
+    .flatMap((folder) =>
+      globSync(`${folder}/**/*.{ts,tsx}`, {
         cwd: repository,
         exclude: (path) => path.includes('node_modules'),
       }),
     )
     .filter(
-      (path) => !/(?:\.test\.tsx?$|\/test\/|^packages\/testing\/|^packages\/i18n\/src\/catalog\/)/.test(path),
+      (path) =>
+        !/(?:\.test\.tsx?$|\/test\/|^packages\/screens\/src\/testing\/|^packages\/ui\/.*\/gallery\.tsx$|^packages\/testing\/|^packages\/i18n\/src\/catalog\/)/.test(
+          path,
+        ),
     )
     .sort();
+}
+
+/** The screens of both lists that have no folder yet. */
+export function screensToBuild(): string[] {
+  const lists = { app: mainScreenManifest.screens, admin: adminScreenManifest.screens };
+  return Object.entries(lists).flatMap(([app, screens]) => {
+    const there = new Set(
+      globSync(`apps/${app}/src/screens/*/*/index.tsx`, { cwd: repository }).map((path) =>
+        path.split('/').at(-2),
+      ),
+    );
+    return screens.map(({ name }) => name).filter((name) => !there.has(name));
+  });
 }
 
 export const read = (path: string): string => readFileSync(`${repository}${path}`, 'utf8');
@@ -35,14 +52,14 @@ function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
 export interface KeyUse {
   /** Every text literal of the file: a key may be kept in a table and translated elsewhere. */
   readonly literals: string[];
-  /** The literal keys given to `t`, `translate` or `translator`, by a file that uses this package. */
+  /** The literal keys given to `t`, `translate` or `translator`, by a file that uses this package or the engine's own `t`. */
   readonly asked: string[];
 }
 
 export function keysIn(path: string, text: string): KeyUse {
   const literals: string[] = [];
   const asked: string[] = [];
-  const translates = path.startsWith('packages/i18n/') || /from '@superseo\/i18n'/.test(text);
+  const translates = path.startsWith('packages/i18n/') || /from '@superseo\/(?:i18n|screens)/.test(text);
   walk(parse(path, text), (node) => {
     if (ts.isStringLiteralLike(node)) literals.push(node.text);
     if (!translates || !ts.isCallExpression(node)) return;
@@ -55,6 +72,7 @@ export function keysIn(path: string, text: string): KeyUse {
   return { literals, asked };
 }
 
+/** What a piece of the kit, or a platform, shows or reads to a person. */
 const textAttributes = new Set([
   'title',
   'label',
@@ -63,8 +81,24 @@ const textAttributes = new Set([
   'accessibilityLabel',
   'accessibilityHint',
   'aria-label',
+  'closeLabel',
+  'countLabel',
+  'stateLabel',
+  'eyebrow',
+  'lead',
+  'caption',
+  'hint',
+  'note',
+  'error',
+  'reason',
+  'sentence',
+  'detail',
+  'head',
 ]);
-const hasLetters = /\p{L}/u;
+/** The name of the product is the same in every language. */
+const hasLetters = {
+  test: (text: string) => /\p{L}/u.test(text.replaceAll('SuperSEO', '')),
+};
 
 /** The text that a screen writes itself, where only the catalog may (05 section 7). */
 export function literalTextIn(path: string, text: string): string[] {

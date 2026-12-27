@@ -1,0 +1,13 @@
+/* The page is as tall as the window, and what scrolls is inside it. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+}
+#root {
+  display: flex;
+  height: 100%;
+}

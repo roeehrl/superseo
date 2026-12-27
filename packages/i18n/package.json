@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./main": "./src/main.ts",
+    "./admin": "./src/admin.ts",
+    "./sentences": "./src/sentences.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "generate": "node scripts/generate.ts",
     "lint": "biome check ."
   },
   "dependencies": {

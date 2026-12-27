@@ -67,7 +67,7 @@ export const browserSessionMachine = {
       from: [],
       to: ['queued'],
       cause: 'A task needs a browser',
-      who: ['supervisor', 'job'],
+      who: ['supervisor', 'job', 'member'],
       operations: ['browser.session_open'],
       events: ['session.queued'],
       refused_when: [
@@ -85,6 +85,18 @@ export const browserSessionMachine = {
       events: ['session.starting'],
       refused_when: [],
       source: '21 §14 row 2',
+    },
+    // 21 section 1: a wait has an end. One that waits for a runner that stays off could else be ended by nobody.
+    {
+      from: ['queued'],
+      to: ['stopped'],
+      cause: 'It is not needed any more: a person or the Operator ends it before it starts',
+      who: ['member', 'supervisor'],
+      operations: ['browser.session_close'],
+      events: ['session.stopped'],
+      refused_when: [],
+      derived: true,
+      source: '21 §1, §14',
     },
     {
       from: ['starting'],
