@@ -107,6 +107,7 @@ export const paused = standingOf({
     rule_read_at: null,
   },
   left_until: { until: '2027-01-14T12:00:00.000Z', by: dana },
+  notice: { notification_id: fixedId('notification', 'mastodon'), event: 'standing.paused', urgency: 'stop' },
 });
 export const proposed = standingOf({
   id: ids.nordic,
@@ -154,7 +155,7 @@ export const proposed = standingOf({
 export const counts = { proposed: 1, active: 1, paused: 1, ended: 0, declined: 0 };
 export const approver = { rule: 'any_member' as const, members: [dana, omar] };
 export const listed = (items: readonly Standing[], more: Partial<typeof counts> = {}) =>
-  ok({ items, next_cursor: null, counts: { ...counts, ...more }, approver });
+  ok({ items, next_cursor: null, counts: { ...counts, ...more }, approver, choices: null });
 
 /** The eight checks, each with where it stands. */
 export const checksOf = (stands: 'pass' | 'fail' = 'pass') =>
@@ -200,16 +201,25 @@ export const releasedOf = (more: Partial<Released>): Released => ({
     removed: null,
   },
   written_to: [],
+  body: 'This week in hopsesh: 0.9 is planned for Thu 14 Jan.',
+  fields: null,
+  subject: null,
+  answers: null,
+  removal_source: null,
   ...more,
 });
-export const releases = (items: readonly Released[]) => {
+export const releases = (
+  items: readonly Released[],
+  outside?: readonly { from: string; source: string; read_at: string; text: string }[],
+) => {
   const { length: left } = items;
-  return ok({
+  const data = {
     items,
     next_cursor: null,
     standing_approval: { id: ids.bluesky, kind: 'post_api' as const, sentence: working.sentence },
     counts: { left, leaves_later: 0, cancelled: 0, held: 0 },
-  });
+  };
+  return outside === undefined ? ok(data) : ok(data, { outside: [...outside] });
 };
 
 const productOf = (id: string, key: string, name: string) =>

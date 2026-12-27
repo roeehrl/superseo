@@ -9,6 +9,7 @@ import { isConnectorError } from '@superseo/connectors';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import { contextFor } from '../operation-context.ts';
+import { checkOptOutHost } from '../sequence_mail_jobs/checks.ts';
 import {
   changesShape,
   headersShape,
@@ -376,5 +377,6 @@ export const checkMailbox = (ctx: JobContext, box: Mailbox) =>
     const began = ctx.clock.now();
     await readOpenThreads(ctx, box);
     await keep(ctx, box, { last_full_check_at: began });
+    await checkOptOutHost(ctx, box);
     await sortLeftOver(ctx, { org_id: box.org_id, mailbox_id: box.id });
   });

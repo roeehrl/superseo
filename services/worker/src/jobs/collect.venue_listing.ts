@@ -16,6 +16,7 @@ import {
   type ShownPage,
   stillDiffering,
 } from '../listening_jobs/listing.ts';
+import { settleDirectoryListed } from '../mechanism_checks.ts';
 import { isLater, readPage } from '../reading/index.ts';
 
 const kind = 'collect.venue_listing';
@@ -164,6 +165,8 @@ export default defineJob({
       if (isThere) {
         if (state !== 'out_of_date') await go('listed');
         await go(differing.length > 0 ? 'out_of_date' : 'listed');
+        if (state === 'listed')
+          await settleDirectoryListed({ ...call, orgId: org_id }, { venue_listing_id, url });
       } else if (isPlain && (state === 'listed' || state === 'out_of_date')) await go('absent');
       const state_reason = isThere
         ? differing.length === 0

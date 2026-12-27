@@ -56,7 +56,9 @@ function More({ task_id }: { task_id: string }) {
         <Stack gap={12} anchor={`more-${task_id}`}>
           {read.state !== 'ready'
             ? null
-            : read.outside.map((text) => <Outside key={text.source} text={text} />)}
+            : read.outside.map((text, index) => (
+                <Outside key={`${text.source}-${text.read_at}-${index}`} text={text} />
+              ))}
           {note === null ? null : <Text size="small">{note}</Text>}
           {place === null || place.rules.length === 0 ? null : (
             <List label={t('main.more.rules')}>

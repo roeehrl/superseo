@@ -15,6 +15,7 @@ import {
   handoff,
   lin,
   lost,
+  mrfix,
   noGroups,
   noticeOf,
   noticesOf,
@@ -271,6 +272,21 @@ describe('what runs with no end that is known', () => {
     });
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Runs alone, with no end known');
     expect(said('runs-alone')).toContain('Nothing that runs has an end.');
+  });
+
+  it('does not contradict the end date when no single first stop is named', async () => {
+    await draw({
+      'queue.runway_get': ok(
+        runwayWith([], {
+          runs_alone_until: '2027-02-08T09:00:00.000Z',
+          first_stop_at: null,
+          first_stop: null,
+        }),
+      ),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Runs alone until Mon 8 Feb');
+    expect(said('alone')).toContain('No one stop comes first before then.');
+    expect(said('alone')).not.toContain('Nothing that runs has an end.');
   });
 });
 
@@ -597,5 +613,86 @@ describe('the states', () => {
       'queue.get': ok(queueOf([{ ...approve, others: [{ ...waveRow, minutes: 0 }] }])),
     });
     expect(said(`request-${wave}`)).not.toContain('min');
+  });
+
+  it('routes every decision record kind to its own screen', async () => {
+    const mrfixProduct = { id: mrfix, name: 'MrFix' };
+    const cases = [
+      ['plan_item', fixedId('plan_item', 'p1'), `/p/mrfix/plan/${fixedId('plan_item', 'p1')}`],
+      ['campaign', fixedId('campaign', 'c1'), `/p/mrfix/campaigns/${fixedId('campaign', 'c1')}`],
+      ['audience', fixedId('audience', 'a1'), '/p/mrfix/profile'],
+      ['revision', fixedId('revision', 'r1'), `/revisions/${fixedId('revision', 'r1')}`],
+      ['org_lesson', fixedId('lesson', 'l1'), `/lessons/${fixedId('lesson', 'l1')}`],
+      ['prompt_set', fixedId('prompt_set', 'ps1'), '/p/mrfix/answers/prompts'],
+      ['product_profile', fixedId('profile', 'pp1'), '/p/mrfix/profile'],
+    ] as const;
+    await draw({
+      'decision.list': ok({
+        items: cases.map(([kind, record_id]) =>
+          record(decisionSchema, {
+            id: `${kind}:${record_id}`,
+            record_kind: kind,
+            record_id,
+            product_id: mrfix,
+            product: mrfixProduct,
+            title: `Decision ${kind}`,
+          }),
+        ),
+        next_cursor: null,
+        waiting: cases.length,
+        decided_by_default: 0,
+        default_wait_hours: 72,
+      }),
+    });
+    for (const [kind, record_id, expected] of cases) {
+      expect(hrefOf(`decision-${kind}:${record_id}`), kind).toBe(expected);
+    }
+  });
+
+  it('surfaces a failure reading asks with Retry instead of hiding it', async () => {
+    await draw({
+      'notification.list': ({ urgencies }) =>
+        urgencies?.includes('needs_you') ? away : ok(noticesOf([mailbox])),
+    });
+    expect(page.getAllByRole('button', { name: /Retry|Try again/ }).length).toBeGreaterThan(0);
+  });
+
+  it('reads every page of standing approvals and stopped notices', async () => {
+    const secondStanding = {
+      ...pausedOne,
+      id: fixedId('standing', 'paused2'),
+      sentence: 'Second page paused standing',
+    };
+    const secondStop = noticeOf('stop2', {
+      event: 'mailbox.paused_itself',
+      urgency: 'stop',
+      text: text('Second page stop notice'),
+      record: { kind: 'mailbox', id: fixedId('mailbox', 'm2'), state: 'paused', is_gone: false },
+    });
+    await draw({
+      'standing.list': ({ cursor }) =>
+        cursor === undefined
+          ? ok({ ...standingsOf([standingOne]), next_cursor: 'p2' })
+          : ok({ ...standingsOf([secondStanding]), next_cursor: null }),
+      'notification.list': ({ urgencies, cursor }) =>
+        urgencies?.includes('stop')
+          ? cursor === undefined
+            ? ok({ ...noticesOf([mailbox]), next_cursor: 'p2' })
+            : ok({ ...noticesOf([secondStop]), next_cursor: null })
+          : ok(noticesOf([])),
+    });
+    expect(said(`paused-${secondStanding.id}`)).toContain('Second page paused standing');
+    expect(said(`stop-${secondStop.id}`)).toContain('Second page stop notice');
+  });
+
+  it('computes Leave until min and max dates in the caller timezone', async () => {
+    const drawn = await draw();
+    // 2027-01-13T03:00Z is still Tue 12 Jan in America/Los_Angeles (UTC-8).
+    await drawn.pass(18 * 3_600_000);
+    (drawn.platform.device as { timeZone: string }).timeZone = 'America/Los_Angeles';
+    await press(drawn, `leave-${mailbox.id}`);
+    const field = dayField();
+    expect(field.getAttribute('min')).toBe('2027-01-13');
+    expect(field.getAttribute('max')).toBe('2027-02-09');
   });
 });

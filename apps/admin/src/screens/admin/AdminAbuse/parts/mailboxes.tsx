@@ -97,7 +97,7 @@ function Volume({ volume, ceiling }: { volume: Mailbox['volume']; ceiling: numbe
 }
 
 export function Mailboxes({ detail }: { detail: Detail }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const share = useShare();
   const [open, setOpen] = useState<string | null>(null);
   const [told, setTold] = useState<string | null>(null);
@@ -215,7 +215,7 @@ export function Mailboxes({ detail }: { detail: Detail }) {
               key: 'state',
               head: t('adminAbuse.list.state'),
               share: 1.7,
-              text: ({ state }) => state,
+              text: ({ state }) => stateWord(locale, 'mailboxes', state),
               cell: (mailbox) => (
                 <Col gap={8}>
                   <Stands mailbox={mailbox} />

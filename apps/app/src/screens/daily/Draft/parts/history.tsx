@@ -157,17 +157,20 @@ function Work({ version }: { version: Version }) {
   const run = useRead('run.get', version.run_id === null ? null : { run_id: version.run_id }, {
     events: ['run.done', 'run.failed', 'run.stopped'],
   });
-  if (version.run_id === null) return null;
+  const cost = run.state === 'ready' ? run.data.cost_with_subagents_micros : version.cost_micros;
+  if (cost === null && version.run_id === null) return null;
   return (
     <Row wrap gap={12}>
-      {run.state === 'ready' ? (
+      {cost === null ? null : (
         <Text size="small" tone="faint">
-          {t('draft.versions.cost', { cost: format.money(run.data.cost_with_subagents_micros) })}
+          {t('draft.versions.cost', { cost: format.money(cost) })}
         </Text>
-      ) : null}
-      <Link size="small" href={go.to('RunDetail', { run: version.run_id })}>
-        {t('draft.versions.work', { version: version.version })}
-      </Link>
+      )}
+      {version.run_id === null ? null : (
+        <Link size="small" href={go.to('RunDetail', { run: version.run_id })}>
+          {t('draft.versions.work', { version: version.version })}
+        </Link>
+      )}
     </Row>
   );
 }

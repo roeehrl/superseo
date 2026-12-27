@@ -4,25 +4,15 @@
  */
 import { designPhrases } from '@superseo/i18n';
 import { type DataOf, useEngine, useWords } from '@superseo/screens/define';
+import { startOfDay } from '@superseo/screens/records';
 import { dayMs, Horizon } from '@superseo/ui/charts';
 import type { ReactNode } from 'react';
+
+export { startOfDay };
 
 type Runway = DataOf<'main', 'queue.runway_get'>;
 
 const timeOf = (at: string) => new Date(at).getTime();
-
-/** Midnight at the beginning of a day, in the time zone of the organization. */
-export function startOfDay(at: number, zone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(at);
-  const of = (type: string) => Number(parts.find((part) => part.type === type)?.value);
-  return at - ((of('hour') * 60 + of('minute')) * 60 + of('second')) * 1000 - (at % 1000);
-}
 
 /** Null where nothing that runs has an end. `children` is what moves the first stop. */
 export function AloneLine({

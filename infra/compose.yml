@@ -101,6 +101,7 @@ services:
       # Where a customer cancels a purchase, for the link on the sign-in page. Empty: nothing is sold yet.
       CANCEL_URL: ${CANCEL_URL:-}
       PRIVATE_NETWORK: ${PRIVATE_NETWORK:?}
+      WEBPUSH_PUBLIC_KEY: ${WEBPUSH_PUBLIC_KEY:?}
       PUBLIC_CERTIFICATES: ${PUBLIC_CERTIFICATES:-acme}
       ADMIN_CERTIFICATES: ${ADMIN_CERTIFICATES:-internal}
     secrets: [dns_token]
@@ -369,9 +370,9 @@ services:
       R2_ACCOUNT: ${R2_ACCOUNT:?}
       R2_BUCKET_BACKUPS: ${R2_BUCKET_BACKUPS:?}
       R2_KEY_FILE: /run/secrets/r2_key
-      HEARTBEAT_URL_FILE: /run/secrets/heartbeat_url
+      HEARTBEAT_URL_FILE: /run/secrets/backup_heartbeat_url
       LOG_LEVEL: ${LOG_LEVEL:-info}
-    secrets: [database_url_backup, r2_key, heartbeat_url]
+    secrets: [database_url_backup, r2_key, backup_heartbeat_url]
     # The dump lies here, encrypted, until it is sent.
     volumes: ['/tmp']
     depends_on:
@@ -434,6 +435,7 @@ secrets:
   push_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/push_token' }
   webpush_private_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/webpush_private_key' }
   heartbeat_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/heartbeat_url' }
+  backup_heartbeat_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/backup_heartbeat_url' }
   broker_identity_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_identity_key' }
   broker_sealing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_sealing_key' }
   dns_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/dns_token' }

@@ -164,7 +164,12 @@ export function Notices({ notifier }: { notifier: Notifier }) {
               label: t('adminOperations.notices.sent'),
               value: format.number(sent.stop + sent.needs_you + sent.fyi),
               source: (['stop', 'needs_you', 'fyi'] as const)
-                .map((urgency) => `${urgencyWord(locale, urgency)}: ${format.number(sent[urgency])}`)
+                .map((urgency) =>
+                  t('adminOperations.notices.count_of', {
+                    label: urgencyWord(locale, urgency),
+                    n: format.number(sent[urgency]),
+                  }),
+                )
                 .join(dot),
             },
             {

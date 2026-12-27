@@ -542,7 +542,9 @@ describe('research.verify of a rulebook entry', () => {
     world.rounds({ is_done: true });
     await world.app.staff.admin.ok('venue.verify', { venue_id: venue.id });
     await world.handOver(kind);
-    expect(await world.drive(world.worker.work())).toMatchObject([{ kind, outcome: 'done' }]);
+    expect((await world.drive(world.worker.work())).filter((one) => one.kind === kind)).toMatchObject([
+      { kind, outcome: 'done' },
+    ]);
     expect(await venueOf(venue.id)).toMatchObject({
       verify_state: 'verified',
       last_verified_at: world.app.clock.now(),
@@ -728,9 +730,14 @@ describe('the daily round', () => {
       expect((await taskOf(task_id))?.held_reason).toBeNull();
     }
     // Another cause that ends lets it go no sooner.
-    await world.rows(sql`update venues set verify_state = 'due', due_at = ${ago(1)} where id = ${old.venue_id}`);
+    await world.rows(
+      sql`update venues set verify_state = 'due', due_at = ${ago(1)} where id = ${old.venue_id}`,
+    );
     for (const { venue_id, site } of [old, asked]) {
-      site.serve('/rules', 'The rules of this forum. Be kind to each other. Two links in a post are allowed.');
+      site.serve(
+        '/rules',
+        'The rules of this forum. Be kind to each other. Two links in a post are allowed.',
+      );
       stands(site);
       await check(venue_id, { trigger: 'launch' });
     }

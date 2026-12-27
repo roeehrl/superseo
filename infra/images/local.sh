@@ -19,6 +19,28 @@ cancel_url=https://billing.invalid/cancel/superseo
 files=(--file "$infra/compose.yml")
 [ ! -s "$infra/metrics/prometheus/prometheus.yml" ] || files+=(--file "$infra/compose.metrics.yml")
 files+=(--file "$infra/compose.local.yml")
+# Ubuntu 24.04 and Colima restrict unprivileged user namespaces under AppArmor unconfined; use the chrome profile when present.
+apparmor_overlay="$dir/compose.apparmor.yml"
+detect_apparmor() {
+  local restricted
+  restricted="$(docker run --rm --network none --security-opt apparmor=unconfined alpine:latest \
+    cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)"
+  if [ "$restricted" = 1 ] && docker run --rm --network none --security-opt apparmor=chrome alpine:latest true >/dev/null 2>&1; then
+    cat >"$apparmor_overlay" <<'YAML'
+services:
+  broker:
+    security_opt: !override
+      - no-new-privileges:true
+      - seccomp=./runner/seccomp.json
+      - systempaths=unconfined
+      - apparmor=chrome
+YAML
+    files+=(--file "$apparmor_overlay")
+  else
+    rm -f "$apparmor_overlay"
+  fi
+}
+[ ! -f "$apparmor_overlay" ] || files+=(--file "$apparmor_overlay")
 compose() {
   docker compose --project-directory "$infra" "${files[@]}" --env-file "$env" "$@"
 }
@@ -28,8 +50,10 @@ digest() {
 }
 
 write_env() {
-  mkdir -p "$dir"
+  mkdir -p "$dir" "$dir/metrics" "$dir/watched"
   chmod 700 "$dir"
+  chmod 755 "$dir/metrics" "$dir/watched"
+  detect_apparmor
   local app broker web keys
   app="$(digest app)" broker="$(digest broker)" web="$(digest web)"
   # The program of the image, as on the server. It runs as whoever owns the folder.
@@ -59,6 +83,9 @@ R2_BUCKET_BACKUPS=backups
 BACKUP_PUBLIC_KEY=invented
 SIGNIN_GOOGLE_CLIENT=invented
 MAIL_FROM=notices@superseo.localhost
+METRICS_DIR=$dir/metrics
+PAGER_MAIL_TO=alerts@invalid.example
+PAGER_MAIL_FROM=alerts@superseo.localhost
 LOG_LEVEL=${LOG_LEVEL:-info}
 LOG_DRIVER=json-file
 $keys
@@ -105,14 +132,26 @@ check() {
   for origin in "$api" "$runner" "$admin_api"; do expect "$origin/readyz" 200 "$(status "$origin/readyz")"; done
   expect 'the sign-in page of the main app' 200 "$(status "$app/sign-in")"
   expect 'the sign-in page of the admin app' 200 "$(status "$admin/sign-in")"
-  expect 'the page is told where a purchase is cancelled' "$cancel_url" "$(curl --noproxy '*' --silent --max-time 10 \
-    --cacert "$dir/root.crt" --resolve superseo.localhost:8443:127.0.0.1 "$app/config.json" | sed -n 's/.*"cancel_url":"\([^"]*\)".*/\1/p')"
+  local config_json
+  config_json="$(curl --noproxy '*' --silent --max-time 10 \
+    --cacert "$dir/root.crt" --resolve superseo.localhost:8443:127.0.0.1 "$app/config.json")"
+  expect 'the page is told where a purchase is cancelled' "$cancel_url" "$(sed -n 's/.*"cancel_url":"\([^"]*\)".*/\1/p' <<<"$config_json")"
+  expect 'the page is given a web push key' 'yes' "$(grep -q '"web_push_key":"[^"]\+"' <<<"$config_json" && echo yes || echo no)"
   expect 'a built file that is missing' 404 "$(status "$app/_expo/static/none.js")"
   expect 'the line of the broker is not on the public name' 404 "$(status "$api/broker")"
   expect 'the API is not on the name of the runners' 404 "$(status "$runner/v1/openapi.json")"
   expect 'the admin app has no answer on the public side' 000 "$(status https://admin.superseo.localhost:8443/)"
   expect 'the admin API has no answer on the public side' 000 "$(status https://admin-api.superseo.localhost:8443/healthz)"
   expect 'the main app has no answer on the private side' 000 "$(status https://superseo.localhost:9443/)"
+  if command -v openssl >/dev/null 2>&1; then
+    for admin_host in admin.superseo.localhost admin-api.superseo.localhost; do
+      cert_out="$(echo | openssl s_client -connect 127.0.0.1:8443 -servername "$admin_host" 2>/dev/null | grep -c 'BEGIN CERTIFICATE' || true)"
+      expect "the public port hands out no certificate for $admin_host" 0 "$cert_out"
+    done
+  fi
+  local caddy_image
+  caddy_image="$(docker inspect --format '{{.Image}}' "$(compose ps --quiet caddy)")"
+  expect 'the web image holds no private key' '' "$(docker run --rm --network none --entrypoint sh "$caddy_image" -c 'find /data /config /tmp /etc/caddy -name "*.key" 2>/dev/null' || true)"
   expect 'a runner gets through to the API' 101 "$(status "$runner/runner" --http1.1 --header 'Connection: Upgrade' \
     --header 'Upgrade: websocket' --header 'Sec-WebSocket-Version: 13' --header 'Sec-WebSocket-Key: c3VwZXJzZW8tY2hlY2sxMg==')"
   expect 'plain HTTP leads to HTTPS' 301 "$(status http://superseo.localhost:8480/)"

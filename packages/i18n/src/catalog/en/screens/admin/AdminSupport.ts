@@ -1,0 +1,130 @@
+/** Chapter 18b section 5.4. */
+import { screenWords } from '../../../../screen-files.ts';
+
+export default screenWords('AdminSupport', {
+  eyebrow: 'View as · owner role only',
+  'title.none': 'No support session is open.',
+  'title.open': {
+    one: 'One support session is open.',
+    other: '{count} support sessions are open.',
+  },
+  sub: 'Start, watch and end a “view as” session in one organization, and see every past session with its reason.',
+  'filter.label': 'Sessions',
+  'filter.all': 'All',
+  'filter.read_only': 'Read-only',
+  'filter.with_writes': 'With writes',
+
+  // Roles
+  'role.owner': 'Owner',
+  'role.admin': 'Admin',
+  'role.member': 'Member',
+  'role.viewer': 'Viewer',
+  'admin_role.owner': 'Owner',
+  'admin_role.admin': 'Admin',
+  'admin_role.scoped': 'Scoped',
+  'admin_role.support': 'Support',
+  'staff_state.invited': 'Invited',
+  'staff_state.active': 'Active',
+  'staff_state.removed': 'Removed',
+
+  // Open session
+  'open.title': 'Open now',
+  'open.banner_title': 'Support view',
+  'open.banner_body':
+    'An admin view of {org} through admin routes, reading as {role}. Not a sign-in as a member. Every screen opened is written to the customer’s access log.',
+  'open.banner_read_only': 'Read-only',
+  'open.banner_writes': 'Writes allowed',
+  'open.banner_note':
+    'This banner sits above every viewed screen inside the admin app and cannot be dismissed. Closing the tab does not end the session; the clock does.',
+  'open.ends_at': 'Ends at {at}',
+  'open.started_at': 'Started {at} by {by}',
+  'open.reading_as': 'Reading as',
+  'open.as_member': '{member} ({role})',
+  'open.mode': 'Mode',
+  'open.mode_read_only': 'Read-only',
+  'open.mode_writes': 'Writes allowed since {at}',
+  'open.writes_reason': 'Write reason',
+  'open.writes': 'Writes',
+  'open.writes_counts': '{made} made · {refused} refused',
+  'open.reason': 'Reason',
+  'open.customer_sees': 'What the customer sees',
+  'open.customer_sees_line': '{name} · {at} · “{reason}”',
+  'open.customer_sees_none': 'No access log row recorded.',
+  'open.screens': 'Screens opened ({count})',
+  'open.screens_none': 'No screen opened yet.',
+  'open.end': 'End now',
+  'open.ended': 'The support session has ended.',
+  'open.write_title': 'Allow writing in this session',
+  'open.write_about':
+    'Writes need a separate reason, which the customer also reads in their access log. Approvals, sending, members and credentials stay blocked.',
+  'open.write_reason': 'Write reason',
+  'open.write_reason_hint': 'At least 20 characters. Shown to the organization word for word.',
+  'open.write_reason_first': 'Give a reason of at least 20 characters first.',
+  'open.write_allow': 'Allow writing',
+  'open.write_done': 'Writing is now allowed in this session.',
+
+  // Start form
+  'start.title': 'Start a session',
+  'start.about':
+    'Starts a read-only admin session lasting 30 minutes, after a fresh sign-in. It reads the organization through admin routes and never holds a member’s session.',
+  'start.open_blocked': 'End the open session before starting another.',
+  'start.org': 'Organization',
+  'start.org_empty': 'Choose an organization',
+  'start.org_none': 'No organization is available.',
+  'start.role': 'Read as role',
+  'start.role_hint': 'Defaults to Viewer, who sees the least.',
+  'start.reason': 'Reason',
+  'start.reason_hint': 'Shown to the organization word for word in its access log. At least 20 characters.',
+  'start.incomplete': 'Choose an organization and give a reason of at least 20 characters first.',
+  'start.submit': 'Sign in again and start',
+  'start.done': 'The support session has started. The customer’s access log has the row now.',
+
+  // History
+  'history.title': 'History',
+  'history.empty': 'No support session has been recorded yet.',
+  'history.empty_filtered': 'No support session matches this filter.',
+  'history.started': 'Started',
+  'history.organization': 'Organization',
+  'history.by': 'By',
+  'history.as': 'As',
+  'history.reason': 'Reason',
+  'history.mode': 'Mode',
+  'history.length': 'Length',
+  'history.ended': 'Ended',
+  'history.open_state': 'Open',
+  'history.by_hand': 'By hand',
+  'history.ran_out': 'Ran out',
+  'history.view': 'Details',
+  'history.view_one': 'View session in {org}',
+  'history.records_link': 'All records in Records',
+  'history.gone': 'No support session has that id.',
+  'history.duration_seconds': '{seconds} s',
+  'history.duration_minutes': '{minutes} m {seconds} s',
+
+  // Team
+  'team.title': 'Platform team',
+  'team.sub': 'Read-only list. Inviting, changing roles and removing staff run through the ops tool.',
+  'team.empty': 'No platform team member is listed.',
+  'team.name': 'Person',
+  'team.you': 'You',
+  'team.role': 'Role',
+  'team.scope': 'Scope',
+  'team.scope_all': 'All organizations',
+  'team.scope_count': { one: '{count} organization', other: '{count} organizations' },
+  'team.state': 'State',
+  'team.last_sign_in': 'Last sign-in',
+  'team.never': 'Never',
+  'team.roles_note': '{role}: {may} ({active} active, {invited} invited)',
+
+  // Rules
+  'rules.title': 'The rules',
+  'rules.length': 'Fixed 30 minutes. A session ends by itself and cannot be extended.',
+  'rules.mode': 'Read-only by default. Allowing writes requires a second typed reason.',
+  'rules.walls':
+    'The walls always hold: no mail content, repository code, chats, browser profiles, recordings, credentials, job content, standing approval scope or notice text.',
+  'rules.blocked':
+    'Never approves, releases, connects, changes members, touches credentials, or gives, renews or resumes a standing approval.',
+  'rules.session':
+    'An admin session reading one organization through admin routes. It is not a sign-in as the customer and holds no member’s session.',
+  'rules.log': 'Every start and every screen opened writes a row in the customer’s own access log.',
+});

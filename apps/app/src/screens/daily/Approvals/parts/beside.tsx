@@ -1,25 +1,11 @@
 /** Beside the requests: who may approve, what would go out on which day, and what a yes is bound to. */
-import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import {
-  Avatar,
-  Button,
-  Card,
-  Icon,
-  Link,
-  List,
-  ListRow,
-  Radios,
-  Row,
-  Stack,
-  Text,
-  Timeline,
-} from '@superseo/ui';
-import { useState } from 'react';
+import { Avatar, Card, Icon, Link, List, ListRow, Row, Stack, Text, Timeline } from '@superseo/ui';
 import { noonOf } from '../../ApprovalDetail/parts/request.ts';
 import type { Listed } from './request.ts';
 
-const { useRead, useAct, useGo } = screenHooks('Approvals');
+const { useRead, useGo } = screenHooks('Approvals');
 
 type Rule = DataOf<'main', 'settings.get'>['approver_rule'];
 type Approver = DataOf<'main', 'approval.list'>['approver'];
@@ -30,68 +16,13 @@ const rules = {
   account_owner: { title: 'approvals.rule.account_owner', about: 'approvals.rule.account_owner_about' },
 } as const satisfies Record<Rule, { title: string; about: string }>;
 
-const order = ['any_member', 'admins', 'account_owner'] as const satisfies readonly Rule[];
-
-function ChangeRule({ now }: { now: Rule }) {
-  const { t } = useWords();
-  const go = useGo();
-  const [rule, setRule] = useState<Rule>(now);
-  const [isOpen, setOpen] = useState(false);
-  const act = useAct('settings.approver_rule_set', {
-    refresh: ['settings.get', 'approval.list', 'standing.list'],
-  });
-  const paused = act.now.state === 'ok' ? act.now.data.standing_approvals_paused : 0;
-  return (
-    <Stack gap={12}>
-      <Row wrap gap={12}>
-        <Button
-          label={t('approvals.rule.change')}
-          size="small"
-          expanded={isOpen}
-          disabled={act.whyNot !== null}
-          reason={act.whyNot ?? undefined}
-          anchor="change-rule"
-          onPress={() => setOpen(!isOpen)}
-        />
-        <Link size="small" href={go.to('Settings', {})}>
-          {t('screen.Settings')}
-        </Link>
-      </Row>
-      {isOpen ? (
-        <>
-          <Radios
-            label={t('approvals.rule.choose')}
-            value={rule}
-            onChange={setRule}
-            options={order.map((value) => ({
-              value,
-              label: t(rules[value].title),
-              hint: t(rules[value].about),
-            }))}
-            anchor="rules"
-          />
-          <ActButton
-            act={act}
-            input={{ approver_rule: rule }}
-            label={t('approvals.rule.set')}
-            anchor="set-rule"
-            disabled={rule === now}
-            reason={rule === now ? t('approvals.rule.same') : undefined}
-            elsewhere
-          />
-        </>
-      ) : null}
-      <ActAnswer act={act} label={t('approvals.rule.set')} done={t('approvals.rule.done')} />
-      {paused === 0 ? null : <Text size="small">{t('approvals.rule.paused', { count: paused })}</Text>}
-    </Stack>
-  );
-}
-
+/** Settled change 18a §14 row 17: show the current rule and link to Settings, where it is changed. */
 export function WhoMayApprove({ approver }: { approver: Approver | null }) {
   const { t } = useWords();
+  const go = useGo();
   const settings = useRead('settings.get', {}, { events: [] });
   return (
-    <Card title={t('approvals.rule.title')} anchor="approver-rule">
+    <Card title={t('approvals.rule.title')} level={2} anchor="approver-rule">
       <Reading read={settings}>
         {({ approver_rule: rule }) => (
           <Stack gap={12}>
@@ -114,7 +45,11 @@ export function WhoMayApprove({ approver }: { approver: Approver | null }) {
             <Text size="small" tone="dim">
               {t('approvals.rule.agents')}
             </Text>
-            <ChangeRule key={rule} now={rule} />
+            <Row>
+              <Link size="small" href={go.to('Settings', {})}>
+                {t('screen.Settings')}
+              </Link>
+            </Row>
           </Stack>
         )}
       </Reading>
@@ -138,6 +73,7 @@ export function IfAllApproved({
   return (
     <Card
       title={t('approvals.all.title')}
+      level={2}
       actions={
         <Link size="small" href={go.to('Calendar', {})}>
           {t('screen.Calendar')}
@@ -185,7 +121,7 @@ export function BoundTo() {
   const { t } = useWords();
   const go = useGo();
   return (
-    <Card title={t('approvals.bound.title')}>
+    <Card title={t('approvals.bound.title')} level={2}>
       <Stack gap={12}>
         {bound.map(({ icon, word }) => (
           <Row key={word} gap={8}>

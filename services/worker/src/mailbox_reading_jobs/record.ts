@@ -28,6 +28,7 @@ import { wallClock } from '@superseo/guardrails/sending';
 import { sql } from 'kysely';
 import type { WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
+import { settleOutreachDelivered, settleOutreachReplied } from '../mechanism_checks.ts';
 import { contextFor } from '../operation-context.ts';
 import { storeMailText } from '../sending/index.ts';
 import type { IncomingMail } from './mail.ts';
@@ -348,6 +349,13 @@ async function applyRule(
   if (stops_person === true) {
     await stopPerson(ctx, about.row, 'The receiving server refused the mail for good');
   }
+  if (sort.kind === 'bounce' && sort.detail === 'hard' && about.row.sequence_id !== null) {
+    await settleOutreachDelivered(ctx, {
+      sequence_id: about.row.sequence_id,
+      delivered: false,
+      message_id: message.id,
+    });
+  }
   // A refusal that names spam is judged as the complaint that it is counted as. It is a policy block too, and the
   // first of those pauses the mailbox.
   if (sort.detail === 'policy_block' && sort.is_complaint === true) {
@@ -569,6 +577,13 @@ async function writeDown(
       const made = { message_id: message.id, product_id: about.product_id };
       if (verdict === null) {
         await takeReply(context, about.row, mail);
+        if (about.row.sequence_id !== null) {
+          await settleOutreachReplied(context, {
+            sequence_id: about.row.sequence_id,
+            thread_id: about.row.id,
+            message_id: message.id,
+          });
+        }
         return { ...made, recorded: 'reply' as const, asks: true };
       }
       if (isRefused) {

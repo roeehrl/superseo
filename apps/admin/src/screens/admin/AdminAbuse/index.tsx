@@ -164,7 +164,7 @@ function AdminAbuse() {
       {list.beside === null ? null : (
         <>
           <Figures list={list.beside} />
-          <Flags flags={open} chosen={flag} />
+          <Flags flags={open} chosen={flag} detail={detail} />
         </>
       )}
       <Organizations list={list} chosen={chosen} />

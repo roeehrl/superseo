@@ -144,6 +144,13 @@ it('says what it serves, what it runs and what failed, for as long as it is hear
     running: [{ job_id: '7', kind: 'data.export' }],
     kinds: expect.arrayContaining(['sweep.timers', 'data.export']),
   });
+  const listed = await app.staff.owner.ok('worker.list', {});
+  expect(listed.workers.find((one) => one.id === id)).toMatchObject({
+    id,
+    release: 'test',
+    concurrency: 6,
+    running: [{ job_id: '7', kind: 'data.export' }],
+  });
   word.ended({ kind: 'data.export', job_id: '7', org_id: codonic.id, outcome: 'failed', next: null });
   await word.tell();
   expect(await mine()).toMatchObject({ running: [], jobs_failed: 1 });
@@ -153,6 +160,7 @@ it('says what it serves, what it runs and what failed, for as long as it is hear
   stop.abort();
   await loop;
   expect(await mine()).toBeUndefined();
+  expect((await app.staff.owner.ok('worker.list', {})).workers.find((one) => one.id === id)).toBeUndefined();
 });
 
 describe('the heartbeat', () => {

@@ -2,7 +2,7 @@
 import { useWords } from '@superseo/screens/define';
 import { Card, useTheme } from '@superseo/ui';
 import { type Lane, type LaneEvent, type LanePiece, Lanes } from '@superseo/ui/charts';
-import { dayAfter, midnight, noon, useProductOf, useStandingName, type Week } from './week.tsx';
+import { dayAfter, midnight, useProductOf, useStandingName, type Week } from './week.tsx';
 
 const time = (at: string): number => new Date(at).getTime();
 
@@ -116,8 +116,8 @@ function useLanes(week: Week, from: number, to: number): readonly Lane[] {
       {
         id,
         name:
-          one?.place != null
-            ? `${one.product?.name ?? t('weeklyReview.name.no_product')} · ${one.place.name}`
+          one?.product != null && one.place != null
+            ? `${one.product.name} · ${one.place.name}`
             : one === undefined
               ? sentence
               : nameOf(one),
@@ -150,26 +150,29 @@ export function WeekChart({ week }: { week: Week }) {
   if (lanes.length === 0) return null;
   const days = Array.from({ length: 7 }, (_, at) => dayAfter(week.week, at));
   const mark = { tone: 'ours', mark: 'ring' } as const;
+  const eventCount = lanes.reduce((sum, lane) => sum + (lane.events?.length ?? 0), 0);
+  const label =
+    width === 'phone' ? t('weeklyReview.chart.words', { count: eventCount }) : t('weeklyReview.chart.title');
   return (
     <Card title={t('weeklyReview.chart.title')}>
       <Lanes
-        label={t('weeklyReview.chart.title')}
-        form={width === 'phone' ? 'table' : 'drawing'}
+        label={label}
+        form={width === 'phone' ? 'words' : 'drawing'}
         from={from}
         to={to}
-        ticks={days.map((day) => ({ at: midnight(day, week.time_zone), label: format.day(noon(day)) }))}
+        ticks={days.map((day) => ({ at: midnight(day, week.time_zone), label: format.day(day) }))}
         shade={[{ from: midnight(dayAfter(week.week, 5), week.time_zone), to }]}
         lanes={lanes}
         legend={[
           { label: t('weeklyReview.did.went_out'), tone: 'agent', mark: 'dot' },
           { label: t('weeklyReview.did.held'), ...mark },
           { label: t('weeklyReview.did.removed'), tone: 'foul', mark: 'ring' },
-          { label: t('weeklyReview.did.stopped'), tone: 'ours', mark: 'bar' },
+          { label: t('weeklyReview.did.stopped'), tone: 'ours', mark: 'square' },
           { label: t('weeklyReview.did.decided'), tone: 'agent', mark: 'diamond' },
         ]}
         words={{ lane: t('weeklyReview.did.scope'), what: t('weeklyReview.chart.what') }}
         survey={{
-          from: [{ source: t('weeklyReview.did.source.release'), date: format.day(noon(week.ends_on)) }],
+          from: [{ source: t('weeklyReview.did.source.release'), date: format.day(week.ends_on) }],
         }}
         anchor="week-chart"
       />

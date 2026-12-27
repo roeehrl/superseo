@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { defineJob } from '../define.ts';
+import { sweepOverdueMechanismChecks } from '../mechanism_checks.ts';
 import { never } from '../retry.ts';
 import { errorText } from '../runner.ts';
 import { readState, writeState } from '../schedule/state.ts';
@@ -15,7 +16,7 @@ export default defineJob({
   payload: z.object({}),
   // The next minute is the next try.
   retry: never,
-  async run({ admin, clock, log, scheduler, shadows, sweep, now }) {
+  async run({ app, admin, clock, log, organizationIds, scheduler, shadows, sweep, now }) {
     const state = await readState(admin);
     const { runs, queued } = await scheduler.queueDue(state);
     // The schedule is kept at once: a sweep that fails must not queue the same runs twice.
@@ -25,6 +26,15 @@ export default defineJob({
     const { due, failed, behind } = await sweep.run({ since: sweptAt, behind: held });
     for (const { timer, org_id, record_id, error } of failed) {
       log.error({ timer, org_id, record_id, error: errorText(error) }, 'A stored time could not be acted on');
+    }
+    for (const orgId of await organizationIds()) {
+      await app
+        .transaction({ kind: 'job', app: 'app', orgId }, (trx) =>
+          sweepOverdueMechanismChecks(trx, orgId, now),
+        )
+        .catch((error: unknown) =>
+          log.warn({ org_id: orgId, error: errorText(error) }, 'Overdue mechanism checks were not swept'),
+        );
     }
     for (const id of await shadows.endDue())
       log.info({ shadow_run_id: id }, 'A shadow run ended on its date');

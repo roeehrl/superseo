@@ -58,12 +58,15 @@ This is in the cloud alone, and needs `ffmpeg`, which is in the image.
 
 ## The images
 
-Built from the root of the repository. `RELEASE` is part of the image.
+Built from the root of the repository. `RELEASE` is part of the image. Pass the deploy key for the private
+`nimerpay-sdk` repository as a BuildKit secret (`--secret id=nimerpay,src=<file>` or
+`--secret id=nimerpay,env=NIMERPAY_REPOSITORY_KEY`; see `scripts/private-packages.sh`).
 
 ```
-docker build -f services/broker/Dockerfile --target broker --build-arg RELEASE=<release> -t <name> .
+docker build -f services/broker/Dockerfile --target broker --build-arg RELEASE=<release> \
+  --secret id=nimerpay,src=<key-file> -t <name> .
 docker buildx build -f services/broker/Dockerfile --target runner --build-arg RELEASE=1.4.0 \
-  --platform linux/arm64,linux/amd64 --push -t <registry>/<name>:1.4.0 .
+  --secret id=nimerpay,src=<key-file> --platform linux/arm64,linux/amd64 --push -t <registry>/<name>:1.4.0 .
 ```
 
 A Mac mini with Apple's own processor needs `linux/arm64`.
@@ -206,5 +209,6 @@ bash scripts/broker-tests.sh [<words>]            the first of them in a Linux c
 A session needs the namespaces of Linux and an X server. So on macOS the tests that start a browser are skipped, and
 `scripts/broker-tests.sh` runs all of them in the stage `machine` of our own images, with PostgreSQL and Redis beside it.
 
-`test:images` needs Docker on a Linux machine, and removes its containers, networks and images. `BUILD_CA=<file>` names the certificate
-of a proxy that the builder is behind.
+`test:images` needs Docker on a Linux machine, and removes its containers, networks and images. Pass
+`NIMERPAY_REPOSITORY_KEY` or `NIMERPAY_REPOSITORY_KEY_FILE` for the private `nimerpay-sdk` build secret.
+`BUILD_CA=<file>` names the certificate of a proxy that the builder is behind.

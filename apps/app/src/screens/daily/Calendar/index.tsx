@@ -1,5 +1,6 @@
 /** Calendar: `/calendar`. Chapter 18a section 8.7. */
 import { Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
@@ -37,7 +38,7 @@ import { Gates } from './parts/gates.tsx';
 import { Grid, Meaning } from './parts/grid.tsx';
 import { MoveTask } from './parts/move.tsx';
 
-const { useRead, useParams, useGo } = screenHooks('Calendar');
+const { useRead, useReadPages, useParams, useGo } = screenHooks('Calendar');
 
 const separator = ' · ';
 const views = ['month', 'week', 'list'] as const satisfies readonly View[];
@@ -91,27 +92,29 @@ function Calendar() {
     isReady ? { ...of, ...(monday === null ? {} : { from: monday, to: plusDays(monday, 34) }) } : null,
     { events: ['task.*', 'approval.*', 'plan_item.*'] },
   );
-  const standing = useRead(
+  const standing = useReadPages(
     'standing.list',
     isReady ? { states: ['active', 'paused'], limit: 200, ...of } : null,
     {
       events: ['standing.*'],
     },
   );
+  useEveryPage(standing);
   const runway = useRead('queue.runway_get', isReady ? of : null, {
     events: ['standing.*', 'runway.low', 'approval.*', 'decision.*', 'pause.*', 'connection.*', 'mailbox.*'],
   });
-  const decisions = useRead('decision.list', isReady ? { state: 'waiting', limit: 200, ...of } : null, {
+  const decisions = useReadPages('decision.list', isReady ? { state: 'waiting', limit: 200, ...of } : null, {
     events: ['decision.*'],
   });
+  useEveryPage(decisions);
 
   const data = read.state === 'ready' ? read.data : null;
   const beside: Beside = {
     zone: data?.time_zone ?? 'UTC',
     today: data?.today ?? clock.now().toISOString().slice(0, 10),
     products: all,
-    standing: standing.state === 'ready' ? standing.data.items : [],
-    decisions: decisions.state === 'ready' ? decisions.data.items : [],
+    standing: standing.items,
+    decisions: decisions.items,
     runway: runway.state === 'ready' ? runway.data : null,
     onMove: setMoving,
   };

@@ -189,7 +189,14 @@ export function ThreadList({ threads, openId }: { threads: Threads; openId: stri
   const [params, setParams] = useParams();
   const isFiltered = params.kind != null || params.state != null || params.product != null;
   const counts = threads.beside?.counts;
-  const all = params.state != null ? counts?.by_state[params.state] : counts?.all;
+  const all =
+    params.kind != null && params.state != null
+      ? undefined
+      : params.kind != null
+        ? counts?.by_kind[params.kind]
+        : params.state != null
+          ? counts?.by_state[params.state]
+          : counts?.all;
   return (
     <Card
       title={t('inbox.list.title')}
@@ -197,7 +204,7 @@ export function ThreadList({ threads, openId }: { threads: Threads; openId: stri
       note={t('inbox.list.note')}
       body="flush"
       footer={
-        threads.hasMore && all !== undefined && params.kind == null ? (
+        threads.hasMore && all !== undefined ? (
           <Text size="small" tone="faint">
             {t('inbox.list.part', {
               shown: format.number(threads.items.length),

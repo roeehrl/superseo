@@ -947,7 +947,21 @@
                       "replaces_id": {
                         "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                       },
-                      "answers_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] }
+                      "answers_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+                      "checks_lesson": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "lesson_id": { "type": "string", "format": "uuid" },
+                              "held": { "type": "boolean" }
+                            },
+                            "required": ["lesson_id", "held"],
+                            "additionalProperties": false
+                          },
+                          { "type": "null" }
+                        ]
+                      }
                     },
                     "required": [
                       "surface",

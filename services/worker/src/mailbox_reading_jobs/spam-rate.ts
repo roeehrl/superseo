@@ -110,7 +110,10 @@ export async function judgeSpamRate(ctx: WriteContext, mailboxId: string): Promi
     ],
     failing_checks: [],
     has_access: true,
-    provider_limit_at: null,
+    provider_limit_at: (() => {
+      const hit = pauses.findLast(({ signal }) => signal === 'provider_limit');
+      return hit === undefined ? null : new Date(hit.at);
+    })(),
     last_synced_at: ctx.now,
     counts: { ...levels, source: '23 §18' },
   });

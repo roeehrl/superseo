@@ -122,7 +122,10 @@ export type SharingStatus = 'left' | 'would_leave' | 'stays';
 
 /** Whether it left, will leave or stays, and why. 16 section 9.1. */
 export function sharingOf(
-  lesson: Pick<LessonRow, 'state' | 'shared_at' | 'prediction_held' | 'prediction_failures' | 'withheld_reason'>,
+  lesson: Pick<
+    LessonRow,
+    'state' | 'shared_at' | 'prediction_held' | 'prediction_failures' | 'withheld_reason'
+  >,
   isOn: boolean,
 ): { status: SharingStatus; why: string } {
   if (lesson.shared_at !== null) return { status: 'left', why: 'This record left the organization.' };

@@ -1,12 +1,12 @@
 /** What asking for a yes does, and whether one is asked at all. Chapter 18a section 8.4, chapter 28 section 2.3. */
 import { routeWord } from '@superseo/i18n';
-import { Reading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
+import { FaultNote, ListReading, RefusalNote } from '@superseo/screens/answer';
+import { type ReadPages, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Link, Stack, Text, Timeline, type TimelineItem } from '@superseo/ui';
 import { type Draft, problemsOf, type Version, waitingOf } from './draft.ts';
 
-const { useRead, useGo } = screenHooks('Draft');
+const { useReadPages, useGo } = screenHooks('Draft');
 
 type Standing = DataOf<'main', 'standing.list'>['items'][number];
 type Approver = DataOf<'main', 'approval.list'>['approver'];
@@ -56,14 +56,29 @@ const whyNotAlone = (version: Version): keyof typeof withoutYes | null => {
 function Alone({ draft, version }: { draft: Draft; version: Version }) {
   const { t } = useWords();
   const go = useGo();
-  const standing = useRead(
+  // Omit product_id so org-wide standing approvals (product_id: null) are returned and filtered here.
+  const standing = useReadPages(
     'standing.list',
-    { product_id: draft.product_id, venue_id: draft.venue_id, states: ['active', 'paused'], limit: 50 },
+    { venue_id: draft.venue_id, states: ['active', 'paused'], limit: 50 },
     { events: ['standing.*'] },
   );
+  const allRead = useEveryPage(standing);
   return (
-    <Reading read={standing}>
-      {({ items }) => {
+    <ListReading
+      read={standing}
+      empty={
+        <Text size="small" anchor="standing">
+          {t('draft.after.alone_none')}
+        </Text>
+      }
+    >
+      {(items) => {
+        if (!allRead)
+          return (
+            <Text size="small" tone="dim" anchor="standing">
+              {t('draft.after.standing_loading')}
+            </Text>
+          );
         const here = items.filter(isHere(draft));
         const covering = here.filter(covers(draft));
         const active = covering.find(({ state }) => state === 'active');
@@ -97,7 +112,7 @@ function Alone({ draft, version }: { draft: Draft; version: Version }) {
           </Stack>
         );
       }}
-    </Reading>
+    </ListReading>
   );
 }
 
@@ -113,11 +128,12 @@ export function WhenYouAsk({
   const { t, format, locale } = useWords();
   const go = useGo();
   const waiting = waitingOf(draft);
+  const isThisVersionWaiting = waiting?.id === version.id && draft.waiting_approval_id !== null;
   // The release step has decided about this very version, so nothing is said of what it would decide.
-  const asked =
-    waiting?.id === version.id
-      ? (requests.items.find(({ id }) => id === draft.waiting_approval_id)?.waits ?? null)
-      : null;
+  const waitingRequest = isThisVersionWaiting
+    ? requests.items.find(({ id }) => id === draft.waiting_approval_id)
+    : undefined;
+  const asked = waitingRequest?.waits ?? null;
   const approver = requests.beside?.approver ?? null;
   const names = approver?.members.map(({ name }) => name) ?? [];
   const steps: TimelineItem[] = [
@@ -155,19 +171,26 @@ export function WhenYouAsk({
       ...(draft.route === null ? {} : { detail: t('draft.after.goes_at') }),
     },
   ];
+  const askedSays =
+    asked === null ? null : asked.because === 'never_standing' ? t('draft.state.never_standing') : asked.says;
+  const waitingUnresolved =
+    isThisVersionWaiting && waitingRequest === undefined && (requests.state !== 'ready' || requests.hasMore);
   return (
     <Card title={t('draft.after.title')} anchor="after">
       <Stack gap={16}>
+        {requests.state === 'refused' && requests.refusal !== null ? (
+          <RefusalNote refusal={requests.refusal} />
+        ) : requests.state === 'failed' && requests.fault !== null ? (
+          <FaultNote fault={requests.fault} onRetry={requests.retry} />
+        ) : null}
         <Timeline label={t('draft.after.title')} items={steps} />
-        {asked === null ? (
-          <Alone draft={draft} version={version} />
-        ) : (
+        {asked !== null ? (
           <Stack gap={4} anchor="standing">
             <Text size="small" weight={600}>
               {t('draft.after.alone_held')}
             </Text>
             <Text size="small" tone="dim">
-              {asked.says}
+              {askedSays}
             </Text>
             {asked.held_under === null ? null : (
               <Link size="small" href={go.to('StandingApprovalDetail', { standing: asked.held_under.id })}>
@@ -175,6 +198,22 @@ export function WhenYouAsk({
               </Link>
             )}
           </Stack>
+        ) : waitingUnresolved ? (
+          requests.state === 'loading' || (requests.state === 'ready' && requests.hasMore) ? (
+            <Text size="small" tone="dim" anchor="standing">
+              {t('draft.state.loading_request')}
+            </Text>
+          ) : (
+            <Text size="small" tone="dim" anchor="standing">
+              {t('draft.state.request_failed')}
+            </Text>
+          )
+        ) : isThisVersionWaiting && requests.state === 'ready' ? (
+          <Text size="small" tone="dim" anchor="standing">
+            {t('draft.state.request_failed')}
+          </Text>
+        ) : (
+          <Alone draft={draft} version={version} />
         )}
       </Stack>
     </Card>

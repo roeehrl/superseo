@@ -2,6 +2,7 @@
 import { ActButton } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { type InputOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { type Changed, ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -16,7 +17,7 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { healthReadings, isBlank, type Levels } from './abuse.ts';
 import { ReasonField } from './reason.tsx';
 
@@ -100,8 +101,19 @@ export function changedParts(levels: Levels, edits: Edits): NewLevels {
 function LinesForm({ levels, onDone }: { levels: Levels; onDone: () => void }) {
   const { t } = useWords();
   const [edits, setEdits] = useState<Edits>({});
+  const [baseLevels, setBaseLevels] = useState<Levels>(levels);
+  const [settledKey, setSettledKey] = useState<string | null>(null);
   const form = useForm('abuse.limit_set', { initial: {}, refresh: healthReadings, onDone });
   const reason = form.field('reason');
+  const levelsKey = JSON.stringify(levels);
+  const baseKey = JSON.stringify(baseLevels);
+  const isDirty = Object.keys(edits).length > 0 || form.isDirty;
+  useEffect(() => {
+    if (!isDirty && levelsKey !== baseKey) {
+      setBaseLevels(levels);
+      setSettledKey(null);
+    }
+  }, [isDirty, levels, levelsKey, baseKey]);
   const isWrong = ({ path, unit }: (typeof fields)[number]) =>
     edits[path] !== undefined && levelOf(unit, edits[path]) === null;
   const hasWrong = fields.some(isWrong);
@@ -110,11 +122,49 @@ function LinesForm({ levels, onDone }: { levels: Levels; onDone: () => void }) {
   const change = (path: Path, typed: string) => {
     const next = { ...edits, [path]: typed };
     setEdits(next);
-    const parts = changedParts(levels, next);
+    const parts = changedParts(baseLevels, next);
     form.set({ levels: Object.keys(parts).length === 0 ? undefined : parts });
   };
+  const changed: Changed<InputOf<'admin', 'abuse.limit_set'>> | null =
+    isDirty && levelsKey !== baseKey && settledKey !== levelsKey && !form.act.isBusy
+      ? {
+          by: null,
+          fields: [
+            {
+              name: 'levels',
+              theirs: Object.fromEntries(
+                Object.entries(levels).filter(
+                  ([section, value]) =>
+                    JSON.stringify(baseLevels[section as keyof Levels]) !== JSON.stringify(value),
+                ),
+              ),
+              yours: form.values.levels ?? {},
+            },
+          ],
+          takeTheirs: () => {
+            const changedSections = new Set(
+              Object.entries(levels)
+                .filter(
+                  ([section, value]) =>
+                    JSON.stringify(baseLevels[section as keyof Levels]) !== JSON.stringify(value),
+                )
+                .map(([section]) => section),
+            );
+            const nextEdits = Object.fromEntries(
+              Object.entries(edits).filter(([path]) => !changedSections.has(path.split('.')[0] ?? '')),
+            ) as Edits;
+            setBaseLevels(levels);
+            setEdits(nextEdits);
+            setSettledKey(null);
+            const parts = changedParts(levels, nextEdits);
+            form.set({ levels: Object.keys(parts).length === 0 ? undefined : parts });
+          },
+          keepMine: () => setSettledKey(levelsKey),
+        }
+      : null;
   return (
     <Stack>
+      <ChangedNote changed={changed} labels={{ levels: t('adminAbuse.lines.title') }} />
       <Text size="small" tone="dim">
         {t('adminAbuse.lines.set_about')}
       </Text>
@@ -132,7 +182,7 @@ function LinesForm({ levels, onDone }: { levels: Levels; onDone: () => void }) {
             }
           >
             <Input
-              value={edits[field.path] ?? String(numberAt(levels, field.path))}
+              value={edits[field.path] ?? String(numberAt(baseLevels, field.path))}
               unit={t(unitWords[field.unit])}
               onChange={(typed) => change(field.path, typed)}
               maxLength={8}

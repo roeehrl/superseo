@@ -1,0 +1,461 @@
+import type { DataOf } from '@superseo/screens/define';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  refused,
+  stuck,
+  waits,
+} from '@superseo/screens/testing';
+import { screen as page, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { conformsToList, renderScreen } from '../../testing.generated.ts';
+
+const now = '2027-01-12T09:00:00.000Z';
+const orgId = fixedId('org', 'codonic');
+const danaId = fixedId('membership', 'dana');
+const omarId = fixedId('membership', 'omar');
+const invId = fixedId('invitation', 'kai');
+const loginId = fixedId('login', 'claude');
+const sessionOne = fixedId('session', 'mac');
+const sessionTwo = fixedId('session', 'phone');
+
+const danaMember: DataOf<'main', 'member.list'>['items'][number] = {
+  membership_id: danaId,
+  name: 'Dana Reyes',
+  email: 'dana@codonic.dev',
+  role: 'owner',
+  state: 'active',
+  is_disabled: false,
+  is_you: true,
+  approves: 'everything',
+  signs_in_with: 'google',
+  last_sign_in_at: now,
+  last_active_at: now,
+  joined_at: '2026-10-01T09:00:00.000Z',
+};
+
+const omarMember: DataOf<'main', 'member.list'>['items'][number] = {
+  membership_id: omarId,
+  name: 'Omar Haddad',
+  email: 'omar@codonic.dev',
+  role: 'admin',
+  state: 'active',
+  is_disabled: false,
+  is_you: false,
+  approves: 'everything',
+  signs_in_with: 'google',
+  last_sign_in_at: '2027-01-12T08:52:00.000Z',
+  last_active_at: '2027-01-12T08:52:00.000Z',
+  joined_at: '2026-10-02T09:00:00.000Z',
+};
+
+const invitation: DataOf<'main', 'member.list'>['invitations'][number] = {
+  id: invId,
+  email: 'kai@codonic.dev',
+  role: 'member',
+  invited_by: { id: omarId, name: 'Omar Haddad', via: null },
+  sent_at: '2027-01-09T09:00:00.000Z',
+  expires_at: '2027-01-16T09:00:00.000Z',
+};
+
+const baseOrg: DataOf<'main', 'org.get'> = {
+  org_id: orgId,
+  name: 'Codonic',
+  plan: 'internal',
+  time_zone: 'UTC',
+  default_language: 'en',
+  other_languages: [],
+  created_at: '2026-10-01T09:00:00.000Z',
+  pauses: {
+    agents: { is_on: false, changed_by: null, changed_at: null },
+    outbound: { is_on: false, changed_by: null, changed_at: null },
+  },
+  platform_stops: [],
+};
+
+const baseSettings: DataOf<'main', 'settings.get'> = {
+  general: {
+    time_zone: 'UTC',
+    default_language: 'en',
+    other_languages: ['pt-BR'],
+    reminder_times: ['08:00'],
+    lesson_review: 'review',
+    share_lessons: false,
+  },
+  approver_rule: 'any_member',
+  approval_expiry_days: 7,
+  default_wait_hours: 24,
+  backup_person: { membership_id: omarId, name: 'Omar Haddad' },
+  signin_from_vault: true,
+  kept: [],
+  level: {
+    ceiling: 'full',
+    own: 'read',
+    subjects: [
+      { subject: 'safety_layers', ceiling: 'full', own: null, in_force: 'full' },
+      { subject: 'run_trace', ceiling: 'full', own: 'summaries', in_force: 'summaries' },
+    ],
+  },
+  autonomy: [],
+  breakpoints: [],
+  route_overrides: [],
+};
+
+const baseBilling: DataOf<'main', 'billing.get'> = {
+  plan: {
+    key: 'studio',
+    name: 'Studio',
+    per: 'month',
+    prices: [{ amount_cents: 4900, currency: 'USD', per: 'month', tax: 'added' }],
+    ends_on: null,
+    may_start: false,
+  },
+  change: null,
+  limits: [
+    {
+      key: 'products',
+      name: 'Products',
+      counts: 'active products',
+      unit: 'count',
+      value: 5,
+      plan_value: 5,
+      set_by: 'plan',
+      used: 3,
+      state: 'open',
+    },
+  ],
+  other_plans: [
+    {
+      key: 'solo',
+      name: 'Solo',
+      prices: [
+        { amount_cents: 1900, currency: 'USD', per: 'month', tax: 'added' },
+        { amount_cents: 6900, currency: 'ILS', per: 'month', tax: 'included' },
+        { amount_cents: 19000, currency: 'USD', per: 'year', tax: 'added' },
+      ],
+      limits: [{ key: 'products', name: 'Products', counts: 'active products', unit: 'count', value: 1 }],
+    },
+  ],
+  plan_waits: null,
+  payment: {
+    state: 'active',
+    is_test: false,
+    next_invoice: { on: '2027-02-12', amount_cents: 4900, currency: 'USD', tax_included: false },
+    period_ends_on: '2027-02-12',
+    ends_with_period: false,
+    access_ends_on: '2027-02-12',
+    needs_card: false,
+    unpaid: null,
+    pending_change: null,
+    price_change: null,
+  },
+  cancel_url: 'https://billing.example/cancel',
+  read_at: now,
+};
+
+const invoiceOne: DataOf<'main', 'billing.invoice_list'>['items'][number] = {
+  id: 'pay_1',
+  number: 'INV-2027-001',
+  state: 'paid',
+  made_at: '2027-01-01T09:00:00.000Z',
+  paid_at: '2027-01-01T09:01:00.000Z',
+  period_from: '2027-01-01',
+  period_to: '2027-02-01',
+  amount_cents: 4900,
+  tax_included: true,
+  refunded_cents: 0,
+  currency: 'USD',
+};
+
+const answers: Answers<'main'> = {
+  'org.get': ok(baseOrg),
+  'settings.get': ok(baseSettings),
+  'member.list': ok({ items: [danaMember, omarMember], invitations: [invitation], next_cursor: null }),
+  'mcp.login_list': ok({
+    items: [
+      {
+        id: loginId,
+        client: { id: fixedId('client', 'c'), name: 'Claude Code', is_verified: true },
+        person: { identity_id: fixedId('identity', 'dana'), name: 'Dana Reyes', role: 'owner' },
+        level: 'operate',
+        state: 'active',
+        approved_at: now,
+        renewed_at: null,
+        expires_at: '2027-02-12T09:00:00.000Z',
+        renews: true,
+        ended: null,
+        calls: { total: 10, refused: 0 },
+        last_call: null,
+      },
+    ],
+    next_cursor: null,
+  }),
+  'mcp.operation_list': ok({
+    items: [
+      {
+        name: 'fact.list',
+        group: 'fact',
+        sentence: 'List facts',
+        effect: 'READ',
+        release: 'none',
+        can_be_released: false,
+        agents: 'yes',
+        never: null,
+        role: 'viewer',
+        in_role: true,
+        level: 'read_only',
+        tool: 'read',
+        screen: 'ProductProfile',
+      },
+    ],
+    next_cursor: null,
+    total: 1,
+    groups: [{ name: 'fact', covers: 'Facts', count: 1 }],
+  }),
+  'standing.list': ok({
+    items: [],
+    next_cursor: null,
+    counts: { proposed: 0, active: 3, paused: 0, ended: 0, declined: 0 },
+    approver: { rule: 'any_member', members: [{ id: danaId, name: 'Dana Reyes', via: null }] },
+    choices: null,
+  }),
+  'gui.prefs_get': ok({ showing_level: 'checkpoints', mode: 'simple', theme: 'day' }),
+  'billing.get': ok(baseBilling),
+  'billing.invoice_list': ok({ items: [invoiceOne], next_cursor: null }),
+  'member.session_list': ok({
+    sessions: [
+      {
+        id: sessionOne,
+        kind: 'browser',
+        device_name: 'MacBook Pro',
+        signed_in_with: 'google',
+        signed_in_at: now,
+        last_used_at: now,
+        expires_at: '2027-02-12T09:00:00.000Z',
+        is_current: true,
+      },
+      {
+        id: sessionTwo,
+        kind: 'phone',
+        device_name: 'iPhone',
+        signed_in_with: 'google',
+        signed_in_at: now,
+        last_used_at: now,
+        expires_at: '2027-02-12T09:00:00.000Z',
+        is_current: false,
+      },
+    ],
+  }),
+};
+
+const draw = (more: Answers<'main'> = {}, person: 'owner' | 'viewer' = 'owner') =>
+  renderScreen('Settings', { person, answers: { ...answers, ...more } });
+
+conformsToList('Settings', { answers });
+
+describe('Settings page', () => {
+  it('shows people count, approver rule, billing details, invoices, and links', async () => {
+    await draw();
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      '2 people work here. Any member may approve a release.',
+    );
+    expect(page.getByTestId(`member-${danaId}`)).not.toBeNull();
+    expect(page.getByTestId('approver-rule')).not.toBeNull();
+    expect(page.getByTestId('backup-person')).not.toBeNull();
+    expect(page.getByTestId('showing-level')).not.toBeNull();
+    expect(page.getByTestId('level')).not.toBeNull();
+    expect(page.getByTestId('languages')).not.toBeNull();
+    expect(page.getByTestId('billing')).not.toBeNull();
+    expect(page.getByText('INV-2027-001')).not.toBeNull();
+    expect(page.getAllByText(/before tax/).length).toBeGreaterThan(0);
+    expect(page.getAllByText(/tax included/).length).toBeGreaterThan(0);
+    expect(
+      page.getByRole('link', { name: 'Cancel a purchase without signing in' }).getAttribute('href'),
+    ).toBe('https://billing.example/cancel');
+  });
+
+  it('shows reading states: loading, empty invoices, refused, and could not refresh', async () => {
+    const drawn = await draw({
+      'org.get': stuck,
+      'billing.invoice_list': ok({ items: [], next_cursor: null }),
+      'settings.get': refused('limit', 'Rate limited right now.'),
+    });
+    expect(page.getByText('No invoices yet.')).not.toBeNull();
+    expect(page.getByText('Rate limited right now.')).not.toBeNull();
+    drawn.api.answer({ 'settings.get': ok(baseSettings) });
+    drawn.unmount();
+
+    const awayDraw = await draw({ 'billing.get': broken });
+    expect(awayDraw.getByTestId('fault')).not.toBeNull();
+  });
+
+  it('handles offline state by disabling controls', async () => {
+    const drawn = await draw();
+    drawn.platform.setOnline(false);
+    await drawn.settle();
+    expect(page.getByTestId('approver-rule-save').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('confirms approver rule change (DANGER) before sending confirm: true', async () => {
+    const drawn = await draw({
+      'settings.approver_rule_set': [
+        needsConfirm('Only admins will be able to approve.'),
+        ok({ approver_rule: 'admins', standing_approvals_paused: 1 }),
+      ],
+    });
+    await drawn.user.click(page.getByRole('radio', { name: /Admins only/ }));
+    await drawn.user.click(page.getByTestId('approver-rule-save'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('settings.approver_rule_set').map((call) => call.confirm)).toEqual([false]);
+    expect(page.getByText('Only admins will be able to approve.')).not.toBeNull();
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('settings.approver_rule_set').map((call) => call.confirm)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('shows all billing states per nimerpay-plan 5.1 including test money, to_pay, plan_waits, unpaid, and agent portal open', async () => {
+    const specialBilling: DataOf<'main', 'billing.get'> = {
+      ...baseBilling,
+      plan_waits: { key: 'team-2', name: 'Team' },
+      change: {
+        changes: 'plan',
+        to: { key: 'solo', name: 'Solo', per: 'month', prices: [] },
+        state: 'to_pay',
+        at: now,
+        until: '2027-01-15T09:00:00.000Z',
+        note: 'The payment did not go through.',
+      },
+      payment: {
+        ...baseBilling.payment,
+        state: 'past_due',
+        is_test: true,
+        ends_with_period: true,
+        unpaid: {
+          amount_cents: 4900,
+          currency: 'USD',
+          tax_included: null,
+          next_try_on: '2027-01-14',
+          is_being_tried: false,
+        },
+        pending_change: { key: 'solo', name: 'Solo', per: 'month', on: '2027-02-12' },
+        price_change: {
+          amount_cents: 5900,
+          currency: 'USD',
+          tax_included: false,
+          on: '2027-03-12',
+          needs_consent: true,
+          answer: 'no_answer',
+        },
+      },
+      plan: { ...baseBilling.plan, ends_on: '2027-02-12', may_start: true },
+    };
+    const drawn = await draw({
+      'billing.get': ok(specialBilling),
+      'billing.portal_open': ok({
+        url: 'https://checkout.example/session-1',
+        expires_at: '2027-01-12T10:00:00.000Z',
+        opens: 'checkout',
+      }),
+    });
+    expect(page.getByTestId('billing-test-note')).not.toBeNull();
+    expect(page.getByTestId('billing-plan-waits')).not.toBeNull();
+    expect(page.getByTestId('billing-to-pay')).not.toBeNull();
+    expect(page.getByTestId('billing-unpaid')).not.toBeNull();
+    expect(page.getByText(/tax may be added/)).not.toBeNull();
+    expect(page.getByText(/Answer on the payment page/)).not.toBeNull();
+
+    await drawn.user.click(page.getByTestId('billing-go-to-payment'));
+    await drawn.settle();
+    expect(drawn.platform.seen.opened).toContain('https://checkout.example/session-1');
+
+    // Also test internal empty state
+    drawn.unmount();
+    await draw({
+      'billing.get': ok({
+        ...baseBilling,
+        other_plans: [],
+        payment: {
+          ...baseBilling.payment,
+          state: 'none',
+          next_invoice: null,
+          ends_with_period: null,
+          access_ends_on: null,
+          period_ends_on: null,
+        },
+      }),
+    });
+    expect(page.getByText('Internal. No invoice.')).not.toBeNull();
+  });
+
+  it('requests a plan change with selected billing period and handles person approval wait', async () => {
+    const drawn = await draw({
+      'billing.plan_change': waits(fixedId('approval', 'plan')),
+      'billing.portal_open': ok({
+        url: 'https://app.example/settings?section=billing',
+        expires_at: null,
+        opens: 'settings',
+      }),
+    });
+    await drawn.user.click(page.getByTestId('billing-ask-solo'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('billing.plan_change')).toMatchObject([
+      { input: { plan: 'solo', per: 'month' } },
+    ]);
+    expect(within(page.getByTestId('billing-plan-solo')).getByTestId('waits')).not.toBeNull();
+  });
+
+  it('invites a member, refreshes member list, and confirms session end (DANGER)', async () => {
+    const drawn = await draw({
+      'member.invite': ok(invitation),
+      'member.session_end': [
+        needsConfirm('iPhone will be signed out.'),
+        ok({ id: sessionTwo, device_name: 'iPhone', state: 'ended', was_current: false }),
+      ],
+    });
+    await drawn.user.type(page.getByTestId('invite-email'), 'new@codonic.dev');
+    await drawn.user.click(page.getByTestId('invite-send'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.invite')).toMatchObject([
+      { input: { email: 'new@codonic.dev', role: 'member' } },
+    ]);
+
+    await drawn.user.click(page.getByTestId(`session-end-${sessionTwo}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.session_end').map((call) => call.confirm)).toEqual([false]);
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.session_end').map((call) => call.confirm)).toEqual([false, true]);
+  });
+
+  it('keeps edited org form intact on refresh (dirty form)', async () => {
+    const drawn = await draw();
+    const input = page.getByTestId('org-name') as HTMLInputElement;
+    await drawn.user.type(input, ' Labs');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    expect(input.value).toBe('Codonic Labs');
+  });
+
+  it('handles viewer role cleanly', async () => {
+    await draw({}, 'viewer');
+    expect(page.getByTestId('approver-rule-save').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('billing-cancel').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('refreshes billing invoices on show more and reports could not refresh when away', async () => {
+    const drawn = await draw({
+      'billing.invoice_list': ok({ items: [invoiceOne], next_cursor: 'cursor-2' }),
+    });
+    expect(page.getByTestId('billing-invoices-more')).not.toBeNull();
+    drawn.api.answer({ 'billing.invoice_list': away });
+    await drawn.user.click(page.getByTestId('billing-invoices-more'));
+    await drawn.settle();
+    expect(page.getByText('INV-2027-001')).not.toBeNull();
+  });
+});

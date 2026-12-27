@@ -41,6 +41,7 @@ export default screenWords('AdminAbuse', {
   'share.of': '{share} of {sent} sent',
   'share.count': { one: '{count} counted', other: '{count} counted' },
   'share.limit': 'pauses at {share}',
+  'share.warn': 'warns at {share}',
   'share.too_few':
     'Fewer than {least} emails were sent, so a share says little. The count is what the pause goes by.',
 

@@ -379,6 +379,7 @@ export function Sources({
   const [open, setOpen] = useState<string | null>(null);
   const [isAdding, setAdding] = useState(false);
   const acts = useSourceActs(tell, () => setOpen(null));
+  const { whyNot: addWhyNot } = useAct('source.add');
   const chosen = list.items.find(({ id }) => id === open);
   const state = ({ read_state, facts }: Source): { look: ChipProps['state']; says: string } =>
     read_state === 'read' && facts.source_changed > 0
@@ -389,6 +390,7 @@ export function Sources({
   return (
     <Card
       title={t('productProfile.source.title')}
+      level={2}
       body="flush"
       anchor="sources"
       actions={
@@ -397,6 +399,8 @@ export function Sources({
           icon="plus"
           size="small"
           anchor="open-add-source"
+          disabled={addWhyNot !== null}
+          reason={addWhyNot ?? undefined}
           call={{ operation: 'source.add', input: { product_id: product.id } }}
           onPress={() => setAdding(true)}
         />

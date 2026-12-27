@@ -271,6 +271,7 @@ export function FunnelCard({
   return (
     <Card
       title={t('productOverview.funnel.title')}
+      level={2}
       note={
         product.type === null || days === null
           ? undefined

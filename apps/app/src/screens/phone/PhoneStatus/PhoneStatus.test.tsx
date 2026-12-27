@@ -214,6 +214,87 @@ describe('stops', () => {
     });
     expect(page.queryByTestId(`failed-${failed.id}`)).toBeNull();
   });
+
+  it('shows localized trip wording instead of raw enum names', async () => {
+    const tripped = {
+      ...pausedOne,
+      paused: {
+        at: '2027-01-12T06:00:00.000Z',
+        by: null,
+        reason: null,
+        trip: 'account_warning' as const,
+        says: null,
+        record: null,
+        resume_refused_while: null,
+        rule_read_at: null,
+      },
+    };
+    await draw({ 'standing.list': ok(standingsOf([standingOne, tripped])) });
+    expect(said(`paused-${paused}`)).toContain('It stopped at: An account warning');
+    expect(said(`paused-${paused}`)).not.toContain('account_warning');
+  });
+
+  it('routes stopped streams directly to standing approval or approval detail when known', async () => {
+    const pausedStandingId = fixedId('standing', 'stream_standing');
+    const approvalId = fixedId('approval', 'stream_approval');
+    await draw({
+      'queue.runway_get': ok(
+        runwayWith([
+          {
+            key: 'bluesky',
+            name: 'Bluesky posts',
+            why: 'standing_approval_paused',
+            waits_for: 'a Member',
+            held: [
+              {
+                why: 'standing_approval_paused',
+                waits_for: 'a Member',
+                move: {
+                  words: 'Resume it.',
+                  operation: 'standing.resume',
+                  record: { kind: 'standing_approval', id: pausedStandingId },
+                },
+              },
+            ],
+          },
+          {
+            key: 'outreach',
+            name: 'Outreach wave',
+            why: 'outbound_paused',
+            waits_for: 'an Admin',
+            held: [
+              {
+                why: 'outbound_paused',
+                waits_for: 'an Admin',
+                move: {
+                  words: 'Open the request.',
+                  operation: 'approval.give',
+                  record: { kind: 'approval', id: approvalId },
+                },
+              },
+            ],
+          },
+        ]),
+      ),
+    });
+    expect(hrefOf('stream-bluesky')).toBe(`/standing/${pausedStandingId}`);
+    expect(hrefOf('stream-outreach')).toBe(`/approvals/${approvalId}`);
+  });
+
+  it('reads every page of standing approvals before counting stops', async () => {
+    const pausedTwo = {
+      ...pausedOne,
+      id: fixedId('standing', 'paused2'),
+      sentence: 'Second page paused',
+    };
+    await draw({
+      'standing.list': ({ cursor }) =>
+        cursor === undefined
+          ? ok({ ...standingsOf([standingOne], { paused: 1 }), next_cursor: 'p2' })
+          : ok({ ...standingsOf([pausedTwo], { paused: 1 }), next_cursor: null }),
+    });
+    expect(said(`paused-${pausedTwo.id}`)).toContain('Second page paused');
+  });
 });
 
 describe('the agents', () => {

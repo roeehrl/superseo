@@ -8,6 +8,7 @@ import type { ActsOn } from '@superseo/api-contract/ports';
 import { json, type Opportunities, type PlanItems } from '@superseo/db';
 import type { Selectable } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { addTaskMechanismChecks } from '../metrics/mechanism-checks.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { isInOwnThread, type Place, readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
@@ -440,6 +441,14 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
     }
   } else {
     // A person is asked at once. It is the way in that the timers of the machines take too.
+    await addTaskMechanismChecks(ctx.port, {
+      id,
+      product_id: input.product_id,
+      kind,
+      plan_item_id: item?.id ?? null,
+      venue_id,
+      due_date,
+    });
     for (const name of ['task.created', 'task.needs_person'] as const) {
       await ctx.emit({
         name,

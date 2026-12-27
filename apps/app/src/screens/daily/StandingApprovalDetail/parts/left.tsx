@@ -1,8 +1,9 @@
 /** What left under it, each item with its own approval, and what was held for a person instead. */
 import { ListReading } from '@superseo/screens/answer';
+import type { OutsideTexts } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { HeldForYou } from '@superseo/screens/records';
-import { Card, Empty, Link, List, ListRow, Row, Segments, Stack, Text } from '@superseo/ui';
+import { HeldForYou, Outside } from '@superseo/screens/records';
+import { Card, Col, Empty, Link, List, ListRow, Row, Segments, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { type Detail, type Released, slash } from './detail.ts';
 import { Checked } from './examples.tsx';
@@ -33,11 +34,17 @@ const states = [
   },
 ] as const satisfies readonly { state: ReleaseState; word: string; none: string }[];
 
-function Item({ item, last }: { item: Released; last: boolean }) {
+function Item({ item, outside, last }: { item: Released; outside: OutsideTexts; last: boolean }) {
   const { t, format } = useWords();
   const go = useGo();
   const { placement } = item;
   const removed = placement?.removed ?? null;
+  const removalNote =
+    item.removal_source === null ? undefined : outside.find((entry) => entry.source === item.removal_source);
+  const answerNote =
+    item.answers?.source === undefined || item.answers.source === null
+      ? undefined
+      : outside.find((entry) => entry.source === item.answers?.source);
   const when =
     item.left_at !== null
       ? t('standingApprovalDetail.left.at', { at: format.dateTime(item.left_at) })
@@ -69,17 +76,30 @@ function Item({ item, last }: { item: Released; last: boolean }) {
     >
       <Stack gap={8}>
         {removed === null ? null : (
-          <Text tone="foul">
-            {[
-              removed.by_whom === null
-                ? t('standingApprovalDetail.left.removed', { at: format.dateTime(removed.at) })
-                : t('standingApprovalDetail.left.removed_by', {
-                    at: format.dateTime(removed.at),
-                    who: removed.by_whom,
-                  }),
-              ...(removed.reason === null ? [] : [removed.reason]),
-            ].join(': ')}
+          <Col gap={4}>
+            <Text tone="foul" weight={600}>
+              {t('standingApprovalDetail.left.removed', { at: format.dateTime(removed.at) })}
+            </Text>
+            {removed.by_whom === null ? null : (
+              <Text size="small" tone="dim">
+                {removed.by_whom}
+              </Text>
+            )}
+            {removalNote === undefined ? null : <Outside text={removalNote} />}
+          </Col>
+        )}
+        {item.subject === null ? null : (
+          <Text size="small" weight={600}>
+            {`${t('standingApprovalDetail.left.subject')}: ${item.subject}`}
           </Text>
+        )}
+        {item.answers === null || answerNote === undefined ? null : (
+          <Col gap={4}>
+            <Text size="small" tone="dim">
+              {t('standingApprovalDetail.left.answers')}
+            </Text>
+            <Outside text={answerNote} />
+          </Col>
         )}
         {item.refused?.reason === undefined || item.refused.reason === null ? null : (
           <Text>{item.refused.reason}</Text>
@@ -129,7 +149,7 @@ export function LeftUnder({ detail }: { detail: Detail }) {
         {(items) => (
           <List label={t(chosen.word)}>
             {items.map((item, place) => (
-              <Item key={item.id} item={item} last={place === items.length - 1} />
+              <Item key={item.id} item={item} outside={list.outside} last={place === items.length - 1} />
             ))}
           </List>
         )}

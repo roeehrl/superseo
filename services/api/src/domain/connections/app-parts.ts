@@ -37,6 +37,7 @@ const byApp: Readonly<Record<string, AppParts>> = {
   threads: { text: null, parts: oauthClient },
   product_hunt: { text: oneKey, parts: needed('developer_token') },
   stack_exchange: { text: oneKey, parts: needed('api_key') },
+  nimerpay: { text: null, parts: [...needed('api_key', 'webhook_secret'), ...beside('api_host')] },
   store_rank_vendor: {
     text: { says: '`login:password`', fits: /^[^:]+:.+$/s },
     parts: needed('login', 'password'),

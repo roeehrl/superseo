@@ -77,9 +77,10 @@ function useParts(detail: Detail): readonly { key: string; term: string; value: 
 }
 
 export function Scope({ detail }: { detail: Detail }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const go = useGo();
   const parts = useParts(detail);
+  const placeRule = detail.place_rule;
   return (
     <Stack gap={12}>
       <SectionHead title={t('standingApprovalDetail.scope.title')} index="01" />
@@ -98,7 +99,22 @@ export function Scope({ detail }: { detail: Detail }) {
             )
           }
         >
-          {t('standingApprovalDetail.browser.about')}
+          <Stack gap={4}>
+            <Text>{t('standingApprovalDetail.browser.about')}</Text>
+            {placeRule?.automation_rule == null ? null : <Text>{placeRule.automation_rule}</Text>}
+            {placeRule?.automation_rule_read_on == null ? null : (
+              <Text size="small" tone="dim">
+                {t('standingApprovalDetail.browser.rule_read', {
+                  day: format.day(placeRule.automation_rule_read_on),
+                })}
+              </Text>
+            )}
+            {placeRule?.account_risk == null ? null : (
+              <Text size="small">
+                {t('standingApprovalDetail.browser.risk', { risk: placeRule.account_risk })}
+              </Text>
+            )}
+          </Stack>
         </Note>
       )}
       <Card title={t('standingApprovalDetail.scope.one')} anchor="scope">

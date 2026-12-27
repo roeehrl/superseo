@@ -29,3 +29,9 @@ it('sends on whoever is signed in, for this app has no organizations', async () 
   const { address } = await draw({ person: personOf('admin', 'support') });
   expect(address()).not.toContain('/sign-in');
 });
+
+it('shows no cancel link on the admin app even when cancelUrl is set', async () => {
+  await draw({ cancelUrl: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo' });
+  expect(page.queryByTestId('cancel-purchase')).toBeNull();
+  expect(page.queryByRole('link', { name: 'ביטול עסקה' })).toBeNull();
+});

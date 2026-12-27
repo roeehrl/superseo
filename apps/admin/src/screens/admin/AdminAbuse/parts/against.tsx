@@ -17,6 +17,7 @@ function ShareChart({
   title,
   shares,
   limit,
+  warn,
   counted,
   sent,
   least,
@@ -25,6 +26,7 @@ function ShareChart({
   title: string;
   shares: readonly { readonly day: string; readonly share: number | null }[];
   limit: number;
+  warn?: number;
   /** The count itself, which is what says something while little was sent. */
   counted: number;
   sent: number;
@@ -38,6 +40,7 @@ function ShareChart({
   const now = shares.at(-1)?.share ?? null;
   const said = [t('adminAbuse.share.count', { count: counted }), share(now, sent)].join(dot);
   const rule = t('adminAbuse.share.limit', { share: format.percent(limit, 2) });
+  const warnRule = warn === undefined ? null : t('adminAbuse.share.warn', { share: format.percent(warn, 2) });
   return (
     <Card title={title} level={3} note={said} anchor={anchor}>
       {sent < least ? (
@@ -48,7 +51,7 @@ function ShareChart({
       ) : (
         <Chart
           form={width === 'phone' ? 'words' : 'drawing'}
-          label={[said, rule].join(dot)}
+          label={[said, ...(warnRule === null ? [] : [warnRule]), rule].join(dot)}
           series={[
             {
               id: 'share',
@@ -60,7 +63,12 @@ function ShareChart({
           ]}
           x={x}
           y={{ format: (value) => format.percent(value, 1) }}
-          rules={[{ at: limit, label: rule, tone: 'foul' }]}
+          rules={[
+            ...(warn === undefined || warnRule === null
+              ? []
+              : [{ at: warn, label: warnRule, tone: 'watch' as const }]),
+            { at: limit, label: rule, tone: 'foul' },
+          ]}
           words={{ at: t('adminAbuse.day'), gap: t('gap.not_in_yet') }}
           none={{ says: t('gap.not_in_yet'), why: t('adminAbuse.share.none') }}
           survey={{ from: [{ source: t('adminAbuse.source.mail') }] }}
@@ -98,6 +106,7 @@ export function AgainstLimits({ detail }: { detail: Detail }) {
             title={t('adminAbuse.figure.complaints')}
             shares={by_day.map(({ day, complaint_share: share }) => ({ day, share }))}
             limit={signs.complaint_share_line}
+            warn={levels.google_spam_rate_percent.warn / 100}
             counted={counts.complaints}
             sent={counts.sent}
             least={least}

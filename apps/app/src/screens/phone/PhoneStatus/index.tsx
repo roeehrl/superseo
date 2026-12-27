@@ -1,10 +1,12 @@
 /** Status on a phone: `/agents` at the narrow width. Chapter 18b section 6.7. */
-import { Reading } from '@superseo/screens/answer';
+import { ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { PhonePage } from '@superseo/screens/shell';
 import { Card, Chip, Link, Note, Row, Text } from '@superseo/ui';
 import { AloneLine, hasNoEnd, isSoon } from '../PhoneToday/parts/horizon.tsx';
 import { stoppedStreams } from '../PhoneToday/parts/stopped.ts';
+import { asRead } from '../PhoneToday/parts/today.ts';
 import { Agents } from './parts/agents.tsx';
 import { Spent, Yours } from './parts/figures.tsx';
 import { Pause } from './parts/pause.tsx';
@@ -12,7 +14,7 @@ import { failedOf, handoffsOf, titlesOf } from './parts/status.ts';
 import { Stops } from './parts/stops.tsx';
 import { WentOut } from './parts/went.tsx';
 
-const { useRead, useGo } = screenHooks('PhoneStatus');
+const { useRead, useReadPages, useGo } = screenHooks('PhoneStatus');
 
 const noTitles: ReadonlyMap<string, string> = new Map();
 
@@ -28,11 +30,13 @@ function PhoneStatus() {
       events: ['runway.low', 'standing.*', 'approval.*', 'pause.*', 'connection.*', 'mailbox.*', 'handoff.*'],
     },
   );
-  const standing = useRead(
+  const standing = useReadPages(
     'standing.list',
     { states: ['active', 'paused', 'proposed'], limit: 200 },
     { events: ['standing.*'] },
   );
+  useEveryPage(standing);
+  const standingRead = asRead(standing);
   const queue = useRead(
     'queue.get',
     {},
@@ -46,8 +50,7 @@ function PhoneStatus() {
   const failed = agents.state === 'ready' ? failedOf(agents.data) : [];
   const handoffs = queue.state === 'ready' ? handoffsOf(queue.data) : [];
   const titles = queue.state === 'ready' ? titlesOf(queue.data) : noTitles;
-  const paused =
-    standing.state === 'ready' ? standing.data.items.filter(({ state }) => state === 'paused') : [];
+  const paused = standing.state === 'ready' ? standing.items.filter(({ state }) => state === 'paused') : [];
   const streams =
     runway.state === 'ready'
       ? stoppedStreams(runway.data, {
@@ -106,7 +109,7 @@ function PhoneStatus() {
           );
         }}
       </Reading>
-      <Reading read={standing}>
+      <Reading read={standingRead}>
         {({ counts: { active, paused: held_back, proposed } }) => (
           <Card label={t('phoneStatus.alone.standing')} body="tight" anchor="standing">
             <Link href={go.to('StandingApprovals', {})} anchor="open-standing">
@@ -122,6 +125,11 @@ function PhoneStatus() {
           </Card>
         )}
       </Reading>
+      {standing.state === 'ready' && standing.moreFault !== null ? (
+        <ListReading read={standing} loading={null} empty={null}>
+          {() => null}
+        </ListReading>
+      ) : null}
       <Reading read={agents}>{(data) => <Agents data={data} handoffs={handoffs} titles={titles} />}</Reading>
       <Reading read={budget}>{(data) => <Spent data={data} />}</Reading>
       <Reading read={queue}>{(data) => <Yours data={data} />}</Reading>

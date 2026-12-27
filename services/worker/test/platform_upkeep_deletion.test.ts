@@ -295,19 +295,19 @@ describe('what ends outside before an organization goes', () => {
     refresh_token: `refresh-of-${name}`,
   });
   const customer = 'cus_mill';
-  const paid = {
-    next_invoice: { on: '2027-02-01', amount_cents: 4900, currency: 'USD' },
-    period_ends_on: '2027-01-31',
-    ends_with_period: false,
-    needs_card: false,
-  };
-  const ending = { ...paid, next_invoice: null, ends_with_period: true };
-  const nothing = { next_invoice: null, period_ends_on: null, ends_with_period: false, needs_card: false };
   const payments = () =>
     world.asked
-      .filter(({ url }) => url.startsWith('https://api.nimerpay.com/'))
+      .filter(({ url }) => url.startsWith('https://sandbox.billing.office.codonic.dev/'))
       .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
-  const subscription = `/v1/customers/${customer}/subscription`;
+  const webhookSecret = `whsec_${Buffer.alloc(32, 9).toString('base64')}`;
+  const catalogueRow = {
+    environment: 'sandbox',
+    product: 'superseo',
+    version: 1,
+    read_at: '2027-01-12T09:00:00.000Z',
+    cancel_url: 'https://sandbox.billing.office.codonic.dev/cancel',
+    plans: [],
+  };
   const revoked = () =>
     world.asked.filter(({ url }) => url.includes('/oauth2/revoke')).map(({ body }) => body);
 
@@ -316,9 +316,20 @@ describe('what ends outside before an organization goes', () => {
     const [connector] = await query("select id from provider_apps where provider = 'nimerpay'");
     await world.app.staff.owner.ok('connector.key_set', {
       connector_id: connector.id,
-      credential: { api_key: 'the-payment-key', api_host: 'api.nimerpay.com' },
+      credential: { api_key: 'np_test_the_payment_key', webhook_secret: webhookSecret },
     });
   });
+
+  beforeEach(async () => {
+    await query("delete from platform_settings where key = 'billing.catalogue'");
+  });
+
+  const seedCatalogue = () =>
+    query(
+      `insert into platform_settings (key, value) values ('billing.catalogue', $1::jsonb)
+       on conflict (key) do update set value = excluded.value`,
+      [JSON.stringify(catalogueRow)],
+    );
 
   /** An organization of its own, whose deletion the platform asked for and approved. */
   async function mill(values: { billing_ref?: string; billing_change?: string } = {}) {
@@ -351,88 +362,71 @@ describe('what ends outside before an organization goes', () => {
     (await query('select 1 from connection_secrets where connection_id = $1', [connection_id])).length;
   const work = async () => outcomes(await world.workThrough(), 'data.delete');
 
-  it('ends the paid plan with the approval as the key, and only then deletes', async () => {
+  it('deletes immediately and queues billing.forget to delete the customer afterwards', async () => {
+    await seedCatalogue();
     const one = await mill({ billing_ref: customer });
     const approval_id = await one.approve();
-    world.answer(async ({ method }) => {
-      expect(await one.isThere(), 'the organization is there while the provider is asked').toBe(true);
-      return Response.json(method === 'DELETE' ? ending : paid);
+    world.answer(({ method }) => {
+      if (method === 'DELETE') {
+        return Response.json({
+          environment: 'sandbox',
+          data: { id: customer, deleted_at: world.app.clock.now().toISOString() },
+        });
+      }
+      return Response.json({});
     });
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
-    expect(payments()).toEqual([`GET ${subscription}`, `DELETE ${subscription}`]);
+    const ends = await world.workOn('data.delete');
+    expect(outcomes(ends, 'data.delete')).toEqual(['done']);
+    expect(outcomes(ends, 'billing.forget')).toEqual(['done']);
+    expect(payments()).toEqual([`DELETE /api/v1/customers/ext%3A${one.id}`]);
     expect(await one.isThere()).toBe(false);
     expect(await logged(approval_id)).toMatchObject([{ outcome: 'ok', about: one.id }]);
   });
 
-  it.each<[string, string | undefined, () => Response, string[]]>([
-    ['never paid', undefined, () => Response.json(paid), []],
-    ['pays for nothing any more', customer, () => Response.json(nothing), [`GET ${subscription}`]],
-    ['ended its plan itself', customer, () => Response.json(ending), [`GET ${subscription}`]],
-    [
-      'the provider does not know',
-      customer,
-      () => Response.json({ error: { code: 'no_customer' } }, { status: 404 }),
-      [`GET ${subscription}`],
-    ],
-  ])('ends no plan of one that %s', async (_, billing_ref, answer, asked) => {
-    const one = await mill(billing_ref === undefined ? {} : { billing_ref });
+  it('queues billing.forget even for an organization that never had a billing_ref, and treats 404 as done', async () => {
+    await seedCatalogue();
+    const one = await mill();
     await one.approve();
-    world.answer(answer);
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
-    expect(payments()).toEqual(asked);
+    world.answer(() =>
+      Response.json(
+        { environment: 'sandbox', error: { code: 'not_found', message: 'No such customer' } },
+        { status: 404 },
+      ),
+    );
+    const ends = await world.workOn('data.delete');
+    expect(outcomes(ends, 'data.delete')).toEqual(['done']);
+    expect(outcomes(ends, 'billing.forget')).toEqual(['done']);
+    expect(payments()).toEqual([`DELETE /api/v1/customers/ext%3A${one.id}`]);
     expect(await one.isThere()).toBe(false);
   });
 
-  it('stays whole until the payment provider has answered, and then gives the other providers all their tries', async () => {
+  it('does not wait on a payment provider outage: deletes the organization and retries billing.forget', async () => {
+    await seedCatalogue();
     const one = await mill({ billing_ref: customer });
-    await one.x('one');
     const approval_id = await one.approve();
     world.answer(() => new Response('', { status: 503 }));
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
-    for (const wait of [minute, 5 * minute, 30 * minute, 2 * hour, day]) {
-      await world.app.clock.advance(wait);
-      expect(await work()).toEqual(['tried_again']);
-    }
-    expect(await one.isThere()).toBe(true);
-    expect(revoked()).toEqual([]);
-    expect(noted(organizationNoteKey(one.id))).toBeNull();
-    world.answer(({ url, method }) =>
-      url.includes('nimerpay')
-        ? Response.json(method === 'DELETE' ? ending : paid)
-        : new Response('', { status: 503 }),
-    );
-    await world.app.clock.advance(day);
-    expect(await work()).toEqual(['waits', 'tried_again']);
-    world.answer(({ url }) => (url.includes('nimerpay') ? Response.json(ending) : new Response('')));
-    await world.app.clock.advance(minute);
-    expect(await work()).toEqual(['done']);
-    expect(revoked()).toEqual(['token=refresh-of-one', 'token=access-of-one']);
+    const ends = await world.workOn('data.delete');
+    expect(outcomes(ends, 'data.delete')).toEqual(['done']);
+    expect(outcomes(ends, 'billing.forget')).toEqual(['tried_again']);
     expect(await one.isThere()).toBe(false);
-    expect(await logged(approval_id)).toMatchObject([{ details: {} }]);
-  }, 30_000);
+    expect(await logged(approval_id)).toMatchObject([{ outcome: 'ok', about: one.id }]);
+    world.answer(() =>
+      Response.json({
+        environment: 'sandbox',
+        data: { id: customer, deleted_at: world.app.clock.now().toISOString() },
+      }),
+    );
+    await world.app.clock.advance(minute);
+    expect(outcomes(await world.workThrough(), 'billing.forget')).toEqual(['done']);
+  });
 
-  it('waits for a change of the plan that is on its way, and for a provider that asks for a wait', async () => {
-    const one = await mill({ billing_change: JSON.stringify({ state: 'waiting' }) });
-    const approval_id = await one.approve();
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['waits']);
+  it('does nothing in billing.forget when no catalogue has been read yet', async () => {
+    const one = await mill({ billing_ref: customer });
+    await one.approve();
+    const ends = await world.workOn('data.delete');
+    expect(outcomes(ends, 'data.delete')).toEqual(['done']);
+    expect(outcomes(ends, 'billing.forget')).toEqual(['done']);
     expect(payments()).toEqual([]);
-    await query('update organizations set billing_change = null, billing_ref = $2 where id = $1', [
-      one.id,
-      customer,
-    ]);
-    world.answer(() => new Response('', { status: 429, headers: { 'retry-after': '1800' } }));
-    await world.app.clock.advance(10 * minute);
-    expect(await work()).toEqual(['waits']);
-    expect(await one.isThere()).toBe(true);
-    // The platform asked for it, so the platform reads it, and not the customer.
-    const waits = { operation: 'customer.delete', outcome: 'refused', org: null, about: one.id };
-    expect(await logged(approval_id)).toMatchObject([
-      { ...waits, details: { step: 'waits', waits_for: 'billing_change' } },
-      { ...waits, details: { step: 'waits', waits_for: 'payment_provider' } },
-    ]);
-    world.answer(({ method }) => Response.json(method === 'DELETE' ? ending : paid));
-    await world.app.clock.advance(31 * minute);
-    expect(await work()).toEqual(['done']);
     expect(await one.isThere()).toBe(false);
   });
 
@@ -618,7 +612,13 @@ describe('data.delete of an organization', () => {
 
     // A backup of the night before has the organization back.
     await query(`insert into organizations (id, name) values ($1, 'Codonic')`, [org_id]);
-    expect(await reconcile()).toEqual(['done']);
+    await world.worker.add('restore.reconcile');
+    const repeatedEnds = await world.workThrough();
+    expect(outcomes(repeatedEnds, 'restore.reconcile')).toEqual(['done']);
+    // Earlier tests left a deletion note for an org that was still present after its deletion failed,
+    // so repeatDeletions forgets every restored organization it deletes (including Codonic).
+    expect(outcomes(repeatedEnds, 'billing.forget').length).toBeGreaterThanOrEqual(1);
+    expect(outcomes(repeatedEnds, 'billing.forget').every((outcome) => outcome === 'done')).toBe(true);
     expect(await app.find('organizations', org_id)).toBeUndefined();
     expect(await reconcile()).toEqual(['done']);
   });

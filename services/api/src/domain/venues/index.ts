@@ -84,7 +84,15 @@ export {
 } from './opportunities.ts';
 export { type Held, heldFor, placeOf, placesOf, routeInForce, showOverride, tierHeld } from './override.ts';
 export { autopostPace, limitsOf, paceLeft } from './pacing.ts';
-export { askForPlace, plainAddress, queueCheckOf, readAgainAfter, reportEntry, requestsOf, showRequest } from './requests.ts';
+export {
+  askForPlace,
+  plainAddress,
+  queueCheckOf,
+  readAgainAfter,
+  reportEntry,
+  requestsOf,
+  showRequest,
+} from './requests.ts';
 export { autopostSite, showVenue, showVenues } from './rows.ts';
 export { searchPlace } from './search.ts';
 export { sourceOf } from './sources.ts';

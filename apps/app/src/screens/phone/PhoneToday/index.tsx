@@ -1,6 +1,7 @@
 /** Today on a phone: `/today`. Chapter 18b section 6.1, chapter 28 section 7. */
 import { designPhrases } from '@superseo/i18n';
-import { Reading } from '@superseo/screens/answer';
+import { ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { PhonePage, useProducts } from '@superseo/screens/shell';
 import { Announce, Button, Col, Link, Note, Row, Text } from '@superseo/ui';
@@ -11,10 +12,10 @@ import { LeftTheList } from './parts/gone.tsx';
 import { hasNoEnd, startOfDay } from './parts/horizon.tsx';
 import { Queue } from './parts/queue.tsx';
 import { ItemSheet, type Sheet } from './parts/sheet.tsx';
-import { type Queue as Data, dayIn, startOfYesterday, useStartOf } from './parts/today.ts';
+import { asRead, type Queue as Data, dayIn, startOfYesterday, useStartOf } from './parts/today.ts';
 import { WentOut } from './parts/went.tsx';
 
-const { useRead, useGo } = screenHooks('PhoneToday');
+const { useRead, useReadPages, useGo } = screenHooks('PhoneToday');
 
 const noticeEvents = ['notice.*', 'runway.low', 'standing.*', 'handoff.*', 'approval.*'] as const;
 
@@ -68,21 +69,24 @@ function PhoneToday() {
       events: ['runway.low', 'standing.*', 'approval.*', 'pause.*', 'connection.*', 'mailbox.*', 'handoff.*'],
     },
   );
-  const stops = useRead(
+  const stops = useReadPages(
     'notification.list',
     { urgencies: ['stop'], is_open: true, limit: 200 },
     { events: [...noticeEvents] },
   );
-  const asks = useRead(
+  useEveryPage(stops);
+  const asks = useReadPages(
     'notification.list',
     { urgencies: ['needs_you'], is_open: true, limit: 200 },
     { events: [...noticeEvents] },
   );
-  const standing = useRead(
+  useEveryPage(asks);
+  const standing = useReadPages(
     'standing.list',
     { states: ['active', 'paused', 'proposed'], limit: 200 },
     { events: ['standing.*', 'approval.*'] },
   );
+  useEveryPage(standing);
   const queue = useRead(
     'queue.get',
     {},
@@ -98,8 +102,9 @@ function PhoneToday() {
     until === null
       ? 0
       : Math.round((startOfDay(new Date(until).getTime(), zone) - startOfDay(now.getTime(), zone)) / dayMs);
-  const notices = stops.state === 'ready' ? stops.data.items : [];
-  const asked = asks.state === 'ready' ? asks.data.items : [];
+  const notices = stops.state === 'ready' ? stops.items : [];
+  const asked = asks.state === 'ready' ? asks.items : [];
+  const standingRead = asRead(standing);
   const close = () => setSheet(null);
 
   return (
@@ -123,12 +128,20 @@ function PhoneToday() {
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
-      <Stopped notices={stops} standing={standing} runway={runway} />
+      <Stopped notices={stops} standing={standingRead} runway={runway} />
+      <ListReading read={asks} loading={null} empty={null}>
+        {() => null}
+      </ListReading>
       <Reading read={runway}>
         {(data) => <RunsAlone runway={data} notices={[...notices, ...asked]} products={all} />}
       </Reading>
-      {standing.state === 'ready' ? <Proposed standing={standing.data} /> : null}
-      <WentOut standing={standing} since={since} from={from} products={all} />
+      {standingRead.state === 'ready' ? <Proposed standing={standingRead.data} /> : null}
+      <WentOut standing={standingRead} since={since} from={from} products={all} />
+      {standing.state === 'ready' && standing.moreFault !== null ? (
+        <ListReading read={standing} loading={null} empty={null}>
+          {() => null}
+        </ListReading>
+      ) : null}
       <Queue
         read={queue}
         products={all}

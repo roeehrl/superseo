@@ -1,0 +1,756 @@
+import type { DataOf } from '@superseo/screens/define';
+import type { Person } from '@superseo/screens/session';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  personOf,
+  refused,
+  signedInJustNow,
+  stuck,
+} from '@superseo/screens/testing';
+import { screen as page, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { conformsToList, renderScreen } from '../../testing.generated.ts';
+
+const now = '2027-01-12T09:00:00.000Z';
+const dana = { id: fixedId('membership', 'dana'), name: 'Dana Reyes', via: null };
+const playId = fixedId('account', 'google_play');
+const redditId = fixedId('account', 'reddit');
+const venuePlay = fixedId('venue', 'google_play');
+const runnerId = fixedId('runner', 'office');
+const sessionHandoffId = fixedId('session', 'console');
+const sessionDoneId = fixedId('session', 'reddit_done');
+const recordingId = fixedId('recording', 'reddit_done');
+const profileId = fixedId('profile', 'play_cloud');
+const vaultPassId = fixedId('vault', 'play_pass');
+const vaultTotpId = fixedId('vault', 'play_totp');
+
+// Real X25519 public key matching `readSealingKey(new Uint8Array(32).fill(7))`.
+const testPubKeyBase64 = 'E75P6uryBMf9M1j8nAByGIHRdCeBKCJ+xnTzf3/pe20=';
+
+type AccountRow = DataOf<'main', 'account.list'>['items'][number];
+type AccountFull = DataOf<'main', 'account.get'>;
+type SessionRow = DataOf<'main', 'browser.session_list'>['items'][number];
+type SessionFull = DataOf<'main', 'browser.session_get'>;
+type RecordingRow = DataOf<'main', 'browser.recording_list'>['items'][number];
+type RecordingFull = DataOf<'main', 'browser.recording_get'>;
+type ProfileRow = DataOf<'main', 'browser.profile_list'>['items'][number];
+type VaultRow = DataOf<'main', 'browser.vault_list'>['items'][number];
+type RunnerRow = DataOf<'main', 'runner.list'>['items'][number];
+type RunnerFull = DataOf<'main', 'runner.get'>;
+
+const playAccount: AccountRow = {
+  id: playId,
+  venue_id: venuePlay,
+  place: { id: venuePlay, name: 'Google Play', network: 'google_play', community: null },
+  handle: 'play@codonic.dev',
+  label: 'Play Console',
+  note: '',
+  owner: dana,
+  owner_id: dana.id,
+  is_brand_account: true,
+  connection_id: null,
+  created_on: '2025-01-01',
+  age_days: 740,
+  karma: null,
+  standing: 'good',
+  standing_reason: null,
+  standing_at: now,
+  activity_read_at: now,
+  promotional_share: 0.12,
+  promotional_limit: { percent: 30, is_under: true, days: 30, is_over: false },
+  pacing: {
+    day: { used: 1, most: 3, left: 2 },
+    week: { used: 3, most: 10, left: 7 },
+    gap_minutes: 60,
+    last_post_at: null,
+    is_halved: false,
+    next_free_at: now,
+    held_by: [],
+  },
+  stopped: null,
+  paused: null,
+  over_pace_at: null,
+  unchanged_suggestion_at: null,
+  route: { post: 'browser', reply: 'browser' },
+  posts_as_you: [],
+  runs_on: 'runner_first',
+  code_source: 'authenticator',
+  sign_ins: [
+    {
+      id: profileId,
+      place: 'cloud',
+      runner: null,
+      state: 'ready',
+      state_reason: null,
+      signed_in_at: '2027-01-04T09:00:00.000Z',
+      last_used_at: '2027-01-10T09:00:00.000Z',
+      sign_in_ends_at: '2027-02-01T09:00:00.000Z',
+      session_id: null,
+      last_28_days: { sessions: 10, challenged: 4, challenged_percent: 40, codes_entered: 3 },
+      suggestion: 'runner_only',
+    },
+  ],
+  first_used_at: '2026-12-01T09:00:00.000Z',
+  added: { by: dana, at: '2026-11-01T09:00:00.000Z' },
+  removed: null,
+};
+
+const redditAccount: AccountRow = {
+  ...playAccount,
+  id: redditId,
+  handle: 'u/dana-reyes',
+  label: 'Personal account',
+  code_source: 'none',
+  sign_ins: [],
+  paused: { by: dana, at: now },
+};
+
+const sessionHandoff: SessionRow = {
+  id: sessionHandoffId,
+  kind: 'signed_in',
+  state: 'handoff',
+  product_id: fixedId('product', 'pad'),
+  task: { id: fixedId('task', 'console'), title: 'Read Play Console' },
+  account: { id: playId, handle: 'play@codonic.dev', label: 'Play Console' },
+  goal: 'Read the numbers Play Console shows only on screen',
+  place: 'runner',
+  runner: { id: runnerId, label: 'Mac mini, office', offline_since: null },
+  runner_offline_since: null,
+  waits_for: null,
+  start_after: null,
+  queued_at: '2027-01-12T08:30:00.000Z',
+  running_at: '2027-01-12T08:31:00.000Z',
+  ended_at: null,
+  duration_ms: null,
+  ends_as: null,
+  end_reason: null,
+  needs_fresh_sign_in: false,
+  step_count: 13,
+  blocked_count: 1,
+  cost_micros: 60_000,
+  recording: { id: recordingId, state: 'recording', duration_ms: null, kept_until: null },
+  handoff: {
+    id: fixedId('handoff', 'sms'),
+    session_id: sessionHandoffId,
+    reason: 'sms_code',
+    detail: 'Google asks for an SMS code',
+    origin: 'https://accounts.google.com',
+    state: 'open',
+    try_number: 1,
+    tries_most: 3,
+    opened_at: '2027-01-12T08:48:00.000Z',
+    lapses_at: '2027-01-12T09:48:00.000Z',
+    reminded_at: [],
+    assigned_to: dana,
+    assigned_by: null,
+    assigned_at: null,
+    taken_by: null,
+    taken_at: null,
+    ended_at: null,
+  },
+};
+
+const sessionDone: SessionRow = {
+  ...sessionHandoff,
+  id: sessionDoneId,
+  state: 'finished',
+  ends_as: 'finished',
+  end_reason: 'goal_met',
+  handoff: null,
+};
+
+const sessionFull: SessionFull = {
+  ...sessionHandoff,
+  allow_list: ['play.google.com', 'accounts.google.com'],
+  approval_id: null,
+  run_id: null,
+  code_source: 'authenticator',
+  deadline_at: '2027-01-12T10:00:00.000Z',
+  last_progress_at: now,
+  hands: 'nobody',
+  opened: { by: dana, at: '2027-01-12T08:30:00.000Z' },
+  closed: null,
+  challenge_count: 1,
+  codes_entered: { from_authenticator: 1, from_mailbox: 0 },
+  actions: [],
+  gaps: [],
+};
+
+const recordingRow: RecordingRow = {
+  id: recordingId,
+  session_id: sessionDoneId,
+  place: 'cloud',
+  runner: null,
+  state: 'stored',
+  duration_ms: 9 * 60_000,
+  size_bytes: 18_000_000,
+  kept_until: '2027-02-11T09:00:00.000Z',
+  started_at: '2027-01-12T08:00:00.000Z',
+  ended_at: '2027-01-12T08:09:00.000Z',
+  deleted_at: null,
+  deleted_by: null,
+  is_kept: true,
+  kind: 'signed_in',
+  goal: 'Read r/ipad',
+  product_id: fixedId('product', 'pad'),
+  task: null,
+  account: { id: playId, handle: 'play@codonic.dev', label: 'Play Console' },
+};
+
+const recordingFull: RecordingFull = {
+  ...recordingRow,
+  actions: [
+    {
+      n: 1,
+      at: '2027-01-12T08:01:00.000Z',
+      by: 'broker',
+      what: 'code_from_authenticator',
+      address: 'https://accounts.google.com',
+      outcome: 'done',
+      reason: null,
+      cost_micros: 0,
+      frame: null,
+      text: null,
+    },
+  ],
+  gaps: [],
+  holds: [],
+  frames: [],
+  link: 'https://files.codonic.dev/recordings/1',
+  link_expires_at: '2027-01-12T09:15:00.000Z',
+  content_type: 'video/mp4',
+};
+
+const profileRow: ProfileRow = {
+  id: profileId,
+  account: { id: playId, handle: 'play@codonic.dev', label: 'Play Console' },
+  place: 'cloud',
+  runner: null,
+  state: 'ready',
+  state_reason: null,
+  state_at: now,
+  signed_in_origins: ['https://play.google.com'],
+  signed_in_at: '2027-01-04T09:00:00.000Z',
+  signed_in_by: dana,
+  last_used_at: '2027-01-10T09:00:00.000Z',
+  kept_alive_at: '2027-01-11T04:00:00.000Z',
+  sign_in_ends_at: '2027-02-01T09:00:00.000Z',
+  runs_on: 'runner_first',
+  session_id: null,
+  last_28_days: { sessions: 10, challenged: 4, challenged_percent: 40, codes_entered: 3 },
+  suggestion: 'runner_only',
+};
+
+const vaultPass: VaultRow = {
+  id: vaultPassId,
+  account_id: playId,
+  kind: 'password',
+  label: 'Google sign-in',
+  origin: 'https://accounts.google.com',
+  place: 'cloud',
+  runner: null,
+  set_by: dana,
+  set_at: '2027-01-04T09:00:00.000Z',
+  last_used_at: '2027-01-11T08:00:00.000Z',
+};
+
+const vaultTotp: VaultRow = {
+  ...vaultPass,
+  id: vaultTotpId,
+  kind: 'totp_seed',
+  label: 'Google authenticator',
+};
+
+const runnerRow: RunnerRow = {
+  id: runnerId,
+  label: 'Mac mini, office',
+  health: 'online',
+  gets_work: true,
+  no_work: null,
+  image_kind: 'vm',
+  version: '0.9.4',
+  newest_version: '0.9.4',
+  is_current: true,
+  update_channel: 'stable',
+  release: {
+    digest: null,
+    signing_key_id: null,
+    signature_ok: true,
+    released_at: null,
+    installed_at: null,
+  },
+  last_update: null,
+  last_seen_at: now,
+  online_since: '2027-01-09T07:45:00.000Z',
+  offline_since: null,
+  round_trip_ms: 38,
+  reported: {},
+  key_fingerprint: 'aa:bb:cc',
+  enrolled_at: '2026-12-14T10:12:00.000Z',
+  enrolled: { by: dana, at: '2026-12-14T10:12:00.000Z' },
+  code_expires_at: null,
+  revoked: null,
+  online_percent_7d: 98,
+  holds: { profiles: 2, vault_entries: 2, recordings: 3 },
+  sessions_live: 1,
+  sessions_waiting: 0,
+};
+
+const runnerFull: RunnerFull = {
+  ...runnerRow,
+  accounts: [
+    {
+      account_id: playId,
+      handle: 'play@codonic.dev',
+      label: 'Play Console',
+      profile_id: profileId,
+      state: 'ready',
+      signed_in_at: '2027-01-04T09:00:00.000Z',
+      last_used_at: now,
+      sign_in_ends_at: '2027-02-01T09:00:00.000Z',
+      sessions_28d: 6,
+      challenged_28d: 1,
+    },
+  ],
+  queue: [],
+  off_7d: [{ from: '2027-01-09T02:10:00.000Z', until: '2027-01-09T07:45:00.000Z' }],
+};
+
+const accountFullOf = (row: AccountRow): AccountFull => ({
+  ...row,
+  code_source_set: { by: dana, at: '2027-01-04T09:00:00.000Z' },
+  codes_28_days: {
+    from_authenticator: row.id === playId ? 3 : 0,
+    from_mailbox: 0,
+    handoffs: row.id === playId ? [{ reason: 'sms_code', count: 1 }] : [],
+  },
+  sessions: row.id === playId ? [sessionHandoff] : [],
+  placements: [],
+  history: [
+    {
+      at: '2027-01-04T09:00:00.000Z',
+      what: 'Sign-in code source set to authenticator',
+      by: dana,
+      reported: null,
+    },
+  ],
+});
+
+const settingsData: DataOf<'main', 'settings.get'> = {
+  general: {
+    time_zone: 'UTC',
+    default_language: 'en',
+    other_languages: [],
+    reminder_times: [],
+    lesson_review: 'review',
+    share_lessons: false,
+  },
+  approver_rule: 'admins',
+  approval_expiry_days: 7,
+  default_wait_hours: 24,
+  backup_person: null,
+  signin_from_vault: true,
+  kept: [],
+  level: { ceiling: 'read', own: null, subjects: [] },
+  autonomy: [],
+  breakpoints: [],
+  route_overrides: [],
+};
+
+const answers: Answers<'main'> = {
+  'account.list': ok({ items: [playAccount, redditAccount], next_cursor: null }),
+  'account.get': ({ account_id }) => {
+    const found = [playAccount, redditAccount].find((a) => a.id === account_id);
+    return found === undefined ? refused('not_found', 'There is no such account.') : ok(accountFullOf(found));
+  },
+  'browser.session_list': ({ sessions }) => {
+    const all = [sessionHandoff, sessionDone];
+    const items =
+      sessions === 'needs_you'
+        ? all.filter((s) => s.state === 'handoff')
+        : sessions === 'finished'
+          ? all.filter((s) => s.state === 'finished')
+          : all;
+    return ok({ items, next_cursor: null });
+  },
+  'browser.session_get': ok(sessionFull),
+  'browser.recording_list': ok({ items: [recordingRow], next_cursor: null }),
+  'browser.recording_get': ok(recordingFull),
+  'browser.profile_list': ok({ items: [profileRow], next_cursor: null }),
+  'browser.vault_list': ({ seal_for }) =>
+    ok({
+      items: [vaultPass, vaultTotp],
+      next_cursor: null,
+      seal_to: seal_for === undefined ? null : { key_id: '0123456789abcdef', public_key: testPubKeyBase64 },
+    }),
+  'runner.list': ok({ items: [runnerRow], next_cursor: null }),
+  'runner.get': ({ runner_id }) =>
+    runner_id === runnerId ? ok(runnerFull) : refused('not_found', 'There is no such runner.'),
+  'settings.get': ok(settingsData),
+  'event.list': ok({
+    missed: false,
+    text: null,
+    events: [
+      {
+        number: 10,
+        at: '2027-01-12T05:23:00.000Z',
+        name: 'browser.code_entered',
+        record: { kind: 'browser_session', id: sessionHandoffId },
+        product_id: fixedId('product', 'pad'),
+        state_before: null,
+        state_after: null,
+        by: null,
+        operation: null,
+        params: { source: 'authenticator' },
+        placeholder: null,
+      },
+    ],
+    cursor: 10,
+    newest: 10,
+    more: false,
+  }),
+};
+
+const draw = (
+  more: Answers<'main'> = {},
+  params: {
+    account?: string;
+    sessions?: 'needs_you' | 'running' | 'finished' | 'stopped';
+    runner?: string;
+  } = {},
+  person: 'owner' | 'admin' | 'member' | 'viewer' | Person = 'owner',
+) => renderScreen('Accounts', { params, person, answers: { ...answers, ...more } });
+
+const click = async (drawn: Awaited<ReturnType<typeof draw>>, anchor: string) => {
+  await drawn.user.click(page.getByTestId(anchor));
+  await drawn.settle();
+};
+const type = (drawn: Awaited<ReturnType<typeof draw>>, anchor: string, text: string) =>
+  drawn.user.type(page.getByTestId(anchor), text);
+
+conformsToList('Accounts', { answers });
+
+describe('Accounts page', () => {
+  it('renders headline, KPIs, marks, challenge suggestion and links', async () => {
+    await draw();
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      '1 sign-in codes went in by themselves. One session waits for you.',
+    );
+    expect(page.getByTestId(`account-${playId}`)).not.toBeNull();
+    expect(page.getByTestId(`session-${sessionHandoffId}`)).not.toBeNull();
+    expect(page.getByTestId(`profile-${profileId}`)).not.toBeNull();
+    expect(page.getByTestId(`runner-${runnerId}`)).not.toBeNull();
+    expect(page.getByTestId(`codes-${playId}`)).not.toBeNull();
+    expect(page.getByText('Suggested: Runner only')).not.toBeNull();
+    expect(page.getByRole('link', { name: 'Access log' }).getAttribute('href')).toBe('/settings/access-log');
+  });
+
+  it('handles loading, empty, part, refused, refresh failure and offline states', async () => {
+    const loading = await draw({
+      'account.list': stuck,
+      'browser.session_list': stuck,
+      'runner.list': stuck,
+      'event.list': stuck,
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Accounts and browser');
+    loading.unmount();
+
+    const empty = await draw({
+      'account.list': ok({ items: [], next_cursor: null }),
+      'browser.session_list': ok({ items: [], next_cursor: null }),
+      'browser.recording_list': ok({ items: [], next_cursor: null }),
+      'browser.profile_list': ok({ items: [], next_cursor: null }),
+      'browser.vault_list': ok({ items: [], next_cursor: null, seal_to: null }),
+      'runner.list': ok({ items: [], next_cursor: null }),
+      'event.list': ok({ missed: false, text: null, events: [], cursor: 0, newest: 0, more: false }),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('No accounts are added yet.');
+    empty.unmount();
+
+    const bad = await draw({
+      'browser.recording_list': broken,
+      'event.list': refused('limit', 'Rate limited right now.'),
+      'account.list': {
+        ...ok({ items: [playAccount], next_cursor: null }),
+        part: { n: 1, of: 2, narrow: 'Pick a network.' },
+      },
+    });
+    expect(page.getByText('Part 1 of 2. Pick a network.')).not.toBeNull();
+    expect(page.getByText('Rate limited right now.')).not.toBeNull();
+    expect(page.getByTestId('fault')).not.toBeNull();
+    bad.platform.setOnline(false);
+    await bad.settle();
+    expect(page.getByTestId('signin-switch').getAttribute('aria-disabled')).toBe('true');
+    bad.unmount();
+
+    const live = await draw();
+    live.api.answer({ 'browser.recording_list': away });
+    await live.event('session.finished', { kind: 'browser_session', id: sessionHandoffId });
+    expect(page.getAllByText(/^Could not refresh/)).not.toHaveLength(0);
+    live.unmount();
+  });
+
+  it('filters sessions via URL params and opens session & recording previews', async () => {
+    const drawn = await draw();
+    await drawn.press('Needs you');
+    expect(drawn.address()).toBe('/accounts?sessions=needs_you');
+    expect(page.getByTestId(`session-${sessionHandoffId}`)).not.toBeNull();
+    expect(page.queryByTestId(`session-${sessionDoneId}`)).toBeNull();
+    await click(drawn, `inspect-session-${sessionHandoffId}`);
+    expect(page.getByTestId('session-inspect-modal')).not.toBeNull();
+    await drawn.press('Close');
+    await click(drawn, `replay-recording-${recordingId}`);
+    expect(page.getByTestId('recording-replay-modal')).not.toBeNull();
+    expect(drawn.api.callsOf('browser.recording_get')).toMatchObject([
+      { input: { recording_id: recordingId } },
+    ]);
+  });
+});
+
+describe('Account drawer and D62 acts', () => {
+  it('updates account details, preserves dirty edits on live event, and runs standing check/pause/resume/remove', async () => {
+    const drawn = await draw(
+      {
+        'account.update': ok(playAccount),
+        'account.standing_check': ok({
+          account_id: playId,
+          standing: 'good',
+          standing_at: now,
+          asked_at: now,
+          last_read_at: now,
+        }),
+        'account.pause': ok({
+          ...playAccount,
+          paused: { by: dana, at: now },
+          tasks_held: 0,
+          sessions_stopped: 0,
+        }),
+        'account.resume': [
+          needsConfirm('Resume work for play@codonic.dev.'),
+          ok({ ...playAccount, tasks_released: 1 }),
+        ],
+        'account.remove': [
+          needsConfirm('Remove play@codonic.dev and its profiles.'),
+          ok({
+            ...playAccount,
+            removed: { by: dana, at: now },
+            ended: { tasks: 0, requests: 0, standing_approvals: 0, sign_ins: 1, vault_entries: 2 },
+            on_runners: [],
+          }),
+        ],
+      },
+      { account: playId },
+    );
+    expect(page.getByTestId('account-drawer')).not.toBeNull();
+    await type(drawn, 'account-label', ' updated');
+    drawn.api.answer({ 'account.get': ok({ ...accountFullOf(playAccount), label: 'Changed elsewhere' }) });
+    await drawn.event('session.running', { kind: 'browser_session', id: sessionHandoffId });
+    expect(page.getByTestId('changed-while-editing')).not.toBeNull();
+    expect((page.getByTestId('account-label') as HTMLInputElement).value).toBe('Play Console updated');
+
+    await click(drawn, 'account-save');
+    expect(drawn.api.callsOf('account.update')).toMatchObject([
+      { input: { account_id: playId, label: 'Play Console updated' } },
+    ]);
+    await click(drawn, 'account-standing-check');
+    expect(drawn.api.callsOf('account.standing_check')).toMatchObject([{ input: { account_id: playId } }]);
+    await click(drawn, 'account-pause');
+    expect(drawn.api.callsOf('account.pause')).toMatchObject([{ input: { account_id: playId } }]);
+    await click(drawn, 'account-remove');
+    expect(drawn.api.callsOf('account.remove').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+    expect(drawn.api.callsOf('account.remove').map((c) => c.confirm)).toEqual([false, true]);
+    expect(drawn.address()).toBe('/accounts');
+  });
+
+  it('requires DANGER confirmation for account.resume and account.code_source_set and disables authenticator without totp_seed', async () => {
+    const drawn = await draw(
+      {
+        'account.resume': [
+          needsConfirm('Resume work for u/dana-reyes.'),
+          ok({ ...redditAccount, paused: null, tasks_released: 0 }),
+        ],
+        'account.code_source_set': [
+          needsConfirm('Broker will read codes from the mailbox rule.'),
+          ok({ ...redditAccount, code_source: 'mailbox_rule' }),
+        ],
+      },
+      { account: redditId },
+    );
+    expect(page.getByTestId('code-source-authenticator').getAttribute('aria-disabled')).toBe('true');
+    expect(
+      within(page.getByTestId('account-drawer')).getAllByText(/Add an authenticator secret/).length,
+    ).toBeGreaterThanOrEqual(1);
+    await click(drawn, 'account-resume');
+    expect(drawn.api.callsOf('account.resume').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+    expect(drawn.api.callsOf('account.resume').map((c) => c.confirm)).toEqual([false, true]);
+
+    await click(drawn, 'code-source-mailbox_rule');
+    await click(drawn, 'code-source-save');
+    expect(drawn.api.callsOf('account.code_source_set').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+    expect(drawn.api.callsOf('account.code_source_set')).toMatchObject([
+      { input: { account_id: redditId, code_source: 'mailbox_rule' }, confirm: false },
+      { input: { account_id: redditId, code_source: 'mailbox_rule' }, confirm: true },
+    ]);
+  });
+
+  it('adds an account, reports standing, opens sign-in, and shows gone state', async () => {
+    const gone = await draw({}, { account: fixedId('account', 'missing') });
+    expect(page.getByText(/^This account is not here/)).not.toBeNull();
+    gone.unmount();
+
+    const drawn = await draw({
+      'account.add': ok(playAccount),
+      'account.standing_report': ok({ ...playAccount, standing_approvals_paused: [], tasks_held: 0 }),
+      'browser.session_open': ok(sessionFull),
+    });
+    await click(drawn, 'add-account');
+    await type(drawn, 'add-account-venue', venuePlay);
+    await type(drawn, 'add-account-handle', 'new@codonic.dev');
+    await click(drawn, 'add-account-submit');
+    expect(drawn.api.callsOf('account.add')).toMatchObject([
+      { input: { venue_id: venuePlay, handle: 'new@codonic.dev', runs_on: 'runner_first' } },
+    ]);
+  });
+});
+
+describe('Vault, sign-in switch, profiles and runners', () => {
+  const freshOwner = personOf('main', 'owner', signedInJustNow);
+
+  it('asks for a fresh sign-in before runner.enroll_start when sign-in is stale', async () => {
+    const drawn = await draw({
+      'runner.enroll_start': ok({
+        runner: runnerRow,
+        code: 'NEVER-SHOWN',
+        expires_at: '2027-01-12T09:10:00.000Z',
+      }),
+    });
+    await drawn.press('Enrol a runner');
+    await type(drawn, 'enroll-runner-label', 'Desk Mini');
+    await click(drawn, 'enroll-runner-submit');
+    expect(drawn.address()).toBe(`/sign-in?${new URLSearchParams({ fresh: 'true', next: '/accounts' })}`);
+  });
+
+  it('seals vault secrets client-side and never leaks plaintext', async () => {
+    const plain = 'super-secret-value-42';
+    const drawn = await draw(
+      {
+        'browser.vault_set': ok(vaultPass),
+        'browser.vault_remove': [
+          needsConfirm('Delete Google sign-in.'),
+          ok({ vault_entry_id: vaultPassId, account_id: playId, label: 'Google sign-in', on_runner: null }),
+        ],
+        'settings.signin_switch_set': [
+          needsConfirm('Turn off platform sign-in.'),
+          ok({ signin_from_vault: false }),
+        ],
+        'browser.profile_reset': [
+          needsConfirm('Delete cookies for play@codonic.dev.'),
+          ok({ ...profileRow, state: 'needs_sign_in', on_runner: null, task_id: null }),
+        ],
+        'browser.recording_delete': [
+          needsConfirm('Delete recording.'),
+          ok({ ...recordingRow, state: 'deleted', is_kept: false, on_runner: null }),
+        ],
+      },
+      {},
+      freshOwner,
+    );
+    await drawn.press('Store a secret');
+    await type(drawn, 'vault-label', 'Login');
+    await type(drawn, 'vault-origin', 'https://accounts.google.com');
+    await type(drawn, 'vault-secret', plain);
+    expect(JSON.stringify(drawn.anchors.read())).not.toContain(plain);
+    await click(drawn, 'vault-submit');
+    const calls = drawn.api.callsOf('browser.vault_set');
+    expect(calls).toHaveLength(1);
+    const firstCall = calls[0];
+    expect(firstCall).toBeDefined();
+    const sealed = (firstCall?.input as { sealed: string } | undefined)?.sealed ?? '';
+    expect(sealed.length).toBeGreaterThan(0);
+    expect(sealed).not.toContain(plain);
+    expect(document.body.innerHTML).not.toContain(plain);
+
+    await click(drawn, 'signin-switch');
+    expect(drawn.api.callsOf('settings.signin_switch_set').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+    expect(drawn.api.callsOf('settings.signin_switch_set')).toMatchObject([
+      { input: { signin_from_vault: false }, confirm: false },
+      { input: { signin_from_vault: false }, confirm: true },
+    ]);
+
+    await click(drawn, `remove-vault-${vaultPassId}`);
+    expect(drawn.api.callsOf('browser.vault_remove').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+
+    await click(drawn, `reset-profile-${profileId}`);
+    expect(drawn.api.callsOf('browser.profile_reset').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+
+    await click(drawn, `delete-recording-${recordingId}`);
+    expect(drawn.api.callsOf('browser.recording_delete').map((c) => c.confirm)).toEqual([false]);
+    await click(drawn, 'confirm-yes');
+  });
+
+  it('enrols a runner with a one-time code, renames it, and revokes after DANGER confirm', async () => {
+    const code = 'ENROLL-ONCE-9981';
+    const drawn = await draw(
+      {
+        'runner.enroll_start': ok({ runner: runnerRow, code, expires_at: '2027-01-12T09:10:00.000Z' }),
+        'runner.update': ok({ ...runnerRow, label: 'Office Mini' }),
+        'runner.revoke': [
+          needsConfirm('Revoke Mac mini, office.'),
+          ok({
+            runner: { ...runnerRow, health: 'revoked' },
+            signed_out: [],
+            sessions_ended: 0,
+            recordings_lost: 1,
+          }),
+        ],
+      },
+      {},
+      freshOwner,
+    );
+    await drawn.press('Enrol a runner');
+    await type(drawn, 'enroll-runner-label', 'Desk Mini');
+    await click(drawn, 'enroll-runner-submit');
+    expect(page.getByText(code)).not.toBeNull();
+    await drawn.press('Done');
+    expect(page.queryByText(code)).toBeNull();
+    drawn.unmount();
+
+    const drawer = await draw(
+      {
+        'runner.update': ok({ ...runnerRow, label: 'Office Mini' }),
+        'runner.revoke': [
+          needsConfirm('Revoke Mac mini, office.'),
+          ok({
+            runner: { ...runnerRow, health: 'revoked' },
+            signed_out: [],
+            sessions_ended: 0,
+            recordings_lost: 1,
+          }),
+        ],
+      },
+      { runner: runnerId },
+    );
+    await drawer.user.clear(page.getByTestId('runner-label'));
+    await type(drawer, 'runner-label', 'Office Mini');
+    await click(drawer, 'runner-save');
+    expect(drawer.api.callsOf('runner.update')).toMatchObject([
+      { input: { runner_id: runnerId, label: 'Office Mini' } },
+    ]);
+    await click(drawer, 'runner-revoke');
+    expect(drawer.api.callsOf('runner.revoke').map((c) => c.confirm)).toEqual([false]);
+    await click(drawer, 'confirm-yes');
+    expect(drawer.api.callsOf('runner.revoke').map((c) => c.confirm)).toEqual([false, true]);
+    expect(page.getByText(/can no longer be reached/)).not.toBeNull();
+  });
+});

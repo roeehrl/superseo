@@ -520,6 +520,57 @@ describe('a job', () => {
     expect(page.getByText('The job collect.site_crawl was cancelled.')).not.toBeNull();
   });
 
+  it('is cancelled with a reason, and dismissing the question sends nothing confirmed', async () => {
+    const drawn = await draw({
+      'job.cancel': [
+        needsConfirm('collect.site_crawl would be gone.'),
+        needsConfirm('collect.site_crawl would be gone.'),
+        ok({
+          job_id: '42',
+          kind: 'collect.site_crawl',
+          org_id: tidewater,
+          org_name: 'Tidewater',
+          was: 'retrying',
+          cancelled_at: now,
+        }),
+      ],
+    });
+    await press(drawn, 'open-42');
+    await type(drawn, 'cancel-reason', 'Replaced by a newer run');
+    await press(drawn, 'cancel-act');
+    expect(page.getByTestId('confirm').textContent).toContain('would be gone');
+    await drawn.user.click(part('confirm').getByRole('button', { name: 'Cancel' }));
+    await drawn.settle();
+    expect(page.queryByTestId('confirm')).toBeNull();
+    expect(drawn.api.callsOf('job.cancel').map(({ confirm }) => confirm)).toEqual([false]);
+    await press(drawn, 'cancel-act');
+    await press(drawn, 'confirm-yes');
+    const calls = drawn.api.callsOf('job.cancel');
+    expect(calls.map(({ confirm }) => confirm)).toEqual([false, false, true]);
+    expect(calls[2]?.input).toEqual({
+      org_id: tidewater,
+      job_id: '42',
+      reason: 'Replaced by a newer run',
+    });
+  });
+
+  it('shows why job.retry, job.ack and job.cancel were refused', async () => {
+    const drawn = await draw({
+      'job.retry': refused('state', 'The job already finished.'),
+      'job.ack': refused('state', 'The job is no longer failed.'),
+      'job.cancel': refused('state', 'The job already started.'),
+    });
+    await press(drawn, 'retry-42');
+    expect(page.getByText('The job already finished.')).not.toBeNull();
+    await press(drawn, 'open-41');
+    await type(drawn, 'ack-note', 'Checked');
+    await press(drawn, 'ack-act');
+    expect(page.getByText('The job is no longer failed.')).not.toBeNull();
+    await press(drawn, 'open-42');
+    await press(drawn, 'cancel-act');
+    expect(page.getByText('The job already started.')).not.toBeNull();
+  });
+
   it('says that it is gone when it was done meanwhile', async () => {
     const drawn = await draw({ 'job.get': refused('not_found', 'There is no such job.') });
     await press(drawn, 'open-41');
@@ -636,6 +687,8 @@ describe('the switches', () => {
 
   it('say that the settings of the server hold one off', async () => {
     await draw({ 'kill.list': killsOf({ ...outbound, hard_off: true }, browser) });
+    expect(part('switch-kill.outbound').getByText('Stopped')).not.toBeNull();
+    expect(part('switch-kill.outbound').queryByText('Running')).toBeNull();
     expect(part('hard-kill.outbound').getByText('Off in the settings of the server')).not.toBeNull();
   });
 });
@@ -675,7 +728,15 @@ describe('a time on the clock', () => {
     });
     await press(drawn, 'refresh');
     expect((page.getByTestId('schedule-cron') as HTMLInputElement).value).toBe('30 5 * * *');
-    expect(page.getByTestId('one-schedule').textContent).toContain('When it runs');
+    const note = part('changed-while-editing');
+    expect(note.getByText('When it runs')).not.toBeNull();
+    expect(note.getByText('20 4 * * *')).not.toBeNull();
+    expect(note.getByText('30 5 * * *')).not.toBeNull();
+    expect(note.getByRole('button', { name: 'Keep mine' })).not.toBeNull();
+    await drawn.user.click(note.getByRole('button', { name: 'Take theirs' }));
+    await drawn.settle();
+    expect((page.getByTestId('schedule-cron') as HTMLInputElement).value).toBe('20 4 * * *');
+    expect(page.queryByTestId('changed-while-editing')).toBeNull();
   });
 
   it('says what is wrong with a time', async () => {

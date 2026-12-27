@@ -411,6 +411,31 @@ describe('connector.key_set', () => {
     expect(set).toMatchObject({ state: 'off', key: { is_set: true } });
     expect(jobs()).toHaveLength(before);
   });
+
+  test('requires webhook_secret for nimerpay and queues billing.catalogue', async () => {
+    const connector_id = idOf('nimerpay');
+    expect(
+      await app.staff.owner.refused('connector.key_set', {
+        connector_id,
+        credential: { api_key: 'np_test_only' },
+      }),
+    ).toMatchObject({ reason: 'invalid', field: 'credential' });
+    const before = app.fakes.jobs.of('billing.catalogue').length;
+    const set = await app.staff.owner.ok('connector.key_set', {
+      connector_id,
+      credential: { api_key: 'np_test_only', webhook_secret: 'whsec_test' },
+    });
+    expect(set.key.is_set).toBe(true);
+    expect(app.fakes.jobs.of('billing.catalogue').slice(before)).toMatchObject([
+      { payload: {}, key: 'billing.catalogue' },
+    ]);
+    await query(
+      `update provider_apps set ciphertext = null, wrapped_key = null, master_key_id = null, set_at = null,
+         previous_ciphertext = null, previous_wrapped_key = null, previous_master_key_id = null, previous_until = null
+       where id = $1`,
+      [connector_id],
+    );
+  });
 });
 
 describe('connector.check', () => {

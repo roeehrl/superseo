@@ -1,12 +1,13 @@
 /** One figure for each surface in use, by product, with its change, its source and its date. Chapter 15. */
-import { Reading } from '@superseo/screens/answer';
+import { ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Card, Cols, Link, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
 import { Sounding } from '@superseo/ui/charts';
 
-const { useRead, useGo } = screenHooks('Main');
+const { useRead, useReadPages, useGo } = screenHooks('Main');
 
 type Value = DataOf<'main', 'metric.query'>['items'][number];
 type Share = DataOf<'main', 'sample.share'>['items'][number];
@@ -122,6 +123,11 @@ function OneShare({ share, product }: { share: Share; product: Product | undefin
       <SourceMark
         from={[{ source: t('main.figure.sampled'), through: window.to }]}
         note={t('main.figure.answers', { count: base })}
+        lineage={{
+          metric: 'answers.named',
+          window: `${window.from}_${window.to}`,
+          ...(product === undefined ? {} : { product: product.key }),
+        }}
       />
     </Stack>
   );
@@ -137,11 +143,15 @@ export function Figures({
   const { t } = useWords();
   const go = useGo();
   const of = product_id === undefined ? {} : { product_id };
-  const values = useRead(
+  const values = useReadPages(
     'metric.query',
     { ...of, metrics: [...metrics], window: '28d', limit: 200 },
-    { events: ['placement.*', 'thread.*', 'connection.*'] },
+    {
+      events: ['placement.*', 'thread.*', 'connection.*'],
+      idOf: (row: Value) => `${row.metric}\n${row.product_id ?? ''}\n${JSON.stringify(row.dimensions)}`,
+    },
   );
+  useEveryPage(values);
   const shares = useRead('sample.share', { ...of, by: 'engine' }, { events: ['round.*'] });
   const productOf = (id: string | null) =>
     products.length < 2 ? undefined : products.find((one) => one.id === id);
@@ -168,8 +178,8 @@ export function Figures({
   return (
     <Stack gap={8}>
       {values.state === 'ready' ? null : <Cols min={240}>{named}</Cols>}
-      <Reading read={values}>
-        {({ items }) => {
+      <ListReading read={values} empty={<Cols min={240}>{named}</Cols>}>
+        {(items) => {
           const inUse = (metric: string) =>
             items.filter(
               (one) => one.metric === metric && one.state !== 'not_connected' && one.state !== 'turned_off',
@@ -213,7 +223,7 @@ export function Figures({
             </Cols>
           );
         }}
-      </Reading>
+      </ListReading>
       <Row>
         <Link href={go.to('Numbers', {})}>{t('main.figure.all')}</Link>
       </Row>

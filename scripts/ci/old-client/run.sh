@@ -22,6 +22,7 @@ end() {
 trap end EXIT
 git worktree add --quiet --detach "$work/old" "$release"
 (cd "$work/old" && bash scripts/install.sh --frozen-lockfile)
+unset NIMERPAY_REPOSITORY_KEY NIMERPAY_REPOSITORY_KEY_FILE
 echo "The client of $release, by its own tests"
 (cd "$work/old" && pnpm --filter @superseo/api-client test)
 echo "The client of $release, against this commit"

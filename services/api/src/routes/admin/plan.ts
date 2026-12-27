@@ -2,6 +2,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import contracts from '@superseo/api-contract/ops/admin/plan';
 import { adminRoutes } from '../../declare.ts';
 import { sayLimitSet, sayPlanAssign, setLimit, setPlan } from '../../domain/controls/customer-plan.ts';
+import { isSoldPlan, readCatalogue } from '../../domain/controls/payments.ts';
 import { savePlan, showPlans } from '../../domain/controls/plans.ts';
 
 export default adminRoutes(contracts, {
@@ -15,11 +16,14 @@ export default adminRoutes(contracts, {
     async run(ctx, input) {
       // The setting level.default keeps the level of every other plan under this word.
       if (input.key === 'default') throw refuse.invalid('key', 'No plan can be named "default".');
-      if (input.is_offered && input.price === null) {
-        throw refuse.invalid('price', 'A plan that an owner may change to needs a price.');
-      }
-      if (input.is_offered && input.payment_ref == null) {
-        throw refuse.invalid('payment_ref', "It needs the price's id at the payment provider.");
+      if (input.is_offered) {
+        const catalogue = await readCatalogue(ctx.trx);
+        if (!isSoldPlan(catalogue, input.key)) {
+          throw refuse.invalid(
+            'is_offered',
+            `NimerPay does not sell ${input.key}. Put it into billing/catalogue.yaml and send it first.`,
+          );
+        }
       }
       return savePlan(ctx, input);
     },

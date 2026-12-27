@@ -738,7 +738,10 @@
                                   "read_on": { "type": "string", "format": "date" },
                                   "opened": { "type": "boolean" },
                                   "url": { "type": ["string", "null"] },
-                                  "quoted_as": { "type": ["string", "null"] }
+                                  "quoted_as": { "type": ["string", "null"] },
+                                  "capture_url": {
+                                    "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                                  }
                                 },
                                 "required": [
                                   "publisher",
@@ -747,7 +750,8 @@
                                   "read_on",
                                   "opened",
                                   "url",
-                                  "quoted_as"
+                                  "quoted_as",
+                                  "capture_url"
                                 ],
                                 "additionalProperties": false
                               }

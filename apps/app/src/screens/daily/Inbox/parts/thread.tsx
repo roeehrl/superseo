@@ -306,23 +306,48 @@ function OneThread({
           {(data) => (
             <Stack gap={12}>
               {data.city === null && data.people_count === null ? null : (
-                <Text size="small" tone="dim" anchor="lead-place">
-                  {[
-                    ...(data.city === null ? [] : [data.city]),
-                    ...(data.people_count === null
-                      ? []
-                      : [t('inbox.thread.people', { count: data.people_count })]),
-                  ].join(' · ')}
-                </Text>
+                <Row wrap gap={8} anchor="lead-place">
+                  {data.city === null ? null : data.city_source_url !== null &&
+                    URL.canParse(data.city_source_url) ? (
+                    <Link href={data.city_source_url} size="small">
+                      {data.city}
+                    </Link>
+                  ) : (
+                    <Text size="small" tone="dim">
+                      {data.city}
+                    </Text>
+                  )}
+                  {data.city !== null && data.people_count !== null ? (
+                    <Text size="small" tone="dim">
+                      {' · '}
+                    </Text>
+                  ) : null}
+                  {data.people_count === null ? null : data.people_count_source_url !== null &&
+                    URL.canParse(data.people_count_source_url) ? (
+                    <Link href={data.people_count_source_url} size="small">
+                      {t('inbox.thread.people', { count: data.people_count })}
+                    </Link>
+                  ) : (
+                    <Text size="small" tone="dim">
+                      {t('inbox.thread.people', { count: data.people_count })}
+                    </Text>
+                  )}
+                </Row>
               )}
               {data.why === null ? null : (
                 <Row wrap gap={8}>
                   <Text size="small" tone="dim">
                     {t('inbox.thread.why', { claim: data.why.claim })}
                   </Text>
-                  <Link href={data.why.source_url} size="small">
-                    {new URL(data.why.source_url).hostname}
-                  </Link>
+                  {URL.canParse(data.why.source_url) ? (
+                    <Link href={data.why.source_url} size="small">
+                      {new URL(data.why.source_url).hostname}
+                    </Link>
+                  ) : data.why.source_url.trim() === '' ? null : (
+                    <Text size="small" tone="dim">
+                      {data.why.source_url}
+                    </Text>
+                  )}
                 </Row>
               )}
               <Stages lead={data} proposed={thread.proposed_stage} />

@@ -156,19 +156,26 @@ describe('the lines of the schedule', () => {
     const asAdmin = <Result>(work: Parameters<typeof app.owner.transaction<Result>>[1]) =>
       worker.worker.services.admin.transaction({ kind: 'job', app: 'admin' }, work);
     const now = app.clock.now();
-    expect(await asAdmin((trx) => connectors(trx, now))).toEqual([]);
+    // The search that the platform runs itself needs no credential, and is checked from the first day.
+    const [search] = await query(
+      sql<{ id: string }>`select id from provider_apps where provider = 'web_search'`,
+    );
+    const own = { id: search?.id, payload: { connector_id: search?.id } };
+    expect(await asAdmin((trx) => connectors(trx, now))).toEqual([own]);
     const [github] = await query(sql<{ id: string }>`select id from provider_apps where provider = 'github'`);
     await app.staff.owner.ok('connector.key_set', {
       connector_id: github?.id ?? '',
       credential: { client_id: 'a', client_secret: 'the-secret', slug: 'the-app', private_key: 'the-key' },
     });
-    expect(await asAdmin((trx) => connectors(trx, now))).toEqual([
-      { id: github?.id, payload: { connector_id: github?.id } },
-    ]);
+    expect(await asAdmin((trx) => connectors(trx, now))).toEqual(
+      [own, { id: github?.id, payload: { connector_id: github?.id } }].sort((a, b) =>
+        `${a.id}`.localeCompare(`${b.id}`),
+      ),
+    );
     await query(
       sql`update provider_apps set is_enabled = false, switched_reason = 'x', switched_at = now() where id = ${github?.id ?? ''}`,
     );
-    expect(await asAdmin((trx) => connectors(trx, now))).toEqual([]);
+    expect(await asAdmin((trx) => connectors(trx, now))).toEqual([own]);
 
     const pairs = scanPairsOf(now);
     expect(scanPairs(now).map(({ payload }) => payload)).toEqual(pairs);

@@ -25,6 +25,8 @@ export interface ConnectorsPort extends ConnectorPort<Trx> {
   readonly returnAddress: (provider: string) => string;
   /** The host of the page behind each opt-out link. */
   readonly opt_out_host: string;
+  /** Where the payment provider sends the owner back to after paying or managing the plan. */
+  readonly billing_return: string;
 }
 
 /** The services that the platform runs itself. Each is called by its own adapter alone, and at this address alone. */
@@ -63,12 +65,13 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
 export default definePort(['connectors'], async (parts) => {
   if (parts.server === 'admin') return { connectors: notOnAdmin('connectors') as ConnectorsPort };
   const host = await createHost(parts);
-  const { apiOrigin } = parts.config;
+  const { apiOrigin, appOrigin } = parts.config;
   const connectors: ConnectorsPort = {
     ...createConnectorPort(host),
     host,
     returnAddress: (provider) => new URL(`/connect/${provider}/return`, apiOrigin).href,
     opt_out_host: new URL(apiOrigin).host,
+    billing_return: new URL('/settings?section=billing', appOrigin).href,
   };
   return { connectors };
 });

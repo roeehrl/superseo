@@ -1,6 +1,7 @@
 /** The stream of a tab: what it says, and how it comes back. Chapter 05 section 2. */
 import { createTestClock } from '@superseo/testing/clock';
 import { describe, expect, it, vi } from 'vitest';
+import { concerns, type EventPattern } from '../src/data/events.ts';
 import { createLiveReader, type LiveHandlers } from '../src/live/reader.ts';
 import { createStreamParser, type StreamMessage } from '../src/live/sse.ts';
 
@@ -217,5 +218,16 @@ describe('the reader', () => {
     reader.stop();
     expect(tab.size).toBe(0);
     expect(reader.get()).toEqual({ state: 'off' });
+  });
+});
+
+describe('event patterns', () => {
+  it('matches operation group patterns such as billing.*', () => {
+    const events: readonly EventPattern[] = ['billing.*'];
+    expect(concerns({ events }, { name: 'billing.plan_change' })).toBe(true);
+    expect(concerns({ events }, { name: 'billing.cancel' })).toBe(true);
+    expect(concerns({ events }, { name: 'billing.portal_open' })).toBe(true);
+    expect(concerns({ events }, { name: 'draft.created' })).toBe(false);
+    expect(concerns({ events }, { name: 'billing_other.changed' })).toBe(false);
   });
 });

@@ -2,13 +2,14 @@
 import type { PlanLimitKey } from '@superseo/api-contract/manifest/access';
 import { refuse } from '@superseo/api-contract/ops';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { billingStateSchema, isPaid } from './billing-shapes.ts';
 import { type CustomerLimit, readLimits } from './limits.ts';
+import { priceOf } from './payments.ts';
 import {
   assignPlan,
   lockPlan,
   type PlanFacts,
   type PlanTerms,
-  priced,
   readOwnPlan,
   readPlans,
   sameTerms,
@@ -18,7 +19,7 @@ import {
 export async function readOrganization(ctx: ReadContext, lock = false) {
   return ctx.trx
     .selectFrom('organizations')
-    .select(['id', 'name', 'plan', 'billing_ref'])
+    .select(['id', 'name', 'plan', 'billing_ref', 'billing_state', 'billing_contact', 'time_zone'])
     .where('id', '=', ctx.orgId)
     .$if(lock, (query) => query.forUpdate())
     .executeTakeFirstOrThrow();
@@ -26,12 +27,29 @@ export async function readOrganization(ctx: ReadContext, lock = false) {
 
 /** The plan and its limits, with who gave the organization one of its own. */
 export async function readCustomerPlan(ctx: ReadContext) {
-  const { id, name } = await readOrganization(ctx);
-  const { payment_ref: _ref, ...plan } = await readOwnPlan(ctx, await readPlans(ctx));
+  const { id, name, billing_state } = await readOrganization(ctx);
+  const own = await readOwnPlan(ctx, await readPlans(ctx));
+  const state = billingStateSchema.nullable().parse(billing_state);
+  const prices =
+    state !== null &&
+    !state.deleted &&
+    state.applied !== null &&
+    state.applied === own.key &&
+    state.subscription?.per != null &&
+    state.more?.price != null
+      ? [
+          priceOf({
+            amount_cents: state.more.price.amount_cents,
+            currency: state.more.price.currency,
+            per: state.subscription.per,
+            tax: state.more.price.tax,
+          }),
+        ]
+      : [];
   return {
     org_id: id,
     org_name: name,
-    plan,
+    plan: { ...own, prices },
     limits: await readLimits(ctx),
   };
 }
@@ -49,10 +67,9 @@ function changesOf(limits: readonly CustomerLimit[], plan: PlanFacts) {
   return { given, inForce: given.filter(({ set_by }) => set_by === 'plan') };
 }
 
-/** The same plan under another name, at another price, or as another price at the payment provider. */
+/** The same plan under another name. */
 function sayTerms(own: PlanTerms, plan: PlanTerms): string {
-  if (priced(own) === priced(plan)) return 'Its price has another id at the payment provider.';
-  return `It has ${priced(own)}, and would have ${priced(plan)}.`;
+  return `It is named "${own.name}", and would be named "${plan.name}".`;
 }
 
 const over = (used: number, value: number | null): string =>
@@ -61,7 +78,14 @@ const over = (used: number, value: number | null): string =>
     : '';
 
 export async function sayPlanAssign(ctx: ReadContext, key: string): Promise<{ what: string }> {
-  const plan = await planOf(ctx, key);
+  const plans = await readPlans(ctx);
+  const plan = plans.find((one) => one.key === key);
+  if (plan === undefined) {
+    throw refuse.invalid(
+      'plan',
+      `There is no such plan. There are ${plans.map((one) => one.key).join(', ')}.`,
+    );
+  }
   const { org_name, plan: now, limits } = await readCustomerPlan(ctx);
   const { given, inForce } = changesOf(limits, plan);
   const own = await readOwnPlan(ctx, [plan]);
@@ -69,7 +93,11 @@ export async function sayPlanAssign(ctx: ReadContext, key: string): Promise<{ wh
   if (now.key === key && given.length === 0 && !newTerms) {
     return { what: `${org_name} is on ${plan.name} already, with its limits as they are now.` };
   }
-  const { billing_ref } = await readOrganization(ctx);
+  const { billing_state } = await readOrganization(ctx);
+  const state = billingStateSchema.nullable().parse(billing_state);
+  const paidName = isPaid(state)
+    ? (plans.find(({ key: one }) => one === state.applied)?.name ?? state.applied)
+    : null;
   const kept = limits.filter(({ set_by }) => set_by === 'own').length;
   const changes = inForce.map(({ name, unit, value, used, key: limit }) => {
     const after = plan.limits[limit];
@@ -86,7 +114,7 @@ export async function sayPlanAssign(ctx: ReadContext, key: string): Promise<{ wh
       ...(kept === 0
         ? []
         : [`${kept === 1 ? 'One limit of its own stays' : `${kept} limits of its own stay`}.`]),
-      ...(billing_ref === null ? [] : ['What it pays at the payment provider does not change.']),
+      ...(paidName === null ? [] : [`It pays NimerPay for ${paidName}, and goes on paying.`]),
     ].join(' '),
   };
 }
@@ -107,7 +135,6 @@ export async function setPlan(ctx: WriteContext, input: { plan: string; reason: 
       before: before.plan,
       after: plan.key,
       limits_changed: given.map(({ key }) => key),
-      price_cents: { before: own.price?.amount_cents ?? null, after: plan.price?.amount_cents ?? null },
     },
   });
   return readCustomerPlan(ctx);

@@ -1,0 +1,427 @@
+/** Numbers of one product: `/p/:product/numbers`. Chapter 18a section 9.6. */
+import { gapWord, windowWord, withheldWord } from '@superseo/i18n';
+import { Reading } from '@superseo/screens/answer';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { SourceMark } from '@superseo/screens/records';
+import type { Product } from '@superseo/screens/shell';
+import {
+  Announce,
+  Button,
+  Card,
+  Delta,
+  Grow,
+  type Kpi,
+  Kpis,
+  Link,
+  MainAside,
+  Note,
+  PageHead,
+  Row,
+  Segments,
+  Stack,
+  Text,
+  useTheme,
+} from '@superseo/ui';
+import { Chart, Spark } from '@superseo/ui/charts';
+import { useState } from 'react';
+import { OfProduct } from '../ProductOverview/parts/shared.tsx';
+import { AddMarkModal, CollectorsCard, GapsCard, PaidCollectModal } from './parts/aside.tsx';
+import { KeywordsCard, LinkStatsCard } from './parts/breakdowns.tsx';
+import { askedWindow, funnels, stepLabelKeys } from './parts/helpers.ts';
+
+const { useRead, useParams, useGo, useAct } = screenHooks('ProductNumbers');
+
+const windows = ['28d', 'prev', '6w'] as const;
+
+function OneProductNumbers({ product }: { product: Product }) {
+  const { t, format, locale } = useWords();
+  const { platform } = useEngine();
+  const { width } = useTheme();
+  const [{ window }, setParams] = useParams();
+  const go = useGo();
+  const [markOpen, setMarkOpen] = useState(false);
+  const [paidOpen, setPaidOpen] = useState(false);
+  const [told, setTold] = useState<string | null>(null);
+
+  const type = product.type ?? 'business_platform';
+  const steps = funnels[type];
+  const allMetrics = [...new Set(steps.flatMap(({ metrics }) => [...metrics]))];
+  const apiWindow = askedWindow(window);
+
+  const query = useRead(
+    'metric.query',
+    {
+      product_id: product.id,
+      metrics: allMetrics,
+      window: apiWindow,
+      series: 'day',
+      limit: 200,
+    },
+    { events: ['metric_source.*', 'connection.*', 'run.*', 'placement.*', 'lead.*'] },
+  );
+  const annotations = useRead(
+    'metric.annotation_list',
+    { product_id: product.id, limit: 50 },
+    { events: ['metric_source.*'] },
+  );
+  const keywordsRead = useRead(
+    'store.keyword_list',
+    { product_id: product.id, limit: 25 },
+    { events: ['run.*'] },
+  );
+  const linksRead = useRead(
+    'link.stats',
+    { product_id: product.id, window: apiWindow, limit: 25 },
+    { events: ['placement.*'] },
+  );
+  const sourcesRead = useRead(
+    'metric.source_list',
+    { product_id: product.id, limit: 50 },
+    { events: ['metric_source.*', 'connection.*', 'run.*'] },
+  );
+  const runsRead = useRead(
+    'metric.runs',
+    { product_id: product.id, limit: 20 },
+    { events: ['run.*', 'metric_source.*'] },
+  );
+
+  const exporter = useAct('metric.export', {
+    onDone: (file) => {
+      void platform.files.save({
+        name: file.name,
+        contentType: file.content_type,
+        link: file.link,
+      });
+      setTold(t('productNumbers.exported', { name: file.name }));
+    },
+  });
+
+  const data = query.state === 'ready' ? query.data : null;
+  const isListed = windows.some((one) => one === window);
+
+  const kpiItems: Kpi[] =
+    data === null
+      ? []
+      : steps.map((step, index) => {
+          const matched = data.items.filter(
+            (one) => step.metrics.includes(one.metric) && Object.keys(one.dimensions).length === 0,
+          );
+          const known = matched.filter((one) => one.value !== null);
+          const first = matched[0];
+          const anchor = `figure-${step.primaryMetric}`;
+          if (known.length === 0) {
+            return {
+              key: step.key,
+              anchor,
+              label: t('productNumbers.funnel.step', {
+                n: index + 1,
+                name: t(stepLabelKeys[step.key]),
+              }),
+              value: '',
+              gap:
+                first?.state === 'withheld'
+                  ? withheldWord(locale, 5)
+                  : gapWord(
+                      locale,
+                      first?.state === 'not_connected'
+                        ? 'not_connected'
+                        : first === undefined
+                          ? 'not_reported'
+                          : 'not_in_yet',
+                    ),
+              source: (
+                <Stack gap={4}>
+                  {first?.state_text ? (
+                    <Text size="small" tone="dim">
+                      {first.state_text}
+                    </Text>
+                  ) : null}
+                  {first?.state === 'not_connected' ? (
+                    <Link href={go.to('Connections', {})} size="small">
+                      {t('productNumbers.funnel.connect')}
+                    </Link>
+                  ) : null}
+                </Stack>
+              ),
+            };
+          }
+          const total = known.reduce((sum, one) => sum + (one.value ?? 0), 0);
+          const only = known.length === 1 ? known[0] : undefined;
+          const series = only?.series ?? [];
+          const diff =
+            only?.difference ??
+            (known.every((one) => one.previous !== null)
+              ? total - known.reduce((sum, one) => sum + (one.previous ?? 0), 0)
+              : null);
+          const isRate = only?.unit === 'share' || only?.unit === 'rate';
+          return {
+            key: step.key,
+            anchor,
+            label: t('productNumbers.funnel.step', {
+              n: index + 1,
+              name: t(stepLabelKeys[step.key]),
+            }),
+            value: isRate ? format.percent(total, 0) : format.number(total),
+            drawing: (
+              <Row wrap gap={8}>
+                {series.length < 2 ? null : <Spark values={series.map(({ value }) => value)} />}
+                {diff === null ? null : (
+                  <Delta good={only?.change === 'up' ? true : only?.change === 'down' ? false : null}>
+                    {only?.percent_change !== null && only?.percent_change !== undefined
+                      ? format.number(only.percent_change, {
+                          style: 'percent',
+                          maximumFractionDigits: 0,
+                          signDisplay: 'exceptZero',
+                        })
+                      : format.number(diff, {
+                          signDisplay: 'exceptZero',
+                          maximumFractionDigits: 1,
+                        })}
+                  </Delta>
+                )}
+              </Row>
+            ),
+            source: (
+              <SourceMark
+                from={known.map((one) => ({ source: one.source, through: one.last_day }))}
+                lineage={{ metric: step.primaryMetric, product: product.key, window }}
+              />
+            ),
+          };
+        });
+
+  const mainSeriesItem = data?.items.find((one) => one.series !== null && one.series.length > 0) ?? null;
+  const chartValues = (mainSeriesItem?.series ?? [])
+    .filter((pt) => pt.value !== null)
+    .map((pt) => ({
+      x: Date.parse(`${pt.day}T00:00:00.000Z`),
+      y: pt.value,
+      hollow: pt.is_provisional,
+    }));
+
+  const marks =
+    annotations.state === 'ready'
+      ? annotations.data.items.map((mark) => ({
+          id: mark.id,
+          at: Date.parse(`${mark.starts_on}T00:00:00.000Z`),
+          label: mark.note || mark.kind,
+        }))
+      : [];
+
+  const title =
+    query.state === 'loading'
+      ? t('productNumbers.title.loading', { product: product.name })
+      : mainSeriesItem !== null && mainSeriesItem.value !== null
+        ? t('productNumbers.title.summary', {
+            value: format.number(mainSeriesItem.value),
+            name: mainSeriesItem.name,
+          })
+        : t('productNumbers.title.empty', { product: product.name });
+
+  return (
+    <Stack gap={24}>
+      <Row wrap gap={12}>
+        <Segments
+          label={t('productNumbers.window')}
+          value={window}
+          onChange={(next) => setParams({ window: next })}
+          options={[
+            ...windows.map((value) => ({ value, label: windowWord(locale, value) })),
+            ...(isListed
+              ? []
+              : [
+                  {
+                    value: window,
+                    label:
+                      data === null
+                        ? windowWord(locale, 'dates')
+                        : t('window.between', {
+                            from: format.day(data.window.from),
+                            to: format.day(data.window.to),
+                          }),
+                  },
+                ]),
+          ]}
+          anchor="window"
+        />
+        <Grow />
+        <Button
+          label={t('productNumbers.origin')}
+          icon="sounding"
+          href={go.to('NumberLineage', { product: product.key, window })}
+          anchor="open-lineage"
+        />
+        <Button
+          label={t('productNumbers.export')}
+          icon="download"
+          busy={exporter.isBusy}
+          disabled={exporter.whyNot !== null}
+          reason={exporter.whyNot ?? undefined}
+          call={{
+            operation: 'metric.export',
+            input: { product_id: product.id, format: 'csv', window: apiWindow },
+          }}
+          onPress={() => void exporter.act({ product_id: product.id, format: 'csv', window: apiWindow })}
+          anchor="export"
+        />
+        <Button
+          label={t('productNumbers.open_data')}
+          kind="ghost"
+          href={go.to('Data', {})}
+          anchor="open-data"
+        />
+      </Row>
+
+      <PageHead
+        eyebrow={
+          data === null
+            ? undefined
+            : t('productNumbers.eyebrow', {
+                type: t(`product_type.${type}`),
+                from: format.day(data.window.from),
+                to: format.day(data.window.to),
+              })
+        }
+        title={title}
+        sub={t('productNumbers.sub')}
+      />
+
+      <Announce>
+        {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
+      </Announce>
+
+      <Reading read={query}>
+        {(loaded) => (
+          <Stack gap={24}>
+            <Kpis items={kpiItems} />
+            <MainAside
+              aside={
+                <Stack gap={16}>
+                  <CollectorsCard
+                    sourcesRead={sourcesRead}
+                    runsRead={runsRead}
+                    onOpenPaid={() => setPaidOpen(true)}
+                    onDone={(msg) => setTold(msg)}
+                  />
+                  <GapsCard sourcesRead={sourcesRead} />
+                </Stack>
+              }
+            >
+              <Stack gap={16}>
+                <Card
+                  title={t('productNumbers.chart.title')}
+                  level={2}
+                  actions={
+                    <Button
+                      label={t('productNumbers.add_mark')}
+                      size="small"
+                      onPress={() => setMarkOpen(true)}
+                      anchor="open-add-mark"
+                    />
+                  }
+                  footer={
+                    <Row wrap gap={8}>
+                      <Text size="small" tone="dim">
+                        {t('productNumbers.chart.footer')}
+                      </Text>
+                      <Grow />
+                      {type === 'store_app' ? (
+                        <Link href={go.to('ProductStores', { product: product.key, window })} size="small">
+                          {t('productNumbers.open_stores')}
+                        </Link>
+                      ) : null}
+                    </Row>
+                  }
+                >
+                  <Chart
+                    anchor="chart"
+                    label={t('productNumbers.chart.label', {
+                      name: mainSeriesItem?.name ?? product.name,
+                      product: product.name,
+                      from: format.day(loaded.window.from),
+                      to: format.day(loaded.window.to),
+                    })}
+                    form={width === 'phone' ? 'words' : 'drawing'}
+                    series={[
+                      {
+                        id: 'main',
+                        label: mainSeriesItem?.name ?? product.name,
+                        kind: 'line',
+                        tone: 'ours',
+                        values: chartValues,
+                      },
+                    ]}
+                    x={{
+                      format: (ms) => format.day(new Date(ms).toISOString().slice(0, 10)),
+                    }}
+                    y={{ format: (val) => format.number(val), whole: true }}
+                    marks={marks}
+                    words={{
+                      at: t('productNumbers.chart.at'),
+                      gap: t('productNumbers.chart.gap'),
+                      noted: t('productNumbers.chart.noted'),
+                      hollow: t('productNumbers.chart.hollow'),
+                    }}
+                    none={{
+                      says: t('productNumbers.chart.none_says'),
+                      why: t('productNumbers.chart.none_why'),
+                    }}
+                    survey={{
+                      from: [
+                        {
+                          source: mainSeriesItem?.source ?? product.name,
+                          date: format.day(mainSeriesItem?.last_day ?? loaded.window.to),
+                        },
+                      ],
+                    }}
+                  />
+                </Card>
+
+                <KeywordsCard keywordsRead={keywordsRead} />
+                <LinkStatsCard productKey={product.key} linksRead={linksRead} />
+              </Stack>
+            </MainAside>
+          </Stack>
+        )}
+      </Reading>
+
+      <AddMarkModal
+        open={markOpen}
+        onClose={() => setMarkOpen(false)}
+        product={product}
+        onDone={(msg) => setTold(msg)}
+      />
+      <PaidCollectModal
+        open={paidOpen}
+        onClose={() => setPaidOpen(false)}
+        product={product}
+        sources={sourcesRead.state === 'ready' ? sourcesRead.data.items : []}
+        onDone={(msg) => setTold(msg)}
+      />
+    </Stack>
+  );
+}
+
+function ProductNumbersScreen() {
+  const { t } = useWords();
+  const [{ product }] = useParams();
+  const go = useGo();
+  return (
+    <OfProduct
+      address={product}
+      title={t('screen.ProductNumbers')}
+      gone={{
+        says: t('productNumbers.gone', { product }),
+        action: t('productNumbers.all_products'),
+        href: go.to('Products', {}),
+      }}
+    >
+      {(one) => <OneProductNumbers key={one.id} product={one} />}
+    </OfProduct>
+  );
+}
+
+export default defineScreen('ProductNumbers', {
+  Component: ProductNumbersScreen,
+  title: (t) => t('screen.ProductNumbers'),
+});

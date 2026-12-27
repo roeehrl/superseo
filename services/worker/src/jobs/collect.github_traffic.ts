@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { collectNumbers, type Point } from '../collecting/index.ts';
+import { settleGithubReferrers } from '../mechanism_checks.ts';
 
 const counts = { count: z.number(), uniques: z.number() };
 const perDay = z.object({ ...counts, days: z.array(z.object({ day: z.string(), ...counts })) });
@@ -51,5 +52,12 @@ export default collectNumbers({
         raw_row,
       })),
     ];
+  },
+  async also(call, { referrers }, { product_id, days: { to: today } }) {
+    await settleGithubReferrers(
+      call,
+      product_id,
+      referrers.map(({ referrer, count }) => ({ referrer, count, day: today })),
+    );
   },
 });

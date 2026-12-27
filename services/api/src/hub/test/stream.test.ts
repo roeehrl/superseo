@@ -14,6 +14,7 @@ import { createDispatcher, type Dispatcher } from '../dispatcher.ts';
 import { announceProgress } from '../hub.ts';
 import plugin from '../plugin.ts';
 import type { PageViewsPort } from '../port.ts';
+import { callerToday } from '../still.ts';
 import { intentLasts, ownerOf, type ViewOwner } from '../views.ts';
 import { roleNeeded } from '../visible.ts';
 import { bySession, byToken, jobIn, someId, tell, until } from './parts.ts';
@@ -416,4 +417,33 @@ test('a silent tab is gone after a minute, and an open stream keeps its tab', as
   expect(await views().report(owner, silent, shows('Today'))).toBeNull();
   const gone = await fetch(`${base.main}/v1/stream?view=${silent}`, { headers: cookieOf(dana.identityId) });
   expect(await gone.json()).toMatchObject({ refusal: { reason: 'not_found' } });
+});
+
+test('staffToday keeps scopeOrgIds to the single organization of an open "View as" session', async () => {
+  const session = await app.build.row('support_sessions', {
+    org_id: codonic.id,
+    org_name: codonic.name,
+    identity_id: staff.owner.identityId,
+    reads_as_role: 'viewer',
+    reason: 'Check stream scope',
+    started_at: app.clock.now(),
+    ends_at: new Date(app.clock.now().getTime() + 30 * 60_000),
+  });
+  const supportCaller: ApiCaller = {
+    server: 'admin',
+    kind: 'support',
+    orgId: codonic.id,
+    identityId: staff.owner.identityId,
+    role: 'owner',
+    scopeOrgIds: [codonic.id],
+    sessionId: null,
+    supportSessionId: session.id,
+    mayWrite: false,
+    fresh: true,
+    client: 'browser',
+  };
+  const today = await app.database.admin.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+    callerToday(trx, supportCaller, app.clock.now()),
+  );
+  expect(today).toMatchObject({ kind: 'support', orgId: codonic.id, scopeOrgIds: [codonic.id] });
 });

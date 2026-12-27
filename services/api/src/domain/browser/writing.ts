@@ -10,6 +10,7 @@ import { isCodeField, isInSignedInScope, isListed, mayOpen } from '@superseo/gua
 import { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { nextPlacementCheck } from '../machines/side-fields.ts';
+import { addPlacementMechanismChecks } from '../metrics/mechanism-checks.ts';
 import { readChecks, stopping, whyStopped } from '../release/checks.ts';
 import { deskOf, follow } from '../release/desk.ts';
 import { beginSending, type Leave, markRefused, markSent, mayLeave } from '../release/index.ts';
@@ -671,9 +672,10 @@ export async function recordPlacement(ctx: WriteContext, posted: Posted): Promis
     })
     // A write that changed something at an address we know, such as a listing, makes no second placement.
     .onConflict((oc) => oc.columns(['org_id', 'url']).where('is_shared_url', '=', false).doNothing())
-    .returning('id')
+    .returning(['id', 'product_id', 'task_id', 'posted_at'])
     .executeTakeFirst();
   if (made !== undefined) {
+    await addPlacementMechanismChecks(ctx.port, made);
     await ctx.emit({
       name: 'placement.recorded',
       record: { kind: 'placement', id: made.id },

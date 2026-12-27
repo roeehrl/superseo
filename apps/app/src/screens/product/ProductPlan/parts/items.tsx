@@ -183,6 +183,7 @@ export function Items({
             <Card
               key={group.key}
               title={group.name}
+              level={2}
               note={
                 grouping === 'state'
                   ? format.number(group.items.length)

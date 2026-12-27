@@ -19,7 +19,7 @@ case "$program" in
     ;;
   # What the deploy script asks before it: which migrations wait, and whether one of them is destructive.
   migrations) exec node /app/services/db/src/cli.ts status ;;
-  backup) exec node /app/services/worker/src/backup/main.ts "$@" ;;
+  backup) exec node /app/infra/backup/main.ts "$@" ;;
   ops) export ROUTE_TABLE=admin; exec node /app/services/api/src/ops.ts "$@" ;;
   # After the master key has changed: every data key is wrapped again (24 section 8).
   rewrap) exec node /app/services/api/src/domain/secrets/rewrap.ts ;;

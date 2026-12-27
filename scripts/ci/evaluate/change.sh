@@ -40,9 +40,11 @@ if git cat-file -e "$base:services/worker/src/jobs/eval.run.ts" 2>/dev/null && g
   half=$((left / 2))
   git worktree add --quiet --detach "$work/current" "$base"
   (cd "$work/current" && env -u ANTHROPIC_API_KEY -u GEMINI_API_KEY bash scripts/install.sh --frozen-lockfile)
+  unset NIMERPAY_REPOSITORY_KEY NIMERPAY_REPOSITORY_KEY_FILE
   side "$work/current" current &
   other=$!
 else
+  unset NIMERPAY_REPOSITORY_KEY NIMERPAY_REPOSITORY_KEY_FILE
   half="$left"
   other=''
 fi

@@ -80,9 +80,10 @@ umount <the volume> 2>/dev/null
 mkdir -p /mnt/superseo
 echo 'LABEL=superseo /mnt/superseo ext4 defaults,discard,nofail 0 2' >> /etc/fstab
 systemctl daemon-reload && mount /mnt/superseo && findmnt /mnt/superseo
-mkdir -p /mnt/superseo/pgdata /mnt/superseo/profiles
+mkdir -p /mnt/superseo/pgdata /mnt/superseo/profiles /mnt/superseo/watched
 chown 999:999 /mnt/superseo/pgdata && chown 10001:10001 /mnt/superseo/profiles
 chmod 700 /mnt/superseo /mnt/superseo/pgdata /mnt/superseo/profiles
+chmod 755 /mnt/superseo/watched
 ```
 
 If Hetzner put a line of its own for the volume into `/etc/fstab`, delete that line.
@@ -148,7 +149,51 @@ docker run --rm hello-world | grep Hello && docker image rm hello-world
 timedatectl show --property=NTPSynchronized
 ```
 
-The last line has to say `yes`: sign-in codes and the times of everything hang on the clock. Then sign in to the registry.
+The last line has to say `yes`: sign-in codes and the times of everything hang on the clock.
+
+Install the persistent container firewall rules (`DOCKER-USER` and `INPUT`) so containers cannot reach cloud metadata,
+private networks, Tailscale, or new connections on the host itself (same script as part 4 of
+[FIRST-SETUP.md](FIRST-SETUP.md)):
+
+```
+apt-get install --yes iptables
+cat >/usr/local/sbin/superseo-firewall.sh <<'EOF'
+#!/bin/sh
+set -eu
+for iface in br-+ docker0; do
+  for cidr in 169.254.0.0/16 10.0.0.0/8 192.168.0.0/16 100.64.0.0/10; do
+    iptables -C DOCKER-USER -i "$iface" -d "$cidr" -j DROP 2>/dev/null ||
+      iptables -I DOCKER-USER 1 -i "$iface" -d "$cidr" -j DROP
+  done
+  iptables -C DOCKER-USER -i "$iface" ! -o br-+ -d 172.16.0.0/12 -j DROP 2>/dev/null ||
+    iptables -I DOCKER-USER 1 -i "$iface" ! -o br-+ -d 172.16.0.0/12 -j DROP
+  iptables -C INPUT -i "$iface" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null ||
+    iptables -I INPUT 1 -i "$iface" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  iptables -C INPUT -i "$iface" -m conntrack --ctstate NEW -j DROP 2>/dev/null ||
+    iptables -I INPUT 2 -i "$iface" -m conntrack --ctstate NEW -j DROP
+done
+EOF
+chmod 755 /usr/local/sbin/superseo-firewall.sh
+cat >/etc/systemd/system/superseo-firewall.service <<'EOF'
+[Unit]
+Description=SuperSEO container egress and host-access firewall rules
+Requires=docker.service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/superseo-firewall.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now superseo-firewall.service
+iptables -S DOCKER-USER && iptables -S INPUT | grep -E 'br-\+|docker0'
+```
+
+Then sign in to the registry.
 It asks for the name and for an access token that may only read packages, and shows neither:
 
 ```
@@ -207,7 +252,15 @@ infra/backup/restore.sh
 
 Write down the time of the backup that it names. Everything after it is gone.
 
-If it breaks off, run it again: it begins from the start. If only the reconciling job failed, that is the last line of
+If the backup was made **before** a `master_key` rotation, `restore.sh` checks decryption before starting services and pauses
+if the active key cannot open every secret. Provide the rotated-out master key (kept offline for 35 days after
+`secrets.sh finish master_key`) when prompted, or pass `SUPERSEO_OLD_MASTER_KEY=<file>`. After the restore finishes, run
+`infra/secrets/secrets.sh finish master_key` to rewrap the restored database onto the current key, and then
+`infra/secrets/secrets.sh save`.
+
+If it breaks off, run it again: it begins from the start. The live database is kept aside under a timestamped name
+(`superseo_before_restore_*`) until you remove it after sending is back on with `infra/backup/restore.sh --drop-old`.
+If the disk does not have room for two copies of the database, take a last backup first. If only the reconciling job failed, that is the last line of
 what it does: `ssh superseo 'cd /opt/superseo/infra && docker compose run --rm --no-deps migrate backup reconcile'`, and
 then `ssh superseo "sed -i 's/^reconciled no/reconciled yes/' /opt/superseo/restored"`.
 
@@ -262,9 +315,10 @@ On a phone, send it the file and trust it in its settings.
 
    ```
    infra/backup/restore.sh --sending-on
+   infra/backup/restore.sh --drop-old
    ```
 
-   With the old volume there was no restore, and it is `infra/deploy.sh --switch OUTBOUND on`.
+   Leave `--drop-old` until you are satisfied with the restored database (it removes the previous copy kept aside). With the old volume there was no restore, and it is `infra/deploy.sh --switch OUTBOUND on`.
 
 ## 8. Afterwards (15 minutes)
 

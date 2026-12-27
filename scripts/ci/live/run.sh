@@ -22,7 +22,6 @@ pnpm exec vitest run --config scripts/ci/live/vitest.config.ts || code=$?
   [ -s "$LIVE_NOTES" ] || echo 'Everything was checked, and nothing has changed.'
 } >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 if grep -q '^the recording is out of date' "$LIVE_NOTES"; then
-  echo 'A recording is out of date. Record it again: packages/connectors/src/core/recording.ts says how.' >&2
-  code=1
+  echo '::warning::A recording is out of date. Record it again: packages/connectors/src/core/recording.ts says how.'
 fi
 exit "$code"

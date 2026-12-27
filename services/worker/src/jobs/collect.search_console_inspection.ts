@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { isIndexed } from '../api.ts';
 import { type CollectorRun, collectNumbers, type Point } from '../collecting/index.ts';
 import { type Later, later } from '../define.ts';
+import { settleSearchIndexed } from '../mechanism_checks.ts';
 import { isOfProperty } from '../search_numbers_jobs/property.ts';
 import { goOnAt, putSettings } from '../search_numbers_jobs/rows.ts';
 
@@ -187,7 +188,12 @@ export default collectNumbers<Answer>({
         dimensions: { page: url },
       }),
     ),
-  async also(call, { goes_on }, { source }) {
+  async also(call, { pages, goes_on }, { product_id, source }) {
+    await settleSearchIndexed(
+      call,
+      product_id,
+      pages.map(({ url, day, index_state }) => ({ url, day, indexed: isIndexed(index_state) })),
+    );
     if (goes_on !== null) await goOnAt(call, source.id, goes_on);
   },
 });

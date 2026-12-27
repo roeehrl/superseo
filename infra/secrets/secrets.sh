@@ -154,6 +154,7 @@ change() { # <name> [--yes]
 finish() { # <name>
   case "$1" in
     master_key)
+      [ "$(grep -c . "$(folder)/$1")" = 2 ] || fail "No change of $1 is under way"
       compose run --rm --no-deps -T --entrypoint /app/infra/images/app/entry.sh worker rewrap </dev/null
       only_first_line "$1"
       start_again "$1"
@@ -235,7 +236,7 @@ put() { # <name>
   if [ "$name" = r2_key ]; then
     id="$(ask 'The access key id')"
     secret="$(ask 'The secret access key')"
-    [[ "$id" =~ ^[0-9A-Za-z]{16,128}$ && "$secret" =~ ^[0-9A-Za-z/+=]{16,256}$ ]] ||
+    [[ "$id" =~ ^[0-9A-Za-z]{16,128}$ && "$secret" =~ ^[0-9A-Za-z/+=]+$ && "${#secret}" -ge 16 && "${#secret}" -le 256 ]] ||
       fail 'These are not the two parts of an R2 access key'
     value="{\"access_key_id\":\"$id\",\"secret_access_key\":\"$secret\"}"
   else

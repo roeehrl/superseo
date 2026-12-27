@@ -144,6 +144,7 @@ function OneProduct({ product }: { product: Product }) {
   );
   const hasDefaulted = useEveryPage(defaulted);
   const replan = useAct('plan.replan', { refresh: [...refresh] });
+  const { whyNot: proposeWhyNot } = useAct('plan.item_propose');
 
   const plan = read.state === 'ready' ? read.data : null;
   const counts = plan?.counts.by_state;
@@ -195,6 +196,8 @@ function OneProduct({ product }: { product: Product }) {
               label={t('productPlan.form.propose')}
               icon="plus"
               anchor="open-propose"
+              disabled={proposeWhyNot !== null}
+              reason={proposeWhyNot ?? undefined}
               call={{ operation: 'plan.item_propose', input: of }}
               onPress={() => setProposing(true)}
             />

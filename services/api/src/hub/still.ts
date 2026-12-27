@@ -115,5 +115,9 @@ async function staffToday(
       throw refuse.expired('This "View as" session is over. Start a new one.', { screen: 'AdminSupport' });
     }
   }
-  return { ...caller, role, scopeOrgIds: role === 'scoped' ? found.scope_org_ids : null } as ApiCaller;
+  return {
+    ...caller,
+    role,
+    scopeOrgIds: caller.kind === 'support' ? [caller.orgId] : role === 'scoped' ? found.scope_org_ids : null,
+  } as ApiCaller;
 }

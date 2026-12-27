@@ -9,18 +9,21 @@ groups:
         labels:
           level: warn
           runbook: A model provider is down
+          runbook_file: model-provider-down.md
           says: 'Over 10% of the calls to {{ $labels.provider }} have failed in 10 minutes'
       - alert: PairMarkedDown
         expr: superseo_worker_model_pairs_down > 0
         labels:
           level: warn
           runbook: A model provider is down
+          runbook_file: model-provider-down.md
           says: 'A pair of {{ $labels.provider }} is marked down'
       - alert: RouteDown
         expr: superseo_worker_model_route_failing_seconds >= 5 * 60
         labels:
           level: page
           runbook: A model provider is down
+          runbook_file: model-provider-down.md
           says: 'Every pair of the route {{ $labels.task }} has been down for 5 minutes'
       - alert: FallbackOften
         expr: |
@@ -29,6 +32,7 @@ groups:
         labels:
           level: warn
           runbook: A model provider is down
+          runbook_file: model-provider-down.md
           says: 'A fallback took over in more than 30% of the calls of {{ $labels.task }} for an hour'
 
   - name: spending
@@ -38,13 +42,15 @@ groups:
         labels:
           level: warn
           runbook: A model budget runs out
+          runbook_file: model-budget.md
           says: '80% of a budget is spent: the {{ $labels.period }} of the {{ $labels.subject }} in the organization {{ $labels.organization }}'
       - alert: SpendingFast
         expr: superseo_worker_model_cost_last_hour_micros > 3 * superseo_worker_model_cost_usual_hour_micros
-        labels: { level: page, runbook: A model budget runs out, says: Model spending in the last hour is over three times the usual rate }
+        labels: { level: page, runbook: A model budget runs out, runbook_file: model-budget.md, says: Model spending in the last hour is over three times the usual rate }
       - alert: PlatformBudgetSpent
         expr: superseo_worker_platform_budget_used_ratio >= 1
         labels:
           level: page
           runbook: A model budget runs out
+          runbook_file: model-budget.md
           says: 'The own budget of the platform at {{ $labels.provider }} is spent'

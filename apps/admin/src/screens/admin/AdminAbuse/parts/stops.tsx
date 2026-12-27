@@ -174,7 +174,7 @@ export function StopSending({ detail }: { detail: Detail }) {
   return (
     <Card
       title={t('adminAbuse.sending.title', { name: detail.org_name })}
-      level={3}
+      level={2}
       anchor="sending"
       edge={stop === null ? 'line' : 'foul'}
       actions={
@@ -259,7 +259,7 @@ export function Suspend({ detail }: { detail: Detail }) {
   return (
     <Card
       title={t('adminAbuse.suspend.title', { name: detail.org_name })}
-      level={3}
+      level={2}
       anchor="suspend"
       edge="foul"
       actions={

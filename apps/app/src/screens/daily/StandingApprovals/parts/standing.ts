@@ -1,5 +1,6 @@
-import { type DataOf, useWords } from '@superseo/screens/define';
-import { standingName } from './name.ts';
+import type { DataOf } from '@superseo/screens/define';
+
+export { useStandingName as useNameOf } from '@superseo/screens/records';
 
 export type Standing = DataOf<'main', 'standing.list'>['items'][number];
 export type State = Standing['state'];
@@ -10,12 +11,6 @@ export const refresh = ['standing.list', 'standing.release_list', 'queue.runway_
 export const slash = ' · ';
 /** A key of the data as words: `weekly_note` is "weekly note". */
 export const plain = (key: string): string => key.replaceAll('_', ' ');
-
-/** What one is called where its whole sentence would be too long. */
-export function useNameOf(): (one: Pick<Standing, 'kind' | 'product' | 'place'>) => string {
-  const { t } = useWords();
-  return (one) => standingName(t, one);
-}
 
 /** The approver rule in words, for whom it leaves out. */
 export const isLeftOut = ({ may_approve }: Pick<Standing, 'may_approve'>): boolean =>

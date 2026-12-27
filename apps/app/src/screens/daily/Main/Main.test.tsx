@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import { record, sample } from '../ApprovalDetail/sample.ts';
 import type { Group, Other, Task } from './parts/today.ts';
+import { startOfYesterday } from './parts/today.ts';
 
 const mrfix = fixedId('product', 'mrfix');
 const pad = fixedId('product', 'pad');
@@ -255,6 +256,7 @@ const answers: Answers<'main'> = {
     next_cursor: null,
     counts: { proposed: 0, active: 1, paused: 1, ended: 0, declined: 0 },
     approver: { rule: 'any_member', members: [] },
+    choices: null,
   }),
   'browser.handoff_list': ok({ items: [], next_cursor: null }),
   'standing.release_list': ({ standing_approval_id, state }) =>
@@ -545,6 +547,7 @@ describe('what runs alone', () => {
         next_cursor: null,
         counts: { proposed: 1, active: 0, paused: 0, ended: 0, declined: 0 },
         approver: { rule: 'any_member', members: [] },
+        choices: null,
       }),
     });
     expect(at('proposed').textContent).toContain('Weekly notes on Bluesky.');
@@ -906,6 +909,110 @@ describe('decided without a person', () => {
     expect(at(`waits-${ids[5]}`)).not.toBeNull();
     expect(page.queryByTestId('decides-all')).toBeNull();
   });
+
+  it('links each waiting decision record kind to its owning screen', async () => {
+    const kinds = [
+      { kind: 'plan_item', expected: `/p/mrfix/plan/${fixedId('d', 'plan_item')}` },
+      { kind: 'campaign', expected: `/p/mrfix/campaigns/${fixedId('d', 'campaign')}` },
+      { kind: 'audience', expected: '/p/mrfix/profile' },
+      { kind: 'product_profile', expected: '/p/mrfix/profile' },
+      { kind: 'prompt_set', expected: '/p/mrfix/answers' },
+      { kind: 'revision', expected: `/revisions/${fixedId('d', 'revision')}` },
+      { kind: 'org_lesson', expected: `/lessons/${fixedId('d', 'org_lesson')}` },
+    ] as const;
+    const drawn = await draw({
+      'decision.list': ({ state }) =>
+        ok({
+          items:
+            state === 'waiting'
+              ? kinds.map(({ kind }) =>
+                  record(decisionSchema, {
+                    id: `${kind}:${fixedId('d', kind)}`,
+                    record_kind: kind,
+                    record_id: fixedId('d', kind),
+                    product_id: mrfix,
+                    default_action: 'accept',
+                    answer_by: '2027-01-14T09:00:00.000Z',
+                  }),
+                )
+              : [],
+          next_cursor: null,
+          waiting: state === 'waiting' ? kinds.length : 0,
+          decided_by_default: 0,
+          default_wait_hours: 24,
+        }),
+    });
+    await press(drawn, 'decides-all');
+    for (const { kind, expected } of kinds) {
+      const row = at(`waits-${kind}:${fixedId('d', kind)}`);
+      expect(within(row).getByText('Open it').getAttribute('href')).toBe(expected);
+    }
+  });
+
+  it('reads every page of pending approvals for Held for you', async () => {
+    const onPageTwo = fixedId('approval', 'page-two');
+    await draw({
+      'approval.list': ({ cursor }) =>
+        ok({
+          items:
+            cursor === undefined
+              ? [record(approvalSchema, { id: heldBack, title: 'First held', waits: null })]
+              : [
+                  record(approvalSchema, {
+                    id: onPageTwo,
+                    title: 'Second page held',
+                    waits: {
+                      because: 'check',
+                      says: 'A check flagged it.',
+                      check: 'rulebook',
+                      breakpoint: null,
+                      held_under: { id: weekly, kind: 'post_api', sentence: 'Weekly notes on Bluesky.' },
+                    },
+                  }),
+                ],
+          next_cursor: cursor === undefined ? 'p2' : null,
+          summary: null,
+          approver: { rule: 'any_member', members: [] },
+        }),
+    });
+    expect(at(`held-${onPageTwo}`).textContent).toContain('Second page held');
+  });
+
+  it('computes startOfYesterday at local midnight across DST transitions', () => {
+    // Day after US spring-forward (2027-03-14): yesterday started at 05:00Z (00:00 EST).
+    expect(startOfYesterday(new Date('2027-03-15T14:00:00.000Z'), 'America/New_York')).toBe(
+      '2027-03-14T05:00:00.000Z',
+    );
+    // Day after US fall-back (2027-11-07): yesterday started at 04:00Z (00:00 EDT).
+    expect(startOfYesterday(new Date('2027-11-08T14:00:00.000Z'), 'America/New_York')).toBe(
+      '2027-11-07T04:00:00.000Z',
+    );
+  });
+
+  it('renders multiple outside excerpts from the same source without dropping any', async () => {
+    const drawn = await draw({
+      'task.get': ok(sample('task.get', {}), {
+        outside: [
+          {
+            source: 'https://example.com/thread',
+            from: 'Reddit',
+            read_at: '2027-01-12T08:00:00.000Z',
+            text: 'First excerpt from outside.',
+          },
+          {
+            source: 'https://example.com/thread',
+            from: 'Reddit',
+            read_at: '2027-01-12T08:00:00.000Z',
+            text: 'Second excerpt from outside.',
+          },
+        ],
+      }),
+    });
+    await press(drawn, `expand-${thread}`);
+    const more = at(`more-${thread}`);
+    expect(more.textContent).toContain('First excerpt from outside.');
+    expect(more.textContent).toContain('Second excerpt from outside.');
+  });
 });
 
 describe('beside the work', () => {
@@ -913,6 +1020,9 @@ describe('beside the work', () => {
     await draw();
     expect(at('figure-answers.named').textContent).toContain('27%');
     expect(at('figure-answers.named').textContent).toContain('392 answers');
+    const lineageLink = within(at('figure-answers.named')).getByRole('link');
+    expect(lineageLink.getAttribute('href')).toContain('/numbers/lineage');
+    expect(lineageLink.getAttribute('href')).toContain('answers.named');
     expect(at('figure-search.clicks').textContent).toContain('1,840');
     expect(at('figure-search.clicks').textContent).toContain('up 12%');
     expect(at('figure-search.clicks').textContent).toContain('Search Console');
@@ -1003,8 +1113,10 @@ describe('the states of the page', () => {
     expect(at(`task-${thread}`)).not.toBeNull();
     drawn.api.answer({ 'queue.get': away });
     drawn.api.isAway = true;
+    drawn.platform.setOnline(false);
     await drawn.event('task.done', { kind: 'task', id: code });
     expect(at(`task-${thread}`)).not.toBeNull();
+    expect(at('prepare-again').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('asks for one product alone', async () => {

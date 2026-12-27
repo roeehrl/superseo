@@ -21,6 +21,7 @@ import type { FileStore } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
+import { forgetCustomer } from './customer.ts';
 
 export type AskedDeletion =
   | { readonly of: 'organization'; readonly operation: 'org.delete' | 'customer.delete' }
@@ -155,7 +156,7 @@ export interface Repeated {
  * are in no backup. A second run finds nothing, so `restore.reconcile` may run again.
  */
 export async function repeatDeletions(
-  ctx: Pick<JobContext, 'asSystem' | 'organizationIds' | 'backups' | 'signal' | 'log'>,
+  ctx: Pick<JobContext, 'asSystem' | 'asPlatform' | 'organizationIds' | 'backups' | 'signal' | 'log'>,
 ): Promise<Repeated> {
   let organizations = 0;
   let rows = 0;
@@ -164,6 +165,7 @@ export async function repeatDeletions(
     for (const note of await notesOf(ctx.backups, orgId)) {
       if (note.deletes === 'organization') {
         const { operation, approval_id } = note;
+        await forgetCustomer(ctx, orgId);
         const done = await ctx.asSystem((trx) =>
           sql<{ deleted: boolean }>`
             select app.delete_organization(${orgId}, ${operation}, ${approval_id}) as deleted`.execute(trx),

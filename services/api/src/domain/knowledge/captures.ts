@@ -43,7 +43,8 @@ export async function capturesOf(
   for (const [index, { url, read_on, opened }] of sources.entries()) {
     let address: string | null = null;
     for (const reader of url === null || !opened ? [] : readBy) {
-      const key = knowledgeCaptureKey(reader, { url: String(url), read_on: String(read_on) });
+      const day = read_on instanceof Date ? read_on.toISOString().slice(0, 10) : read_on;
+      const key = knowledgeCaptureKey(reader, { url: String(url), read_on: day });
       if ((await files.head(key)) === null) continue;
       const name = `source-${index + 1}.txt`;
       address = await files.downloadLink(key, { name, lasts_seconds: captureSeconds });

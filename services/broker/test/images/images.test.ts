@@ -106,10 +106,16 @@ beforeAll(async () => {
   await removeAll();
   dir = mkdtempSync(join(tmpdir(), 'superseo-images-'));
   const behindProxy = process.env.BUILD_CA;
+  const nimerpaySecret = process.env.NIMERPAY_REPOSITORY_KEY
+    ? ['--secret', 'id=nimerpay,env=NIMERPAY_REPOSITORY_KEY']
+    : process.env.NIMERPAY_REPOSITORY_KEY_FILE
+      ? ['--secret', `id=nimerpay,src=${process.env.NIMERPAY_REPOSITORY_KEY_FILE}`]
+      : [];
   for (const target of ['broker', 'runner'] as const) {
     await docker(
       ...['build', '--file', join(root, 'services/broker/Dockerfile'), '--target', target],
       ...(behindProxy === undefined ? [] : ['--network', 'host', '--secret', `id=ca,src=${behindProxy}`]),
+      ...nimerpaySecret,
       ...['--tag', images[target], root],
     );
   }

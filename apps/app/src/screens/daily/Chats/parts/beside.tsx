@@ -7,7 +7,7 @@ import {
   ListReading,
   Reading,
 } from '@superseo/screens/answer';
-import { useWhyNot } from '@superseo/screens/data';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
 import {
@@ -229,15 +229,13 @@ export function MayDo({ productId }: { productId: string | undefined }) {
   const { t } = useWords();
   const go = useGo();
   const settings = useRead('settings.get', {}, { events: [] });
-  const standing = useRead(
+  // Omit product_id so org-wide standing approvals (product_id: null) are returned and filtered here.
+  const standing = useReadPages(
     'standing.list',
-    {
-      ...(productId === undefined ? {} : { product_id: productId }),
-      states: ['active', 'proposed'],
-      limit: 50,
-    },
+    { states: ['active', 'proposed'], limit: 50 },
     { events: ['standing.*'] },
   );
+  useEveryPage(standing);
   return (
     <Card title={t('chats.may.title')} anchor="may">
       <Stack gap={12}>
@@ -258,8 +256,19 @@ export function MayDo({ productId }: { productId: string | undefined }) {
             ))
           }
         </Reading>
-        <Reading read={standing}>
-          {({ items }) => {
+        <ListReading
+          read={standing}
+          empty={
+            <Stack gap={8}>
+              <Strong>{t('chats.may.standing')}</Strong>
+              <Text size="small">{t('chats.may.no_standing')}</Text>
+            </Stack>
+          }
+        >
+          {(all) => {
+            const items = all.filter(
+              ({ product_id }) => productId === undefined || product_id === null || product_id === productId,
+            );
             const active = items.filter(({ state }) => state === 'active');
             const proposed = items.filter(({ state }) => state === 'proposed');
             const links = (of: typeof items) =>
@@ -277,7 +286,7 @@ export function MayDo({ productId }: { productId: string | undefined }) {
               </Stack>
             );
           }}
-        </Reading>
+        </ListReading>
       </Stack>
     </Card>
   );

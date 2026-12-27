@@ -23,6 +23,7 @@ import { removeOrganizationFiles } from '../../files/index.ts';
 import { jobCall } from '../../hub/write.ts';
 import { tellRunner } from '../browser/door.ts';
 import type { RunnerMessage } from '../browser/protocol.ts';
+import { billingStateSchema, isPaid } from '../controls/billing-shapes.ts';
 
 export type DataDeletion = z.output<typeof dataDeletionSchema>;
 export type OrganizationDeletion = z.output<typeof organizationDeletionSchema>;
@@ -85,11 +86,19 @@ export async function dataDeletionOf(ctx: ReadContext, data_class: DataClass): P
 }
 
 export async function organizationDeletionOf(ctx: ReadContext): Promise<OrganizationDeletion> {
+  const { name, billing_state } = await ctx.trx
+    .selectFrom('organizations')
+    .select(['name', 'billing_state'])
+    .where('id', '=', ctx.orgId)
+    .executeTakeFirstOrThrow();
+  const paid = isPaid(billingStateSchema.nullable().parse(billing_state));
   return {
     deletes: 'organization',
     org_id: ctx.orgId,
-    organization: await nameOf(ctx),
-    what: 'The organization with everything it holds: every row and every file',
+    organization: name,
+    what: `The organization with everything it holds: every row and every file${
+      paid ? '. Its paid plan ends at once, without a refund.' : ''
+    }`,
     counts: await countData(ctx.trx, 'organization'),
   };
 }

@@ -2,8 +2,10 @@
 import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import { checkWord, stateWord } from '@superseo/i18n';
 import { ActButton } from '@superseo/screens/answer';
+import type { OutsideTexts } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Cols, Facts, Link, Note, Row, SectionHead, Stack, Text, Voice } from '@superseo/ui';
+import { Outside } from '@superseo/screens/records';
+import { Card, Chip, Col, Cols, Facts, Link, Note, Row, SectionHead, Stack, Text } from '@superseo/ui';
 import { type Detail, plain, refresh } from './detail.ts';
 
 const { useAct, useGo } = screenHooks('StandingApprovalDetail');
@@ -54,10 +56,15 @@ export function Checked({ checks, reader }: { checks: Checks; reader: Example['s
 const shownValue = (value: unknown): string =>
   typeof value === 'string' ? value : value === null || value === undefined ? '' : JSON.stringify(value);
 
-function One({ example, n }: { example: Example; n: number }) {
+function One({ example, n, outside }: { example: Example; n: number; outside: OutsideTexts }) {
   const { t, format } = useWords();
   const go = useGo();
   const fields = Object.entries(example.fields ?? {});
+  const answerNote =
+    example.answers?.source === undefined || example.answers.source === null
+      ? undefined
+      : outside.find((entry) => entry.source === example.answers?.source);
+  const to = example.to;
   return (
     <Card
       title={example.title}
@@ -69,9 +76,48 @@ function One({ example, n }: { example: Example; n: number }) {
       }
     >
       <Stack gap={12}>
-        {example.body === null ? null : (
-          <Voice {...(example.language === null ? {} : { language: example.language })}>{example.body}</Voice>
+        {to === null && example.subject === null ? null : (
+          <Facts
+            items={[
+              ...(to === null
+                ? []
+                : [
+                    {
+                      key: 'to',
+                      term: t('standingApprovalDetail.examples.to'),
+                      value:
+                        to.address === null ? `${to.name} (${to.lead.name})` : `${to.name} <${to.address}>`,
+                    },
+                  ]),
+              ...(example.subject === null
+                ? []
+                : [
+                    {
+                      key: 'subject',
+                      term: t('standingApprovalDetail.examples.subject'),
+                      value: example.subject,
+                    },
+                  ]),
+            ]}
+          />
         )}
+        {example.answers === null ? null : (
+          <Col gap={4}>
+            <Text size="small" weight={600}>
+              {t('standingApprovalDetail.examples.answers')}
+            </Text>
+            {example.answers.stars === null ? null : (
+              <Text size="small" tone="dim">
+                {t('standingApprovalDetail.examples.answers_stars', { count: example.answers.stars })}
+              </Text>
+            )}
+            {answerNote === undefined ? null : <Outside text={answerNote} />}
+            {example.answers.url === null ? null : (
+              <Link href={example.answers.url}>{t('standingApprovalDetail.examples.open_post')}</Link>
+            )}
+          </Col>
+        )}
+        {example.body === null ? null : <Text selectable>{example.body}</Text>}
         {fields.length === 0 ? null : (
           <Facts
             items={fields.map(([key, value]) => ({ key, term: plain(key), value: shownValue(value) }))}
@@ -125,7 +171,7 @@ function TakeUp({ detail, missing }: { detail: Detail; missing: number }) {
   );
 }
 
-export function Examples({ detail }: { detail: Detail }) {
+export function Examples({ detail, outside }: { detail: Detail; outside: OutsideTexts }) {
   const { t } = useWords();
   const { examples } = detail;
   const missing = detail.state === 'proposed' ? Math.max(0, standingLimits.examples - examples.length) : 0;
@@ -143,7 +189,7 @@ export function Examples({ detail }: { detail: Detail }) {
       {examples.length === 0 ? null : (
         <Cols min={340}>
           {examples.map((example, place) => (
-            <One key={example.id} example={example} n={place + 1} />
+            <One key={example.id} example={example} n={place + 1} outside={outside} />
           ))}
         </Cols>
       )}

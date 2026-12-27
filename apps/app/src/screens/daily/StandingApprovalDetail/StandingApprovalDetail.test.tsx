@@ -39,6 +39,9 @@ const examples: Detail['examples'] = ['One', 'Two', 'Three'].map((n) => ({
   language: 'en',
   body: `Hello from example ${n}.`,
   fields: null,
+  to: null,
+  subject: null,
+  answers: null,
   checks: checksOf(),
   second_reader: { said: 'agreed', reason: 'It says what the fact sheet says.', words: [] },
 }));
@@ -298,28 +301,72 @@ describe('a proposal', () => {
     expect(part('fingerprint').getByText('5f1d 0c7a 9b3e')).not.toBeNull();
   });
 
-  it('lists every trip and what it never covers', async () => {
-    await draw(wave);
+  it('lists all eight trips even when the server omits inapplicable ones, and lists what never stands', async () => {
+    await draw(
+      whole(proposed, {
+        trips: trips.filter(({ key }) => key !== 'removed' && key !== 'account_warning'),
+      }),
+    );
     for (const { key } of standingTripRules) expect(page.getByTestId(`trip-${key}`)).not.toBeNull();
+    expect(part('trip-removed').getByText('Cannot trip for this kind of standing approval.')).not.toBeNull();
+    expect(
+      part('trip-account_warning').getByText('Cannot trip for this kind of standing approval.'),
+    ).not.toBeNull();
     expect(part('trip-rule_changed').getByText('Not resumed while: the change is not read.')).not.toBeNull();
-    expect(part('never').getByText('A launch post')).not.toBeNull();
+    const never = part('never');
+    expect(never.getByText('A billing change')).not.toBeNull();
+    expect(never.getByText('Deleting data')).not.toBeNull();
+    expect(never.getByText('A launch post')).not.toBeNull();
+    expect(never.getByText(/mailbox ramp and its self-pauses/)).not.toBeNull();
   });
 
-  it('warns of the account where it posts through the browser', async () => {
+  it('warns of the account and shows place_rule where it posts through the browser', async () => {
     await draw(
-      whole({ ...working, state: 'proposed', kind: 'browser_post', route: 'browser', given_at: null }),
+      whole(
+        { ...working, state: 'proposed', kind: 'browser_post', route: 'browser', given_at: null },
+        {
+          place_rule: {
+            automation_rule: 'Automated posts are discouraged on this site.',
+            automation_rule_read_on: '2027-01-05',
+            account_risk: 'Medium risk of suspension',
+          },
+        },
+      ),
     );
     const risk = part('account-risk');
     expect(risk.getByText(/can lose the post, be restricted or be banned/)).not.toBeNull();
+    expect(risk.getByText('Automated posts are discouraged on this site.')).not.toBeNull();
+    expect(risk.getByText('Read on Tue 5 Jan')).not.toBeNull();
+    expect(risk.getByText('Account risk: Medium risk of suspension')).not.toBeNull();
     expect(risk.getByRole('link').getAttribute('href')).toBe(`/rulebook/${ids.blueskyPlace}`);
+  });
+
+  it('shows the effect on Runs alone until for a proposal', async () => {
+    await draw(
+      whole(proposed, {
+        runs_alone: {
+          if_given: {
+            until: '2027-02-08T12:00:00.000Z',
+            stopped: false,
+            product_until: '2027-02-01T12:00:00.000Z',
+          },
+          if_declined: { until: null, stopped: true, product_until: '2027-01-14T12:00:00.000Z' },
+        },
+      }),
+    );
+    const box = part('runs-alone');
+    expect(box.getByText(/Mon 8 Feb/)).not.toBeNull();
+    expect(box.getByText(/Stopped/)).not.toBeNull();
   });
 });
 
 describe('the answer to a proposal', () => {
-  it('names who gives it and for which fingerprint, and sends nothing before the yes', async () => {
+  it('names who gives it and for which fingerprint in the dialog, and sends nothing before the yes', async () => {
     const drawn = await draw(wave, {
       'standing.give': [
-        needsConfirm('24 emails would leave by themselves until Mon 8 Feb.'),
+        needsConfirm(
+          `Dana Reyes gives it: until 2027-02-08 the platform lets this out by itself: ${proposed.sentence} The fingerprint of this scope is 5f1d 0c7a 9b3e.`,
+        ),
         ok({ ...proposed, state: 'active' }),
       ],
     });
@@ -329,7 +376,9 @@ describe('the answer to a proposal', () => {
     expect(drawn.api.callsOf('standing.give').map((call) => [call.input, call.confirm])).toEqual([
       [input, false],
     ]);
-    expect(part('confirm').getByText(/^24 emails would leave by themselves/)).not.toBeNull();
+    const dialog = part('confirm');
+    expect(dialog.getByText(/Dana Reyes gives it/)).not.toBeNull();
+    expect(dialog.getByText(/5f1d 0c7a 9b3e/)).not.toBeNull();
     drawn.api.answer({
       'standing.get': ok(whole({ ...proposed, state: 'active', given_at: working.given_at })),
     });
@@ -338,6 +387,70 @@ describe('the answer to a proposal', () => {
     expect(page.getByText(/^It is given\./)).not.toBeNull();
     expect(page.queryByTestId('give')).toBeNull();
     expect(page.getByTestId('work')).not.toBeNull();
+  });
+
+  it('shows what became of the request after giving', async () => {
+    const request = {
+      ...like,
+      title: 'Hello Studio Alon',
+      state: 'used' as const,
+      standing_approval: { id: ids.nordic, kind: 'email_first' as const, sentence: proposed.sentence },
+    };
+    const drawn = await draw(
+      whole({ ...proposed, state: 'active', given_at: working.given_at }),
+      {
+        'approval.list': ok(sample('approval.list', { items: [request], next_cursor: null })),
+      },
+      { approval: request.id },
+    );
+    expect(
+      part('after-give-request').getByText(
+        'The request you came from went out under this standing approval.',
+      ),
+    ).not.toBeNull();
+    drawn.unmount();
+
+    const stillPending = {
+      ...like,
+      title: 'Hello Studio Alon',
+      state: 'pending' as const,
+      waits: {
+        because: 'second_reader' as const,
+        says: 'The second reader asked a person to check a claim.',
+        check: null,
+        breakpoint: null,
+        held_under: null,
+      },
+    };
+    await draw(
+      whole({ ...proposed, state: 'active', given_at: working.given_at }),
+      {
+        'approval.list': ok(sample('approval.list', { items: [stillPending], next_cursor: null })),
+      },
+      { approval: stillPending.id },
+    );
+    expect(
+      part('after-give-request').getByText('The request you came from still waits for a yes.'),
+    ).not.toBeNull();
+    expect(
+      part('after-give-request').getByText('The second reader asked a person to check a claim.'),
+    ).not.toBeNull();
+  });
+
+  it('searches all pages of approval.list before saying the request no longer waits', async () => {
+    const request = { ...like, title: 'Hello Studio Alon', state: 'pending' as const };
+    await draw(
+      wave,
+      {
+        'approval.list': ({ cursor }) =>
+          cursor === undefined
+            ? ok(sample('approval.list', { items: [], next_cursor: 'page-2' }))
+            : ok(sample('approval.list', { items: [request], next_cursor: null })),
+      },
+      { approval: request.id },
+    );
+    expect(page.getByText('You came here from one request: Hello Studio Alon')).not.toBeNull();
+    expect(page.queryByText('The request that you came from no longer waits.')).toBeNull();
   });
 
   it('says why it was refused, such as a scope that changed', async () => {
@@ -459,16 +572,32 @@ describe('one that was given', () => {
     expect(page.getByText(/The second reader stopped on a number\./)).not.toBeNull();
   });
 
-  it('says who removed a post, and why', async () => {
+  it('shows who removed a post and the outside removal text', async () => {
     const { placement } = releasedOf({});
     if (placement === null) throw new Error('The sample has no placement');
+    const removalSource = `placement:${placement.id}:removal`;
     const removed = { at: '2027-01-09T16:36:00.000Z', by_whom: 'moderators', reason: 'Rule 3' };
     await draw(given, {
-      'standing.release_list': releases([
-        releasedOf({ placement: { ...placement, state: 'removed', removed } }),
-      ]),
+      'standing.release_list': releases(
+        [
+          releasedOf({
+            placement: { ...placement, state: 'removed', removed },
+            removal_source: removalSource,
+          }),
+        ],
+        [
+          {
+            from: 'Moderators',
+            source: removalSource,
+            read_at: '2027-01-09T16:36:00.000Z',
+            text: 'No self-promotion in this thread',
+          },
+        ],
+      ),
     });
-    expect(page.getByText(/^Removed Sat 9 Jan.* by moderators: Rule 3$/)).not.toBeNull();
+    expect(page.getByText(/^Removed Sat 9 Jan/)).not.toBeNull();
+    expect(page.getByText('moderators')).not.toBeNull();
+    expect(page.getByText('No self-promotion in this thread')).not.toBeNull();
   });
 
   it('pauses it, and says so', async () => {
@@ -688,11 +817,22 @@ describe('the states', () => {
     expect(isOff('give')).toBe(false);
   });
 
-  it('says that nothing is known for the preview, and never a zero as a drawing', async () => {
+  it('says no items instead of 0 items, and does not repeat the sentence on a phone', async () => {
     const empty = sample('standing.preview', {});
-    await draw(wave, { 'standing.preview': ok(empty) });
+    const drawn = await draw(wave, { 'standing.preview': ok(empty) });
+    expect(page.getByText(/no items would have left by itself/)).not.toBeNull();
+    expect(page.queryByText(/0 items would have left/)).toBeNull();
     expect(page.getByText('Nothing like it was asked for in those days')).not.toBeNull();
     expect(page.getByText('Nothing inside the scope is planned yet')).not.toBeNull();
+    drawn.unmount();
+
+    const phone = await draw(wave);
+    await phone.resize('phone');
+    expect(
+      part('preview').getAllByText(
+        'From Tue 15 Dec to Mon 11 Jan, 7 items would have left by itself, and 1 would have waited for you.',
+      ),
+    ).toHaveLength(1);
   });
 
   it('keeps the last reading when it cannot be refreshed, and reads again on an event', async () => {

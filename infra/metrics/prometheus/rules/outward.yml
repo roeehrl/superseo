@@ -12,30 +12,35 @@ groups:
         labels:
           level: warn
           runbook: A mailbox pauses itself
+          runbook_file: mailbox-paused.md
           says: 'A mailbox of the organization {{ $labels.organization }} has a token that needs reconnecting'
       - alert: MailboxPausedItself
         expr: superseo_worker_mailboxes{state="paused_itself"} > 0
         labels:
           level: page
           runbook: A mailbox pauses itself
+          runbook_file: mailbox-paused.md
           says: 'A mailbox of the organization {{ $labels.organization }} paused itself: bounces, complaints or a policy block'
       - alert: ConnectionLost
         expr: superseo_worker_connections{state="lost"} > 0
         labels:
           level: warn
           runbook: A data provider is down, or a connection lost its health
+          runbook_file: data-provider-or-connection.md
           says: 'A connection of the organization {{ $labels.organization }} to {{ $labels.provider }} lost its health'
       - alert: ForgettingSourceLate
         expr: superseo_worker_forgetting_source_age_seconds > 2 * 86400
         labels:
           level: warn
           runbook: A data provider is down, or a connection lost its health
+          runbook_file: data-provider-or-connection.md
           says: '{{ $labels.source }} of the organization {{ $labels.organization }} was not collected for 2 days, and that source forgets'
       - alert: ForgettingSourceNearlyLost
         expr: superseo_worker_forgetting_source_age_seconds > 5 * 86400
         labels:
           level: page
           runbook: A data provider is down, or a connection lost its health
+          runbook_file: data-provider-or-connection.md
           says: '{{ $labels.source }} of the organization {{ $labels.organization }} was not collected for 5 days, and that source forgets'
       - alert: QuotaNearlyUsed
         expr: superseo_worker_provider_quota_used_ratio > 0.8
@@ -49,6 +54,7 @@ groups:
         labels:
           level: warn
           runbook: The web search is blocked
+          runbook_file: web-search-blocked.md
           says: 'The search of the open web has not worked for 45 minutes: its service is down, or every search engine behind it blocks the server'
       - alert: FileStoreErrors
         expr: |

@@ -8,7 +8,6 @@ import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/def
 import { ChangedNote } from '@superseo/screens/form';
 import { DateInput, Field, Input, Modal, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
-import { useMade } from './made.ts';
 import { isLeftOut, notAllowed, refresh, type Standing, useNameOf } from './standing.ts';
 import { dayOf, endsBetween, momentOf, Terms, type TermWords } from './terms.tsx';
 
@@ -302,8 +301,8 @@ function ProposeFrom({ one, productId }: { one: Standing; productId: string }) {
       reason: '',
     },
     refresh,
+    thenGo: ({ standing_approval }) => go('StandingApprovalDetail', { standing: standing_approval.id }),
   });
-  useMade(form, (standing) => go('StandingApprovalDetail', { standing }));
   const reason = form.field('reason');
   const most = (n: number | undefined) =>
     n === undefined ? undefined : t('standingApprovals.terms.ceiling', { n: format.number(n) });

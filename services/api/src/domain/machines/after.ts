@@ -5,6 +5,7 @@
 import type { MachineTable, PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { lookAtMailbox } from '../controls/abuse-look.ts';
+import { settlePlacementMechanismChecks } from '../metrics/mechanism-checks.ts';
 import { tellOfLive } from '../sources/indexnow-live.ts';
 import { markPages } from '../sources/page-marks.ts';
 import type { Values } from './side-fields.ts';
@@ -23,4 +24,5 @@ export async function afterChange(call: PortCall<Trx>, change: Changed): Promise
   await lookAtMailbox(call, change);
   await tellOfLive(call, change);
   await markPages(call, change);
+  await settlePlacementMechanismChecks(call, change);
 }

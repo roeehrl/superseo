@@ -70,28 +70,28 @@ groups:
 
       - alert: AgentRunsWait
         expr: superseo_worker_oldest_waiting_job_seconds{class="agents"} > 5 * 60
-        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the agent runs has waited over 5 minutes }
+        labels: { level: warn, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the agent runs has waited over 5 minutes }
       - alert: AgentRunsStand
         expr: superseo_worker_oldest_waiting_job_seconds{class="agents"} > 30 * 60
-        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the agent runs has waited over 30 minutes }
+        labels: { level: page, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the agent runs has waited over 30 minutes }
       - alert: MailJobsWait
         expr: superseo_worker_oldest_waiting_job_seconds{class="mail"} > 10 * 60
-        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the mail has waited over 10 minutes }
+        labels: { level: warn, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the mail has waited over 10 minutes }
       - alert: MailJobsStand
         expr: superseo_worker_oldest_waiting_job_seconds{class="mail"} > 60 * 60
-        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the mail has waited over 60 minutes }
+        labels: { level: page, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the mail has waited over 60 minutes }
       - alert: NoticeJobsWait
         expr: superseo_worker_oldest_waiting_job_seconds{class="notices"} > 2 * 60
-        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the notices has waited over 2 minutes }
+        labels: { level: warn, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the notices has waited over 2 minutes }
       - alert: NoticeJobsStand
         expr: superseo_worker_oldest_waiting_job_seconds{class="notices"} > 10 * 60
-        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the notices has waited over 10 minutes }
+        labels: { level: page, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the notices has waited over 10 minutes }
       - alert: CollectorJobsWait
         expr: superseo_worker_oldest_waiting_job_seconds{class="collectors"} > 30 * 60
-        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the collectors has waited over 30 minutes }
+        labels: { level: warn, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the collectors has waited over 30 minutes }
       - alert: CollectorJobsStand
         expr: superseo_worker_oldest_waiting_job_seconds{class="collectors"} > 6 * 3600
-        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the collectors has waited over 6 hours }
+        labels: { level: page, runbook: A queue backs up, runbook_file: queue-backs-up.md, says: The oldest waiting job of the collectors has waited over 6 hours }
 
       - alert: SweepLate
         expr: superseo_worker_sweep_age_seconds > 5 * 60
@@ -109,12 +109,14 @@ groups:
         labels:
           level: warn
           runbook: A queue backs up
+          runbook_file: queue-backs-up.md
           says: 'Jobs failed for good, and nobody has looked at them on AdminOperations'
       - alert: ManyJobsFailed
         expr: superseo_worker_failed_jobs_last_hour > 10
         labels:
           level: page
           runbook: A queue backs up
+          runbook_file: queue-backs-up.md
           says: 'More than 10 jobs failed for good in an hour'
 
       # The outside checker hears the same silence. This is the one that comes when only the worker is down.

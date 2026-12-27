@@ -1,12 +1,28 @@
 /** What the worker and the other areas call of the plans, their limits and the paid plan. */
+export {
+  type BillingContact,
+  billingContactSchema,
+  type ContactTarget,
+  contactToSet,
+  emailHash,
+  keepContact,
+} from './billing-contact.ts';
+export {
+  type BillingStateCall,
+  type CustomerStateInput,
+  type DropCustomerInput,
+  dropCustomer,
+  type KeepCustomerResult,
+  keepCustomer,
+  type UnsavedPlanReason,
+  unsavedPlanMessage,
+} from './billing-state.ts';
 export { checkRoom, limitsInForce } from './limits.ts';
 export {
   billingToAsk,
-  billingToRead,
-  endPaidPeriod,
-  keepBillingRead,
-  readPeriodEnd,
+  nextBillingKey,
   refuseBilling,
-  settleBilling,
+  toRead,
 } from './paid-plan.ts';
-export { type PaymentWrite, paymentAnswers, paymentProvider, paymentWrites } from './payments.ts';
+export { paymentProvider } from './payments.ts';
+export { keepCatalogue } from './plans.ts';

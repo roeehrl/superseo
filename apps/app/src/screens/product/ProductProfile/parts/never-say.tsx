@@ -200,6 +200,7 @@ export function NeverSayList({
   return (
     <Card
       title={title}
+      level={2}
       note={isWhole ? format.number(entries.filter(({ state }) => state === 'confirmed').length) : undefined}
       body="flush"
       anchor="never-say"
@@ -209,6 +210,8 @@ export function NeverSayList({
           icon="plus"
           size="small"
           anchor="open-add-phrase"
+          disabled={confirm.whyNot !== null}
+          reason={confirm.whyNot ?? undefined}
           call={{ operation: 'fact.never_say_add', input: { product_id: product.id } }}
           onPress={() => setOpen('add')}
         />

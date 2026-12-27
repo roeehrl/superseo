@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { text } from 'node:stream/consumers';
 import { systemClock } from '../../packages/api-contract/src/primitives/clock.ts';
 import { createR2Store, parseR2Key } from '../../services/api/src/files/r2.ts';
@@ -49,6 +50,44 @@ async function health(name: string): Promise<string> {
   });
   if (ok === null) throw new Error(`/${path} answers ${last.status}`);
   return `release ${release.slice(0, 12)}`;
+}
+
+async function postgresHealth(): Promise<string> {
+  return withClient(databaseUrl(), async (client) => {
+    const { rows } = await client.query<{ ok: number }>('select 1 as ok');
+    if (rows[0]?.ok !== 1) throw new Error('SELECT 1 returned an unexpected answer');
+    return 'answers';
+  });
+}
+
+async function redisHealth(): Promise<string> {
+  const url = new URL(secret('REDIS_URL_FILE'));
+  const port = Number(url.port || '6379');
+  const password = decodeURIComponent(url.password);
+  const encode = (args: readonly string[]) =>
+    `*${args.length}\r\n${args.map((arg) => `$${Buffer.byteLength(arg)}\r\n${arg}\r\n`).join('')}`;
+  return new Promise<string>((resolve, reject) => {
+    const socket = connect({ host: url.hostname, port, timeout: 10_000 });
+    let buffer = '';
+    const finish = (err?: Error) => {
+      socket.destroy();
+      if (err) reject(err);
+      else resolve('answers');
+    };
+    socket.once('connect', () => {
+      const payload = password === '' ? encode(['PING']) : `${encode(['AUTH', password])}${encode(['PING'])}`;
+      socket.write(payload);
+    });
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('utf8');
+      if (buffer.includes('-')) finish(new Error(`Redis answered ${buffer.trim().split('\r\n')[0]}`));
+      else if ((password === '' || buffer.includes('+OK\r\n')) && buffer.includes('+PONG\r\n')) {
+        finish();
+      }
+    });
+    socket.once('timeout', () => finish(new Error('Redis did not answer within 10 seconds')));
+    socket.once('error', (error) => finish(error));
+  });
 }
 
 /** Queues a job that finds nothing to do, and waits until the worker has taken it. */
@@ -292,6 +331,8 @@ const smokeIdentity = async () => {
 
 await Promise.all([
   ...['api', 'admin-api', 'worker', 'broker'].map((name) => step(name, () => health(name))),
+  step('postgres', postgresHealth),
+  step('redis', redisHealth),
   step('The worker', () => job('event.dispatch', {})),
   // Of an organization that nobody has, so it is taken and no notice is made.
   step('The notifier', () =>

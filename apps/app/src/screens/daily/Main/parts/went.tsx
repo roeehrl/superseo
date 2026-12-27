@@ -1,6 +1,6 @@
 /** What went out by itself, what has not left yet, what a person let go, and what was held for one. 28 section 7. */
-import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import type { Act, Read } from '@superseo/screens/data';
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { type Act, type ReadPages, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { HeldForYou, RouteMark, WentOutByItself } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -8,7 +8,7 @@ import { Card, Heading, Link, List, ListRow, ProductDot, productColor, Row, Stac
 import { noonOf } from '../../Calendar/parts/days.ts';
 import { type Standing, separator } from './today.ts';
 
-const { useRead, useReadPages, useAct, useGo } = screenHooks('Main');
+const { useReadPages, useAct, useGo } = screenHooks('Main');
 
 type Released = DataOf<'main', 'standing.release_list'>['items'][number];
 type Stop = Act<unknown, InputOf<'main', 'approval.cancel'>>;
@@ -233,14 +233,15 @@ const liveWords = {
 function Held({ product_id }: { product_id: string | undefined }) {
   const { t } = useWords();
   const go = useGo();
-  const read = useRead(
+  const read = useReadPages(
     'approval.list',
     { states: ['pending'], limit: 200, ...(product_id === undefined ? {} : { product_id }) },
     { events: ['approval.*'] },
   );
+  useEveryPage(read);
   return (
-    <Reading read={read}>
-      {({ items }) => {
+    <ListReading read={read} empty={null}>
+      {(items) => {
         const held = items.filter(({ waits }) => waits?.held_under != null);
         return held.length === 0 ? null : (
           <Stack gap={8} anchor="held-for-you">
@@ -254,14 +255,20 @@ function Held({ product_id }: { product_id: string | undefined }) {
                   href={go.to('ApprovalDetail', { approval: id })}
                   last={index === held.length - 1}
                 >
-                  <HeldForYou why={waits?.says ?? ''} />
+                  <HeldForYou
+                    why={
+                      waits?.because === 'never_standing'
+                        ? t('main.because.never_standing')
+                        : (waits?.says ?? '')
+                    }
+                  />
                 </ListRow>
               ))}
             </List>
           </Stack>
         );
       }}
-    </Reading>
+    </ListReading>
   );
 }
 
@@ -273,7 +280,7 @@ export function WentOut({
   product_id,
 }: {
   products: readonly Product[];
-  standing: Read<DataOf<'main', 'standing.list'>>;
+  standing: ReadPages<DataOf<'main', 'standing.list'>>;
   /** The beginning of yesterday, as a moment and as a day. */
   since: string;
   from: string;
@@ -302,8 +309,8 @@ export function WentOut({
     >
       <Stack gap={20}>
         <ActAnswer act={stop} label={t('main.went.stop')} done={t('main.went.stopped')} />
-        <Reading read={standing}>
-          {({ items }) => {
+        <ListReading read={standing} empty={<Text tone="dim">{t('main.went.no_standing')}</Text>}>
+          {(items) => {
             const working = items.filter(({ state }) => state === 'active' || state === 'paused');
             return working.length === 0 ? (
               <Text tone="dim">{t('main.went.no_standing')}</Text>
@@ -322,7 +329,7 @@ export function WentOut({
               </Stack>
             );
           }}
-        </Reading>
+        </ListReading>
         <ByAPerson product_id={product_id} from={from} />
         <Held product_id={product_id} />
       </Stack>

@@ -17,12 +17,14 @@ import {
   Row,
   Segments,
   Stack,
+  Tabs,
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
 import { type CardActs, StandingCard } from './parts/card.tsx';
 import { type Asked, AskFor, Propose } from './parts/dialogs.tsx';
 import { Kinds, Never, Trips, When, WhoMayGive } from './parts/fixed.tsx';
+import { RunsAloneSummary } from './parts/horizon-text.tsx';
 import { WentOut } from './parts/out.tsx';
 import { refresh, type Standing } from './parts/standing.ts';
 
@@ -44,6 +46,14 @@ const emptyWords = {
   declined: 'standingApprovals.empty.declined',
 } as const satisfies Record<Tab | 'declined', string>;
 
+const approvalTabs = ['pending', 'approved', 'sent_back', 'expired'] as const;
+const approvalTabWords = {
+  pending: 'standingApprovals.approvals_tabs.pending',
+  approved: 'standingApprovals.approvals_tabs.approved',
+  sent_back: 'standingApprovals.approvals_tabs.sent_back',
+  expired: 'standingApprovals.approvals_tabs.expired',
+} as const satisfies Record<(typeof approvalTabs)[number], string>;
+
 const events = ['standing.*', 'approval.*', 'placement.*', 'pause.*', 'notice.*'] as const;
 
 function StandingApprovals() {
@@ -56,15 +66,16 @@ function StandingApprovals() {
     {},
     { events: ['standing.*', 'approval.*', 'task.*', 'pause.*'] },
   );
-  const products = horizon.state === 'ready' ? horizon.data.products : [];
+  // Resolve the product filter from `product.list`, never from the horizon, so a failed horizon leaves the list working.
   const placed = useProducts();
-  const placeOf = (id: string | null) =>
-    placed.state === 'ready' ? placed.data.items.find((one) => one.id === id)?.place : undefined;
+  const products = placed.state === 'ready' ? placed.data.items : [];
+  const placeOf = (id: string | null) => products.find((one) => one.id === id)?.place;
   const chosen = product === null ? undefined : products.find(({ key }) => key === product);
-  const isUnknown = product !== null && horizon.state === 'ready' && chosen === undefined;
+  const isUnknown = product !== null && placed.state === 'ready' && chosen === undefined;
+  const productFailed = product !== null && (placed.state === 'refused' || placed.state === 'failed');
   // The list waits for the id of the product in the address, and never shows the others first.
-  const waits = product !== null && chosen === undefined && !isUnknown && horizon.state !== 'refused';
-  const ofProduct = chosen === undefined ? {} : { product_id: chosen.product_id };
+  const waits = product !== null && chosen === undefined && !isUnknown;
+  const ofProduct = chosen === undefined ? {} : { product_id: chosen.id };
   const states = state === 'ended' ? (['ended', 'declined'] as const) : ([state] as const);
   const list = useReadPages('standing.list', waits ? null : { ...ofProduct, states: [...states] }, {
     events: [...events],
@@ -72,6 +83,7 @@ function StandingApprovals() {
   const counts = list.beside?.counts;
   const pause = useAct('standing.pause', { refresh });
   const resume = useAct('standing.resume', { refresh });
+  const snooze = useAct('notification.snooze', { refresh });
   const [asked, setAsked] = useState<{ what: Asked; one: Standing } | null>(null);
   const [isProposing, setProposing] = useState(false);
   const [told, setTold] = useState<string | null>(null);
@@ -79,11 +91,13 @@ function StandingApprovals() {
   const acts: CardActs = {
     pause,
     resume,
+    snooze,
     ask: (what, one) => {
       setTold(null);
       setAsked({ what, one });
     },
   };
+  const zone = horizon.state === 'ready' ? horizon.data.time_zone : 'UTC';
   const title =
     counts === undefined
       ? t('screen.StandingApprovals')
@@ -121,6 +135,26 @@ function StandingApprovals() {
         }
       />
       <Stack gap={12}>
+        <Tabs
+          label={t('standingApprovals.approvals_tabs.label')}
+          flat
+          current="standing"
+          items={[
+            ...approvalTabs.map((one) => ({
+              key: one,
+              label: t(approvalTabWords[one]),
+              href: go.to('Approvals', { state: one, product: product ?? undefined }),
+              anchor: `approvals-tab-${one}`,
+            })),
+            {
+              key: 'standing',
+              label: t('standingApprovals.approvals_tabs.standing'),
+              href: go.to('StandingApprovals', { state, product: product ?? undefined }),
+              anchor: 'approvals-tab-standing',
+              count: counts === undefined ? undefined : format.number(counts.active),
+            },
+          ]}
+        />
         <Row wrap justify="spread">
           <Segments
             label={t('standingApprovals.tabs.label')}
@@ -199,50 +233,67 @@ function StandingApprovals() {
         }
       >
         <Stack gap={20}>
-          <ListReading
-            read={list}
-            empty={
-              <Card label={t(tabWords[tab])}>
-                <Empty
-                  icon="shieldok"
-                  action={
-                    chosen !== undefined ? (
-                      <Button
-                        label={t('standingApprovals.filter.clear')}
-                        onPress={() => setParams({ product: null })}
-                      />
-                    ) : state === 'active' && proposed > 0 ? (
-                      <Button
-                        label={t('standingApprovals.empty.see_proposed')}
-                        href={go.to('StandingApprovals', { state: 'proposed' })}
-                      />
-                    ) : undefined
-                  }
-                >
-                  {chosen !== undefined
-                    ? t('standingApprovals.empty.filtered')
-                    : state === 'active' && proposed > 0
-                      ? t('standingApprovals.empty.active_proposed', { count: proposed })
-                      : t(emptyWords[state])}
-                </Empty>
-              </Card>
-            }
-          >
-            {(items) => (
-              <Stack gap={20}>
-                {items.map((one) => (
-                  <StandingCard key={one.id} one={one} place={placeOf(one.product_id)} acts={acts} />
-                ))}
-              </Stack>
-            )}
-          </ListReading>
-          {list.state !== 'ready' ? null : <WentOut items={list.items} />}
+          {productFailed ? (
+            <Reading read={placed}>{() => null}</Reading>
+          ) : (
+            <ListReading
+              read={list}
+              empty={
+                <Card label={t(tabWords[tab])}>
+                  <Empty
+                    icon="shieldok"
+                    action={
+                      chosen !== undefined ? (
+                        <Button
+                          label={t('standingApprovals.filter.clear')}
+                          onPress={() => setParams({ product: null })}
+                        />
+                      ) : state === 'active' && proposed > 0 ? (
+                        <Button
+                          label={t('standingApprovals.empty.see_proposed')}
+                          href={go.to('StandingApprovals', { state: 'proposed' })}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    {chosen !== undefined
+                      ? t('standingApprovals.empty.filtered')
+                      : state === 'active' && proposed > 0
+                        ? t('standingApprovals.empty.active_proposed', { count: proposed })
+                        : t(emptyWords[state])}
+                  </Empty>
+                </Card>
+              }
+            >
+              {(items) => (
+                <Stack gap={20}>
+                  {items.map((one) => (
+                    <StandingCard
+                      key={one.id}
+                      one={one}
+                      place={placeOf(one.product_id)}
+                      zone={zone}
+                      acts={acts}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </ListReading>
+          )}
+          {productFailed ? null : <WentOut productId={chosen?.id} />}
         </Stack>
       </MainAside>
       <Card title={t('standingApprovals.horizon.title')} level={2} anchor="horizon">
         <Stack>
           <Text tone="dim">{t('standingApprovals.horizon.about')}</Text>
-          <Reading read={horizon}>{(data) => <RunsAloneUntil data={data} board />}</Reading>
+          <Reading read={horizon}>
+            {(data) => (
+              <Stack gap={12}>
+                <RunsAloneSummary data={data} />
+                <RunsAloneUntil data={data} board />
+              </Stack>
+            )}
+          </Reading>
         </Stack>
       </Card>
       <Cols min={280}>
@@ -256,7 +307,7 @@ function StandingApprovals() {
       {asked === null ? null : (
         <AskFor what={asked.what} one={asked.one} onClose={() => setAsked(null)} onTold={setTold} />
       )}
-      {isProposing ? <Propose product={chosen?.product_id} onClose={() => setProposing(false)} /> : null}
+      {isProposing ? <Propose product={chosen?.id} onClose={() => setProposing(false)} /> : null}
     </Stack>
   );
 }

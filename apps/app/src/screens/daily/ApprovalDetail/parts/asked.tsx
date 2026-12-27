@@ -5,6 +5,7 @@ import { screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, RouteMark, TierMark } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, Chip, Facts, HBar, Link, Mono, Note, Row, Stack, Text } from '@superseo/ui';
+import { plusDays, weekdayOf } from '../../Calendar/parts/days.ts';
 import type { Payload } from './payload.ts';
 import type { Request } from './request.ts';
 
@@ -118,22 +119,18 @@ export function WhoAsked({ request }: { request: Request }) {
 }
 
 const weekdays = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Monday 4 January 2027 is the first of a week, so that a day of the week has its word from the formatter. */
-const monday = Date.UTC(2027, 0, 4, 12);
+/** Monday 4 January 2027 is the first of a week, so that a day of the week has its word from the locale. */
+const monday = '2027-01-04';
 
 function useHours() {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   return ({ days, from, to }: { days: readonly number[]; from: string; to: string }) =>
     days.length === weekdays.length
       ? t('approvalDetail.leaves.every_day', { from, to })
       : t('approvalDetail.leaves.hours', {
           from,
           to,
-          days: format.list(
-            days.map((one) =>
-              (format.day(new Date(monday + (one - 1) * 86_400_000)).split(' ')[0] ?? '').trim(),
-            ),
-          ),
+          days: format.list(days.map((one) => weekdayOf(plusDays(monday, one - 1), locale))),
         });
 }
 
@@ -239,9 +236,9 @@ export function MailboxHealth({ id, isPending }: { id: string; isPending: boolea
             />
             <Text size="small" tone="dim">
               {t('approvalDetail.mailbox.last', {
-                sent: last_28_days.sent,
-                bounces: last_28_days.hard_bounces,
-                complaints: last_28_days.complaints,
+                sent: format.number(last_28_days.sent),
+                bounces: format.number(last_28_days.hard_bounces),
+                complaints: format.number(last_28_days.complaints),
               })}
             </Text>
             <Text size="small" tone="dim">

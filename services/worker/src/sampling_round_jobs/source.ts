@@ -4,6 +4,7 @@
  */
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
+import { settleAnswersSourceNames } from '../mechanism_checks.ts';
 import { isLater, type ReadPage, readPage } from '../reading/index.ts';
 import { matchOwn } from './names.ts';
 import { productNames } from './read.ts';
@@ -78,16 +79,21 @@ export async function readSource(ctx: JobContext, of: SourceOf): Promise<Later |
     const says = page.ok
       ? matchOwn(`${page.title ?? ''}\n${page.text.text}`, await productNames(call, source.product_id))
       : 'unclear';
+    const names_us = says === 'yes' ? 'yes' : says === 'no' && page.ok && isWhole(page) ? 'no' : 'unknown';
     await call.trx
       .updateTable('cited_sources')
       .set({
         ...sorted,
-        names_us: says === 'yes' ? 'yes' : says === 'no' && page.ok && isWhole(page) ? 'no' : 'unknown',
+        names_us,
         checked_at: call.clock.now(),
       })
       .where('org_id', '=', of.org_id)
       .where('id', '=', source.id)
       .execute();
+    await settleAnswersSourceNames(
+      { ...call, orgId: of.org_id },
+      { product_id: source.product_id, cited_source_id: source.id, url: at.url, names_us },
+    );
   });
   if (!page.ok) {
     ctx.log.info({ cited_source_id: source.id, reason: page.reason }, 'A cited page could not be read');

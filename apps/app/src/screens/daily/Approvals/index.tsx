@@ -1,5 +1,6 @@
 /** Approvals: `/approvals`. Chapter 18a section 8.2. */
 import { ActAnswer, ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { WentOutByItself } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
@@ -27,7 +28,7 @@ import { RequestCard } from './parts/card.tsx';
 import { DecidedFigures, DecidedList } from './parts/decided.tsx';
 import { type Listed, refresh, type State, type Summary, statesOf } from './parts/request.ts';
 
-const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Approvals');
+const { useReadPages, useAct, useParams, useGo } = screenHooks('Approvals');
 
 const separator = ' · ';
 const day = 86_400_000;
@@ -58,7 +59,7 @@ function SinceYesterday({ product_id }: { product_id: string | undefined }) {
   );
   const from = new Date(clock.now().getTime() - day).toISOString();
   return (
-    <Card title={t('approvals.went_out.title')} anchor="went-out" body="flush">
+    <Card title={t('approvals.went_out.title')} level={2} anchor="went-out" body="flush">
       <ListReading read={read} empty={<Empty>{t('approvals.went_out.nothing')}</Empty>}>
         {(items) => {
           const fresh = items.filter(({ used_at }) => used_at !== null && used_at >= from);
@@ -132,15 +133,19 @@ function Approvals() {
       : null,
     { events: ['approval.*'] },
   );
-  const standing = useRead('standing.list', isReady ? { states: ['proposed'], limit: 100, ...of } : null, {
-    events: ['standing.*'],
-  });
+  const standing = useReadPages(
+    'standing.list',
+    isReady ? { states: ['proposed'], limit: 100, ...of } : null,
+    { events: ['standing.*'] },
+  );
+  useEveryPage(standing);
   const hasNewer = list.items.some(({ newer_version }) => newer_version !== null);
-  const drafts = useRead(
+  const drafts = useReadPages(
     'draft.list',
     hasNewer ? { states: ['waiting_approval'], limit: 100, ...of } : null,
     { events: ['draft.*'] },
   );
+  useEveryPage(drafts);
 
   const give = useAct('approval.give', { refresh: [...refresh] });
   const cancel = useAct('approval.cancel', { refresh: [...refresh] });
@@ -156,8 +161,8 @@ function Approvals() {
   ].join(separator);
   const [first] = list.items;
   const places = products.state === 'ready' ? products.data.items : [];
-  const counts = standing.state === 'ready' ? standing.data.counts : null;
-  const proposed = standing.state === 'ready' ? standing.data.items : [];
+  const counts = standing.beside?.counts ?? null;
+  const proposed = standing.items;
 
   return (
     <Stack gap={24}>
@@ -270,11 +275,7 @@ function Approvals() {
                       product={places.find(({ id }) => id === request.product_id)}
                       request={request}
                       proposed={proposed}
-                      draft={
-                        drafts.state === 'ready'
-                          ? drafts.data.items.find(({ id }) => id === request.draft_id)
-                          : undefined
-                      }
+                      draft={drafts.items.find(({ id }) => id === request.draft_id)}
                       give={give}
                       withdraw={cancel}
                       onSentBack={(one) => setSentBack(one.title)}

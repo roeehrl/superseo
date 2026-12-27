@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # superseo/web (25 sections 2 and 6): Caddy, with the web builds of both apps as static files. A build holds no address,
 # so one image serves every installation: /config.json, which Caddy answers, says where the API is.
 #
@@ -43,7 +42,8 @@ RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=cache,id=super
     --with github.com/caddy-dns/cloudflare@v0.2.4 --output /caddy
 
 FROM ${CADDY_IMAGE}
-RUN rm -f /usr/bin/caddy && rm -rf /usr/share/caddy /etc/caddy/Caddyfile \
+RUN apk add --no-cache jq \
+  && rm -f /usr/bin/caddy && rm -rf /usr/share/caddy /etc/caddy/Caddyfile \
   && addgroup -g 10001 superseo && adduser -D -H -u 10001 -G superseo -h /tmp superseo \
   && chown -R 10001:10001 /data /config && chmod 0700 /data /config
 COPY --from=caddy /caddy /usr/bin/caddy
@@ -57,8 +57,14 @@ ENV RELEASE=${RELEASE}
 LABEL org.opencontainers.image.revision=${RELEASE}
 USER 10001:10001
 # The names stand for any installation here. The real ones come when it starts.
+# XDG_* keeps the build-time check from creating a local CA under /data/caddy, and any temporary files are removed in
+# the same layer so no private key can ever be baked into the image.
 RUN APP_ORIGIN=https://app.example API_ORIGIN=https://api.app.example RUNNER_ORIGIN=https://runner.app.example \
   ADMIN_ORIGIN=https://admin.app.example ADMIN_API_ORIGIN=https://admin-api.app.example \
-  R2_ACCOUNT=example PRIVATE_NETWORK=private_ranges entry check
+  R2_ACCOUNT=example PRIVATE_NETWORK=private_ranges WEBPUSH_PUBLIC_KEY=invented \
+  XDG_DATA_HOME=/tmp/caddy-check/data XDG_CONFIG_HOME=/tmp/caddy-check/config \
+  entry check \
+  && rm -rf /tmp/caddy-check /tmp/caddy.json /data/caddy /config/caddy \
+  && test -z "$(find /data /config /tmp /etc/caddy -name '*.key' 2>/dev/null)"
 ENTRYPOINT ["entry"]
 CMD ["run"]

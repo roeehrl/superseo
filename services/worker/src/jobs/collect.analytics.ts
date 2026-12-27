@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { addDays, localTime } from '../api.ts';
 import { type CollectorRun, collectNumbers } from '../collecting/index.ts';
 import { GiveUpError, type Later, later } from '../define.ts';
+import { settlePlacementVisits } from '../mechanism_checks.ts';
 import {
   endHistory,
   type Former,
@@ -191,8 +192,18 @@ export default collectNumbers<Answer>({
   points: (answer) => withoutFormer(points(answer), answer.former),
   async also(call, answer, run) {
     const { time_zone, unread, goes_on, history, former } = answer;
-    const { source } = run;
-    await endHistory(call, run, history, { kind, ...values, former, points: points(answer) });
+    const { source, product_id } = run;
+    const allPoints = points(answer);
+    await endHistory(call, run, history, { kind, ...values, former, points: allPoints });
+    const placementVisits = allPoints.flatMap((point) => {
+      const placementId = point.dimensions?.placement;
+      if (point.metric !== 'placement.visits' || typeof placementId !== 'string' || point.value == null) {
+        return [];
+      }
+      const value = Number(point.value);
+      return Number.isFinite(value) ? [{ placement_id: placementId, day: point.day, value }] : [];
+    });
+    await settlePlacementVisits(call, product_id, placementVisits);
     await putSettings(call, source.id, { time_zone, unread });
     if (goes_on !== null) await goOnAt(call, source.id, goes_on);
   },

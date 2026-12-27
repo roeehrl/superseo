@@ -13,6 +13,7 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
+import { billingStateSchema } from '../controls/billing-shapes.ts';
 import { readCeiling } from '../controls/ceiling.ts';
 import { readCustomerPlan } from '../controls/customer-plan.ts';
 import {
@@ -49,7 +50,7 @@ interface CountRow {
   readonly time_zone: string;
   readonly today: string;
   readonly created_at: Date;
-  readonly billing_ref: string | null;
+  readonly billing_state: unknown;
   readonly runs_alone_until: Date | null;
   readonly first_stop_at: Date | null;
   readonly ceiling: Customer['ceiling'];
@@ -79,7 +80,7 @@ const limitOf = (key: 'products' | 'model_spend_day') => sql`(
 
 async function readCounts(ctx: ReadContext, ids: readonly string[]): Promise<CountRow[]> {
   const { rows } = await sql<CountRow>`
-    select o.id, o.name, o.plan, o.time_zone, o.created_at, o.billing_ref, o.runs_alone_until, o.first_stop_at,
+    select o.id, o.name, o.plan, o.time_zone, o.created_at, o.billing_state, o.runs_alone_until, o.first_stop_at,
       to_char(${ctx.now}::timestamptz at time zone o.time_zone, 'YYYY-MM-DD') as today,
       (select s.level_ceiling from org_settings s where s.org_id = o.id) as ceiling,
       ${limitOf('products')} as product_limit, ${limitOf('model_spend_day')} as spend_limit,
@@ -326,6 +327,7 @@ export async function readCustomer(ctx: ReadContext): Promise<CustomerDetail> {
     .executeTakeFirstOrThrow();
   const [behind_walls] = walled;
   if (behind_walls === undefined) throw new Error('The counts behind the walls are for a named organization');
+  const state = billingStateSchema.nullable().parse(row.billing_state);
   return {
     ...customer,
     time_zone: row.time_zone,
@@ -345,7 +347,7 @@ export async function readCustomer(ctx: ReadContext): Promise<CustomerDetail> {
     running_alone: await readRunningAlone(ctx, row),
     limits: await readCustomerPlan(ctx),
     plan_since: await planSince(ctx, row.created_at),
-    billing_connected: row.billing_ref !== null,
+    billing_connected: state !== null && !state.deleted && state.subscription !== null,
     level: await readCeiling(ctx),
     switches: await readSwitchStates(ctx, switchKeys, ctx.orgId),
     notes: await readNotes(ctx, notesShown),

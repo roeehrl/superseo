@@ -12,6 +12,7 @@
 # The two keys are read here and nowhere else. No container and no disk gets the private key of the backup.
 #   SUPERSEO_BACKUP_KEY   the file with it: ~/.config/superseo/backup.key without it. It may have a passphrase (age -p)
 #   SUPERSEO_MASTER_KEY   the file with the master key. Without it you are asked to paste it, and it is not shown
+#   SUPERSEO_DRILL_TMP    directory for temporary scratch files (must be bind-mountable by Docker)
 # Where the server is: see infra/backup/on-server.sh. This needs docker, age and openssl, and `docker login` once at the
 # registry of the images.
 set -euo pipefail
@@ -40,7 +41,14 @@ fi
 [ -n "$master" ] || fail 'There is no master key'
 
 began="$(date +%s)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/superseo-drill.XXXXXX")"
+tmp_base="${SUPERSEO_DRILL_TMP:-${TMPDIR:-/tmp}}"
+case "$tmp_base" in
+  /var/folders/* | /private/var/folders/*)
+    tmp_base="$HOME/.cache/superseo"
+    mkdir -p "$tmp_base"
+    ;;
+esac
+work="$(mktemp -d "${tmp_base%/}/superseo-drill.XXXXXX")"
 scratch="superseo-drill-$$"
 mkdir -m 755 "$work/check"
 chosen=''
@@ -85,6 +93,10 @@ if [ "$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}
 fi
 
 say '2. Decrypted, into a scratch database'
+printf 'ok\n' >"$work/check/.mount-probe"
+docker run --rm --network none --volume "$work/check:/check:ro" --entrypoint cat "$image" /check/.mount-probe >/dev/null 2>&1 ||
+  fail "Docker cannot read bind-mounts under $tmp_base. Set SUPERSEO_DRILL_TMP to a directory shared with Docker."
+rm -f "$work/check/.mount-probe"
 docker network create --internal "$scratch" >/dev/null
 docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$work:/out" "$image" \
   secrets /out/secrets --invented >/dev/null 2>&1

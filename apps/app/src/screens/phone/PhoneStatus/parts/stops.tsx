@@ -1,4 +1,5 @@
 /** What stopped, first and with the Stop chip, and then what failed today. Chapter 18b section 6.7. */
+import type { standingTrips } from '@superseo/api-contract/manifest/machines/standing_approval';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { useLeftWords } from '@superseo/screens/records';
 import { Card, Chip, Col, List, ListRow, Row, Text } from '@superseo/ui';
@@ -19,8 +20,25 @@ const stopWords = {
   account_paused: 'phoneStatus.stops.account_paused',
 } as const satisfies Record<Why, string>;
 
-/** What the server says of a trip that has no sentence of its own. */
-const plain = (trip: string) => trip.replaceAll('_', ' ');
+/** Words for every trip in `standingTrips` (chapter 21 section 8.1). */
+const trips = {
+  removed: 'phoneStatus.stops.trip.removed',
+  account_warning: 'phoneStatus.stops.trip.account_warning',
+  complaint: 'phoneStatus.stops.trip.complaint',
+  mail_health: 'phoneStatus.stops.trip.mail_health',
+  sent_back: 'phoneStatus.stops.trip.sent_back',
+  fact_changed: 'phoneStatus.stops.trip.fact_changed',
+  rule_changed: 'phoneStatus.stops.trip.rule_changed',
+  budget: 'phoneStatus.stops.trip.budget',
+} as const satisfies Record<(typeof standingTrips)[number]['key'], string>;
+
+/** Routes stopped streams directly to their standing approval or approval request when known. */
+function streamPage(go: ReturnType<typeof useGo>, move: StoppedStream['move']): string {
+  const record = move?.record ?? null;
+  if (record?.kind === 'standing_approval') return go.to('StandingApprovalDetail', { standing: record.id });
+  if (record?.kind === 'approval') return go.to('PhoneApproval', { approval: record.id });
+  return go.to('PhoneNotifications', {});
+}
 
 export function Stops({
   paused,
@@ -62,7 +80,7 @@ export function Stops({
                 {pause?.says ??
                   pause?.reason ??
                   (pause?.trip != null
-                    ? t('phoneStatus.stops.trip', { trip: plain(pause.trip) })
+                    ? t('phoneStatus.stops.trip', { trip: t(trips[pause.trip]) })
                     : t(pause?.by == null ? 'phoneStatus.stops.paused' : 'phoneStatus.stops.paused_by'))}
               </Text>
               <Text size="small" tone="dim">
@@ -93,12 +111,12 @@ export function Stops({
             </Col>
           </ListRow>
         ))}
-        {streams.map(({ key, why, waits_for, stream }, index) => (
+        {streams.map(({ key, why, waits_for, move, stream }, index) => (
           <ListRow
             key={key}
             anchor={`stream-${stream.key}`}
             title={stream.name}
-            href={go.to('PhoneNotifications', {})}
+            href={streamPage(go, move)}
             last={isLast(paused.length + handoffs.length, index)}
             meta={<Row>{stop}</Row>}
           >

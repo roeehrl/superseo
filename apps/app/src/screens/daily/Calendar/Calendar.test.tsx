@@ -232,6 +232,7 @@ const answers: Answers<'main'> = {
     next_cursor: null,
     counts: { proposed: 0, active: 1, paused: 0, ended: 0, declined: 0 },
     approver: { rule: 'any_member', members: [] },
+    choices: null,
   }),
   'decision.list': ok({
     items: [
@@ -381,7 +382,7 @@ describe('the days', () => {
     await draw();
     expect(day('2027-01-22').textContent).toContain('28-day reading of Pad');
     expect(day('2027-02-04').textContent).toContain('The public API closes');
-    expect(day('2027-02-04').textContent).toContain('A dated change of chrome_web_store');
+    expect(day('2027-02-04').textContent).toContain('A dated change of Chrome Web Store');
     expect(day('2027-01-15').textContent).toContain(
       '09:00 · If nobody answers by then, the platform accepts it.',
     );
@@ -485,9 +486,65 @@ describe('around the grid', () => {
         next_cursor: null,
         counts: { proposed: 0, active: 0, paused: 0, ended: 0, declined: 0 },
         approver: { rule: 'any_member', members: [] },
+        choices: null,
       }),
     });
     expect(text()).toContain('No standing approval is active. Everything that goes out waits for a yes.');
+  });
+
+  it('links non-standing first stops to the screen that moves them', async () => {
+    const mailboxId = fixedId('mailbox', 'one');
+    await draw({
+      'queue.runway_get': ok(
+        sample('queue.runway_get', {
+          time_zone: 'UTC',
+          runs_alone_until: '2027-02-05T09:00:00.000Z',
+          first_stop_at: '2027-01-14T09:00:00.000Z',
+          first_stop: {
+            product_id: hopsesh,
+            stream: 'mail',
+            name: 'Email outreach',
+            why: 'sign_in_lapses',
+            at: '2027-01-14T09:00:00.000Z',
+            move: {
+              words: 'Reconnect the mailbox.',
+              operation: 'outreach.mailbox_resume',
+              record: { kind: 'mailbox', id: mailboxId },
+            },
+          },
+          products: [],
+        }),
+      ),
+    });
+    const stopped = within(day('2027-01-14')).getByTestId('first-stop');
+    expect(href(stopped)).toBe(`/mailboxes?mailbox=${mailboxId}`);
+  });
+
+  it('sorts ByTheHour numerically using 24-hour zone time regardless of display format', async () => {
+    await draw({
+      'queue.calendar': calendarOf({
+        '2027-01-13': {
+          tasks: [
+            task('Nine AM task', { due_time: '09:00' }),
+            task('Late night task', { due_time: '23:15' }),
+          ],
+          leaving: [
+            {
+              approval_id: fixedId('approval', 'morning'),
+              title: 'Two PM release',
+              product_id: hopsesh,
+              task_id: null,
+              venue: null,
+              leaves_at: '2027-01-13T14:20:00.000Z',
+              standing_approval_id: null,
+            },
+          ],
+        },
+      }),
+    });
+    const week = page.getByTestId('this-week').textContent ?? '';
+    expect(week.indexOf('Nine AM task')).toBeLessThan(week.indexOf('Two PM release'));
+    expect(week.indexOf('Two PM release')).toBeLessThan(week.indexOf('Late night task'));
   });
 });
 
@@ -619,12 +676,18 @@ describe('the states of the page', () => {
     expect(drawn.api.callsOf('standing.list').length).toBeGreaterThan(before);
   });
 
-  it('can be read offline', async () => {
+  it('can be read offline, and cannot move a task', async () => {
     const drawn = await draw();
     drawn.api.answer({ 'queue.calendar': away });
     drawn.api.isAway = true;
+    drawn.platform.setOnline(false);
     await drawn.event('task.done', { kind: 'task', id: id('Bluesky note') });
     expect(line('Bluesky note')).not.toBeNull();
+    await press(drawn, `move-${id('LinkedIn post')}`);
+    fireEvent.change(page.getByTestId('move-day').querySelector('input') as HTMLInputElement, {
+      target: { value: '2027-01-15' },
+    });
+    expect(page.getByTestId('move-act').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('keeps the grid where a part beside it could not be read', async () => {

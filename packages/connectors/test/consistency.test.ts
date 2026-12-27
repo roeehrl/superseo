@@ -20,7 +20,7 @@ const writes = operations('writes');
 
 /** The verbs that a write begins with. A new one is added here, and is no other word for one that is here. */
 const verbs =
-  /^(?:add|archive|cancel|change|clear|close|copy|create|delete|end|finish|label|nominate|open|order|pin|place|publish|remove|reply|reserve|save|send|set|show|start|stop|submit|unpin|update|upload|withdraw)(?:_|$)/;
+  /^(?:add|archive|cancel|change|clear|close|copy|create|delete|end|finish|label|nominate|open|order|pin|place|publish|remove|reply|reserve|resume|save|send|set|show|start|stop|submit|unpin|update|upload|withdraw)(?:_|$)/;
 
 test('every name is of small letters, and a write begins with a verb where a read does not', () => {
   const names = [...reads, ...writes];

@@ -1,7 +1,7 @@
 /** What stops first and what has stopped, who it waits for, and what someone left until a date. */
 import { designPhrases } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { NoticeRow, useLeftWords } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -11,7 +11,7 @@ import { type Runway, separator, useMovePage } from './today.ts';
 const { useRead, useGo } = screenHooks('Main');
 
 const soon = 2 * 86_400_000;
-type StandingRead = Read<DataOf<'main', 'standing.list'>>;
+type StandingRead = ReadPages<DataOf<'main', 'standing.list'>>;
 
 /** The first stop with why, and the one thing that a person can do now to move it. */
 export function FirstStop({ runway, products }: { runway: Runway; products: readonly Product[] }) {
@@ -81,7 +81,7 @@ export function Stopped({
   // One whose notice stands here is not said twice.
   const paused =
     standing.state === 'ready'
-      ? standing.data.items.filter((one) => one.state === 'paused' && !noticed.includes(one.id))
+      ? standing.items.filter((one) => one.state === 'paused' && !noticed.includes(one.id))
       : [];
   const isNothing = read.state === 'ready' && read.data.items.length === 0 && paused.length === 0;
   if (isNothing) return null;
@@ -135,8 +135,9 @@ export function Proposed({ standing }: { standing: StandingRead }) {
   const { t, format } = useWords();
   const go = useGo();
   if (standing.state !== 'ready') return null;
-  const { items, counts } = standing.data;
-  const proposed = items.filter(({ state }) => state === 'proposed');
+  const counts = standing.beside?.counts;
+  if (counts === undefined) return null;
+  const proposed = standing.items.filter(({ state }) => state === 'proposed');
   if (counts.active + counts.paused > 0) return null;
   return (
     <Card

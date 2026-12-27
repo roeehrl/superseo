@@ -18,6 +18,7 @@ groups:
         labels:
           level: page
           runbook: A secret leaked
+          runbook_file: secret-leaked.md
           says: 'Something shaped like a secret is in the log of {{ $labels.service }}: {{ $labels.shape }}. Change it at once'
 
       # Whatever else a program raises in its log, with the field `alert`.

@@ -9,6 +9,7 @@ import { raiseTask } from '@superseo/api/machines';
 import { storeName } from '@superseo/api/stores';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
+import { settleStoreListingShown } from '../mechanism_checks.ts';
 import { contextFor } from '../operation-context.ts';
 import type { Fields } from './public-page.ts';
 import { type AnyListing, type OrgCall, orgOf, sameText } from './source.ts';
@@ -139,6 +140,16 @@ export async function goLive(
     event: 'placement.live',
   });
   if (moved === null) return;
+  await settleStoreListingShown(
+    { ...call, orgId: orgOf(call) },
+    {
+      task_id: sent.task_id,
+      placement_id: sent.id,
+      store: listing.store,
+      locale: shown.locale,
+      day: shown.day,
+    },
+  );
   const fields = [...wordsOf(listing, sent).keys(), ...(sent.has_pictures ? ['pictures'] : [])];
   await markListing(call, {
     product_id: listing.product_id,

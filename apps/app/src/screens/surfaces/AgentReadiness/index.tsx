@@ -1,0 +1,439 @@
+/** Agent readiness: `/p/:product/answers/readiness`. Chapter 18a section 10.5. */
+import { ListReading, Reading } from '@superseo/screens/answer';
+import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { Outside } from '@superseo/screens/records';
+import type { Product } from '@superseo/screens/shell';
+import {
+  Button,
+  Card,
+  Chip,
+  Drawer,
+  Empty,
+  Facts,
+  Link,
+  Note,
+  PageHead,
+  Row,
+  Stack,
+  Table,
+  Text,
+} from '@superseo/ui';
+import { Sounding } from '@superseo/ui/charts';
+import { useState } from 'react';
+import { AddInstallPathDialog, StartTrialDialog } from './parts/dialogs.tsx';
+import { OfProduct, useTold } from './parts/shared.tsx';
+
+const { useRead, useReadPages, useParams, useGo } = screenHooks('AgentReadiness');
+
+function TrialDrawer({ trialId, onClose }: { trialId: string; onClose: () => void }) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const detail = useRead('source.trial_get', { trial_id: trialId }, { events: ['run.*'] });
+  return (
+    <Drawer
+      open
+      title={t('agentReadiness.trials.drawer_title')}
+      closeLabel={t('agentReadiness.close')}
+      onClose={onClose}
+      anchor="trial-drawer"
+    >
+      <Reading read={detail}>
+        {(data) => {
+          const out = detail.outside.find((o) => o.source === `trial:${data.id}`);
+          return (
+            <Stack gap={16}>
+              <Facts
+                items={[
+                  { key: 'agent', term: t('agentReadiness.trials.agent'), value: data.agent },
+                  { key: 'state', term: t('agentReadiness.trials.state'), value: data.state },
+                  { key: 'result', term: t('agentReadiness.trials.result'), value: data.result ?? '—' },
+                  {
+                    key: 'cost',
+                    term: t('agentReadiness.trials.cost'),
+                    value: format.money(data.cost_micros),
+                  },
+                ]}
+              />
+              {data.state === 'failed' ? (
+                <Note state="watch" title={t('agentReadiness.trials.failed_note')}>
+                  {data.failed_reason !== null ? <Text size="small">{data.failed_reason}</Text> : null}
+                </Note>
+              ) : null}
+              {data.result === 'stopped' && data.stopped_at !== null ? (
+                <Note state="foul" title={t('agentReadiness.trials.stopped_at')}>
+                  <Text size="small">{data.stopped_at}</Text>
+                </Note>
+              ) : null}
+              {out !== undefined ? <Outside text={out} /> : null}
+              {data.run_id !== null ? (
+                <Row>
+                  <Button
+                    label={t('agentReadiness.open_run')}
+                    href={go.to('RunDetail', { run: data.run_id })}
+                    anchor="open-trial-run"
+                  />
+                </Row>
+              ) : null}
+            </Stack>
+          );
+        }}
+      </Reading>
+    </Drawer>
+  );
+}
+
+function ReadinessView({ product }: { product: Product }) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const [told, tell] = useTold();
+  const [addingPath, setAddingPath] = useState(false);
+  const [startingTrial, setStartingTrial] = useState(false);
+  const [openTrialId, setOpenTrialId] = useState<string | null>(null);
+
+  const trials = useReadPages(
+    'source.trial_list',
+    { product_id: product.id, limit: 50 },
+    { events: ['run.*'] },
+  );
+  const paths = useReadPages(
+    'source.install_list',
+    { product_id: product.id, limit: 50 },
+    { events: ['run.*', 'placement.*'] },
+  );
+  const pulls = useReadPages(
+    'source.pull_request_list',
+    { product_id: product.id, limit: 50 },
+    {
+      events: ['placement.*', 'pull_request.*'],
+      idOf: (row: { placement_id: string | null; draft_id: string | null; title: string }) =>
+        row.placement_id ?? row.draft_id ?? row.title,
+    },
+  );
+  const fetches = useRead(
+    'metric.query',
+    { product_id: product.id, surface: 'answers', window: '28d', limit: 20 },
+    { events: ['round.*'] },
+  );
+  const share = useRead(
+    'sample.share',
+    { product_id: product.id, window: '28d', by: 'engine' },
+    { events: ['round.*'] },
+  );
+
+  const finished = trials.items.filter((tr) => tr.state === 'finished');
+  const succeeded = finished.filter((tr) => tr.result === 'succeeded').length;
+  const title =
+    finished.length > 0
+      ? t('agentReadiness.title.counts', {
+          succeeded: format.number(succeeded),
+          total: format.number(finished.length),
+          product: product.name,
+        })
+      : t('agentReadiness.title.default', { product: product.name });
+
+  return (
+    <Stack gap={24}>
+      <PageHead
+        eyebrow={t('agentReadiness.eyebrow', { product: product.name })}
+        title={title}
+        sub={t('agentReadiness.sub')}
+        actions={
+          <>
+            <Button
+              label={t('agentReadiness.open_oss')}
+              kind="ghost"
+              href={go.to('ProductOpenSource', { product: product.key })}
+            />
+            <Button
+              label={t('agentReadiness.run_test')}
+              icon="refresh"
+              kind="ink"
+              onPress={() => setStartingTrial(true)}
+              anchor="start-trial"
+            />
+          </>
+        }
+      />
+      {told}
+
+      <Card
+        level={2}
+        title={t('agentReadiness.paths.title')}
+        actions={
+          <Button
+            label={t('agentReadiness.paths.add')}
+            icon="plus"
+            size="small"
+            onPress={() => setAddingPath(true)}
+            anchor="add-install-path"
+          />
+        }
+      >
+        <ListReading read={paths} empty={<Empty icon="code">{t('agentReadiness.paths.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('agentReadiness.paths.title')}
+              rows={items}
+              keyOf={(row) => row.id}
+              anchorOf={(row) => `path-${row.id}`}
+              columns={[
+                {
+                  key: 'name',
+                  head: t('agentReadiness.paths.name'),
+                  cell: (row) => (
+                    <Stack gap={2}>
+                      <Text weight={600}>{row.name}</Text>
+                      {row.install_line !== '' ? (
+                        <Text size="small" face="mono" tone="dim">
+                          {row.install_line}
+                        </Text>
+                      ) : null}
+                    </Stack>
+                  ),
+                },
+                { key: 'kind', head: t('agentReadiness.paths.kind'), cell: (row) => row.kind },
+                {
+                  key: 'state',
+                  head: t('agentReadiness.paths.state'),
+                  cell: (row) => (
+                    <Chip state={row.state === 'live' ? 'fair' : row.state === 'planned' ? 'plain' : 'watch'}>
+                      {row.state}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'test',
+                  head: t('agentReadiness.paths.check'),
+                  cell: (row) =>
+                    row.last_test === null ? (
+                      <Text size="small" tone="faint">
+                        {t('agentReadiness.paths.not_run')}
+                      </Text>
+                    ) : (
+                      <Row wrap gap={4}>
+                        {row.last_test.systems.map((sys, idx) => (
+                          <Chip
+                            key={sys.system}
+                            state={sys.result === 'passed' ? 'fair' : 'foul'}
+                            anchor={`step-${idx + 1}`}
+                          >
+                            {sys.system}
+                          </Chip>
+                        ))}
+                      </Row>
+                    ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      <Card level={2} title={t('agentReadiness.trials.title')}>
+        <ListReading read={trials} empty={<Empty icon="pulse">{t('agentReadiness.trials.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('agentReadiness.trials.title')}
+              rows={items}
+              keyOf={(row) => row.id}
+              anchorOf={(row) => `trial-${row.id}`}
+              columns={[
+                { key: 'agent', head: t('agentReadiness.trials.agent'), cell: (row) => row.agent },
+                {
+                  key: 'state',
+                  head: t('agentReadiness.trials.state'),
+                  cell: (row) => (
+                    <Chip
+                      state={
+                        row.state === 'failed'
+                          ? 'watch'
+                          : row.result === 'succeeded'
+                            ? 'fair'
+                            : row.result === 'stopped'
+                              ? 'foul'
+                              : 'sea'
+                      }
+                    >
+                      {row.state === 'failed'
+                        ? t('agentReadiness.trials.failed')
+                        : row.result === 'succeeded'
+                          ? t('agentReadiness.trials.succeeded')
+                          : row.result === 'stopped'
+                            ? t('agentReadiness.trials.stopped')
+                            : row.state}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'stopped_at',
+                  head: t('agentReadiness.trials.stopped_at'),
+                  cell: (row) => row.stopped_at ?? '—',
+                },
+                {
+                  key: 'cost',
+                  head: t('agentReadiness.trials.cost'),
+                  numeric: true,
+                  cell: (row) => format.money(row.cost_micros),
+                },
+                {
+                  key: 'actions',
+                  head: t('agentReadiness.actions'),
+                  quiet: true,
+                  cell: (row) => (
+                    <Button
+                      label={t('agentReadiness.trials.details')}
+                      name={t('agentReadiness.trials.details_one', { agent: row.agent })}
+                      size="small"
+                      onPress={() => setOpenTrialId(row.id)}
+                      anchor={`trial-open-${row.id}`}
+                    />
+                  ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      <Card level={2} title={t('agentReadiness.fetches.title')}>
+        <Reading read={fetches}>
+          {(data) =>
+            data.items.length === 0 ? (
+              <Empty icon="search">{t('agentReadiness.fetches.empty')}</Empty>
+            ) : (
+              <Table
+                label={t('agentReadiness.fetches.title')}
+                rows={data.items}
+                keyOf={(row) => row.lineage}
+                columns={[
+                  { key: 'name', head: t('agentReadiness.fetches.metric'), cell: (row) => row.name },
+                  {
+                    key: 'value',
+                    head: t('agentReadiness.fetches.value'),
+                    numeric: true,
+                    cell: (row) => (row.value === null ? '—' : format.number(row.value)),
+                  },
+                ]}
+              />
+            )
+          }
+        </Reading>
+      </Card>
+
+      <Card
+        level={2}
+        title={t('agentReadiness.share.title')}
+        actions={
+          <Button
+            label={t('agentReadiness.open_prompts')}
+            size="small"
+            kind="ghost"
+            href={go.to('AnswerPrompt', { product: product.key })}
+          />
+        }
+      >
+        <Reading read={share}>
+          {(data) =>
+            data.items.length === 0 ? (
+              <Empty icon="sounding">{t('agentReadiness.share.empty')}</Empty>
+            ) : (
+              <Stack gap={12}>
+                {data.items.map((item) => (
+                  <Stack key={item.engine ?? 'pooled'} gap={4}>
+                    <Text weight={600}>{item.engine_name ?? item.name}</Text>
+                    {item.value === null ? (
+                      <Text size="small" tone="dim">
+                        {t('agentReadiness.share.thin', {
+                          count: item.count,
+                          base: format.number(item.base),
+                        })}
+                      </Text>
+                    ) : (
+                      <Sounding
+                        value={item.value}
+                        low={item.low ?? undefined}
+                        high={item.high ?? undefined}
+                        says={format.percent(item.value)}
+                        label={t('agentReadiness.share.label', {
+                          engine: item.engine_name ?? item.name,
+                          count: item.count,
+                          base: format.number(item.base),
+                        })}
+                      />
+                    )}
+                  </Stack>
+                ))}
+              </Stack>
+            )
+          }
+        </Reading>
+      </Card>
+
+      <Card level={2} title={t('agentReadiness.prs.title')}>
+        <ListReading read={pulls} empty={<Empty icon="pr">{t('agentReadiness.prs.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('agentReadiness.prs.title')}
+              rows={items}
+              keyOf={(row) => row.placement_id ?? row.draft_id ?? row.title}
+              anchorOf={(row) => `pull-request-${row.placement_id ?? row.draft_id ?? row.number ?? 0}`}
+              columns={[
+                { key: 'title', head: t('agentReadiness.prs.pr_title'), cell: (row) => row.title },
+                {
+                  key: 'state',
+                  head: t('agentReadiness.prs.state'),
+                  cell: (row) => <Chip state="plain">{row.state}</Chip>,
+                },
+                {
+                  key: 'draft',
+                  head: t('agentReadiness.actions'),
+                  quiet: true,
+                  cell: (row) =>
+                    row.draft_id === null ? null : (
+                      <Link href={go.to('Draft', { draft: row.draft_id })}>
+                        {t('agentReadiness.open_draft')}
+                      </Link>
+                    ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      {addingPath ? (
+        <AddInstallPathDialog productId={product.id} onClose={() => setAddingPath(false)} onDone={tell} />
+      ) : null}
+      {startingTrial ? (
+        <StartTrialDialog productId={product.id} onClose={() => setStartingTrial(false)} onDone={tell} />
+      ) : null}
+      {openTrialId === null ? null : (
+        <TrialDrawer trialId={openTrialId} onClose={() => setOpenTrialId(null)} />
+      )}
+    </Stack>
+  );
+}
+
+function AgentReadiness() {
+  const { t } = useWords();
+  const [{ product }] = useParams();
+  const go = useGo();
+  return (
+    <OfProduct
+      address={product}
+      title={t('screen.AgentReadiness')}
+      gone={{
+        says: t('agentReadiness.gone', { product }),
+        action: t('agentReadiness.all_products'),
+        href: go.to('Products', {}),
+      }}
+    >
+      {(one) => <ReadinessView key={one.id} product={one} />}
+    </OfProduct>
+  );
+}
+
+export default defineScreen('AgentReadiness', {
+  Component: AgentReadiness,
+  title: (t) => t('screen.AgentReadiness'),
+});

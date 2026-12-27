@@ -2,6 +2,7 @@
 import { nextSendingTime } from '@superseo/guardrails/sending';
 import type { WriteContext } from '../api.ts';
 import { type Later, later } from '../define.ts';
+import { settleOutreachDelivered } from '../mechanism_checks.ts';
 import { countSent } from './health.ts';
 import { moveTo, type Payload, type Place, readPlace } from './place.ts';
 import { day } from './trouble.ts';
@@ -56,4 +57,9 @@ export async function moveOn(
     });
   }
   await countSent(ctx, mailboxId, sentAt);
+  await settleOutreachDelivered(ctx, {
+    sequence_id: payload.sequence_id,
+    delivered: true,
+    message_id: messageId,
+  });
 }

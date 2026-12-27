@@ -1,4 +1,5 @@
 /** What it is, and why it waits. Chapter 18b section 6.2. */
+import { localeEntry } from '@superseo/i18n';
 import { useWords } from '@superseo/screens/define';
 import { HeldForYou, RecordLink, RouteMark, TierMark } from '@superseo/screens/records';
 import { Card, Col, Facts, Mono, Text } from '@superseo/ui';
@@ -39,7 +40,11 @@ function KindOf({ request }: { request: Request }) {
 }
 
 export function About({ request, payload }: { request: Request; payload: Payload }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
+  const weekdayFormat = new Intl.DateTimeFormat(localeEntry(locale).intl, {
+    timeZone: 'UTC',
+    weekday: 'short',
+  });
   const { route, account, mailbox, place, text_tier, asked, expires_at, leaves_at, use_by, state } = request;
   const from = mailbox?.address ?? (account === null ? null : account.label || account.handle);
   const sequence = payload.kind === 'sequence' ? payload : null;
@@ -99,7 +104,7 @@ export function About({ request, payload }: { request: Request; payload: Payload
                       to: sequence.sending_hours.to,
                     }),
                     format.list(
-                      sequence.sending_hours.days.map((day) => format.day(weekday(day)).slice(0, 3)),
+                      sequence.sending_hours.days.map((day) => weekdayFormat.format(new Date(weekday(day)))),
                     ),
                   ].join(separator),
                 },

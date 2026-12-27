@@ -75,9 +75,11 @@ export function Notes({ product }: { product: Product }) {
     refresh: ['agent.note_list'],
     onDone: () => tell(t('productProfile.note.removed')),
   });
+  const { whyNot: saveWhyNot } = useAct('agent.note_save');
   return (
     <Card
       title={t('productProfile.note.title')}
+      level={2}
       note={t('productProfile.note.sub')}
       anchor="notes"
       actions={
@@ -86,6 +88,8 @@ export function Notes({ product }: { product: Product }) {
           icon="plus"
           size="small"
           anchor="add-note"
+          disabled={saveWhyNot !== null}
+          reason={saveWhyNot ?? undefined}
           call={{ operation: 'agent.note_save', input: { product_id: product.id } }}
           onPress={() => setOpen('new')}
         />
@@ -144,6 +148,8 @@ export function Notes({ product }: { product: Product }) {
                       kind="ghost"
                       icon="edit"
                       anchor={`edit-note-${note_id}`}
+                      disabled={saveWhyNot !== null}
+                      reason={saveWhyNot ?? undefined}
                       call={{ operation: 'agent.note_save', input: { note_id } }}
                       onPress={() => setOpen(note)}
                     />

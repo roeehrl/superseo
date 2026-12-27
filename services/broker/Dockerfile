@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # The two images of the browser side (25 section 3), built from the root of the repository:
 #
 #   docker build -f services/broker/Dockerfile --target broker --build-arg RELEASE=<release> -t <name> .

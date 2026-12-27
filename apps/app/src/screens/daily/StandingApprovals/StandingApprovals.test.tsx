@@ -1,6 +1,15 @@
 import type { InputOf } from '@superseo/screens/define';
-import { type Answers, away, broken, needsConfirm, ok, refused, stuck } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  refused,
+  stuck,
+} from '@superseo/screens/testing';
+import { fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import { sample } from '../ApprovalDetail/sample.ts';
@@ -88,18 +97,40 @@ describe('the page', () => {
     );
   });
 
-  it('names what went out by itself, under which one', async () => {
-    const drawn = await draw();
+  it('names what went out by itself across all standing approvals, even on Proposed tab', async () => {
+    const drawn = await draw({ state: 'proposed' });
     const out = part('went-out');
     expect(out.getByRole('link', { name: 'What is in 0.9, and when' }).getAttribute('href')).toBe(
       `/placements/${ids.notePlaced}`,
     );
     expect(out.getByText(/Seen live/)).not.toBeNull();
     expect(drawn.api.callsOf('standing.release_list')[0]?.input).toEqual({
-      standing_approval_id: ids.bluesky,
       state: 'left',
-      limit: 3,
+      limit: 10,
     });
+  });
+
+  it('shows the tabs of Approvals with Standing chosen', async () => {
+    await draw();
+    expect(page.getByTestId('approvals-tab-pending').getAttribute('href')).toBe('/approvals');
+    expect(page.getByTestId('approvals-tab-approved').getAttribute('href')).toBe('/approvals?state=approved');
+    expect(page.getByTestId('approvals-tab-sent_back').getAttribute('href')).toBe(
+      '/approvals?state=sent_back',
+    );
+    expect(page.getByTestId('approvals-tab-expired').getAttribute('href')).toBe('/approvals?state=expired');
+    expect(page.getByTestId('approvals-tab-standing').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows Runs alone until and First stop as visible text', async () => {
+    await draw();
+    const summary = part('runs-alone-summary');
+    expect(
+      summary.getByText('Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (MrFix · Email outreach)'),
+    ).not.toBeNull();
+    expect(
+      summary.getByText('MrFix: Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (Email outreach)'),
+    ).not.toBeNull();
+    expect(summary.getByText('hopsesh: Runs alone until Mon 1 Feb.')).not.toBeNull();
   });
 
   it('has the closed lists whole', async () => {
@@ -145,13 +176,23 @@ describe('the tabs and the filter', () => {
     expect(listsOf(drawn).at(-1)?.states).toEqual(['declined']);
   });
 
-  it('keeps to one product, and never asks before it knows which', async () => {
-    const drawn = await draw({ product: 'hopsesh' });
+  it('keeps to one product even when the horizon cannot be read', async () => {
+    const drawn = await draw({ product: 'hopsesh' }, { 'queue.runway_get': broken });
     const asked = listsOf(drawn);
     expect(asked.length).toBeGreaterThan(0);
     expect(asked.every(({ product_id }) => product_id === ids.hopsesh)).toBe(true);
     await drawn.press('All products');
     expect(drawn.address()).toBe('/standing');
+    drawn.unmount();
+
+    const refusedDrawn = await draw({ product: 'hopsesh' }, { 'queue.runway_get': refused('role', 'No') });
+    expect(listsOf(refusedDrawn).every(({ product_id }) => product_id === ids.hopsesh)).toBe(true);
+  });
+
+  it('shows the product list failure instead of all products when filtering by product', async () => {
+    const drawn = await draw({ product: 'hopsesh' }, { 'product.list': broken });
+    expect(drawn.api.callsOf('standing.list')).toHaveLength(0);
+    expect(page.getAllByRole('button', { name: 'Retry' }).length).toBeGreaterThan(0);
   });
 
   it('says that there is no such product, and shows them all', async () => {
@@ -173,6 +214,7 @@ describe('the tabs and the filter', () => {
             next_cursor: cursor === undefined ? 'more' : null,
             counts: { ...counts, active: 2 },
             approver: { rule: 'any_member', members: [] },
+            choices: null,
           }),
       },
     );
@@ -184,13 +226,16 @@ describe('the tabs and the filter', () => {
 
 describe('the states', () => {
   it('says that nothing is given yet, and offers what is proposed', async () => {
-    await draw({}, { 'standing.list': listed([], { active: 0, paused: 0 }) });
+    await draw(
+      {},
+      { 'standing.list': listed([], { active: 0, paused: 0 }), 'standing.release_list': releases([]) },
+    );
     expect(title()).toBe('No standing approval is working. One is proposed.');
     expect(page.getByText(/which is a complete way to use the platform\. One is proposed/)).not.toBeNull();
     expect(page.getByRole('link', { name: 'Read what is proposed' }).getAttribute('href')).toBe(
       '/standing?state=proposed',
     );
-    expect(page.getByText('Nothing has left under the standing approvals listed here.')).not.toBeNull();
+    expect(page.getByText('Nothing has left by itself yet.')).not.toBeNull();
   });
 
   it('says it where there is none at all, and where the filter empties it', async () => {
@@ -280,16 +325,45 @@ describe('a card', () => {
     expect(page.getByTestId(`no-longer-${ids.nordic}`).textContent).toContain('The account was removed.');
   });
 
-  it('asks for a person where one ends soon', async () => {
-    await draw(
+  it('asks for a person where one ends soon and counts calendar days left accurately', async () => {
+    const endingNotice = {
+      notification_id: fixedId('notification', 'ending'),
+      event: 'standing.ending_soon',
+      urgency: 'needs_you' as const,
+    };
+    const drawn = await draw(
       {},
       {
-        'standing.list': listed([{ ...working, ends_soon: true, ends_at: '2027-01-14T12:00:00.000Z' }]),
+        'standing.list': listed([
+          { ...working, ends_soon: true, ends_at: '2027-01-14T12:00:00.000Z', notice: endingNotice },
+        ]),
+        'notification.snooze': ok(sample('notification.snooze', {})),
       },
     );
     const card = part(`standing-${ids.bluesky}`);
     expect(card.getByText('Needs you')).not.toBeNull();
     expect(card.getByText('It ends on Thu 14 Jan, and is never renewed by default.')).not.toBeNull();
+    expect(card.getByText(/ends Thu 14 Jan, 2 days/)).not.toBeNull();
+    await click(drawn, `leave-${ids.bluesky}`);
+    fireEvent.change(part('leave').getByLabelText(/^Until/), { target: { value: '2027-01-18' } });
+    await drawn.settle();
+    await click(drawn, 'leave-do');
+    expect(drawn.api.callsOf('notification.snooze')[0]?.input).toEqual({
+      notification_id: endingNotice.notification_id,
+      until: '2027-01-18',
+    });
+  });
+
+  it('stops leaving a paused standing approval notice early', async () => {
+    const drawn = await draw(
+      { state: 'paused' },
+      { 'notification.snooze': ok(sample('notification.snooze', {})) },
+    );
+    await click(drawn, `leave-end-${ids.mastodon}`);
+    expect(drawn.api.callsOf('notification.snooze')[0]?.input).toEqual({
+      notification_id: paused.notice?.notification_id,
+      until: null,
+    });
   });
 });
 

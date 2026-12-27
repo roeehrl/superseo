@@ -97,6 +97,9 @@ sign() {
     [ "${#found[@]}" = 1 ] && [ -f "${found[0]}" ] || fail "Name the key that signs: SUPERSEO_RELEASE_KEY=<id>. They are in $secret"
     key_id="$(basename "${found[0]}" .key)"
   fi
+  if [ -n "$new_key" ]; then
+    [ "$new_key" = "$key_id" ] || fail "The platform takes a new key with a release that it signed itself: SUPERSEO_RELEASE_KEY=$new_key"
+  fi
   out="${out:-runner-$version}"
   mkdir -p "$out/install"
   printf 'superseo runner release 1\n%s\ncontainer=%s' "$version" "$digest" >"$work/release"
@@ -113,7 +116,6 @@ sign() {
       more+=",\"signed_by\":{\"signing_key_id\":\"$by\",\"signature\":\"$by_signature\"}"
     fi
     more+='}'
-    [ "$new_key" = "$key_id" ] || fail "The platform takes a new key with a release that it signed itself: SUPERSEO_RELEASE_KEY=$new_key"
   fi
   [ -z "$notes" ] || more+=",\"notes\":\"$(in_json "$notes")\""
   printf '{"version":"%s","channel":"%s","commit_sha":"%s","images":{"container":"%s"},"signature":"%s","signing_key_id":"%s"%s}\n' \

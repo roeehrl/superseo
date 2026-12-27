@@ -6,7 +6,7 @@ import { ActButton } from '@superseo/screens/answer';
 import type { DataOf, InputOf } from '@superseo/screens/define';
 import type { Form } from '@superseo/screens/form';
 import { Cols, Field, Input, Stack, Textarea } from '@superseo/ui';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Listed = DataOf<'main', 'approval.list'>['items'][number];
 type ProposeForm = Form<InputOf<'main', 'standing.propose'>, DataOf<'main', 'standing.propose'>>;
@@ -51,6 +51,13 @@ export function useMade(form: ProposeForm, open: (standing: string) => void): vo
 
 const wholeNumber = (text: string): number | null => (/^\d{1,6}$/.test(text.trim()) ? Number(text) : null);
 
+/** Parses a non-negative dollar amount (up to 2 decimal places) into integer cents. */
+const decimalCents = (text: string): number | undefined => {
+  const trimmed = text.trim();
+  if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(trimmed)) return undefined;
+  return Math.round(Number(trimmed) * 100);
+};
+
 export interface ProposeWords {
   readonly day: string;
   readonly week: string;
@@ -65,6 +72,9 @@ export function ProposeFields({ form, words }: { form: ProposeForm; words: Propo
   const caps = form.field('caps');
   const budget = form.field('budget_cents');
   const reason = form.field('reason');
+  const [budgetText, setBudgetText] = useState(() =>
+    budget.value === undefined ? '' : String(budget.value / 100),
+  );
   const setCap = (change: { per_day?: number | null; per_week?: number | null }) =>
     caps.onChange({ ...caps.value, ...change });
   const hasCap = caps.value?.per_day != null || caps.value?.per_week != null;
@@ -80,7 +90,7 @@ export function ProposeFields({ form, words }: { form: ProposeForm; words: Propo
             anchor="cap-day"
           />
         </Field>
-        <Field label={words.week}>
+        <Field label={words.week} error={caps.error}>
           <Input
             type="number"
             value={caps.value?.per_week?.toString() ?? ''}
@@ -91,10 +101,10 @@ export function ProposeFields({ form, words }: { form: ProposeForm; words: Propo
         <Field label={words.money} hint={words.money_about} error={budget.error}>
           <Input
             type="number"
-            value={budget.value === undefined ? '' : String(budget.value / 100)}
+            value={budgetText}
             onChange={(text) => {
-              const dollars = wholeNumber(text);
-              budget.onChange(dollars === null ? undefined : dollars * 100);
+              setBudgetText(text);
+              budget.onChange(decimalCents(text));
             }}
             anchor="standing-budget"
           />

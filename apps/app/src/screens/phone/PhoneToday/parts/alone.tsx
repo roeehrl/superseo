@@ -1,6 +1,6 @@
 /** The first part of Today: what has stopped, how long the rest runs alone, and what moves the first stop. */
-import { Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import { ListReading } from '@superseo/screens/answer';
+import type { Read, ReadPages } from '@superseo/screens/data';
 import type { DataOf } from '@superseo/screens/define';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { UrgencyMark, useLeftWords } from '@superseo/screens/records';
@@ -90,7 +90,7 @@ export function Stopped({
   standing,
   runway,
 }: {
-  notices: Read<StopNotices>;
+  notices: ReadPages<StopNotices>;
   standing: Read<Standings>;
   runway: Read<Runway>;
 }) {
@@ -99,8 +99,7 @@ export function Stopped({
   const movePage = useMovePage();
   const leftWords = useLeftWords();
   // The first stop that comes near is a notice too, and it is the mark on the line under this.
-  const told =
-    notices.state === 'ready' ? notices.data.items.filter(({ event }) => event !== 'runway.low') : [];
+  const told = notices.state === 'ready' ? notices.items.filter(({ event }) => event !== 'runway.low') : [];
   const said = new Set(told.map(({ record }) => record.id));
   const paused =
     standing.state === 'ready'
@@ -116,10 +115,17 @@ export function Stopped({
       : [];
   const count = told.length + paused.length + streams.length;
   // While nothing is known to have stopped, nothing says that something has.
-  if (count === 0) return <Reading read={notices}>{() => null}</Reading>;
+  if (count === 0)
+    return (
+      <ListReading read={notices} empty={null}>
+        {() => null}
+      </ListReading>
+    );
   return (
     <Card title={t('phoneToday.stopped.title')} level={2} body="flush" edge="magenta" anchor="stopped">
-      <Reading read={notices}>{() => null}</Reading>
+      <ListReading read={notices} empty={null}>
+        {() => null}
+      </ListReading>
       <List label={t('phoneToday.stopped.title')}>
         {told.map((notice, index) => (
           <StopRow key={notice.id} notice={notice} last={index === count - 1} />
@@ -212,7 +218,7 @@ export function RunsAlone({
       <AloneLine runway={runway} title={t('phoneToday.alone.title')}>
         {stop === null ? (
           <Text size="small" tone="dim">
-            {t('phoneToday.alone.none')}
+            {t('phoneToday.alone.no_stop')}
           </Text>
         ) : (
           <Col gap={4} anchor="first-stop" label={t('phoneToday.alone.stop')}>

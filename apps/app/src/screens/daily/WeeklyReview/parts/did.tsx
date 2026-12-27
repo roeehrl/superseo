@@ -1,10 +1,10 @@
 /** 2. What the week brought: counts with their source and date, never a rate from one week. */
-import { gapWord } from '@superseo/i18n';
+import { gapWord, type NumberGap } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
 import { Card, Col, Kpis, Link, SectionHead, Stack, Table, Text } from '@superseo/ui';
-import { noon, useProductOf, useStandingName, type Week } from './week.tsx';
+import { useProductOf, useStandingName, type Week } from './week.tsx';
 
 const { useRead, useGo } = screenHooks('WeeklyReview');
 
@@ -14,7 +14,7 @@ const cents = 10_000;
 function Figures({ week }: { week: Week }) {
   const { t, format } = useWords();
   const { how_it_did: did, ends_on } = week;
-  const from = (source: string) => <SourceMark from={[{ source, through: noon(ends_on) }]} />;
+  const from = (source: string) => <SourceMark from={[{ source, through: ends_on }]} />;
   const number = (value: number) => format.number(value);
   const under = (says: string, source: string) => (
     <Col gap={4}>
@@ -95,11 +95,17 @@ function Brought({ week }: { week: Week }) {
     },
     { events: ['placement.*'] },
   );
-  const says = (value: number | null) =>
-    value === null ? gapWord(locale, 'not_in_yet') : format.number(value);
+  const gapOf = (state: Value['state']): NumberGap =>
+    state === 'not_connected' || state === 'turned_off'
+      ? 'not_connected'
+      : state === 'withheld'
+        ? 'not_reported'
+        : 'not_in_yet';
+  const says = (value: number | null, state: Value['state']) =>
+    value === null ? gapWord(locale, gapOf(state)) : format.number(value);
   const shown = (one: Value) => {
-    if (one.value !== null) return says(one.value);
-    const gap = one.state === 'not_connected' ? 'not_connected' : 'not_in_yet';
+    if (one.value !== null) return says(one.value, one.state);
+    const gap = gapOf(one.state);
     return (
       <MissingNumber
         gone={{
@@ -135,25 +141,20 @@ function Brought({ week }: { week: Week }) {
                 head: t('weeklyReview.did.value'),
                 numeric: true,
                 cell: shown,
-                text: (one) => says(one.value),
+                text: (one) => says(one.value, one.state),
               },
               {
                 key: 'previous',
                 head: t('weeklyReview.did.previous'),
                 numeric: true,
-                cell: (one) => says(one.previous),
+                cell: (one) => says(one.previous, one.state),
+                text: (one) => says(one.previous, one.state),
               },
               {
                 key: 'source',
                 head: t('weeklyReview.did.from'),
                 share: 2,
-                cell: (one) => (
-                  <SourceMark
-                    from={[
-                      { source: one.source, through: one.last_day === null ? null : noon(one.last_day) },
-                    ]}
-                  />
-                ),
+                cell: (one) => <SourceMark from={[{ source: one.source, through: one.last_day }]} />,
                 text: (one) => one.source,
               },
             ]}
@@ -190,9 +191,7 @@ function Placed({ week }: { week: Week }) {
                   ? t('weeklyReview.did.no_clicks')
                   : t('weeklyReview.did.clicks', { count: summary.clicks })}
               </Text>
-              <SourceMark
-                from={[{ source: t('weeklyReview.did.source.live'), through: noon(week.ends_on) }]}
-              />
+              <SourceMark from={[{ source: t('weeklyReview.did.source.live'), through: week.ends_on }]} />
             </Stack>
           )
         }
@@ -257,8 +256,8 @@ export function HowItDid({ week }: { week: Week }) {
       <SectionHead title={t('weeklyReview.did.title')} index="02" />
       <Text tone="dim">
         {t('weeklyReview.did.about', {
-          from: format.day(noon(week.week)),
-          to: format.day(noon(week.ends_on)),
+          from: format.day(week.week),
+          to: format.day(week.ends_on),
         })}
       </Text>
       <Figures week={week} />

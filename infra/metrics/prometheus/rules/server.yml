@@ -27,12 +27,14 @@ groups:
         labels:
           level: warn
           runbook: The disk fills
+          runbook_file: disk-fills.md
           says: 'Over 70% of the {{ $labels.disk }} disk is used'
       - alert: DiskNearlyFull
         expr: superseo:disk_used_ratio > 0.85
         labels:
           level: page
           runbook: The disk fills
+          runbook_file: disk-fills.md
           says: 'Over 85% of the {{ $labels.disk }} disk is used'
 
   - name: database

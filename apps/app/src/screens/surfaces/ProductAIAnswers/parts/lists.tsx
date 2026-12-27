@@ -1,0 +1,412 @@
+/** Named products, prompts with most to gain, typical answer, cited sources, and plan items. Chapter 18a §10.2. */
+import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { Outside, RouteMark, TierMark } from '@superseo/screens/records';
+import { Button, Card, Chip, Empty, Field, Link, Row, Select, Stack, Table, Text } from '@superseo/ui';
+import { useState } from 'react';
+import { Asking } from './shared.tsx';
+
+const { useRead, useReadPages, useAct, useGo } = screenHooks('ProductAIAnswers');
+
+type NamedItem = DataOf<'main', 'sample.named_list'>['items'][number];
+
+function MergeNamedDialog({
+  target,
+  candidates,
+  onClose,
+  onDone,
+}: {
+  target: NamedItem;
+  candidates: readonly NamedItem[];
+  onClose: () => void;
+  onDone: (says: string) => void;
+}) {
+  const { t } = useWords();
+  const options = candidates.filter((one) => one.id !== target.id);
+  const [into, setInto] = useState(options[0]?.id ?? '');
+  const mergeAct = useAct('sample.named_update', {
+    refresh: ['sample.named_list'],
+    onDone: () => {
+      onDone(t('productAIAnswers.named.updated'));
+      onClose();
+    },
+  });
+
+  return (
+    <Asking
+      title={t('productAIAnswers.named.merge_one', { name: target.name })}
+      closeLabel={t('productAIAnswers.close')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button label={t('productAIAnswers.cancel')} onPress={onClose} anchor="cancel-merge" />
+          <ActButton
+            act={mergeAct}
+            input={{ named_product_id: target.id, merge_into: into }}
+            label={t('productAIAnswers.named.merge_submit')}
+            kind="ink"
+            anchor="confirm-merge"
+          />
+        </>
+      }
+    >
+      <Field label={t('productAIAnswers.named.merge_into')}>
+        <Select
+          value={into}
+          onChange={setInto}
+          options={options.map((one) => ({ value: one.id, label: one.name }))}
+          closeLabel={t('productAIAnswers.close')}
+          anchor="merge-into-select"
+        />
+      </Field>
+    </Asking>
+  );
+}
+
+export function AnswersLists({
+  productId,
+  productKey,
+  window,
+  engine,
+  onDone,
+}: {
+  productId: string;
+  productKey: string;
+  window: string;
+  engine: string | null;
+  onDone: (says: string) => void;
+}) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const [merging, setMerging] = useState<NamedItem | null>(null);
+
+  const named = useReadPages(
+    'sample.named_list',
+    {
+      product_id: productId,
+      window: window as '28d',
+      ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
+      limit: 50,
+    },
+    { events: ['round.*'] },
+  );
+  const prompts = useReadPages(
+    'sample.prompt_list',
+    {
+      product_id: productId,
+      window: window as '28d',
+      ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
+      sort: 'most_to_gain',
+      limit: 10,
+    },
+    { events: ['round.*'] },
+  );
+  const sources = useReadPages(
+    'sample.source_list',
+    {
+      product_id: productId,
+      window: window as '28d',
+      ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
+      limit: 10,
+    },
+    { events: ['round.*'] },
+  );
+  const plan = useRead(
+    'plan.get',
+    { product_id: productId, surface: 'answers', states: ['proposed'] },
+    { events: ['plan_item.*', 'decision.*'] },
+  );
+
+  const typicalSampleId =
+    prompts.items.flatMap((p) => p.runs).find((r) => r.state !== 'failed' && r.state !== 'not_read')
+      ?.sample_id ?? null;
+
+  const typical = useRead('sample.get', typicalSampleId === null ? null : { sample_id: typicalSampleId }, {
+    events: ['round.*'],
+  });
+
+  const namedUpdate = useAct('sample.named_update', {
+    refresh: ['sample.named_list'],
+    onDone: () => onDone(t('productAIAnswers.named.updated')),
+  });
+  const acceptItem = useAct('plan.item_accept', {
+    refresh: ['plan.get'],
+    onDone: () => onDone(t('productAIAnswers.plan.accepted')),
+  });
+
+  return (
+    <Stack gap={16}>
+      <Card level={2} title={t('productAIAnswers.named.title')}>
+        <ActAnswer act={namedUpdate} label={t('productAIAnswers.named.confirm')} />
+        <ListReading read={named} empty={<Empty icon="people">{t('productAIAnswers.named.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('productAIAnswers.named.title')}
+              rows={items}
+              keyOf={(row) => row.id}
+              anchorOf={(row) => `named-${row.id}`}
+              columns={[
+                { key: 'name', head: t('productAIAnswers.named.name'), cell: (row) => row.name },
+                {
+                  key: 'share',
+                  head: t('productAIAnswers.named.share'),
+                  numeric: true,
+                  cell: (row) =>
+                    row.value !== null
+                      ? format.percent(row.value)
+                      : `${format.number(row.count)} / ${format.number(row.base)}`,
+                },
+                {
+                  key: 'state',
+                  head: t('productAIAnswers.named.state'),
+                  cell: (row) =>
+                    row.is_ours ? (
+                      <Chip state="sea">{t('productAIAnswers.named.ours')}</Chip>
+                    ) : row.is_competitor ? (
+                      <Chip state="plain">{t('productAIAnswers.named.competitor')}</Chip>
+                    ) : row.confirmed_at === null ? (
+                      <Chip state="watch">{t('productAIAnswers.named.unconfirmed')}</Chip>
+                    ) : (
+                      <Chip state="plain">{t('productAIAnswers.named.other')}</Chip>
+                    ),
+                },
+                {
+                  key: 'actions',
+                  head: t('productAIAnswers.actions'),
+                  quiet: true,
+                  cell: (row) =>
+                    row.is_ours ? null : (
+                      <Row wrap gap={6}>
+                        {!row.is_competitor ? (
+                          <ActButton
+                            act={namedUpdate}
+                            input={{ named_product_id: row.id, is_competitor: true }}
+                            label={t('productAIAnswers.named.confirm')}
+                            name={t('productAIAnswers.named.confirm_one', { name: row.name })}
+                            size="small"
+                            elsewhere
+                            anchor={`named-confirm-${row.id}`}
+                          />
+                        ) : null}
+                        {items.length > 1 ? (
+                          <Button
+                            label={t('productAIAnswers.named.merge')}
+                            name={t('productAIAnswers.named.merge_one', { name: row.name })}
+                            size="small"
+                            onPress={() => setMerging(row)}
+                            anchor={`named-merge-${row.id}`}
+                          />
+                        ) : null}
+                      </Row>
+                    ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      <Card
+        level={2}
+        title={t('productAIAnswers.prompts.title')}
+        actions={
+          <Button
+            label={t('productAIAnswers.open_prompts')}
+            size="small"
+            kind="ghost"
+            href={go.to('AnswerPrompt', { product: productKey })}
+          />
+        }
+      >
+        <ListReading read={prompts} empty={<Empty icon="chat">{t('productAIAnswers.prompts.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('productAIAnswers.prompts.title')}
+              rows={items}
+              keyOf={(row) => row.id}
+              anchorOf={(row) => `prompt-${row.id}`}
+              columns={[
+                { key: 'text', head: t('productAIAnswers.prompts.prompt'), cell: (row) => row.text },
+                {
+                  key: 'others_only',
+                  head: t('productAIAnswers.prompts.others_only'),
+                  numeric: true,
+                  cell: (row) => format.number(row.others_only),
+                },
+                {
+                  key: 'share',
+                  head: t('productAIAnswers.prompts.share'),
+                  numeric: true,
+                  cell: (row) =>
+                    row.share.value !== null
+                      ? format.percent(row.share.value)
+                      : `${format.number(row.share.named)} / ${format.number(row.share.answers)}`,
+                },
+                {
+                  key: 'open',
+                  head: t('productAIAnswers.actions'),
+                  quiet: true,
+                  cell: (row) => (
+                    <Link href={go.to('AnswerPrompt', { product: productKey, prompt: row.id })}>
+                      {t('productAIAnswers.prompts.open')}
+                    </Link>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      <Card level={2} title={t('productAIAnswers.answer.title')} anchor="answer">
+        {typicalSampleId === null ? (
+          <Empty icon="chat">{t('productAIAnswers.answer.empty')}</Empty>
+        ) : (
+          <Reading read={typical}>
+            {(data) => {
+              const outsideText = typical.outside.find((o) => o.source === `sample:${data.sample.id}`);
+              return (
+                <Stack gap={8}>
+                  <Row wrap gap={8}>
+                    <Chip state="plain">{data.sample.engine_name}</Chip>
+                    {data.sample.asked_at !== null ? (
+                      <Text size="small" tone="dim">
+                        {format.dateTime(data.sample.asked_at)}
+                      </Text>
+                    ) : null}
+                  </Row>
+                  {data.text === 'missing' ? (
+                    <Text size="small" tone="dim">
+                      {t('productAIAnswers.answer.missing')}
+                    </Text>
+                  ) : outsideText !== undefined ? (
+                    <Outside text={outsideText} />
+                  ) : (
+                    <Text size="small" tone="faint">
+                      {t('productAIAnswers.answer.empty')}
+                    </Text>
+                  )}
+                </Stack>
+              );
+            }}
+          </Reading>
+        )}
+      </Card>
+
+      <Card
+        level={2}
+        title={t('productAIAnswers.sources.title')}
+        actions={
+          <Button
+            label={t('productAIAnswers.open_sources')}
+            size="small"
+            kind="ghost"
+            href={go.to('AnswerSources', { product: productKey })}
+          />
+        }
+      >
+        <ListReading read={sources} empty={<Empty icon="link">{t('productAIAnswers.sources.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('productAIAnswers.sources.title')}
+              rows={items}
+              keyOf={(row) => row.id}
+              anchorOf={(row) => `source-${row.id}`}
+              columns={[
+                {
+                  key: 'url',
+                  head: t('productAIAnswers.sources.url'),
+                  cell: (row) => (
+                    <Text size="small" face="mono">
+                      {row.host}
+                    </Text>
+                  ),
+                },
+                { key: 'kind', head: t('productAIAnswers.sources.kind'), cell: (row) => row.kind },
+                {
+                  key: 'us',
+                  head: t('productAIAnswers.sources.us'),
+                  cell: (row) => (
+                    <Chip state={row.names_us === 'yes' ? 'fair' : row.names_us === 'no' ? 'foul' : 'plain'}>
+                      {row.names_us === 'yes'
+                        ? t('productAIAnswers.sources.yes')
+                        : row.names_us === 'no'
+                          ? t('productAIAnswers.sources.no')
+                          : t('productAIAnswers.sources.unknown')}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'share',
+                  head: t('productAIAnswers.sources.share'),
+                  numeric: true,
+                  cell: (row) =>
+                    row.value !== null
+                      ? format.percent(row.value)
+                      : `${format.number(row.count)} / ${format.number(row.base)}`,
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      </Card>
+
+      <Card
+        level={2}
+        title={t('productAIAnswers.plan.title')}
+        actions={
+          <Button
+            label={t('productAIAnswers.open_plan')}
+            size="small"
+            kind="ghost"
+            href={go.to('ProductPlan', { product: productKey })}
+          />
+        }
+      >
+        <ActAnswer act={acceptItem} label={t('productAIAnswers.plan.accept')} />
+        <Reading read={plan}>
+          {(data) =>
+            data.items.length === 0 ? (
+              <Empty icon="compass">{t('productAIAnswers.plan.empty')}</Empty>
+            ) : (
+              <Stack gap={12}>
+                {data.items.map((item) => (
+                  <Row key={item.id} justify="spread" wrap gap={12}>
+                    <Stack gap={4}>
+                      <Text weight={600}>{item.title}</Text>
+                      <Text size="small" tone="dim">
+                        {item.reason}
+                      </Text>
+                      <Row wrap gap={6}>
+                        {item.route !== null ? <RouteMark route={item.route} /> : null}
+                        {item.text_tier !== null ? <TierMark tier={item.text_tier} /> : null}
+                      </Row>
+                    </Stack>
+                    <ActButton
+                      act={acceptItem}
+                      input={{ item_id: item.id }}
+                      label={t('productAIAnswers.plan.accept')}
+                      name={t('productAIAnswers.plan.accept_one', { title: item.title })}
+                      size="small"
+                      elsewhere
+                      anchor={`plan-accept-${item.id}`}
+                    />
+                  </Row>
+                ))}
+              </Stack>
+            )
+          }
+        </Reading>
+      </Card>
+
+      {merging === null ? null : (
+        <MergeNamedDialog
+          target={merging}
+          candidates={named.items}
+          onClose={() => setMerging(null)}
+          onDone={onDone}
+        />
+      )}
+    </Stack>
+  );
+}

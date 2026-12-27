@@ -4,6 +4,7 @@
  */
 import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import type { FieldProps } from '@superseo/screens/form';
+import { dayIn, plusDays } from '@superseo/screens/records';
 import { Col, Cols, DateInput, Field, Input, Segments } from '@superseo/ui';
 import { useState } from 'react';
 
@@ -15,12 +16,16 @@ export const dayOf = (at: string | number): string => new Date(at).toISOString()
 export const momentOf = (day: string): string => `${day}T12:00:00.000Z`;
 /** The days that a yes of now may name, from tomorrow to the longest period. */
 export const endsBetween = (now: number) => ({
-  min: dayOf(now + dayMs),
-  usual: dayOf(now + standingLimits.default_days * dayMs),
-  max: dayOf(now + (standingLimits.max_days - 0.5) * dayMs),
+  min: plusDays(dayOf(now), 1),
+  usual: plusDays(dayOf(now), standingLimits.default_days),
+  max: plusDays(dayOf(now), standingLimits.max_days - 1),
 });
-export const daysUntil = (at: string, now: number): number =>
-  Math.max(0, Math.ceil((new Date(at).getTime() - now) / dayMs));
+/** Whole calendar days from `now` to `at` in `zone`. */
+export const daysUntil = (at: string, now: number, zone = 'UTC'): number => {
+  const from = Date.parse(`${dayIn(now, zone)}T00:00:00.000Z`);
+  const to = Date.parse(`${dayIn(at, zone)}T00:00:00.000Z`);
+  return Math.max(0, Math.round((to - from) / dayMs));
+};
 
 export interface Caps {
   readonly per_day?: number | null | undefined;

@@ -225,6 +225,7 @@ const answers: Answers<'main'> = {
     next_cursor: null,
     counts: { proposed: 1, active: 3, paused: 0, ended: 0, declined: 0 },
     approver,
+    choices: null,
   }),
   'draft.list': ok({
     items: [
@@ -495,35 +496,81 @@ describe('a standing approval', () => {
 });
 
 describe('who may approve', () => {
-  it('shows the rule and who it lets', async () => {
-    await draw();
+  it('shows the rule, who it lets, and a link to Settings without inline editing', async () => {
+    await draw({}, {}, 'admin');
     const rule = page.getByTestId('approver-rule');
     expect(rule.textContent).toContain('Any member');
     expect(rule.textContent).toContain('Dana Reyes');
-    expect(page.getByTestId('change-rule').getAttribute('aria-disabled')).toBe('true');
     expect(within(rule).getByText('Settings').getAttribute('href')).toBe('/settings');
+    expect(page.queryByTestId('change-rule')).toBeNull();
+    expect(page.queryByTestId('set-rule')).toBeNull();
   });
 
-  it('changes it as an admin, only after the yes, and says what paused', async () => {
-    const drawn = await draw(
-      { 'settings.approver_rule_set': needsConfirm('Two standing approvals would pause.') },
-      {},
-      'admin',
+  it('keeps heading levels from jumping h1 to h3', async () => {
+    const checkLevels = () => {
+      const headings = page.getAllByRole('heading');
+      const levels = headings.map((el) => Number(el.getAttribute('aria-level') ?? el.tagName.slice(1)));
+      for (let i = 1; i < levels.length; i++)
+        expect((levels[i] ?? 1) - (levels[i - 1] ?? 1)).toBeLessThanOrEqual(1);
+    };
+    const drawn = await draw();
+    checkLevels();
+    drawn.unmount();
+    await draw({
+      'approval.list': ok(sample('approval.list', { items: [], next_cursor: null, summary: null, approver })),
+    });
+    checkLevels();
+  });
+
+  it('hides internal chapter citations for never_standing requests', async () => {
+    await draw({
+      'approval.list': ok(
+        sample('approval.list', {
+          items: [
+            record(approvalSchema, {
+              id: post,
+              title: 'Needs own yes',
+              waits: {
+                because: 'never_standing',
+                says: '28 §2.2 keeps it out of every standing approval',
+                check: null,
+                breakpoint: null,
+                held_under: null,
+              },
+            }),
+          ],
+          next_cursor: null,
+          summary: null,
+          approver,
+        }),
+      ),
+    });
+    expect(page.getByTestId(`why-${post}`).textContent).not.toContain('28 §2.2');
+    expect(page.getByTestId(`why-${post}`).textContent).toContain(
+      'This kind always asks for a yes of its own.',
     );
-    await press(drawn, 'change-rule');
-    expect(page.getByTestId('set-rule').getAttribute('aria-disabled')).toBe('true');
-    await drawn.user.click(page.getByText('Admins only'));
-    await press(drawn, 'set-rule');
-    expect(drawn.api.callsOf('settings.approver_rule_set').map(({ confirm }) => confirm)).toEqual([false]);
-    drawn.api.answer({
-      'settings.approver_rule_set': ok({ approver_rule: 'admins', standing_approvals_paused: 2 }),
+  });
+
+  it('reads every page of draft.list to find a newer flagged draft', async () => {
+    await draw({
+      'draft.list': ({ cursor }) =>
+        ok({
+          items:
+            cursor === undefined
+              ? [record(draftSchema, { id: fixedId('draft', 'other'), version: 1, check_state: 'passed' })]
+              : [
+                  record(draftSchema, {
+                    id: draft,
+                    version: 3,
+                    version_id: newer,
+                    check_state: 'flagged',
+                    waiting_approval_id: post,
+                  }),
+                ],
+          next_cursor: cursor === undefined ? 'p2' : null,
+        }),
     });
-    await press(drawn, 'confirm-yes');
-    expect(drawn.api.callsOf('settings.approver_rule_set').at(-1)).toMatchObject({
-      input: { approver_rule: 'admins' },
-      confirm: true,
-    });
-    expect(text()).toContain('2 standing approvals paused');
+    expect(card(post).textContent).toContain('A check flagged it.');
   });
 });
 
@@ -656,12 +703,15 @@ describe('the states of the page', () => {
     expect(card(post)).not.toBeNull();
   });
 
-  it('is offline: the cards can be read', async () => {
+  it('is offline: the cards can be read, and write controls are disabled', async () => {
     const drawn = await draw();
     drawn.api.answer({ 'approval.list': away });
     drawn.api.isAway = true;
+    drawn.platform.setOnline(false);
     await drawn.event('approval.requested', { kind: 'approval', id: post });
     expect(card(post).textContent).toContain('A door tag says one thing');
+    expect(page.getByTestId(`approve-${post}`).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId(`withdraw-${post}`).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says on a card that its text could not be read, and keeps the rest', async () => {

@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # superseo/app (25 sections 2 and 6): the API, the admin API, the worker and the commands that run once. One image,
 # and the word after it says what runs: api, admin, worker, migrate, backup or ops.
 #
@@ -35,15 +34,15 @@ RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=secret,id=nime
   && chmod -R u=rwX,go=rX /app
 
 FROM ${NODE_IMAGE}
-# ffmpeg and ffprobe read the demo videos that a check looks at. The libraries after them are those of pg_dump.
+# ffmpeg and ffprobe read the demo videos that a check looks at. age encrypts backups. The libraries after them are those of pg_dump.
 RUN apt-get update \
-  && apt-get install --yes --no-install-recommends ca-certificates ffmpeg libpq5 liblz4-1 libzstd1 \
+  && apt-get install --yes --no-install-recommends age=1.2.1-* ca-certificates ffmpeg libpq5 liblz4-1 libzstd1 \
   && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /opt/yarn-*
 COPY --from=postgres /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore \
   /usr/local/bin/
 RUN groupadd --gid 10001 superseo && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp superseo \
-  && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version
+  && age --version && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version
 COPY --from=source /app /app
 WORKDIR /app
 ARG RELEASE=development

@@ -31,6 +31,7 @@ export function InDispute({ plan, product }: { plan: Plan; product: Product }) {
   return (
     <Card
       title={t('productPlan.dispute.title')}
+      level={2}
       anchor="in-dispute"
       actions={<Chip state="watch">{t('productPlan.dispute.on_hold', { count: disputed.length })}</Chip>}
     >
@@ -89,6 +90,7 @@ export function RestsOn({ plan }: { plan: Plan }) {
   return (
     <Card
       title={title}
+      level={2}
       body="flush"
       anchor="rests-on"
       actions={
@@ -131,7 +133,7 @@ export function LeftOut({ plan, product }: { plan: Plan; product: Product }) {
   return (
     <>
       {left_out.length === 0 ? null : (
-        <Card title={t('productPlan.left_out.title')} body="flush" anchor="left-out">
+        <Card title={t('productPlan.left_out.title')} level={2} body="flush" anchor="left-out">
           <List label={t('productPlan.left_out.title')}>
             {left_out.map(({ what, why }, at) => (
               <ListRow
@@ -151,6 +153,7 @@ export function LeftOut({ plan, product }: { plan: Plan; product: Product }) {
       {earlier.length === 0 ? null : (
         <Card
           title={t('productPlan.earlier.title')}
+          level={2}
           note={format.number(earlier.length)}
           body="flush"
           anchor="earlier-items"

@@ -1,23 +1,25 @@
 /** What left the list with no answer of a person, and why: it expired, or its conversation went stale. 18b section 6.1. */
-import { Reading } from '@superseo/screens/answer';
+import { ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, List, ListRow } from '@superseo/ui';
 
-const { useRead, useGo } = screenHooks('PhoneToday');
+const { useReadPages, useGo } = screenHooks('PhoneToday');
 
 export function LeftTheList({ since }: { since: string }) {
   const { t, format } = useWords();
   const go = useGo();
-  const read = useRead(
+  const read = useReadPages(
     'approval.list',
     { states: ['expired', 'cancelled', 'void'], limit: 200 },
     { events: ['approval.*'] },
   );
+  useEveryPage(read);
   const from = new Date(since).getTime();
   const isNew = (at: string) => new Date(at).getTime() >= from;
   return (
-    <Reading read={read}>
-      {({ items }) => {
+    <ListReading read={read} empty={null}>
+      {(items) => {
         const gone = items.flatMap(({ id, title, expired_at, cancelled, voided }) => {
           // What a person withdrew is no news to them, and what something took the place of has not left.
           const why =
@@ -53,6 +55,6 @@ export function LeftTheList({ since }: { since: string }) {
           </Card>
         );
       }}
-    </Reading>
+    </ListReading>
   );
 }

@@ -63,6 +63,20 @@ test('a failed job is looked at and run again, and the agents of one organizatio
     tasks: [],
     secrets: [],
   });
+  await endsWell(platform, {
+    operations: ['job.ack'],
+    events: [],
+    tasks: [],
+    secrets: [],
+    orgId: tidewater.id,
+  });
+  await endsWell(platform, {
+    operations: ['job.schedule_set'],
+    events: [],
+    tasks: [],
+    secrets: [],
+    orgId: null,
+  });
 });
 
 test('one mailbox is stopped from its flag, the flag is closed, and the organization reads both', async ({

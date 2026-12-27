@@ -1,5 +1,12 @@
 import { approvalSchema } from '@superseo/api-contract/ops/main/approval';
+import { planChangeSchema, planEndSchema } from '@superseo/api-contract/ops/main/billing';
 import { draftCheckSchema, draftVersionSchema } from '@superseo/api-contract/ops/main/draft';
+import { dataDeletionSchema, organizationDeletionSchema } from '@superseo/api-contract/ops/main/org';
+import { promptSetPayloadSchema } from '@superseo/api-contract/ops/main/sample';
+import {
+  experimentStartPayloadSchema,
+  experimentStopPayloadSchema,
+} from '@superseo/api-contract/ops/main/store';
 import type { DataOf } from '@superseo/screens/define';
 import {
   type Answers,
@@ -424,6 +431,317 @@ describe('what the page shows', () => {
     expect(said('why')).toContain('Held for you');
     expect(said('why')).toContain('It names a rival.');
     expect(within(page.getByTestId('why')).getByText('First emails to studios.').closest('a')).not.toBeNull();
+  });
+
+  it('shows the short weekday names for sending hours', async () => {
+    await draw();
+    expect(said('about')).toContain('Mon, Tue, Wed and Thu');
+  });
+});
+
+describe('non-text and non-sequence payloads', () => {
+  const org = fixedId('org', 'codonic');
+  const promptId = fixedId('prompt', 'one');
+  const experimentId = fixedId('experiment', 'icon');
+  const sourceId = fixedId('source', 'play');
+
+  it('shows billing.plan_change with prices, tax notes, and limits', async () => {
+    const payload = planChangeSchema.parse({
+      changes: 'plan',
+      does: 'pay',
+      org_id: org,
+      organization: 'Codonic',
+      before: {
+        key: 'solo',
+        name: 'Solo',
+        per: null,
+        prices: [],
+      },
+      after: {
+        key: 'team',
+        name: 'Team',
+        per: 'month',
+        prices: [
+          { amount_cents: 14900, currency: 'USD', per: 'month', tax: 'added' },
+          { amount_cents: 149000, currency: 'EUR', per: 'year', tax: 'included' },
+        ],
+      },
+      limits: [
+        { key: 'products', name: 'Products', unit: 'count', before: 1, after: 5 },
+        { key: 'files_kept', name: 'Files kept', unit: 'bytes', before: 1_000_000_000, after: null },
+        { key: 'model_spend_day', name: 'Daily spend', unit: 'micros', before: 5_000_000, after: 25_000_000 },
+      ],
+      what: 'Move to Team',
+    });
+    await withRequest(
+      base({
+        operation: 'billing.plan_change',
+        title: 'Move to Team',
+        payload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const shown = said('payload');
+    expect(shown).toContain('Move to Team');
+    expect(shown).toContain('For Codonic');
+    expect(shown).toContain('By agreement');
+    expect(shown).toContain('$149.00 a month plus tax');
+    expect(shown).toContain('€1,490.00 a year, tax included');
+    expect(shown).toContain('After your yes, you pay for it on the payment page.');
+    expect(shown).toContain('No limit');
+    expect(shown).toContain('1 GB');
+    expect(shown).toContain('$25.00');
+  });
+
+  it('shows billing.cancel with prices and end date', async () => {
+    const payload = planEndSchema.parse({
+      changes: 'end',
+      org_id: org,
+      organization: 'Codonic',
+      before: {
+        key: 'team',
+        name: 'Team',
+        per: 'month',
+        prices: [{ amount_cents: 14900, currency: 'USD', per: 'month', tax: null }],
+      },
+      after: null,
+      ends_on: '2027-02-01',
+      at_once: false,
+      what: 'End Team plan',
+    });
+    await withRequest(
+      base({
+        operation: 'billing.cancel',
+        title: 'End Team plan',
+        payload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const shown = said('payload');
+    expect(shown).toContain('End Team plan');
+    expect(shown).toContain('$149.00 a month');
+    expect(shown).toContain('1 Feb 2027');
+  });
+
+  it('shows the at_once warning on billing.cancel when unpaid', async () => {
+    const payload = planEndSchema.parse({
+      changes: 'end',
+      org_id: org,
+      organization: 'Codonic',
+      before: {
+        key: 'team',
+        name: 'Team',
+        per: 'month',
+        prices: [{ amount_cents: 14900, currency: 'USD', per: 'month', tax: null }],
+      },
+      after: null,
+      ends_on: null,
+      at_once: true,
+      what: 'End Team plan',
+    });
+    await withRequest(
+      base({
+        operation: 'billing.cancel',
+        title: 'End Team plan',
+        payload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const shown = said('payload');
+    expect(shown).toContain('At once');
+    expect(shown).toContain('The last bill is not paid, so it ends at once.');
+  });
+
+  it('shows org.data_delete and org.delete with localized record kinds', async () => {
+    const dataDelete = dataDeletionSchema.parse({
+      deletes: 'data_class',
+      org_id: org,
+      organization: 'Codonic',
+      data_class: 'raw_files',
+      what: 'Delete raw collector files',
+      counts: [
+        { kind: 'raw_files', row_count: 14, size_bytes: 2_500_000 },
+        { kind: 'metric_values', row_count: 42, size_bytes: null },
+      ],
+    });
+    const first = await withRequest(
+      base({
+        operation: 'org.data_delete',
+        title: 'Delete raw files',
+        payload: dataDelete,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    expect(said('payload')).toContain('Raw collector files');
+    expect(said('payload')).toContain('Metric values');
+    expect(said('payload')).not.toContain('raw_files');
+    expect(said('payload')).toContain('2.5 MB');
+    expect(said('payload')).toContain('None');
+    expect(said('payload')).toContain('This cannot be undone.');
+    first.unmount();
+
+    const orgDelete = organizationDeletionSchema.parse({
+      deletes: 'organization',
+      org_id: org,
+      organization: 'Codonic',
+      what: 'Delete Codonic',
+      counts: [{ kind: 'chat_threads', row_count: 3, size_bytes: null }],
+    });
+    await withRequest(
+      base({
+        operation: 'org.delete',
+        title: 'Delete Codonic',
+        payload: orgDelete,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    expect(said('payload')).toContain('Chat threads');
+    expect(said('payload')).not.toContain('chat_threads');
+  });
+
+  it('shows sample.set_release with engines, changes, and prompts', async () => {
+    const payload = promptSetPayloadSchema.parse({
+      prompt_set_id: fixedId('prompt_set', 'v2'),
+      product_id: product,
+      version: 2,
+      setting: { country: 'US', language: 'en' },
+      prompts: [{ id: promptId, text: 'Best booking tool for studios?', runs: 3 }],
+      engines: [
+        { engine: 'chatgpt', interface: 'consumer', accounts: [{ id: account, handle: 'codonic' }] },
+        { engine: 'perplexity', interface: 'api', accounts: [] },
+      ],
+      runs_per_round: 6,
+      pacing: { conversations_per_account_per_hour: 1, hours_between_runs_of_a_prompt: 6 },
+      ends_on: '2027-03-01',
+      changes_from: {
+        version: 1,
+        added: ['Best booking tool for studios?'],
+        retired: ['Old studio question'],
+        ends_on: '2027-02-01',
+      },
+    });
+    await withRequest(
+      base({
+        operation: 'sample.set_release',
+        title: 'Release prompt set v2',
+        payload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const shown = said('payload');
+    expect(shown).toContain('chatgpt, signed in as codonic');
+    expect(shown).toContain('perplexity');
+    expect(shown).toContain('Against version 1');
+    expect(shown).toContain('Best booking tool for studios?');
+    expect(shown).toContain('Old studio question');
+    expect(shown).toContain('asked 3 times');
+  });
+
+  it('shows store.experiment_start and store.experiment_stop with localized element names', async () => {
+    const startPayload = experimentStartPayloadSchema.parse({
+      experiment_id: experimentId,
+      product_id: product,
+      store: 'app_store',
+      store_item_id: '123456',
+      source_id: sourceId,
+      locale: 'en-US',
+      element: 'screenshots',
+      route: 'api',
+      connection_id: fixedId('connection', 'apple'),
+      account: null,
+      field: null,
+      current_text: 'Old description',
+      variant: {
+        name: 'Variant B',
+        text: 'New description',
+        app_icon_name: 'AppIconAlt',
+        assets: [
+          {
+            id: fixedId('asset', 'shot'),
+            kind: 'screenshot',
+            name: 'Shot 1',
+            place: 1,
+            file_id: null,
+            video_url: null,
+          },
+        ],
+      },
+      share_percent: 50,
+      size_that_matters: '5 more installs of 100',
+      confidence_level: 90,
+      start_on: '2027-01-20',
+      days: { read_after: 14, most: 42 },
+    });
+    const first = await withRequest(
+      base({
+        operation: 'store.experiment_start',
+        title: 'Start screenshot test',
+        payload: startPayload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const startShown = said('payload');
+    expect(startShown).toContain('Screenshots');
+    expect(startShown).not.toContain('screenshots');
+    expect(startShown).toContain('Variant B');
+    expect(startShown).toContain('50%');
+    expect(startShown).toContain('Read after 14 days, ended after 42');
+    expect(startShown).toContain('AppIconAlt');
+    expect(startShown).toContain('Shot 1');
+    expect(startShown).toContain('Old description');
+    expect(startShown).toContain('New description');
+    first.unmount();
+
+    const stopPayload = experimentStopPayloadSchema.parse({
+      experiment_id: experimentId,
+      product_id: product,
+      store: 'app_store',
+      store_item_id: '123456',
+      source_id: sourceId,
+      locale: 'en-US',
+      element: 'icon',
+      route: 'api',
+      connection_id: fixedId('connection', 'apple'),
+      account: null,
+      variant_name: 'Variant B',
+      started_on: null,
+    });
+    await withRequest(
+      base({
+        operation: 'store.experiment_stop',
+        title: 'Stop icon test',
+        payload: stopPayload,
+        draft_id: null,
+        newer_version: null,
+        check_results: [],
+        second_reader: null,
+      }),
+    );
+    const stopShown = said('payload');
+    expect(stopShown).toContain('Icon');
+    expect(stopShown).toContain('Still in review');
+    expect(stopShown).toContain('Every visitor sees the listing as it was again.');
   });
 });
 

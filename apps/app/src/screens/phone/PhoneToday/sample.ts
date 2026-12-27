@@ -243,4 +243,5 @@ export const standingsOf = (
   next_cursor: null,
   counts: { proposed: 1, active: 1, paused: 1, ended: 0, declined: 0, ...counts },
   approver: { rule: 'any_member', members: [] },
+  choices: null,
 });

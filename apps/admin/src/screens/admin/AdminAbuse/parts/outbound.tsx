@@ -151,7 +151,7 @@ export function Before({ detail }: { detail: Detail }) {
     <Cols min={280}>
       <Card
         title={t('adminAbuse.before.title')}
-        level={3}
+        level={2}
         note={t('adminAbuse.before.about')}
         anchor="stopped-before"
       >
@@ -172,7 +172,7 @@ export function Before({ detail }: { detail: Detail }) {
       </Card>
       <Card
         title={t('adminAbuse.history.title')}
-        level={3}
+        level={2}
         note={t('adminAbuse.history.from', { at: format.date(history_from) })}
         anchor="history"
         footer={

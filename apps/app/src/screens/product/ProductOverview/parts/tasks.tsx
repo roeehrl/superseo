@@ -62,6 +62,7 @@ export function Tasks({ product, zone }: { product: Product; zone: string }) {
   return (
     <Card
       title={t('productOverview.task.title')}
+      level={2}
       note={t('productOverview.task.days', { from: format.day(from), to: format.day(to) })}
       body="flush"
       anchor="tasks"

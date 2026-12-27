@@ -26,7 +26,7 @@ email, and "Runbook" on the page, is the heading of one of these.
 | [The broker could not enter a sign-in code](sign-in-code.md) | Codes become hand-offs |
 | [Decisions were taken by default that should not have been](decisions-by-default.md) | The platform decided, and you would have decided otherwise |
 
-What is added when a second organization joins is in [second-organization.md](second-organization.md).
+Regular operational drills and their schedules are in [../drills.md](../drills.md). What is added when a second organization joins is in [second-organization.md](second-organization.md).
 
 ## How the pages are written
 

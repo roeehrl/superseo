@@ -40,6 +40,12 @@ const activeProduct = sql`p.state not in ('registered', 'archived')`;
 
 export const organization: FindTargets = async (_trx, { orgId }) => [{ id: orgId, payload: {} }];
 
+/** Organizations that are or were customers at the payment provider, for the daily reconciliation reading. */
+export const payers = list(
+  () => sql<{ id: string }>`select id from organizations where billing_ref is not null order by id`,
+  ({ id }) => ({ id, payload: {} }),
+);
+
 export const products = list(
   () => sql<{ id: string }>`select p.id from products p where ${activeProduct} order by p.id`,
   ({ id }) => ({ id, payload: { product_id: id } }),

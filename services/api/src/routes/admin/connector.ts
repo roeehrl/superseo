@@ -85,7 +85,12 @@ export default adminRoutes(contracts, {
       ctx.record({ kind: 'connector', id: facts.id, name: facts.name });
       ctx.audit({ details: { provider: facts.provider, host, replaced: facts.has_credential } });
       // One that is switched off is checked when it is switched on again.
-      if (facts.is_enabled) await queueCheck(ctx, facts);
+      if (facts.is_enabled) {
+        await queueCheck(ctx, facts);
+        if (facts.provider === 'nimerpay') {
+          await ctx.enqueue({ kind: 'billing.catalogue', payload: {}, key: 'billing.catalogue' });
+        }
+      }
       return showConnector(ctx, await findConnector(ctx, connector_id));
     },
   },

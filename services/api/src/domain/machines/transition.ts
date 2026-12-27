@@ -10,6 +10,7 @@ import type {
 } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
+import { addPlacementMechanismChecks, addTaskMechanismChecks } from '../metrics/mechanism-checks.ts';
 import { actOf } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { fillOpenProposals } from '../releases/examples.ts';
@@ -241,6 +242,8 @@ async function created(
     who: whoOf(call),
   });
   if (Object.keys(values).length > 0) await write(call.trx, table, id, values);
+  if (table === 'tasks') await addTaskMechanismChecks(call, row);
+  if (table === 'placements') await addPlacementMechanismChecks(call, row);
   return tell(call, machine, eventsOf(machine, rows, state, made.event), {
     id,
     productId: table === 'products' ? id : (made.product_id ?? text(row.product_id)),

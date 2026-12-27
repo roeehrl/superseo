@@ -15,6 +15,8 @@ export interface WebBuild {
   readonly api: string;
   /** The public half of the key of web push. Without it no browser can turn its notices on. */
   readonly webPushKey?: string | undefined;
+  /** The payment provider's public page to cancel a purchase. Empty when nothing is sold yet. */
+  readonly cancelUrl?: string | undefined;
   /** Where files are shown from. Chapter 24 section 3: images come from the app and from this host only. */
   readonly files?: string | undefined;
   /** Where a page puts a file that a person uploads. */
@@ -26,7 +28,7 @@ export function contentSecurityPolicy({
   api,
   files,
   uploads,
-}: Omit<WebBuild, 'folder' | 'webPushKey'>): string {
+}: Omit<WebBuild, 'folder' | 'webPushKey' | 'cancelUrl'>): string {
   const list = (...sources: (string | undefined)[]) => sources.filter((one) => one !== undefined).join(' ');
   return [
     "default-src 'none'",
@@ -70,7 +72,11 @@ const types: Readonly<Record<string, string>> = {
 
 export function createWebServer(build: WebBuild): Server {
   const headers = webHeaders(build);
-  const config = { api_origin: build.api, web_push_key: build.webPushKey ?? '' };
+  const config = {
+    api_origin: build.api,
+    web_push_key: build.webPushKey ?? '',
+    cancel_url: build.cancelUrl ?? '',
+  };
   const page = join(build.folder, 'index.html');
   if (!existsSync(page)) throw new Error(`There is no build in ${build.folder}`);
 
@@ -112,11 +118,12 @@ export function createWebServer(build: WebBuild): Server {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [which = 'app', port = '8081', api = 'http://localhost:8080'] = process.argv.slice(2);
   const folder = fileURLToPath(new URL(`../apps/${which}/dist/web`, import.meta.url));
-  createWebServer({ folder, api, webPushKey: process.env.WEBPUSH_PUBLIC_KEY }).listen(
-    Number(port),
-    '127.0.0.1',
-    () => {
-      process.stdout.write(`${folder}\nat http://localhost:${port}, calling ${api}\n`);
-    },
-  );
+  createWebServer({
+    folder,
+    api,
+    webPushKey: process.env.WEBPUSH_PUBLIC_KEY,
+    cancelUrl: process.env.CANCEL_URL,
+  }).listen(Number(port), '127.0.0.1', () => {
+    process.stdout.write(`${folder}\nat http://localhost:${port}, calling ${api}\n`);
+  });
 }

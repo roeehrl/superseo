@@ -7,6 +7,8 @@
 #                                   level "operate". They make it on Agent logins, for 90 days at most. Without it the
 #                                   read, the write and the browser session are not tried
 #   SMOKE_AS=<email>                the owner whom `ops` works as, where the platform has more than one
+#   SMOKE_CACERT=<path>             optional CA certificate for public HTTPS checks (auto-read from Caddy when
+#                                   PUBLIC_CERTIFICATES=internal)
 set -euo pipefail
 infra="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=../backup/on-server.sh
@@ -19,16 +21,32 @@ yes() { echo "  yes   $*"; }
 no() { echo "  NO    $*"; failed=1; }
 note() { echo "  note  $*"; }
 
+cacert_tmp=''
+trap '[ -z "$cacert_tmp" ] || rm -f "$cacert_tmp"' EXIT
+curl_ca=()
+if [ -n "${SMOKE_CACERT:-}" ]; then
+  [ -r "$SMOKE_CACERT" ] || fail "SMOKE_CACERT is not readable: $SMOKE_CACERT"
+  curl_ca=(--cacert "$SMOKE_CACERT")
+elif [ "$(setting PUBLIC_CERTIFICATES .env)" = internal ]; then
+  cacert_tmp="$(mktemp "${TMPDIR:-/tmp}/superseo-smoke-ca.XXXXXX")"
+  if docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt >"$cacert_tmp" 2>/dev/null && [ -s "$cacert_tmp" ]; then
+    curl_ca=(--cacert "$cacert_tmp")
+  else
+    rm -f "$cacert_tmp"
+    cacert_tmp=''
+  fi
+fi
+
 # As anyone on the internet sees it. The names are looked up in the DNS, as theirs are.
 status() { # <address> [<more for curl> ...]
   curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$@" || true
 }
 app="$(setting APP_ORIGIN .env)" api="$(setting API_ORIGIN .env)"
-page="$(curl --silent --show-error --fail --max-time 15 "$app/sign-in" 2>&1 || true)"
+page="$(curl --silent --show-error --fail --max-time 15 ${curl_ca[@]+"${curl_ca[@]}"} "$app/sign-in" 2>&1 || true)"
 if grep -qi '<!doctype html' <<<"$page"; then yes "The app: $app/sign-in loads"; else no "The app: $app/sign-in does not load: $(head -c 200 <<<"$page")"; fi
 
 # The metadata is where the answer says, and names this server.
-head="$(curl --silent --max-time 15 --dump-header - --output /dev/null --request POST --header 'content-type: application/json' \
+head="$(curl --silent --max-time 15 ${curl_ca[@]+"${curl_ca[@]}"} --dump-header - --output /dev/null --request POST --header 'content-type: application/json' \
   --header 'accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"ping"}' "$api/mcp" || true)"
 metadata="$(sed -n 's/^www-authenticate:.*resource_metadata="\([^"]*\)".*/\1/Ip' <<<"$head" | tr -d '\r')"
 mcp="$(setting MCP .env)"
@@ -36,7 +54,7 @@ if [ "$mcp" = off ]; then
   note 'MCP: it is off in infra/.env'
 elif ! grep -q '^HTTP/[0-9.]* 401' <<<"$head" || [ -z "$metadata" ]; then
   no "MCP: $api/mcp does not answer 401 with the address of its metadata"
-elif [ "$(curl --silent --max-time 15 "$metadata" | jq -r '.resource // empty' 2>/dev/null)" != "$api/mcp" ]; then
+elif [ "$(curl --silent --max-time 15 ${curl_ca[@]+"${curl_ca[@]}"} "$metadata" | jq -r '.resource // empty' 2>/dev/null)" != "$api/mcp" ]; then
   no "MCP: $metadata does not describe $api/mcp"
 else
   yes 'MCP: 401, with the address of its metadata'
@@ -51,6 +69,15 @@ for origin in "$(setting ADMIN_ORIGIN .env)" "$(setting ADMIN_API_ORIGIN .env)";
   [ "$(status "https://$host:${port:-443}/" --insecure --noproxy '*' --resolve "$host:${port:-443}:$address")" = 000 ] || open+=" $host"
 done
 if [ -z "$open" ]; then yes 'The admin names: no answer on the public address'; else no "The admin names answer on the public address:$open"; fi
+
+# The web edge reports the release baked into its image on its loopback-only control listener.
+expected_release="$(docker compose run --rm --no-deps -T --entrypoint printenv worker RELEASE </dev/null 2>/dev/null | tr -d '\r\n' || true)"
+web_release="$(docker compose exec -T caddy wget -q -O - http://127.0.0.1:8081/version </dev/null 2>/dev/null | jq -r '.release // empty' 2>/dev/null || true)"
+if [ -n "$expected_release" ] && [ "$web_release" = "$expected_release" ]; then
+  yes "caddy: release ${web_release:0:12}"
+else
+  no "caddy: runs release ${web_release:-unknown}, and not ${expected_release:-unknown}"
+fi
 
 # From inside the stack. The token goes in on standard input.
 secrets="$(setting SECRETS_DIR .env)"

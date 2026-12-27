@@ -2,10 +2,45 @@
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Col, Icon, IconButton, Link, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
 import type { ComponentProps, ReactNode } from 'react';
+import { movePageOf } from '../../Main/parts/today.ts';
 import { type Beside, howWords, useTaskDetail, useTaskPage } from './context.ts';
-import { type Day, howOf, type Marks, mayMove, noonOf, type Task, type Tone, toneOf } from './days.ts';
+import {
+  type Day,
+  howOf,
+  type Marks,
+  mayMove,
+  monthDayOf,
+  noonOf,
+  type Task,
+  type Tone,
+  toneOf,
+} from './days.ts';
 
 const { useGo } = screenHooks('Calendar');
+
+export const surfaceWords = {
+  search: 'calendar.surface.search',
+  answers: 'calendar.surface.answers',
+  stores: 'calendar.surface.stores',
+  oss: 'calendar.surface.oss',
+  communities: 'calendar.surface.communities',
+  outreach: 'calendar.surface.outreach',
+  measure: 'calendar.surface.measure',
+  knowledge: 'calendar.surface.knowledge',
+  chrome_web_store: 'calendar.surface.chrome_web_store',
+  app_store: 'calendar.surface.app_store',
+  google_play: 'calendar.surface.google_play',
+  reddit: 'calendar.surface.reddit',
+  hacker_news: 'calendar.surface.hacker_news',
+  github: 'calendar.surface.github',
+  x: 'calendar.surface.x',
+  linkedin: 'calendar.surface.linkedin',
+  mastodon: 'calendar.surface.mastodon',
+  bluesky: 'calendar.surface.bluesky',
+  product_hunt: 'calendar.surface.product_hunt',
+} as const;
+export const isKnownSurface = (surface: string): surface is keyof typeof surfaceWords =>
+  Object.hasOwn(surfaceWords, surface);
 
 const separator = ' · ';
 type IconName = ComponentProps<typeof Icon>['name'];
@@ -129,13 +164,9 @@ export function OtherLines({
   const go = useGo();
   const nameOf = (id: string | null) => beside.products.find((one) => one.id === id)?.name;
   const keyOf = (id: string | null) => beside.products.find((one) => one.id === id)?.key;
-  /** Where the stop is moved: the approval that ends, the request that waits, or the page that lists every stop. */
-  const stopPage = ({ move }: NonNullable<Marks['stop']>): string => {
-    if (move.record?.kind === 'standing_approval')
-      return go.to('StandingApprovalDetail', { standing: move.record.id });
-    if (move.record?.kind === 'approval') return go.to('ApprovalDetail', { approval: move.record.id });
-    return go.to('Main', {});
-  };
+  /** Where the stop is moved: delegates to the same mapping as Today (`Main`). */
+  const stopPage = (stop: NonNullable<Marks['stop']>): string =>
+    movePageOf(stop, beside.products, go) ?? go.to('Main', {});
   const alone = day.leaving.filter(({ task_id }) => !day.tasks.some(({ id }) => id === task_id));
   return (
     <>
@@ -221,15 +252,18 @@ export function OtherLines({
           />
         ))
       )}
-      {day.dated_changes.map(({ id, surface, what }) => (
-        <Line
-          key={id}
-          icon="info"
-          tone="faint"
-          title={what?.title ?? t('calendar.item.change', { surface })}
-          meta={what === null ? undefined : surface}
-        />
-      ))}
+      {day.dated_changes.map(({ id, surface, what }) => {
+        const surfaceName = isKnownSurface(surface) ? t(surfaceWords[surface]) : surface;
+        return (
+          <Line
+            key={id}
+            icon="info"
+            tone="faint"
+            title={what?.title ?? t('calendar.item.change', { surface: surfaceName })}
+            meta={what === null ? undefined : surfaceName}
+          />
+        );
+      })}
     </>
   );
 }
@@ -263,7 +297,7 @@ export function OneDay({
   /** One of seven beside each other: what is decided without a person is one line. */
   isCompact?: boolean;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const isToday = day.date === beside.today;
   const label = format.day(noonOf(day.date));
   return (
@@ -274,7 +308,7 @@ export function OneDay({
           weight={isToday ? 600 : 400}
           tone={day.date < beside.today ? 'faint' : 'ink'}
         >
-          {isWide ? label : label.split(' ').slice(1).join(' ')}
+          {isWide ? label : monthDayOf(day.date, locale)}
         </Text>
         {isToday ? (
           <Text size="tiny" tone="magenta" weight={600}>

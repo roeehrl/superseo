@@ -1,4 +1,5 @@
 /** Inbox: `/inbox` and `/inbox/:thread`. Chapter 18a section 8.6. */
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Cols, Note, PageHead, Stack, useTheme } from '@superseo/ui';
@@ -48,17 +49,24 @@ function InboxPage() {
     // Beside an open thread the list stays still, and a new reply waits behind "1 new".
     { events: threadEvents, hold: params.thread != null },
   );
-  const standings = useReadPages(
+  // Omit product_id so org-wide standing approvals (product_id: null) are returned and filtered here.
+  const standingsRead = useReadPages(
     'standing.list',
-    isNamed
-      ? { kinds: ['email_answer', 'email_first'], states: ['active', 'paused'], ...ofProduct, limit: 50 }
-      : null,
+    isNamed ? { kinds: ['email_answer', 'email_first'], states: ['active', 'paused'], limit: 50 } : null,
     { events: ['standing.*', 'mailbox.*'] },
   );
+  useEveryPage(standingsRead);
+  const matchingStandings = standingsRead.items.filter(
+    ({ product_id }) => product === undefined || product_id === null || product_id === product.id,
+  );
+  const standings = {
+    ...standingsRead,
+    items: matchingStandings,
+  } as typeof standingsRead;
   const answers = {
-    ...standings,
-    items: standings.items.filter(({ kind }) => kind === 'email_answer'),
-  } as typeof standings;
+    ...standingsRead,
+    items: matchingStandings.filter(({ kind }) => kind === 'email_answer'),
+  } as typeof standingsRead;
   const counts = threads.beside?.counts.by_state;
   const waiting =
     counts === undefined ? null : counts.needs_reading + counts.needs_answer + counts.answer_waiting;

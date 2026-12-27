@@ -1,6 +1,7 @@
 /** Today: `/today`. Chapter 18a section 8.1, chapter 28 section 7. */
 import { designPhrases } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
@@ -30,7 +31,7 @@ import { Queue } from './parts/tasks.tsx';
 import { refresh, startOfYesterday, type Task } from './parts/today.ts';
 import { WentOut } from './parts/went.tsx';
 
-const { useRead, useAct, useParams, useGo } = screenHooks('Main');
+const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Main');
 
 function Main() {
   const { t, format, locale } = useWords();
@@ -59,17 +60,19 @@ function Main() {
       'handoff.*',
     ],
   });
-  const standing = useRead(
+  const standing = useReadPages(
     'standing.list',
     isReady ? { ...of, states: ['active', 'paused', 'proposed'], limit: 200 } : null,
     { events: ['standing.*', 'approval.*'] },
   );
+  useEveryPage(standing);
   const queue = useRead('queue.get', isReady ? of : null, {
     events: ['task.*', 'approval.*', 'handoff.*', 'draft.*', 'product.*'],
   });
-  const handoffs = useRead('browser.handoff_list', isReady ? { ...of, limit: 50 } : null, {
+  const handoffs = useReadPages('browser.handoff_list', isReady ? { ...of, limit: 50 } : null, {
     events: ['handoff.*', 'session.*'],
   });
+  useEveryPage(handoffs);
   const calendar = useRead('queue.calendar', isReady ? of : null, { events: ['task.*', 'approval.*'] });
   const reopen = useAct('task.reopen', { refresh: [...refresh], onDone: () => setTold(null) });
 
@@ -181,11 +184,11 @@ function Main() {
         width="wide"
         aside={
           <Stack>
-            <Decided since={since} from={dayIn(since, zone)} product_id={product_id} />
+            <Decided since={since} from={dayIn(since, zone)} product_id={product_id} products={all} />
             <AgentsAtWork product_id={product_id} />
             <ThisWeek
               calendar={calendar}
-              standing={standing.state === 'ready' ? standing.data.items : []}
+              standing={standing.items}
               runway={runway.state === 'ready' ? runway.data : null}
               products={all}
             />
@@ -203,7 +206,7 @@ function Main() {
           <Queue
             read={queue}
             calendar={calendar}
-            handoffs={handoffs.state === 'ready' ? handoffs.data.items : []}
+            handoffs={handoffs.items}
             products={all}
             product={product}
             ask={(next) => {

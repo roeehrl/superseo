@@ -19,6 +19,14 @@
 	servers {
 		# The firewall lets in TCP alone (section 4), so nothing is offered over UDP.
 		protocols h1 h2
+		# Reject HTTP requests whose Host header does not match the TLS SNI.
+		strict_sni_host on
+		# Bound slow headers and slow bodies; leave write unset so SSE streams stay open.
+		timeouts {
+			read_header 15s
+			read_body 60s
+			idle 120s
+		}
 	}
 	# An address can hold the token of a sign-in link or of an opt-out link, and a header a session.
 	log default {
@@ -103,6 +111,9 @@ import web/web.caddy
 	import certificate_{$PUBLIC_CERTIFICATES:acme}
 	import faults
 	encode zstd gzip
+	request_body {
+		max_size 2MiB
+	}
 	# The broker dials inside the network `browse`, and a runner has a name of its own.
 	@machines path /broker /broker/* /runner /runner/*
 	handle @machines {
@@ -117,6 +128,9 @@ import web/web.caddy
 {$RUNNER_NAME}:8443 {
 	import certificate_{$PUBLIC_CERTIFICATES:acme}
 	import faults
+	request_body {
+		max_size 64KiB
+	}
 	@runner path /runner /healthz /readyz
 	handle @runner {
 		import to api
@@ -160,6 +174,9 @@ http://{$APP_NAME}:8080, http://{$API_NAME}:8080, http://{$RUNNER_NAME}:8080 {
 	import private_only
 	import faults
 	encode zstd gzip
+	request_body {
+		max_size 2MiB
+	}
 	handle {
 		import to admin-api
 	}
@@ -201,4 +218,8 @@ http://:9080 {
 http://127.0.0.1:8081 {
 	bind 127.0.0.1
 	respond /healthz 200
+	handle /version {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"release":"{$RELEASE}"}` 200
+	}
 }

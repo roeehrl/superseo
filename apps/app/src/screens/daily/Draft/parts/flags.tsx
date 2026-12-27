@@ -286,7 +286,9 @@ export function Flag({
           {check.key === 'fact_sheet' && problem.level === 'fail' ? (
             <AddFact draft={draft} found={found} confirm={fixes.confirm} />
           ) : null}
-          {problem.can_override && problem.id !== null && problem.level === 'fail' ? (
+          {problem.can_override &&
+          problem.id !== null &&
+          (problem.level === 'fail' || problem.level === 'warn') ? (
             <AcceptFlag version={version} found={found} />
           ) : null}
         </Cols>

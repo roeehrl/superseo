@@ -1,10 +1,10 @@
 /** 3. What was decided without a person in the week, with Undo while it can be, and what is decided next. */
-import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Empty, List, ListRow, Row, SectionHead, Stack, Tag, Text } from '@superseo/ui';
 import { ProductName, refresh, useProductOf, useSome, type Week } from './week.tsx';
 
-const { useRead, useAct, useGo } = screenHooks('WeeklyReview');
+const { useReadPages, useAct, useGo } = screenHooks('WeeklyReview');
 
 type Decision = DataOf<'main', 'decision.list'>['items'][number];
 
@@ -60,19 +60,23 @@ function About({ one }: { one: Decision }) {
 
 function Next() {
   const { t, format } = useWords();
-  const read = useRead(
+  const read = useReadPages(
     'decision.list',
     { state: 'waiting', limit: 20 },
     { events: ['decision.*', 'plan_item.*', 'revision.*', 'lesson.*'] },
   );
   const title = t('weeklyReview.decided.next');
+  // Only items the platform actually decides by itself belong under this heading.
+  const those = read.items.filter(
+    ({ answer_by, default_action }) =>
+      answer_by !== null && default_action !== null && default_action !== 'wait',
+  );
+  if (read.state === 'ready' && those.length === 0 && !read.hasMore) return null;
   return (
-    <Reading read={read}>
-      {({ items }) => {
-        // What waits for ever is asked for elsewhere, and is not decided next.
-        const those = items.filter(({ answer_by }) => answer_by !== null);
-        return those.length === 0 ? null : (
-          <Card title={title} body="flush" anchor="decided-next">
+    <Card title={title} body="flush" anchor="decided-next">
+      <ListReading read={read} empty={null}>
+        {() =>
+          those.length === 0 ? null : (
             <List label={title}>
               {those.map((one, at) => (
                 <ListRow
@@ -92,10 +96,10 @@ function Next() {
                 </ListRow>
               ))}
             </List>
-          </Card>
-        );
-      }}
-    </Reading>
+          )
+        }
+      </ListReading>
+    </Card>
   );
 }
 

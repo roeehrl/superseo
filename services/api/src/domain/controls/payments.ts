@@ -1,56 +1,75 @@
 /**
  * What the platform asks its payment provider, NimerPay (D47). Invoices stay there and are read from there
- * (27 section 19): the organization keeps its customer id alone, `organizations.billing_ref`. The connector
- * holds the credential.
+ * (27 section 19): the organization keeps its copy of the state (`organizations.billing_state`), what an owner
+ * approved (`organizations.billing_change`), who gets NimerPay's mail (`organizations.billing_contact`), and
+ * whether it is or was a customer (`organizations.billing_ref`). The connector holds the credential.
  */
 import { RefusedError, refuse } from '@superseo/api-contract/ops';
-import { invoiceSchema, nextInvoiceSchema } from '@superseo/api-contract/ops/main/billing';
+import {
+  currencySchema,
+  type planPeriodSchema,
+  type planPriceSchema,
+} from '@superseo/api-contract/ops/main/billing';
+import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
+import {
+  type BillingCatalogue,
+  type BillingState,
+  billingCatalogueKey,
+  billingCatalogueSchema,
+  billingStateSchema,
+  billingSystemSchema,
+  type SoldPlan,
+} from './billing-shapes.ts';
 
 export const paymentProvider = 'nimerpay';
 
-/** The paid plan as it stands there. */
-const subscriptionSchema = z.object({
-  next_invoice: nextInvoiceSchema.nullable(),
-  period_ends_on: z.iso.date().nullable(),
-  ends_with_period: z.boolean(),
-  /** The provider has no way to charge the customer until a card is typed on its page. */
-  needs_card: z.boolean(),
-});
-export type Subscription = z.output<typeof subscriptionSchema>;
+export type PlanPrice = z.output<typeof planPriceSchema>;
+export type PlanPeriod = z.output<typeof planPeriodSchema>;
 
-/** No period runs and no invoice comes: the customer is known there and pays for nothing. */
-export const subscriptionIsOver = ({ period_ends_on, next_invoice }: Subscription): boolean =>
-  period_ends_on === null && next_invoice === null;
+// ------------------------------------------------------------------------------- the provider's catalogue & state
 
-/** The reads of the connector, each with what it answers. Each takes `customer`. */
-export const paymentAnswers = {
-  /** One that pays for nothing is answered too, with no period and no invoice. */
-  'subscription.get': subscriptionSchema,
-  /** Takes `limit` and `cursor` too, and answers the newest first. */
-  'invoice.list': z.object({ invoices: z.array(invoiceSchema), next_cursor: z.string().nullable() }),
-  /** A page of the provider that is the customer's alone, and works for a short time. */
-  'portal.open': z.object({ url: z.url({ protocol: /^https$/ }), expires_at: z.iso.datetime() }),
-} as const;
-type PaymentMethod = keyof typeof paymentAnswers;
+/** The seller's time zone, so that our page and the provider's mail name the same day. */
+export function sellerZone(seller: string | null, fallback: string): string {
+  if (seller === 'il-dealer') return 'Asia/Jerusalem';
+  if (seller === 'us-llc') return 'America/New_York';
+  return fallback;
+}
 
-/**
- * The writes of the connector, each with what it answers. The job `billing.apply` alone calls them, through the
- * host's `write`, whose key is the id of the approval: one yes is one change there, however often it is tried.
- */
-export const paymentWrites = {
-  /**
-   * Puts the customer on a price from now on, also one whose plan was about to end. Takes `customer`, `price`, the
-   * provider's id of it, and `organization` with its id and name. A `customer` of null is made a customer first.
-   */
-  'subscription.change': subscriptionSchema.extend({ customer: z.string().min(1) }),
-  /** Ends the paid plan of `customer` with the period that runs. */
-  'subscription.end': subscriptionSchema.extend({ ends_with_period: z.literal(true) }),
-} as const;
-export type PaymentWrite = keyof typeof paymentWrites;
+/** A moment as a YYYY-MM-DD day in `zone`. */
+export function dayInZone(at: string | Date, zone: string): string {
+  const date = typeof at === 'string' ? new Date(at) : at;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
-/** The organization's id at the provider. Null: it never paid. */
+/** The copy of what NimerPay sells now. Null: nothing was read yet. */
+export async function readCatalogue(trx: Trx): Promise<BillingCatalogue | null> {
+  const row = await trx
+    .selectFrom('platform_settings')
+    .select('value')
+    .where('key', '=', billingCatalogueKey)
+    .executeTakeFirst();
+  if (row === undefined) return null;
+  return billingCatalogueSchema.parse(row.value);
+}
+
+/** The held copy of one organization's customer state. Null: never a customer. */
+export async function readBillingState(trx: Trx, orgId: string): Promise<BillingState | null> {
+  const { billing_state } = await trx
+    .selectFrom('organizations')
+    .select('billing_state')
+    .where('id', '=', orgId)
+    .executeTakeFirstOrThrow();
+  return billingStateSchema.nullable().parse(billing_state);
+}
+
+/** The organization's id at the provider. Null: it never was a customer there. */
 export async function paymentCustomer(ctx: ReadContext): Promise<string | null> {
   const { billing_ref } = await ctx.trx
     .selectFrom('organizations')
@@ -60,12 +79,114 @@ export async function paymentCustomer(ctx: ReadContext): Promise<string | null> 
   return billing_ref;
 }
 
+/** A sold price without the provider's own `id` and `seller`, so it fits the strict API contract. */
+export const priceOf = ({ amount_cents, currency, per, tax }: PlanPrice): PlanPrice => ({
+  amount_cents,
+  currency,
+  per,
+  tax,
+});
+
+/** The plan as NimerPay sells it now, or null where it is not in the held catalogue. */
+export const soldPlanOf = (catalogue: BillingCatalogue | null, key: string): SoldPlan | null =>
+  catalogue?.plans.find((plan) => plan.key === key) ?? null;
+
+/** Whether NimerPay sells this plan right now with its own key as the grant and at least one price. */
+export function isSoldPlan(catalogue: BillingCatalogue | null, key: string): boolean {
+  const sold = soldPlanOf(catalogue, key);
+  return sold !== null && !sold.archived && sold.gives === key && sold.prices.length > 0;
+}
+
+/** Whether tax is included for a sum from this tax flag. */
+export const taxIncludedFrom = (tax: 'included' | 'added' | null): boolean | null =>
+  tax === 'included' ? true : tax === 'added' ? false : null;
+
+/** Whether tax is included in a price from the held catalogue, found by its provider price id. */
+export function taxIncludedOf(catalogue: BillingCatalogue | null, priceId: string | null): boolean | null {
+  if (catalogue === null || priceId === null) return null;
+  for (const plan of catalogue.plans) {
+    const found = plan.prices.find((one) => one.id === priceId);
+    if (found !== undefined) return taxIncludedFrom(found.tax);
+  }
+  return null;
+}
+
+/** The prices of an active sold plan, narrowed by `per` and `seller` when known. */
+export function pricesFor(
+  catalogue: BillingCatalogue | null,
+  key: string,
+  options: { readonly per?: PlanPeriod | null; readonly seller?: string | null } = {},
+): PlanPrice[] {
+  const sold = soldPlanOf(catalogue, key);
+  if (sold === null || sold.archived) return [];
+  const { per = null, seller = null } = options;
+  return sold.prices
+    .filter((one) => (per === null || one.per === per) && (seller === null || one.seller === seller))
+    .map(priceOf);
+}
+
+// ------------------------------------------------------------------------------- the adapter's answers
+
+const instant = z.iso.datetime({ offset: true }).transform((text) => new Date(text).toISOString());
+const httpsUrl = z.url({ protocol: /^https$/ });
+
+export const nimerpayAnswers = {
+  product: z.object({
+    environment: billingSystemSchema,
+    slug: z.string().min(1),
+    name: z.string().min(1),
+    default_locale: z.string(),
+    locales: z.array(z.string()),
+    customers_are: z.string(),
+    cancel_url: httpsUrl,
+  }),
+  catalogue: z.object({
+    environment: billingSystemSchema,
+    version: z.int(),
+    plans: billingCatalogueSchema.shape.plans,
+  }),
+  invoices: z.object({
+    environment: billingSystemSchema,
+    invoices: z.array(
+      z.object({
+        id: z.string().min(1),
+        number: z.string().nullable(),
+        state: z.enum(['open', 'paid', 'partly_refunded', 'refunded', 'uncollectible']),
+        made_at: instant,
+        paid_at: instant.nullable(),
+        period_from: instant.nullable(),
+        period_to: instant.nullable(),
+        amount_cents: z.int(),
+        tax_included: z.literal(true).nullable(),
+        refunded_cents: z.int().min(0),
+        currency: currencySchema,
+      }),
+    ),
+    next_cursor: z.string().nullable(),
+  }),
+  checkout_session: z.object({
+    environment: billingSystemSchema,
+    id: z.string().min(1),
+    url: httpsUrl,
+    customer_id: z.string().min(1),
+    expires_at: instant,
+  }),
+  portal_session: z.object({
+    environment: billingSystemSchema,
+    url: httpsUrl,
+    customer_id: z.string().min(1),
+    expires_at: instant,
+  }),
+} as const;
+
+export type NimerPayReadMethod = keyof typeof nimerpayAnswers;
+
 /** Refuses with `limit` while the provider cannot be asked: what a connection says of itself helps nobody here. */
-export async function askPayments<Method extends PaymentMethod>(
+export async function askNimerPay<Method extends NimerPayReadMethod>(
   ctx: ReadContext,
   method: Method,
-  args: { readonly customer: string } & Readonly<Record<string, unknown>>,
-): Promise<z.output<(typeof paymentAnswers)[Method]>> {
+  args: Readonly<Record<string, unknown>>,
+): Promise<z.output<(typeof nimerpayAnswers)[Method]>> {
   let answer: unknown;
   try {
     answer = await ctx.connectors.call(ctx.port, {
@@ -85,5 +206,5 @@ export async function askPayments<Method extends PaymentMethod>(
       retryAt === undefined ? undefined : new Date(retryAt),
     );
   }
-  return paymentAnswers[method].parse(answer) as z.output<(typeof paymentAnswers)[Method]>;
+  return nimerpayAnswers[method].parse(answer) as z.output<(typeof nimerpayAnswers)[Method]>;
 }

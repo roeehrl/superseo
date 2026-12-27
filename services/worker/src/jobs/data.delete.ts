@@ -14,9 +14,10 @@ import type { JobContext } from '../context.ts';
 import { defineJob, type Later, later } from '../define.ts';
 import { contextFor } from '../operation-context.ts';
 import { type EndedAccess, endAccess, loseEnded } from '../platform_upkeep_jobs/access.ts';
+import { forgetCustomer } from '../platform_upkeep_jobs/customer.ts';
 import { logDeletion } from '../platform_upkeep_jobs/deletion-log.ts';
 import { type AskedDeletion, askedDeletion, noteDeletion } from '../platform_upkeep_jobs/deletions.ts';
-import { endPaidPlan, untilAnswered } from '../platform_upkeep_jobs/payments.ts';
+import { untilAnswered } from '../platform_upkeep_jobs/payments.ts';
 
 const waitsMs = 10 * 60_000;
 /** After these an outage is no passing one, and the deletion goes on: 36 minutes. */
@@ -45,17 +46,7 @@ async function whileItRuns(ctx: JobContext, job: Job, asked: AskedDeletion): Pro
 }
 
 /** What can only be done while the organization is there. A `Later`: not all of it is done. */
-async function endOutside(ctx: JobContext, job: Job, asked: AskedDeletion): Promise<EndedAccess | Later> {
-  const plan = await endPaidPlan(ctx, job);
-  if (plan.state === 'waits') {
-    await logDeletion(ctx, job, asked, {
-      step: 'waits',
-      details: { waits_for: plan.for, why: plan.until.because },
-    });
-    return plan.until;
-  }
-  // The tries that the payment provider used up are not those of the others.
-  if (plan.state === 'ended' && ctx.attempt > 1) return later(ctx.clock.now(), 'The paid plan is ended');
+async function endOutside(ctx: JobContext, job: Job, asked: AskedDeletion): Promise<EndedAccess> {
   await noteDeletion(ctx, job, asked);
   const access = await endAccess(ctx, job.org_id);
   if (access.unconfirmed > 0 && ctx.attempt < triesForAccess) {
@@ -66,6 +57,8 @@ async function endOutside(ctx: JobContext, job: Job, asked: AskedDeletion): Prom
     const details = { access_stays: access.stays.length, providers: [...new Set(access.stays)].sort() };
     await logDeletion(ctx, job, asked, { step: 'access_stays', details }, true);
   }
+  // Always queued, whatever `billing_ref` says: a payment page may have created a customer with no event yet.
+  await forgetCustomer(ctx, job.org_id);
   return access;
 }
 
@@ -85,9 +78,7 @@ export default defineJob({
     if (wait !== null) return wait;
     let access: EndedAccess | null = null;
     if (asked.of === 'organization') {
-      const outside = await endOutside(ctx, job, asked);
-      if ('later' in outside) return outside;
-      access = outside;
+      access = await endOutside(ctx, job, asked);
     } else {
       await noteDeletion(ctx, job, asked);
     }

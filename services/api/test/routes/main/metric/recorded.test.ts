@@ -7,7 +7,7 @@ import {
   buildMechanismCheck,
   buildMetricSnapshot,
 } from '@superseo/testing/builders/measurement';
-import { buildCampaign, buildTask } from '@superseo/testing/builders/plans';
+import { buildCampaign, buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/plans';
 import { buildAudience } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -336,5 +336,118 @@ describe('metric.check_list', () => {
     const agent = await agentWith(app, product_id, 'metric.check_list');
     const { items } = await agent.ok('metric.check_list', {});
     expect(items.map(({ id }) => id)).toEqual([own.id]);
+  });
+
+  test('writes mechanism checks when tasks are created and placements are recorded and settled', async () => {
+    const { id: prodId } = await oldProduct(app);
+    const venue = await buildVenue(app.build, {
+      post_route: 'by_hand',
+      reply_route: 'by_hand',
+      hosts: ['example.com'],
+    });
+    const plan = await buildPlan(app.build, { org_id, product_id: prodId });
+    const dirPlanItem = await buildPlanItem(app.build, {
+      org_id,
+      product_id: prodId,
+      plan_id: plan.id,
+      venue_id: venue.id,
+      state: 'accepted',
+      lead_time_days: 9,
+    });
+    const postTask = await app.as.member.ok('task.create', {
+      product_id: prodId,
+      venue_id: venue.id,
+      kind: 'communities.community_post',
+      title: 'Post an update',
+      why: 'Share what changed',
+      due_date: '2027-01-12',
+      group: 'post_by_hand',
+    });
+    const dirTask = await app.as.member.ok('task.create', {
+      product_id: prodId,
+      plan_item_id: dirPlanItem.id,
+      venue_id: venue.id,
+      kind: 'communities.directory_submission',
+      title: 'Submit to directory',
+      why: 'Get listed',
+      due_date: '2027-01-12',
+    });
+
+    const beforePlace = await app.as.viewer.ok('metric.check_list', { product_id: prodId });
+    expect(
+      beforePlace.items
+        .filter((item) => item.task_id === postTask.id)
+        .map(({ check, due_by, result, placement_id }) => ({ check, due_by, result, placement_id }))
+        .sort((a, b) => a.check.localeCompare(b.check)),
+    ).toEqual([
+      { check: 'placement.live', due_by: '2027-01-14', result: 'unknown', placement_id: null },
+      { check: 'placement.visits', due_by: '2027-01-26', result: 'unknown', placement_id: null },
+    ]);
+    expect(
+      beforePlace.items
+        .filter((item) => item.task_id === dirTask.id)
+        .map(({ check, due_by, result }) => ({ check, due_by, result })),
+    ).toEqual([{ check: 'directory.listed', due_by: '2027-01-21', result: 'unknown' }]);
+
+    // Recording a placement attaches placement_id to the task's checks without duplicating them.
+    const recorded = await app.as.member.ok('placement.record', {
+      task_id: postTask.id,
+      url: 'https://example.com/post-1',
+    });
+    const afterPlace = await app.as.viewer.ok('metric.check_list', {
+      product_id: prodId,
+      task_id: postTask.id,
+    });
+    expect(afterPlace.items).toHaveLength(2);
+    expect(afterPlace.items.every((item) => item.placement_id === recorded.id)).toBe(true);
+
+    // Verifying the placement settles placement.live as fired.
+    await app.as.member.ok('placement.verify', { placement_id: recorded.id });
+    const liveChecks = await app.as.viewer.ok('metric.check_list', {
+      product_id: prodId,
+      placement_id: recorded.id,
+      check: 'placement.live',
+    });
+    expect(liveChecks.items).toMatchObject([
+      {
+        check: 'placement.live',
+        result: 'fired',
+        checked_at: app.clock.now().toISOString(),
+        evidence: [{ placement_id: recorded.id, state: 'live' }],
+      },
+    ]);
+
+    // A placement recorded without a task gets checks too, and removal settles placement.live as did_not_fire.
+    const standalone = await app.as.member.ok('placement.record', {
+      product_id: prodId,
+      venue_id: venue.id,
+      url: 'https://example.com/post-2',
+    });
+    await app.database.api.transaction({ kind: 'job', orgId: org_id, app: 'app' }, (trx) =>
+      app.main.api.ports.machines.transition(
+        {
+          trx,
+          orgId: org_id,
+          caller: { server: 'main', kind: 'job', orgId: org_id },
+          clock: app.clock,
+          ids: app.ids,
+          operation: null,
+          emit: async () => 0,
+        },
+        { table: 'placements', id: standalone.id, from: ['recorded'], to: 'removed' },
+      ),
+    );
+    const removedChecks = await app.as.viewer.ok('metric.check_list', {
+      product_id: prodId,
+      placement_id: standalone.id,
+    });
+    expect(
+      removedChecks.items
+        .map(({ check, result }) => ({ check, result }))
+        .sort((a, b) => a.check.localeCompare(b.check)),
+    ).toEqual([
+      { check: 'placement.live', result: 'did_not_fire' },
+      { check: 'placement.visits', result: 'unknown' },
+    ]);
   });
 });

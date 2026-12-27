@@ -5,7 +5,16 @@
  */
 import { readSendingLevels } from '@superseo/api/domain/controls/levels';
 import { deskOf } from '@superseo/api/domain/release/desk';
-import { holdPeople, releasePeople, type StoredCheck, type StoredChecks } from '@superseo/api/outreach';
+import {
+  answersAsPlatform,
+  holdPeople,
+  optOutProbe,
+  pausesOf,
+  releasePeople,
+  type StoredCheck,
+  type StoredChecks,
+  settleOptOutHost,
+} from '@superseo/api/outreach';
 import { sendingChecks } from '@superseo/api-contract/manifest/guardrails';
 import { json } from '@superseo/db';
 import { mailboxLevel } from '@superseo/guardrails/sending';
@@ -278,7 +287,7 @@ async function writeChecks(
   const { trx, orgId, now } = ctx;
   const row = await trx
     .selectFrom('mailboxes')
-    .select(['id', 'state', 'checks', 'sender_name', 'account_limit_kind'])
+    .select(['id', 'state', 'checks', 'sender_name', 'account_limit_kind', 'pause_history'])
     .where('org_id', '=', orgId)
     .where('id', '=', mailboxId)
     .where('state', 'not in', ['removed', 'reconnect_needed'])
@@ -320,14 +329,15 @@ async function writeChecks(
   return gates.every((key) => checks[key]?.result === 'passed') ? startAgain(ctx, row) : row.state;
 }
 
-type Row = { readonly id: string; readonly state: string };
+type Row = { readonly id: string; readonly state: string; readonly pause_history: unknown };
 
 async function stopFor(
   ctx: WriteContext,
-  { id, state }: Row,
+  { id, state, pause_history }: Row,
   failing: readonly (typeof gates)[number][],
   checks: StoredChecks,
 ): Promise<string> {
+  const limitPause = pausesOf(pause_history).findLast(({ signal }) => signal === 'provider_limit');
   const { causes } = mailboxLevel({
     now: ctx.now,
     today: ctx.now.toISOString().slice(0, 10),
@@ -335,7 +345,7 @@ async function stopFor(
     health: [],
     failing_checks: failing.map((key) => words[key]),
     has_access: true,
-    provider_limit_at: null,
+    provider_limit_at: limitPause === undefined ? null : new Date(limitPause.at),
     last_synced_at: ctx.now,
     counts: { ...(await readSendingLevels(ctx)), source: '23 §18' },
   });
@@ -371,6 +381,42 @@ async function startAgain(ctx: WriteContext, { id, state }: Row): Promise<string
   if (state === 'checks_failing') await releasePeople(deskOf(ctx), id, 'mailbox_stopped');
   await recordsAreThere(ctx, id);
   return 'ramping';
+}
+
+const optOutTimeoutMs = 10_000;
+
+/**
+ * Probes the mailbox's own opt-out subdomain (`reach.<domain>/u/check`) and writes `mailboxes.opt_out_host`.
+ * Any network fault, timeout or non-platform answer clears the host so links fall back to the platform's host.
+ */
+export async function checkOptOutHost(
+  ctx: Pick<JobContext, 'config' | 'outside' | 'clock' | 'signal' | 'inOrg' | 'log'>,
+  box: Pick<Mailbox, 'org_id' | 'id' | 'domain' | 'is_free_address'>,
+  isFree = box.is_free_address,
+): Promise<string | null> {
+  let answers = false;
+  if (!isFree) {
+    const platformHost = new URL(ctx.config.api.apiOrigin).host;
+    const over = new AbortController();
+    const done = new AbortController();
+    void ctx.clock
+      .wait(optOutTimeoutMs, done.signal)
+      .then(() => over.abort())
+      .catch(() => {});
+    try {
+      const response = await ctx.outside(optOutProbe(box.domain), {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.any([ctx.signal, over.signal]),
+      });
+      answers = answersAsPlatform(response.headers, platformHost);
+    } catch (error) {
+      ctx.log.debug({ mailbox_id: box.id, domain: box.domain, error }, 'Opt-out host probe did not answer');
+    } finally {
+      done.abort();
+    }
+  }
+  return ctx.inOrg(box.org_id, ({ trx }) => settleOptOutHost({ trx, orgId: box.org_id }, box.id, answers));
 }
 
 /** Runs the checks, and answers when they have to be looked at again. */
@@ -411,6 +457,7 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
   const state = await ctx.inOrg(box.org_id, (call) =>
     writeChecks(contextFor(call, ctx), box.id, shown, profile),
   );
+  await checkOptOutHost(ctx, box, isFree);
   if (tested.is === 'waits') return tested.until;
   if (tested.is === 'read' || state !== 'connecting') return undefined;
   // The sweep asks for the checks of each day, and leaves out a mailbox that never passed them.

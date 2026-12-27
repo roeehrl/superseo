@@ -48,19 +48,24 @@ function Days({
 
 function Past({ past }: { past: Preview['past'] }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const go = useGo();
   const { shown, more } = useSome(past.items, 4);
   const isEmpty = past.items.length === 0;
-  const says = t('standingApprovalDetail.preview.past_says', {
+  const values = {
     count: past.would_have_left,
     waited: format.number(past.would_have_waited),
-    from: format.day(momentOf(past.from)),
-    to: format.day(momentOf(past.to)),
-  });
+    from: format.day(past.from),
+    to: format.day(past.to),
+  };
+  const says =
+    past.would_have_left === 0
+      ? t('standingApprovalDetail.preview.past_says_none', values)
+      : t('standingApprovalDetail.preview.past_says', values);
   return (
     <Card title={t('standingApprovalDetail.preview.past')} body="flush">
       <Stack gap={12} pad={16}>
-        <Text>{says}</Text>
+        {width === 'phone' ? null : <Text>{says}</Text>}
         <Days
           label={says}
           source={t('standingApprovalDetail.preview.source_past')}
@@ -117,17 +122,18 @@ function Past({ past }: { past: Preview['past'] }) {
 
 function Next({ next }: { next: Preview['next'] }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const { shown, more } = useSome(next.items, 4);
   const isEmpty = next.items.length === 0 && next.would_leave === 0;
   const says = t('standingApprovalDetail.preview.next_says', {
     count: next.would_leave,
-    from: format.day(momentOf(next.from)),
-    to: format.day(momentOf(next.to)),
+    from: format.day(next.from),
+    to: format.day(next.to),
   });
   return (
     <Card title={t('standingApprovalDetail.preview.next')} body="flush">
       <Stack gap={12} pad={16}>
-        <Text>{says}</Text>
+        {width === 'phone' ? null : <Text>{says}</Text>}
         <Days
           label={says}
           source={t('standingApprovalDetail.preview.source_next')}
@@ -160,7 +166,7 @@ function Next({ next }: { next: Preview['next'] }) {
                 <Text size="small" tone="dim">
                   {[
                     t('standingApprovalDetail.preview.leaves_on', {
-                      day: format.day(momentOf(item.leaves_on)),
+                      day: format.day(item.leaves_on),
                     }),
                     ...(item.approval_id === null ? [] : [t('standingApprovalDetail.preview.released')]),
                   ].join(' · ')}

@@ -6,6 +6,8 @@ export interface RunConfig {
   readonly apiOrigin: string;
   /** The public half of the key that web push is signed with. Null: this deployment has none. */
   readonly webPushKey: string | null;
+  /** The payment provider's public page to cancel a purchase, read from `GET /products/me`. Null: nothing is sold yet. */
+  readonly cancelUrl: string | null;
 }
 
 /** Text that a tab keeps until it is closed, a reload included. A phone keeps it until the app ends. */

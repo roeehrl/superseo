@@ -130,7 +130,8 @@ For each: what to make there, which value to write down, and where it goes later
    ```
 
 3. **The bucket for backups.** Under My Profile, API Tokens, make a token with the permission "Workers R2 Storage: Edit" for
-   this account, for today alone. **Mac.** It asks for that token, makes the bucket, and locks what will be in it for 35 days:
+   this account, for today alone. **Mac.** It asks for that token, makes the bucket, locks `database/` and `deletions/` for 35 days
+   (and deletes them after 36 days so lifecycle expiry does not race the lock boundary), and locks `log-hashes/` indefinitely:
 
    ```
    infra/backup/bucket.sh <account id> superseo-backups
@@ -288,9 +289,10 @@ mkfs.ext4 -L superseo <the volume, such as /dev/sdb>
 mkdir -p /mnt/superseo
 echo 'LABEL=superseo /mnt/superseo ext4 defaults,discard,nofail 0 2' >> /etc/fstab
 systemctl daemon-reload && mount /mnt/superseo && findmnt /mnt/superseo
-mkdir -p /mnt/superseo/pgdata /mnt/superseo/profiles
+mkdir -p /mnt/superseo/pgdata /mnt/superseo/profiles /mnt/superseo/watched
 chown 999:999 /mnt/superseo/pgdata && chown 10001:10001 /mnt/superseo/profiles
 chmod 700 /mnt/superseo /mnt/superseo/pgdata /mnt/superseo/profiles
+chmod 755 /mnt/superseo/watched
 ```
 
 You see the volume at `/mnt/superseo` from `findmnt`. If Hetzner put a line of its own for the volume into `/etc/fstab`, delete that line.
@@ -358,6 +360,51 @@ timedatectl show --property=NTPSynchronized
 
 You see "Hello from Docker!" and `NTPSynchronized=yes`. Sign-in codes and all times hang on that clock.
 
+**Container firewall rules.** `internal: true` blocks the internet but not the host gateway, and Docker bridges can still
+reach private, link-local and cloud-metadata addresses. Install persistent `iptables` rules (applied after Docker starts):
+
+```
+apt-get install --yes iptables
+cat >/usr/local/sbin/superseo-firewall.sh <<'EOF'
+#!/bin/sh
+set -eu
+for iface in br-+ docker0; do
+  for cidr in 169.254.0.0/16 10.0.0.0/8 192.168.0.0/16 100.64.0.0/10; do
+    iptables -C DOCKER-USER -i "$iface" -d "$cidr" -j DROP 2>/dev/null ||
+      iptables -I DOCKER-USER 1 -i "$iface" -d "$cidr" -j DROP
+  done
+  iptables -C DOCKER-USER -i "$iface" ! -o br-+ -d 172.16.0.0/12 -j DROP 2>/dev/null ||
+    iptables -I DOCKER-USER 1 -i "$iface" ! -o br-+ -d 172.16.0.0/12 -j DROP
+  iptables -C INPUT -i "$iface" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null ||
+    iptables -I INPUT 1 -i "$iface" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  iptables -C INPUT -i "$iface" -m conntrack --ctstate NEW -j DROP 2>/dev/null ||
+    iptables -I INPUT 2 -i "$iface" -m conntrack --ctstate NEW -j DROP
+done
+EOF
+chmod 755 /usr/local/sbin/superseo-firewall.sh
+cat >/etc/systemd/system/superseo-firewall.service <<'EOF'
+[Unit]
+Description=SuperSEO container egress and host-access firewall rules
+Requires=docker.service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/superseo-firewall.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now superseo-firewall.service
+iptables -S DOCKER-USER && iptables -S INPUT | grep -E 'br-\+|docker0'
+```
+
+You see the DROP rules for `169.254.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12` (outside `br-+`), `192.168.0.0/16` and
+`100.64.0.0/10` in `DOCKER-USER`, and the NEW-connection DROP rules in `INPUT`. After part 8, verify from inside a container
+that `169.254.169.254:80` and the bridge gateway's SSH port cannot be reached.
+
 Then **on the server and on the Mac**, with your name at GitHub and the token of part 1:
 
 ```
@@ -385,14 +432,98 @@ You see the key with `read-only`. It has to be a secret of the repository and no
 Put the file into the password manager. Then delete it, unless you build images on this Mac. A pull request from somebody else's fork gets no
 secret, so its checks cannot run: that is so on purpose.
 
+**The private packages at GitHub, before the first push.** The image `app` holds NimerPay's SDK, and so do the cached layers of all three.
+Because this repository is public, a package that a workflow creates with the repository's own token starts as public, and **GitHub cannot make
+a public package private again**. So the owner creates every package empty and private first, and the build signs in with a token of the owner's
+instead of the repository's (which also keeps forks from reading them).
+
+1. At GitHub, under Settings, Developer settings, Personal access tokens, Tokens (classic): make a token with `write:packages` and
+   `delete:packages` (the build pushes with it and drops old `unchecked/` images with it). Save it as a secret of the repository. **Mac:**
+
+   ```
+   gh secret set PACKAGES_TOKEN --repo <owner>/<repository>
+   ```
+
+2. Sign in to `ghcr.io` on the **Mac** with that token, then create the seven packages (`app`, `broker`, `web`, `unchecked/app`,
+   `unchecked/broker`, `unchecked/web` and `runner`), each empty, private and tagged `:private`:
+
+   ```
+   docker login ghcr.io
+   REGISTRY=<registry> bash scripts/ci/images.sh private
+   ```
+
+   You see `is there, and a stranger cannot read it` for every one. At GitHub, under Packages, confirm that each says "Private". Leave
+   "Manage Actions access" empty: the workflows use `PACKAGES_TOKEN`, not the repository's token.
+
 **The build at GitHub** is the files of `.github/workflows/`. "Main" runs at every push to `main`, and nothing has to be turned on.
 
 For an Arm server, first set the variable `PLATFORM` to `linux/arm64` in the repository's Settings, Secrets and variables, Actions, Variables.
 At GitHub, under Actions, "Main" runs for about an hour. You see every job green, and under Packages the images `app`, `broker` and `web`.
 
-**Look at each package there once, those with `unchecked/` in their name too: it has to say "Private".** The image `app` holds NimerPay's SDK, and
-so do the cached layers of all three. The build asks the registry itself, before and after it pushes, and stops with "Everybody can read the package" where one is
-public. Then: Package settings, Change visibility, Private, and run it again. The server signs in to pull them (part 4).
+The build refuses to push to any package that lacks the `:private` tag or that a stranger can read, and stops with "Everybody can read the package"
+if one is public. **GitHub cannot make a public package private again.** If that ever happens: delete it at once (under Packages: its settings,
+Delete this package), treat NimerPay's SDK code as published if an image or cached layer was pushed to it ([runbooks/secret-leaked.md](runbooks/secret-leaked.md)),
+and create it anew with `bash scripts/ci/images.sh private`. The server signs in to pull them with the `read:packages` token (part 4).
+
+**Required checks on `main`.** Chapter 26 section 16 holds back merges until the checks pass. **Mac**, once the first run of
+"Change" and "Flows" has reported its check names:
+
+```sh
+gh api --method POST repos/<owner>/<repository>/rulesets --input - <<'JSON'
+{
+  "name": "main-required-checks",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          { "context": "Every check" },
+          { "context": "Web builds" },
+          { "context": "End to end, app" },
+          { "context": "End to end, admin" },
+          { "context": "What the builds hold" }
+        ]
+      }
+    }
+  ]
+}
+JSON
+```
+
+The job `Every check` aggregates `Plan`, `Lint and rules`, `Types`, all test shards, `What is generated`,
+`Callers of the last release`, `Security (secrets and packages)`, and `Evaluations` (when a change touches an agent or
+suite). If you also want browser-jail isolation checks to gate merges, add the matrix contexts
+`Isolation of the browser (...)` shown in the Actions check list.
+
+**The `evaluations` and `nightly` environments.** The agent evaluation gate on pull requests (`change.yml`) uses the
+GitHub environment `evaluations`; the nightly (`nightly.yml`) and monthly (`monthly.yml`) live checks use `nightly`.
+Both call real paid providers, so restrict them to trusted branches and set spending caps at Anthropic and Gemini first.
+**Mac:**
+
+```sh
+gh api --method PUT repos/<owner>/<repository>/environments/evaluations
+gh secret set ANTHROPIC_API_KEY --env evaluations --repo <owner>/<repository>
+gh secret set GEMINI_API_KEY --env evaluations --repo <owner>/<repository>
+gh variable set EVALUATION_BUDGET_USD --env evaluations --body 5 --repo <owner>/<repository>
+
+gh api --method PUT repos/<owner>/<repository>/environments/nightly
+gh secret set ANTHROPIC_API_KEY --env nightly --repo <owner>/<repository>
+gh secret set GEMINI_API_KEY --env nightly --repo <owner>/<repository>
+gh secret set LIVE_CHECKS --env nightly --repo <owner>/<repository>
+gh variable set NIGHTLY_EVALUATION_MICROS --env nightly --body 5000000 --repo <owner>/<repository>
+gh variable set MONTHLY_EVALUATION_MICROS --env nightly --body 50000000 --repo <owner>/<repository>
+```
+
+`LIVE_CHECKS` holds the JSON object of read-only credentials consumed by `scripts/ci/live/suite.ts`. In the repository's
+Settings, Environments, limit `nightly` to the `main` branch. Then trigger each workflow once from the Actions tab
+(`gh workflow run nightly.yml --ref main` and `gh workflow run monthly.yml --ref main`) and confirm the model, connector,
+and evaluation jobs complete cleanly with their cost summary on the run page.
 
 Then the commit that you deploy:
 
@@ -400,11 +531,10 @@ Then the commit that you deploy:
 git pull && git rev-parse HEAD
 ```
 
-It is `<commit>` from here on. The nightly and monthly checks with real models are for later: they want the environments `evaluations`
-and `nightly` with keys of their own, and cost money.
+It is `<commit>` from here on.
 
-**Without GitHub's build**, the same images are made on the Mac. Sign in with a token that may write packages, and name the key
-from above and the processor of the server:
+**Without GitHub's build**, the same images are made on the Mac. First make sure the packages exist as private (`images.sh private` above),
+sign in with a token that may write packages, and name the key from above and the processor of the server:
 
 ```
 NIMERPAY_REPOSITORY_KEY_FILE=~/.config/superseo/nimerpay-key REGISTRY=<registry> PLATFORM=linux/amd64 bash scripts/build-images.sh --release <commit> --push
@@ -537,7 +667,9 @@ curl -sS -m 5 --resolve admin.superseo.codonic.dev:443:<public address> https://
 
 You see every service "healthy", three times `200`, and **no answer** from the last line: the admin app is not on the internet.
 
-**With `ADMIN_CERTIFICATES=internal`** the admin names have certificates from the server's own authority. Tell the Mac to trust it:
+**With `ADMIN_CERTIFICATES=internal`** the admin names have certificates from the server's own authority. (If a server was
+ever started with an older `web` image before the build-time CA fix, remove its `certificates` volume and rebuild so a
+fresh authority is generated.) Tell the Mac to trust it:
 
 ```
 ssh superseo 'cd /opt/superseo/infra && docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt' > superseo-root.crt
@@ -547,6 +679,10 @@ rm superseo-root.crt
 
 You see the sign-in page at `https://admin.superseo.codonic.dev` with no warning, after the browser was started anew. A phone that should
 open it needs the same file, trusted in its settings.
+
+After a passing forward deploy from `origin/main` (including its smoke test), `infra/deploy.sh` creates and pushes an
+annotated tag `release/<YYYY-MM-DD>` (or `release/<YYYY-MM-DD>-N` for later deploys that day) so CI's breaking-change
+and old-client checks have a release baseline to compare against.
 
 **When a service does not come up**, the deploy prints the end of its log. More of it, on the server:
 
@@ -769,6 +905,7 @@ What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
    `docker compose run --rm ops call plan.assign --org_id <id> --plan codonic --reason 'Our own' --confirm`.
 4. **The prices.** Look at them in `billing/catalogue.yaml`: they are a proposal until you say otherwise. Correct them and merge that, and at GitHub, under Actions, run "Billing" on
    `main`. It sends the plans, the page to come back to, and the address of the events. You see "sandbox is at v1 now", or "Nothing to change".
+   Before any later edit during phase A, pull from the sandbox first (at the end of part B, with `NIMERPAY_SANDBOX_KEY` and `sandbox`): the pull request check and the push both refuse a stale file.
 5. **The secret of the events.** Console, Webhooks: the endpoint `main` is there, and nobody has seen its secret. Roll it (`webhooks.endpoints.roll_secret`) and take the new one.
 6. **The key, here.** Admin app, Connectors, NimerPay, "Set the key": `api_key` and `webhook_secret`, both together. You see "Answering", and beside it the sandbox, the product and
    an address: "Customers cancel at ...". That address goes into `/opt/superseo/infra/.env` as `CANCEL_URL`. **Server:**
@@ -810,13 +947,16 @@ What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
 After B the sandbox still sends its events to this server, which answers 400, and after three days the sandbox switches that address off. That is right. When there is a second server for trying things
 out, its address takes the place of `webhooks.main.url.sandbox` in the file, with `DEPLOYMENT=staging` and the sandbox key there. New proofs are made there too.
 
-After a push that changed something, NimerPay is one version ahead of the file. So before the next edit, **Mac**, with the key of the build typed in:
+After a push that changed something, NimerPay is one version ahead of the file. So before the next edit, **Mac**, with the key of the build typed in
+(until part B is done, use `NIMERPAY_SANDBOX_KEY` and `sandbox` in place of `NIMERPAY_LIVE_KEY` and `live`):
 
 ```
 read -rs NIMERPAY_LIVE_KEY && export NIMERPAY_LIVE_KEY
-pnpm exec npay catalogue pull --env live
+node scripts/ci/billing/catalogue.ts pull live
 unset NIMERPAY_LIVE_KEY
 ```
+
+`catalogue.ts pull` keeps the comments at the top of `billing/catalogue.yaml`. Do not run `npay catalogue pull` directly, because it drops them (and both drop comments further down).
 
 A new plan also changes the names that the tests use: `pnpm exec npay catalogue names --out packages/testing/src/plans.generated.ts`.
 
@@ -948,6 +1088,12 @@ them: it goes to Expo below, and then into the password manager.
 
 **2. The credentials. Mac:**
 
+Because `nimerpay-sdk` is resolved from the private GitHub repository `roeehrl/nimerpay` during `pnpm install --frozen-lockfile` at the monorepo root, EAS needs read-only access to it before installing dependencies:
+
+- Create a read-only deploy key for `roeehrl/nimerpay` (or reuse a dedicated read-only token scoped to that repo).
+- Store it as an EAS secret (for example `NIMERPAY_DEPLOY_KEY` with visibility set to secret, or `NIMERPAY_GIT_TOKEN` for HTTPS).
+- Add an `eas-build-pre-install` script in `apps/app/package.json` that configures SSH (`~/.ssh/id_ed25519` + `github.com` in `known_hosts`, or git `insteadOf` with the token) from that secret before `pnpm install` runs. Never commit the key itself.
+
 ```
 cd apps/app
 export SUPERSEO_API_ORIGIN=https://api.superseo.codonic.dev SUPERSEO_EXPO_PROJECT_ID=<the project's id>
@@ -1063,7 +1209,7 @@ it off the list. "Look at" says where a fault would show.
 | One real call to Anthropic and to Gemini | `provider.check` in part 10 |
 | The instructions of the 13 agents, the checks of texts and the second reader, with real models. The starting route of each task is a guess | Read every draft of the first two weeks, and send back what is wrong with a reason. The suites of the nightly build measure the rest |
 | What a run costs against its budget | Control, every day of the first week. Runs that end as `stopped_budget` |
-| The trials of a coding agent with your product | They need an image, a model and a key for each coding agent. Leave them off until the rest is quiet |
+| The trials of a coding agent with your product | They need a separate rootless container engine (never the platform's own), a model, and a key for each coding agent (`TRIALS_ENGINE`, `TRIALS_CONTAINER`, `TRIAL_KEYS_FILE` / secret `trial_keys`). Do not pass them in `infra/compose.yml` until `services/worker/src/config.ts` accepts those variables |
 
 **Browsers and the runner**
 
@@ -1080,4 +1226,4 @@ it off the list. "Look at" says where a fault would show.
 | Anything on a real phone | [DEVICE-CHECKLIST.md](DEVICE-CHECKLIST.md) |
 | Safari and Firefox. Only Chromium was used | Each page you use, once. A screen reader on one table |
 
-What goes wrong later has its own page: [runbooks/README.md](runbooks/README.md).
+Regular operational drills and their schedules: [drills.md](drills.md). What goes wrong later has its own page: [runbooks/README.md](runbooks/README.md).

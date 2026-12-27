@@ -38,10 +38,11 @@ function WhyLine({ request }: { request: Listed }) {
   const { t } = useWords();
   const { waits, second_reader } = request;
   if (waits === null) return null;
+  const says = waits.because === 'never_standing' ? t('approvals.card.never_standing') : waits.says;
   return (
     <Stack gap={2}>
       <Text anchor={`why-${request.id}`} size="small">
-        {t('approvals.card.why', { says: waits.says })}
+        {t('approvals.card.why', { says })}
       </Text>
       {waits.because === 'second_reader' && second_reader?.reason != null ? (
         <Text size="small" tone="dim">

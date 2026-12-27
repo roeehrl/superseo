@@ -87,7 +87,7 @@ function Editor({
           <Textarea value={text} onChange={body.onChange} rows={14} anchor="text" />
         </Field>
       )}
-      {names.map(([name]) => {
+      {names.map(([name], at) => {
         const limit = venue?.fields[name]?.characters_most;
         const value = fields[name];
         const written = typeof value === 'string' ? value : '';
@@ -106,11 +106,16 @@ function Editor({
               value={written}
               onChange={(changed) => form.set({ fields: { ...fields, [name]: changed } })}
               rows={2}
-              anchor={`field-${name}`}
+              anchor={version.body === null && at === 0 ? 'text' : `field-${name}`}
             />
           </Field>
         );
       })}
+      {version.body === null && names.length === 0 ? (
+        <Text tone="dim" anchor="text">
+          {t('draft.text.none')}
+        </Text>
+      ) : null}
       <Field
         label={t('draft.text.note')}
         note={t('draft.text.optional')}

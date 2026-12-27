@@ -1458,7 +1458,7 @@ export const jobs = [
     does: 'Reads the customer at the payment provider and keeps the copy of its state, with the price, the card and the bills. The plan of the organization follows from that copy, whatever was done on the provider’s page. It also keeps the billing contact an active owner.',
     schedule:
       'On an event of the provider, once the link to its page has ended, when a plan that was paid for is saved, when a member’s role changes or a member leaves, for every customer when the platform’s key is of the other system than before, and once a day for whoever is a customer',
-    on: ['provider', 'operation', 'event', 'change'],
+    on: ['provider', 'operation', 'event', 'change', 'schedule'],
     payload: ['org_id'],
     models: [],
     retry:
@@ -1486,7 +1486,7 @@ export const jobs = [
     does: 'Reads what the payment provider sells and at which price, and keeps the copy that plans are offered from. Where the platform’s key is of the other system than before, sandbox or live, every customer is read again.',
     schedule:
       'When the provider says that its catalogue changed, when a plan or the platform’s key for the provider is saved, and once a day',
-    on: ['provider', 'operation'],
+    on: ['provider', 'operation', 'schedule'],
     payload: [],
     models: [],
     retry: 'Tried again with growing waits, and then with the next day’s run. Until then the copy holds',

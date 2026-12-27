@@ -388,6 +388,15 @@ describe('the page', () => {
     expect(text('against-google_spam_rate')).toContain('0.12%');
     expect(text('bounce-share')).toContain('3 counted');
     expect(text('bounce-share')).not.toContain('Fewer than');
+    expect(text('complaint-share')).toContain('warns at 0.1%');
+    expect(text('complaint-share')).toContain('pauses at 0.3%');
+  });
+
+  it('uses level 2 headings for top-level cards', async () => {
+    await draw();
+    for (const anchor of ['stopped-before', 'history', 'closed-flags', 'sending', 'suspend']) {
+      expect(part(anchor).getByRole('heading', { level: 2 })).not.toBeNull();
+    }
   });
 
   it('says the count and no trend where little was sent', async () => {
@@ -409,8 +418,13 @@ describe('the page', () => {
     expect(one).toContain('8 of 8');
     expect(text('mailbox-MrFix outreach')).toContain('its plan allows 50');
     drawn.unmount();
-    await draw(withDetail({ mailbox_list: [paused, twin] }));
-    expect(page.getByTestId(`mailbox-${paused.label}-${press_.slice(0, 8)}`)).not.toBeNull();
+    await draw(withDetail({ mailbox_list: [paused, twin] }), { width: 'phone' });
+    expect(page.getByTestId(`mailbox-${paused.label}-${press_.slice(0, 8)}`).textContent).toContain(
+      'Paused itself',
+    );
+    expect(page.getByTestId(`mailbox-${paused.label}-${press_.slice(0, 8)}`).textContent).not.toContain(
+      'paused_itself',
+    );
     expect(page.getByTestId(`mailbox-${paused.label}-${outreach.slice(0, 8)}`)).not.toBeNull();
   });
 
@@ -480,10 +494,25 @@ describe('its states', () => {
     expect(page.getByText('No provider has said anything about this organization.')).not.toBeNull();
   });
 
-  it('says how much of a long list it shows', async () => {
+  it('says how much of a long list it shows and loads more pages', async () => {
     const { data } = listOf([healthOf()]);
-    await draw({ 'abuse.list': ok(data, { part: { n: 1, of: 90, narrow: 'Read the next page.' } }) });
+    const drawn = await draw({
+      'abuse.list': ({ cursor }) =>
+        cursor === undefined
+          ? ok({ ...data, next_cursor: 'page-2' }, { part: { n: 1, of: 90, narrow: 'Read the next page.' } })
+          : ok({ ...data, items: [well], next_cursor: null }),
+      'abuse.notice_list': ({ cursor }) =>
+        cursor === undefined
+          ? ok({ items: [noticeOf('new')], next_cursor: 'n-2' })
+          : ok({ items: [seen], next_cursor: null }),
+    });
     expect(text('part')).toContain('90');
+    await drawn.user.click(part('organizations').getByTestId('more-rows'));
+    await drawn.settle();
+    expect(page.getByTestId(`org-${tidewater}`)).not.toBeNull();
+    await drawn.user.click(part('provider-notices').getByTestId('more-rows'));
+    await drawn.settle();
+    expect(page.getByTestId(`provider-notice-${seen.id}`)).not.toBeNull();
   });
 
   it('says why it was refused, why nothing came, and that one is gone', async () => {
@@ -554,6 +583,37 @@ describe('a flag', () => {
   it('that the address names is there though its page of the list was not read', async () => {
     await draw({ 'abuse.list': listOf([well]) }, { params: { org: codonic, flag: flagged } });
     expect(page.getByTestId(`flag-close-${flagged}`)).not.toBeNull();
+  });
+
+  it('does not jump back to a previous org after navigating away when its last flag disappears', async () => {
+    const secondFlag: Flag = { ...flag, id: fixedId('flag', 'two') };
+    const drawn = await draw({
+      'abuse.list': listOf([healthOf({ flags: [flag, secondFlag] }), well]),
+      'abuse.flag_resolve': ok({ ...flag, state: 'resolved', note: 'First fixed' }),
+    });
+    await type(drawn, `flag-note-${flagged}`, 'First fixed');
+    drawn.api.answer({
+      'abuse.list': listOf([healthOf({ flags: [secondFlag] }), well]),
+      'abuse.get': ok(detailOf(healthOf({ flags: [secondFlag] }))),
+    });
+    await press(drawn, `flag-close-${flagged}`);
+    await drawn.press('Tidewater');
+    expect(drawn.address()).toBe(`/abuse?org=${tidewater}`);
+    drawn.api.answer({ 'abuse.list': listOf([healthOf({ flags: [] }), well]) });
+    await drawn.event('mailbox.resumed');
+    await drawn.pass(300);
+    expect(drawn.address()).toBe(`/abuse?org=${tidewater}`);
+  });
+
+  it('shows Lift the stop on a flag when its mailbox is already stopped by the platform', async () => {
+    const drawn = await draw({
+      ...withDetail({ mailbox_list: [{ ...paused, stopped_by_platform: stop }, sending] }),
+      'abuse.mailbox_resume': needsConfirm('The stop would go.'),
+    });
+    const btn = page.getByTestId(`flag-stop-${flagged}`);
+    expect(btn.textContent).toBe('Lift the stop');
+    await press(drawn, `flag-stop-${flagged}`);
+    expect(page.getByTestId('also-paused')).not.toBeNull();
   });
 });
 
@@ -674,6 +734,92 @@ describe('the lines', () => {
       reason: 'More volume',
     });
     expect(text('lines-told')).toContain('The lines hold from the next count.');
+  });
+
+  it('shows why each DANGER line was refused', async () => {
+    const drawn = await draw({
+      ...withDetail({ mailbox_list: [paused, sending] }),
+      'abuse.mailbox_suspend': refused('state', 'Mailbox already stopped.'),
+      'abuse.sending_suspend': refused('state', 'Sending already stopped.'),
+      'abuse.suspend': refused('state', 'Already suspended.'),
+      'abuse.limit_set': refused('invalid', 'Level refused.'),
+    });
+    await press(drawn, `stop-${outreach}`);
+    await type(drawn, 'mailbox-reason', 'Reason');
+    await press(drawn, 'mailbox-act');
+    expect(page.getByText('Mailbox already stopped.')).not.toBeNull();
+    await drawn.user.keyboard('{Escape}');
+    await drawn.settle();
+
+    await type(drawn, 'reason-abuse.sending_suspend', 'Reason');
+    await press(drawn, 'set-abuse.sending_suspend');
+    expect(page.getByText('Sending already stopped.')).not.toBeNull();
+
+    await type(drawn, 'reason-abuse.suspend', 'Reason');
+    await type(drawn, 'suspend-name', 'Codonic');
+    await press(drawn, 'set-abuse.suspend');
+    expect(page.getByText('Already suspended.')).not.toBeNull();
+
+    await press(drawn, 'lines-change');
+    const field = page.getByTestId('set-policy_block.pause_count');
+    await drawn.user.clear(field);
+    await drawn.user.type(field, '2');
+    await type(drawn, 'lines-reason', 'Reason');
+    await press(drawn, 'lines-set');
+    expect(page.getByText('Level refused.')).not.toBeNull();
+    drawn.unmount();
+
+    const stopped = await draw({
+      ...withDetail({
+        mailbox_list: [{ ...paused, stopped_by_platform: stop }, sending],
+        sending_stopped: stop,
+        suspended: stop,
+      }),
+      'abuse.mailbox_resume': refused('state', 'Mailbox stop already lifted.'),
+      'abuse.sending_resume': refused('state', 'Sending stop already lifted.'),
+      'abuse.unsuspend': refused('state', 'Not suspended.'),
+    });
+    await press(stopped, `stop-${press_}`);
+    await type(stopped, 'mailbox-reason', 'Reason');
+    await press(stopped, 'mailbox-act');
+    expect(page.getByText('Mailbox stop already lifted.')).not.toBeNull();
+    await stopped.user.keyboard('{Escape}');
+    await stopped.settle();
+
+    await type(stopped, 'reason-abuse.sending_resume', 'Reason');
+    await press(stopped, 'set-abuse.sending_resume');
+    expect(page.getByText('Sending stop already lifted.')).not.toBeNull();
+
+    await type(stopped, 'reason-abuse.unsuspend', 'Reason');
+    await press(stopped, 'set-abuse.unsuspend');
+    expect(page.getByText('Not suspended.')).not.toBeNull();
+  });
+
+  it('shows ChangedNote when lines change while LinesForm is dirty', async () => {
+    const drawn = await draw();
+    await press(drawn, 'lines-change');
+    const field = page.getByTestId('set-policy_block.pause_count');
+    await drawn.user.clear(field);
+    await drawn.user.type(field, '4');
+    const updated: Levels = { ...levels, policy_block: { pause_count: 5 } };
+    drawn.api.answer({ 'abuse.list': listOf([healthOf(), well], { levels: updated }) });
+    await drawn.event('pause.started');
+    await drawn.pass(300);
+    expect((page.getByTestId('set-policy_block.pause_count') as HTMLInputElement).value).toBe('4');
+    const note = part('changed-while-editing');
+    expect(text('changed-while-editing')).toContain('5');
+    await drawn.user.click(note.getByRole('button', { name: 'Keep mine' }));
+    await drawn.settle();
+    expect(page.queryByTestId('changed-while-editing')).toBeNull();
+    const updatedAgain: Levels = { ...levels, policy_block: { pause_count: 6 } };
+    drawn.api.answer({ 'abuse.list': listOf([healthOf(), well], { levels: updatedAgain }) });
+    await drawn.event('pause.ended');
+    await drawn.pass(300);
+    expect(text('changed-while-editing')).toContain('6');
+    await drawn.user.click(part('changed-while-editing').getByRole('button', { name: 'Take theirs' }));
+    await drawn.settle();
+    expect((page.getByTestId('set-policy_block.pause_count') as HTMLInputElement).value).toBe('6');
+    expect(page.queryByTestId('changed-while-editing')).toBeNull();
   });
 
   it('take no edit that is no change and no level', () => {

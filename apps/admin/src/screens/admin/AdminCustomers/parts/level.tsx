@@ -6,6 +6,7 @@ import { observabilityWord } from '@superseo/i18n';
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -65,6 +66,7 @@ function CeilingForm({ ceiling }: { ceiling: Ceiling }) {
   const isEmpty = isBlank(reason.value);
   return (
     <Col gap={12}>
+      <ChangedNote changed={form.changed} labels={{ level: t('adminCustomers.level.ceiling') }} />
       <Radios
         label={t('adminCustomers.level.ceiling')}
         value={level.value ?? null}
@@ -114,6 +116,7 @@ function SubjectForm({ org, subject }: { org: string; subject: Subject & { key: 
   const isEmpty = isBlank(reason.value);
   return (
     <Col gap={12}>
+      <ChangedNote changed={form.changed} labels={{ level: t('adminCustomers.level.level') }} />
       <Text size="small" tone="dim">
         {subject.covers}
       </Text>

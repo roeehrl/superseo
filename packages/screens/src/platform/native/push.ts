@@ -16,12 +16,12 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Where a mailbox, a connection and the pause of all outbound work are set right. A phone has none of the three, so
- * their notice opens on the list of notices, which says what stopped and that it is repaired on a computer. Chapter
- * 18b section 6.0.
+ * Where a mailbox, a connection, a sign-in and the pause of all outbound work are set right. A phone has none of the
+ * four, so their notice opens on the list of notices, which says what stopped and that it is repaired on a computer.
+ * Chapter 18b section 6.0.
  */
 const onComputer: ReadonlySet<string> = new Set(
-  (['Mailboxes', 'Connections', 'Control'] as const).map((name) => mainScreen(name).address),
+  (['Mailboxes', 'Connections', 'Accounts', 'Control'] as const).map((name) => mainScreen(name).address),
 );
 
 const linkOf = (response: Notifications.NotificationResponse): string | null => {

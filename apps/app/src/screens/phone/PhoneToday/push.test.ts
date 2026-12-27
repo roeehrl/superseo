@@ -26,6 +26,7 @@ const app = 'https://app.superseo.test';
 it.each([
   ['a mailbox', `/mailboxes?mailbox=${notice}`, `/notifications?notice=${notice}`],
   ['a connection', `/connections?connection=${notice}`, `/notifications?notice=${notice}`],
+  ['a sign-in', `/accounts?account=${notice}`, `/notifications?notice=${notice}`],
   ['the pause of all outbound work', '/agents/control', `/notifications?notice=${notice}`],
   ['a standing approval', `/standing/${notice}`, `/standing/${notice}`],
   ['a request', `/approvals/${notice}`, `/approvals/${notice}`],

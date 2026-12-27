@@ -1,5 +1,7 @@
 /** The days of the calendar, and what stands on each of them. Chapter 18a section 8.7. */
+import { type AnyLocale, localeEntry } from '@superseo/i18n';
 import type { DataOf } from '@superseo/screens/define';
+import { dayIn, plusDays } from '@superseo/screens/records';
 import { noonOf } from '../../ApprovalDetail/parts/request.ts';
 
 export type Calendar = DataOf<'main', 'queue.calendar'>;
@@ -12,30 +14,45 @@ export type Decision = DataOf<'main', 'decision.list'>['items'][number];
 export type Runway = DataOf<'main', 'queue.runway_get'>;
 export type View = 'month' | 'week' | 'list';
 
-const dayMs = 86_400_000;
+export { dayIn, noonOf, plusDays };
 
-export { noonOf };
+/** Short weekday name for a calendar day (`2027-01-12`), formatted in the active locale. */
+export const weekdayOf = (day: string, locale: AnyLocale): string =>
+  new Intl.DateTimeFormat(localeEntry(locale).intl, { timeZone: 'UTC', weekday: 'short' }).format(
+    new Date(noonOf(day)),
+  );
 
-export function plusDays(day: string, count: number): string {
-  return new Date(new Date(noonOf(day)).getTime() + count * dayMs).toISOString().slice(0, 10);
+/** Day and short month without the weekday, formatted in the active locale. */
+export const monthDayOf = (day: string, locale: AnyLocale): string =>
+  new Intl.DateTimeFormat(localeEntry(locale).intl, {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(noonOf(day)));
+
+/** Minutes since midnight (0..1439) for a moment in the organization's time zone, for locale-safe sorting. */
+export function minutesInZone(at: string, zone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(at));
+  const of = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? '0');
+  return of('hour') * 60 + of('minute');
+}
+
+/** Minutes since midnight for a raw `HH:MM` clock string, or `Infinity` when unset. */
+export function minutesOfTime(time: string | null): number {
+  if (time === null) return Number.POSITIVE_INFINITY;
+  const [hour = '0', minute = '0'] = time.split(':');
+  return Number(hour) * 60 + Number(minute);
 }
 
 /** The Monday of the week that a day is in. */
 export function mondayOf(day: string): string {
   const weekday = (new Date(noonOf(day)).getUTCDay() + 6) % 7;
   return plusDays(day, -weekday);
-}
-
-/** The day of a moment, in the time zone of the organization. */
-export function dayIn(at: string, zone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(at));
-  const of = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  return `${of('year')}-${of('month')}-${of('day')}`;
 }
 
 export const weeksOf = (days: readonly Day[]): readonly (readonly Day[])[] =>

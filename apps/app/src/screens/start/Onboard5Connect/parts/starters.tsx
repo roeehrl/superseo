@@ -1,0 +1,149 @@
+/** Starter standing approval cards with 3 example drafts for Onboard5Connect (18a §7.6, §14 row 38). */
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import type { ReadPages } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { useStandingName } from '@superseo/screens/records';
+import { Button, Card, Chip, Col, Empty, List, ListRow, Note, Panel, Row, Stack, Text } from '@superseo/ui';
+
+const { useRead, useAct, useGo } = screenHooks('Onboard5Connect');
+
+type StandingPage = DataOf<'main', 'standing.list'>;
+
+function StarterExamples({ standingId }: { standingId: string }) {
+  const { t } = useWords();
+  const detail = useRead('standing.get', { standing_approval_id: standingId }, { events: ['standing.*'] });
+  if (detail.state !== 'ready' || detail.data.examples.length === 0) return null;
+  return (
+    <Col gap={8}>
+      <Text size="tiny" face="mono" tone="faint">
+        {t('onboard5Connect.starters.examples', { count: detail.data.examples.length })}
+      </Text>
+      {detail.data.examples.slice(0, 3).map((example) => {
+        const passed = example.checks.filter((c) => c.stands === 'pass').length;
+        return (
+          <Panel key={example.id} look="well" gap={4}>
+            <Row gap={8} wrap>
+              <Text weight={600} size="small">
+                {example.title}
+              </Text>
+              <Chip state={passed === example.checks.length ? 'fair' : 'watch'}>
+                {`${passed}/${example.checks.length}`}
+              </Chip>
+            </Row>
+            {example.body !== null ? (
+              <Text size="small" tone="dim">
+                {example.body}
+              </Text>
+            ) : null}
+          </Panel>
+        );
+      })}
+    </Col>
+  );
+}
+
+export function StartersCard({ standings }: { standings: ReadPages<StandingPage> }) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const standingName = useStandingName();
+  const decline = useAct('standing.decline', { refresh: ['standing.list', 'queue.runway_get'] });
+  const standingWay = go.way('StandingApprovals');
+
+  return (
+    <Card
+      title={t('onboard5Connect.starters.title')}
+      level={2}
+      note={t('onboard5Connect.starters.note')}
+      body="flush"
+      actions={
+        <Button label={t('onboard5Connect.open_standing')} size="small" kind="ghost" {...standingWay} />
+      }
+    >
+      <Stack gap={0}>
+        <Col pad={16}>
+          <Text size="small" tone="dim">
+            {t('onboard5Connect.starters.intro')}
+          </Text>
+        </Col>
+        <ActAnswer
+          act={decline}
+          label={t('onboard5Connect.starters.not_now')}
+          done={t('onboard5Connect.starters.declined_ok')}
+        />
+        <ListReading
+          read={standings}
+          empty={
+            <Col pad={16}>
+              <Empty icon="approve">{t('onboard5Connect.starters.empty')}</Empty>
+            </Col>
+          }
+        >
+          {(items) => (
+            <List label={t('onboard5Connect.starters.title')}>
+              {items.map((item, index) => {
+                const detailWay = go.way('StandingApprovalDetail', { standing: item.id });
+                const capText = [
+                  ...(item.caps.per_day !== null
+                    ? [t('onboard5Connect.starters.caps_day', { count: item.caps.per_day })]
+                    : []),
+                  ...(item.caps.per_week !== null
+                    ? [t('onboard5Connect.starters.caps_week', { count: item.caps.per_week })]
+                    : []),
+                  t('onboard5Connect.starters.ends', { day: format.day(item.ends_at) }),
+                ].join(' · ');
+
+                return (
+                  <ListRow
+                    key={item.id}
+                    anchor={`standing-${item.id}`}
+                    top
+                    last={index === items.length - 1}
+                    title={standingName(item)}
+                    meta={capText}
+                  >
+                    <Stack gap={8}>
+                      <Text size="small">{item.sentence}</Text>
+                      {item.no_longer_possible !== null ? (
+                        <Note state="watch" title={t('onboard5Connect.starters.needs_account')}>
+                          {item.no_longer_possible}
+                        </Note>
+                      ) : null}
+                      <StarterExamples standingId={item.id} />
+                      <Row gap={8} wrap>
+                        <Button
+                          {...detailWay}
+                          label={t('onboard5Connect.starters.read_give')}
+                          size="small"
+                          kind="ink"
+                          disabled={detailWay.disabled || item.no_longer_possible !== null}
+                        />
+                        <ActButton
+                          act={decline}
+                          input={{
+                            standing_approval_id: item.id,
+                            reason: t('onboard5Connect.starters.decline_reason'),
+                          }}
+                          label={t('onboard5Connect.starters.not_now')}
+                          name={t('onboard5Connect.starters.not_now_one', { name: standingName(item) })}
+                          size="small"
+                          kind="ghost"
+                          anchor={`standing-decline-${item.id}`}
+                          elsewhere
+                        />
+                      </Row>
+                    </Stack>
+                  </ListRow>
+                );
+              })}
+            </List>
+          )}
+        </ListReading>
+        <Col pad={16}>
+          <Note state="magenta" title={t('onboard5Connect.starters.always_yes')}>
+            {t('onboard5Connect.starters.always_yes_body')}
+          </Note>
+        </Col>
+      </Stack>
+    </Card>
+  );
+}

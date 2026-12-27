@@ -46,6 +46,9 @@ export default screenWords('Draft', {
     'Version {newer} needs its own request. Asking for it withdraws the request for version {version}.',
   'state.see_request': 'See the request',
   'state.waits_for': 'Why it waits: {why}',
+  'state.never_standing': 'This kind always asks for a yes of its own.',
+  'state.loading_request': 'Loading request details…',
+  'state.request_failed': 'Could not read the request details.',
   'state.sent_back': 'Sent back with a note',
   'state.sent_back_none': 'It was sent back without a note.',
   'state.stale': 'The checks must run again',
@@ -230,4 +233,5 @@ export default screenWords('Draft', {
     'A standing approval of another kind is in force here. Whether it covers this text is decided when you ask.',
   'after.alone_held': 'It waits for a yes, and does not leave by itself',
   'after.alone_none': 'No standing approval covers this place and this kind of text, so a yes is asked.',
+  'after.standing_loading': 'Checking standing approvals…',
 });

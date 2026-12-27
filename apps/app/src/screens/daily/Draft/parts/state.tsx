@@ -1,4 +1,5 @@
 /** Which version waits where, and what the draft's state asks of a person. Chapter 18a section 8.4, chapter 21 section 6. */
+import { FaultNote, RefusalNote } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
@@ -9,6 +10,21 @@ const { useGo } = screenHooks('Draft');
 
 type Requests = ReadPages<DataOf<'main', 'approval.list'>>;
 
+function RequestStatus({ requests }: { requests: Requests }) {
+  const { t } = useWords();
+  if (requests.state === 'loading' || (requests.state === 'ready' && requests.hasMore))
+    return (
+      <Text size="small" tone="dim" anchor="requests-loading">
+        {t('draft.state.loading_request')}
+      </Text>
+    );
+  if (requests.state === 'refused' && requests.refusal !== null)
+    return <RefusalNote refusal={requests.refusal} />;
+  if (requests.state === 'failed' && requests.fault !== null)
+    return <FaultNote fault={requests.fault} onRetry={requests.retry} />;
+  return null;
+}
+
 function Waiting({ draft, requests }: { draft: Draft; requests: Requests }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -16,6 +32,12 @@ function Waiting({ draft, requests }: { draft: Draft; requests: Requests }) {
   if (draft.waiting_approval_id === null || waiting === null) return null;
   const request = requests.items.find(({ id }) => id === draft.waiting_approval_id);
   const current = newestOf(draft);
+  const waitsSays =
+    request?.waits == null
+      ? null
+      : request.waits.because === 'never_standing'
+        ? t('draft.state.never_standing')
+        : request.waits.says;
   return (
     <Note
       state="magenta"
@@ -24,6 +46,7 @@ function Waiting({ draft, requests }: { draft: Draft; requests: Requests }) {
       title={t('draft.state.waiting', { version: waiting.version })}
     >
       <Stack gap={4}>
+        {request === undefined ? <RequestStatus requests={requests} /> : null}
         {request?.expires_at == null ? null : (
           <Text>
             {t('draft.state.waiting_under', {
@@ -32,9 +55,7 @@ function Waiting({ draft, requests }: { draft: Draft; requests: Requests }) {
             })}
           </Text>
         )}
-        {request?.waits == null ? null : (
-          <Text>{t('draft.state.waits_for', { why: request.waits.says })}</Text>
-        )}
+        {waitsSays === null ? null : <Text>{t('draft.state.waits_for', { why: waitsSays })}</Text>}
         {current === null || current.id === waiting.id ? null : (
           <Text>{t('draft.state.waiting_newer', { newer: current.version, version: waiting.version })}</Text>
         )}
@@ -62,6 +83,7 @@ function GoneOut({ draft, requests }: { draft: Draft; requests: Requests }) {
   return (
     <Note state="fair" title={title} anchor="state-gone">
       <Stack gap={4}>
+        {request === undefined ? <RequestStatus requests={requests} /> : null}
         {isSent || leaves === null ? null : (
           <Text>{t('draft.state.leaves', { at: format.dateTime(leaves) })}</Text>
         )}

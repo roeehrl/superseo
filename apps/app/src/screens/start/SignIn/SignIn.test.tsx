@@ -286,3 +286,26 @@ it('keeps the page and switches off what needs the connection when there is none
     expect(page.getByRole('button', { name }).getAttribute('aria-disabled')).toBe('true');
   expect(page.getAllByText('No connection').length).toBeGreaterThan(0);
 });
+
+describe('the link to cancel a purchase', () => {
+  const cancelUrl = 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo';
+
+  it('is absent when no cancel address is set', async () => {
+    await draw();
+    expect(page.queryByTestId('cancel-purchase')).toBeNull();
+    expect(page.queryByRole('link', { name: 'ביטול עסקה' })).toBeNull();
+  });
+
+  it('shows ביטול עסקה and Cancel a purchase on wide and phone widths, even when the API is away', async () => {
+    const drawn = await draw({ cancelUrl, health: 'away' });
+    const link = page.getByRole('link', { name: 'ביטול עסקה' });
+    expect(link.getAttribute('href')).toBe(cancelUrl);
+    expect(part('cancel-purchase').getByText('Cancel a purchase')).not.toBeNull();
+    expect(part('status').getByText('The service does not answer')).not.toBeNull();
+    drawn.unmount();
+
+    await draw({ cancelUrl, width: 'phone' });
+    expect(page.getByRole('link', { name: 'ביטול עסקה' }).getAttribute('href')).toBe(cancelUrl);
+    expect(part('cancel-purchase').getByText('Cancel a purchase')).not.toBeNull();
+  });
+});

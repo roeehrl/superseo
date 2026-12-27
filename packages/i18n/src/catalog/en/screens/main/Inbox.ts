@@ -76,6 +76,8 @@ export default screenWords('Inbox', {
     one: '1 answer left under it',
     other: '{count} answers left under it',
   },
+  'alone.part': 'Showing {shown} of {all}',
+  'alone.see_standing': 'See all answers',
   'alone.suppressed': {
     one: 'Do-not-contact list: 1 entry',
     other: 'Do-not-contact list: {count} entries',

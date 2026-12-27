@@ -13,7 +13,10 @@ for origin in "$APP_ORIGIN" "$API_ORIGIN" "$RUNNER_ORIGIN" "$ADMIN_ORIGIN" "$ADM
     *) echo "An origin begins with https://: $origin" >&2; exit 1 ;;
   esac
 done
-: "${R2_ACCOUNT:?}" "${PRIVATE_NETWORK:?}"
+: "${R2_ACCOUNT:?}" "${PRIVATE_NETWORK:?}" "${WEBPUSH_PUBLIC_KEY:?}"
+case "$WEBPUSH_PUBLIC_KEY" in
+  *[!A-Za-z0-9_-]*) echo "WEBPUSH_PUBLIC_KEY has a character that no base64url key has" >&2; exit 1 ;;
+esac
 # It becomes a link on the first page, and stands in the text of web.caddy: nothing in it may end that text.
 case "${CANCEL_URL:-}" in
   '') ;;
@@ -30,5 +33,34 @@ FILES_HOST="$R2_ACCOUNT.r2.cloudflarestorage.com"
 export APP_NAME API_NAME RUNNER_NAME ADMIN_NAME ADMIN_API_NAME API_HOST ADMIN_API_HOST PUBLIC_PORT PRIVATE_PORT \
   FILES_HOST
 
-if [ "${1:-run}" = check ]; then exec caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; fi
-exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+# Restrict TLS handshake SNI per listener so the public port never presents admin certificates (and vice versa).
+config=/tmp/caddy.json
+(umask 077 && caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile | jq \
+  --arg app "$APP_NAME" --arg api "$API_NAME" --arg runner "$RUNNER_NAME" \
+  --arg admin "$ADMIN_NAME" --arg admin_api "$ADMIN_API_NAME" '
+  .apps.http.servers |= with_entries(
+    if (.value.listen | index(":8443")) != null then
+      .value.tls_connection_policies = [
+        { match: { sni: [$app, $api, $runner] } },
+        { drop: true }
+      ]
+    elif (.value.listen | index(":9443")) != null then
+      .value.tls_connection_policies = [
+        { match: { sni: [$admin, $admin_api] } },
+        { drop: true }
+      ]
+    elif (.value.listen | index(":9300")) != null then
+      .value.tls_connection_policies = [
+        { match: { sni: [$admin] } },
+        { drop: true }
+      ]
+    else . end
+  )
+' >"$config")
+
+if [ "${1:-run}" = check ]; then
+  caddy validate --config "$config"
+  rm -f "$config"
+  exit 0
+fi
+exec caddy run --config "$config"

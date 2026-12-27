@@ -1,13 +1,14 @@
 /** One standing approval: `/standing/<id>`. Chapter 18a section 8.11, chapter 28 section 2. */
-import { stateWord } from '@superseo/i18n';
+import { standingKindWord, stateWord } from '@superseo/i18n';
 import { ActAnswer, Reading, RefusalNote } from '@superseo/screens/answer';
+import type { OutsideTexts } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Chip, Cols, Link, PageHead, Row, Stack, type State } from '@superseo/ui';
 import { ProposeAgain } from './parts/again.tsx';
-import { Give, useGive, Work } from './parts/answer.tsx';
+import { AfterGiveRequest, Give, useGive, Work } from './parts/answer.tsx';
 import { Asked, Fingerprint } from './parts/asked.tsx';
 import { CapsAndEnd } from './parts/caps.tsx';
-import { type Detail, isOver, kindWords, slash } from './parts/detail.ts';
+import { type Detail, isOver, slash } from './parts/detail.ts';
 import { Examples } from './parts/examples.tsx';
 import { History } from './parts/history.tsx';
 import { LeftUnder } from './parts/left.tsx';
@@ -35,10 +36,10 @@ const subWords = {
 } as const satisfies Record<Detail['state'], string>;
 
 function useTitle(detail: Detail | null): string {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   if (detail === null) return t('screen.StandingApprovalDetail');
   const said = {
-    kind: t(kindWords[detail.kind]),
+    kind: standingKindWord(locale, detail.kind),
     product: detail.product?.name ?? t('standingApprovalDetail.title.no_product'),
     day: format.day(detail.ends_at),
   };
@@ -69,8 +70,9 @@ function useEyebrow(detail: Detail | null): string | undefined {
   ].join(slash);
 }
 
-function Whole({ detail }: { detail: Detail }) {
+function Whole({ detail, outside }: { detail: Detail; outside: OutsideTexts }) {
   const { t, format } = useWords();
+  const [{ approval }] = useParams();
   const preview = usePreview(detail);
   // It lives on the page and not in its card, which goes when the answer is yes.
   const give = useGive();
@@ -83,6 +85,9 @@ function Whole({ detail }: { detail: Detail }) {
       {give.now.state === 'ok' ? (
         <ActAnswer act={give} label={label} done={t('standingApprovalDetail.give.given', { day })} />
       ) : null}
+      {approval !== null && detail.state !== 'proposed' ? (
+        <AfterGiveRequest detail={detail} id={approval} />
+      ) : null}
       {isGiven ? <Work detail={detail} /> : null}
       {isOver(detail) ? (
         <Row>
@@ -91,7 +96,7 @@ function Whole({ detail }: { detail: Detail }) {
       ) : null}
       <Scope detail={detail} />
       <Previewed preview={preview} />
-      <Examples detail={detail} />
+      <Examples detail={detail} outside={outside} />
       <Cols min={420} gap={24}>
         <CapsAndEnd detail={detail} />
         <Trips detail={detail} />
@@ -156,7 +161,7 @@ function StandingApprovalDetail() {
           />
         </Card>
       ) : (
-        <Reading read={read}>{(data) => <Whole detail={data} />}</Reading>
+        <Reading read={read}>{(data) => <Whole detail={data} outside={read.outside} />}</Reading>
       )}
     </Stack>
   );

@@ -229,6 +229,7 @@ const answers: Answers<'main'> = {
     next_cursor: null,
     counts,
     approver: { rule: 'any_member', members: [dana] },
+    choices: null,
   }),
   'outreach.sequence_preview': ok(
     sample('outreach.sequence_preview', {
@@ -471,10 +472,21 @@ describe('what the page shows', () => {
         operation: 'billing.plan_change',
         payload: {
           changes: 'plan',
+          does: 'pay',
           org_id: fixedId('org', 'codonic'),
           organization: 'Codonic',
-          before: { key: 'solo', name: 'Solo', price: { amount_cents: 4900, currency: 'USD', per: 'month' } },
-          after: { key: 'team', name: 'Team', price: { amount_cents: 14900, currency: 'USD', per: 'month' } },
+          before: {
+            key: 'solo',
+            name: 'Solo',
+            per: 'month',
+            prices: [{ amount_cents: 4900, currency: 'USD', per: 'month', tax: null }],
+          },
+          after: {
+            key: 'team',
+            name: 'Team',
+            per: 'month',
+            prices: [{ amount_cents: 14900, currency: 'USD', per: 'month', tax: 'added' }],
+          },
           limits: [{ key: 'products', name: 'Products', unit: 'count', before: 1, after: 5 }],
           what: 'The plan goes from Solo to Team.',
         },
@@ -482,8 +494,135 @@ describe('what the page shows', () => {
     );
     const payload = page.getByTestId('payload').textContent;
     expect(payload).toContain('The plan goes from Solo to Team.');
-    expect(payload).toContain('$149.00 a month');
+    expect(payload).toContain('$149.00 a month (plus tax)');
+    expect(payload).toContain('After your yes, you pay for it on the payment page.');
     expect(payload).toContain('Products');
+  });
+
+  it('links to Settings billing after approving a plan change that waits to be paid', async () => {
+    const request = textRequest({
+      operation: 'billing.plan_change',
+      payload: {
+        changes: 'plan',
+        does: 'pay',
+        org_id: fixedId('org', 'codonic'),
+        organization: 'Codonic',
+        before: {
+          key: 'solo',
+          name: 'Solo',
+          per: 'month',
+          prices: [{ amount_cents: 4900, currency: 'USD', per: 'month', tax: null }],
+        },
+        after: {
+          key: 'team',
+          name: 'Team',
+          per: 'month',
+          prices: [{ amount_cents: 14900, currency: 'USD', per: 'month', tax: 'added' }],
+        },
+        limits: [{ key: 'products', name: 'Products', unit: 'count', before: 1, after: 5 }],
+        what: 'The plan goes from Solo to Team.',
+      },
+    });
+    const drawn = await withRequest(request, {
+      'approval.give': ok(
+        sample('approval.give', { approval: { ...pickListed(request), state: 'approved' } }),
+      ),
+    });
+    expect(page.queryByTestId('pay-in-settings')).toBeNull();
+    await drawn.user.click(page.getByTestId('approve-now'));
+    await drawn.settle();
+    expect(page.getByRole('link', { name: 'Pay for it in Settings' }).getAttribute('href')).toBe(
+      '/settings?section=billing',
+    );
+  });
+
+  it('shows a plan end with at_once warning, localized experiment element, deletion kind, and formatted mailbox counts', async () => {
+    const drawn = await withRequest(
+      textRequest({
+        operation: 'billing.cancel',
+        mailbox_id: mailbox,
+        payload: {
+          changes: 'end',
+          org_id: fixedId('org', 'codonic'),
+          organization: 'Codonic',
+          before: {
+            key: 'team',
+            name: 'Team',
+            per: 'month',
+            prices: [{ amount_cents: 14900, currency: 'USD', per: 'month', tax: 'included' }],
+          },
+          after: null,
+          ends_on: null,
+          at_once: true,
+          what: 'The Team plan ends.',
+        },
+      }),
+      {
+        'outreach.mailbox_get': ok(
+          sample('outreach.mailbox_get', {
+            id: mailbox,
+            address: 'dana@codonic.example',
+            state: 'sending',
+            sending_hours: sequencePayload.sending_hours,
+            last_28_days: {
+              sent: 1234,
+              hard_bounces: 2,
+              complaints: 0,
+              hard_bounce_percent: 0.2,
+              unsubscribes: 0,
+              replies: 0,
+            },
+          }),
+        ),
+      },
+    );
+    expect(page.getByTestId('payload').textContent).toContain('$149.00 a month (tax included)');
+    expect(page.getByTestId('payload').textContent).toContain(
+      'The last bill is not paid, so it ends at once.',
+    );
+    expect(text()).toContain('1,234 sent');
+    drawn.unmount();
+    const deletion = await withRequest(
+      textRequest({
+        operation: 'org.data_delete',
+        payload: {
+          deletes: 'data_class',
+          org_id: fixedId('org', 'codonic'),
+          organization: 'Codonic',
+          data_class: 'recordings',
+          what: 'Delete all recordings.',
+          counts: [{ kind: 'recordings', row_count: 12, size_bytes: 2_500_000 }],
+        },
+      }),
+    );
+    expect(page.getByTestId('payload').textContent).toContain('Browser recordings');
+    deletion.unmount();
+    await withRequest(
+      textRequest({
+        operation: 'store.experiment_start',
+        payload: {
+          experiment_id: fixedId('exp', 'one'),
+          product_id: product,
+          store: 'google_play',
+          store_item_id: 'com.codonic.app',
+          source_id: null,
+          locale: 'en-US',
+          element: 'description',
+          route: 'browser',
+          connection_id: null,
+          account: { id: account, handle: 'codonic' },
+          field: 'short_description',
+          current_text: 'Old description',
+          variant: { name: 'Variant B', text: 'New description', app_icon_name: null, assets: [] },
+          share_percent: 50,
+          size_that_matters: '5 more installs of 100',
+          confidence_level: 90,
+          start_on: null,
+          days: { read_after: 14, most: 42 },
+        },
+      }),
+    );
+    expect(page.getByTestId('payload').textContent).toContain('Description');
   });
 
   it('shows what no contract describes whole, as it is stored', async () => {
@@ -620,7 +759,7 @@ describe('a standing approval for requests like this', () => {
     expect(href).toContain(approval);
   });
 
-  it('proposes one from what the request names, and opens it', async () => {
+  it('proposes one from what the request names, accepts decimal budgets, and opens it', async () => {
     const drawn = await withRequest(textRequest(), {
       'standing.propose': ok(
         sample('standing.propose', {
@@ -632,7 +771,7 @@ describe('a standing approval for requests like this', () => {
     await press(drawn, 'offer-propose');
     expect(page.getByTestId('propose-standing').getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(page.getByTestId('cap-week'), { target: { value: '3' } });
-    fireEvent.change(page.getByTestId('standing-budget'), { target: { value: '15' } });
+    fireEvent.change(page.getByTestId('standing-budget'), { target: { value: '12.50' } });
     await type(drawn, 'standing-reason', 'The same post goes out each week');
     await press(drawn, 'propose-standing');
     expect(drawn.api.callsOf('standing.propose')[0]?.input).toMatchObject({
@@ -642,10 +781,38 @@ describe('a standing approval for requests like this', () => {
       account_id: account,
       scope: { text_kinds: ['post'], campaign_id: null },
       caps: { per_day: null, per_week: 3 },
-      budget_cents: 1500,
+      budget_cents: 1250,
       reason: 'The same post goes out each week',
     });
     expect(drawn.address()).toContain(`/standing/${standing}`);
+  });
+
+  it('shows caps errors on both daily and weekly cap fields', async () => {
+    const drawn = await withRequest(textRequest(), {
+      'standing.propose': refused('invalid', 'Give at least one cap.', { field: 'caps' }),
+    });
+    await press(drawn, 'offer-propose');
+    fireEvent.change(page.getByTestId('cap-week'), { target: { value: '3' } });
+    fireEvent.change(page.getByTestId('standing-budget'), { target: { value: '12.50' } });
+    await type(drawn, 'standing-reason', 'The same post goes out each week');
+    await press(drawn, 'propose-standing');
+    expect(page.getAllByText('Give at least one cap.')).toHaveLength(2);
+  });
+
+  it('hides internal chapter citations for never_standing requests', async () => {
+    await withRequest(
+      textRequest({
+        waits: {
+          because: 'never_standing',
+          says: '28 §2.2 keeps it out of every standing approval',
+          check: null,
+          breakpoint: null,
+          held_under: null,
+        },
+      }),
+    );
+    expect(page.getByTestId('why').textContent).not.toContain('28 §2.2');
+    expect(page.getByTestId('why').textContent).toContain('This kind always asks for a yes of its own.');
   });
 
   it('offers none for what always needs a yes', async () => {
@@ -822,8 +989,13 @@ describe('the states of the page', () => {
     const drawn = await draw();
     drawn.api.answer({ 'approval.get': away });
     drawn.api.isAway = true;
+    drawn.platform.setOnline(false);
     await drawn.event('approval.approved', { kind: 'approval', id: approval });
     expect(page.getByTestId('payload')).not.toBeNull();
+    expect(page.getByTestId('approve').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('approve-now').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('withdraw').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('send-back').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says where a value is withheld, and shows the rest', async () => {

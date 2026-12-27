@@ -1,7 +1,8 @@
 /**
  * The plans. Chapter 18b section 5.2 and chapter 27 section 18: the limits of a plan are the rows of
- * `plan_limits` with the source `plan`. Its name and its price are the setting `plan.<key>`. What one
- * organization was given of a plan is its own copy: rows with the source `assigned`, and `plan_terms`.
+ * `plan_limits` with the source `plan`. Its name and whether it is offered are the setting `plan.<key>`.
+ * What it costs is not kept here: NimerPay sells it (D47), and `billing.catalogue` holds what is sold now.
+ * What one organization was given of a plan is its own copy: rows with the source `assigned`, and `plan_terms`.
  */
 import { internalPlan, type PlanLimitKey, planLimits } from '@superseo/api-contract/manifest/access';
 import {
@@ -10,22 +11,37 @@ import {
 } from '@superseo/api-contract/manifest/guardrails';
 import type { AdminInput } from '@superseo/api-contract/ops';
 import type { planSchema } from '@superseo/api-contract/ops/admin/plan';
-import { planPriceSchema } from '@superseo/api-contract/ops/main/billing';
-import type { Trx } from '@superseo/db';
+import type { PortCall } from '@superseo/api-contract/ports';
+import { type JsonObject, json, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
-import { canonicalJson } from '../../pipeline/canonical.ts';
 import { staffNames } from '../fleet/names.ts';
+import {
+  type BillingCatalogue,
+  type BillingSystem,
+  billingCatalogueKey,
+  billingCatalogueSchema,
+} from './billing-shapes.ts';
+import {
+  isSoldPlan,
+  type nimerpayAnswers,
+  type PlanPeriod,
+  type PlanPrice,
+  priceOf,
+  pricesFor,
+  readCatalogue,
+  soldPlanOf,
+  taxIncludedFrom,
+} from './payments.ts';
 import { scopeOf } from './scope.ts';
 import { lockSetting, saveSetting } from './setting.ts';
 
 const settingPrefix = 'plan.';
+/** Parsed without `strict` so older rows that still carry `price` or `payment_ref` are accepted cleanly. */
 const planSettingSchema = z.object({
   name: z.string(),
-  price: planPriceSchema.nullable(),
   is_offered: z.boolean(),
-  payment_ref: z.string().nullable(),
 });
 
 export type LimitValues = Readonly<Record<PlanLimitKey, number | null>>;
@@ -39,24 +55,41 @@ export interface PlanFacts extends z.infer<typeof planSettingSchema> {
 
 export type PlanShown = Omit<z.output<typeof planSchema>, 'changed_at'> & { changed_at: Date | null };
 
-/** Whether an owner can change to it: it is offered, it costs something, and the payment provider knows it. */
-export const isOffered = ({ is_offered, price, payment_ref }: PlanFacts): boolean =>
-  is_offered && price !== null && payment_ref !== null;
+/** Whether an owner can ask for it: it is offered here, and NimerPay sells it with its own grant and a price. */
+export const isOffered = (
+  plan: Pick<PlanFacts, 'key' | 'is_offered'>,
+  catalogue: BillingCatalogue | null,
+  per?: PlanPeriod | null,
+): boolean =>
+  plan.is_offered &&
+  isSoldPlan(catalogue, plan.key) &&
+  (per == null || pricesFor(catalogue, plan.key, { per }).length > 0);
 
 /** What an organization was given with its plan, beside the limits: `organizations.plan_terms`. */
-const planTermsSchema = planSettingSchema.omit({ is_offered: true });
+const planTermsSchema = z.object({ name: z.string() });
 export type PlanTerms = z.infer<typeof planTermsSchema>;
 
-const termsOf = ({ name, price, payment_ref }: PlanTerms): PlanTerms => ({ name, price, payment_ref });
+const termsOf = ({ name }: PlanTerms): PlanTerms => ({ name });
 
-export const sameTerms = (a: PlanTerms, b: PlanTerms): boolean =>
-  canonicalJson(termsOf(a)) === canonicalJson(termsOf(b));
+export const sameTerms = (a: PlanTerms, b: PlanTerms): boolean => a.name === b.name;
 
-/** A plan with its price, in words. */
-export const priced = ({ name, price }: Pick<PlanTerms, 'name' | 'price'>): string =>
-  price === null
+const taxWords = (tax: PlanPrice['tax']): string => {
+  const included = taxIncludedFrom(tax);
+  if (included === true) return ' (tax included)';
+  if (included === false) return ' before tax';
+  return '';
+};
+
+/** A plan with its prices, in words. */
+export const priced = ({ name }: Pick<PlanTerms, 'name'>, prices: readonly PlanPrice[]): string =>
+  prices.length === 0
     ? `${name}, which has no price`
-    : `${name} at ${(price.amount_cents / 100).toFixed(2)} ${price.currency} a ${price.per}`;
+    : `${name} at ${prices
+        .map(
+          (price) =>
+            `${(price.amount_cents / 100).toFixed(2)} ${price.currency} a ${price.per}${taxWords(price.tax)}`,
+        )
+        .join(' or ')}`;
 
 /**
  * The plan of `ctx.orgId` as it was assigned: a plan that is saved again reaches those on it only when it is
@@ -73,7 +106,7 @@ export async function readOwnPlan(
     .executeTakeFirstOrThrow();
   if (plan_terms !== null) return { key, ...planTermsSchema.parse(plan_terms) };
   const plan = plans.find((one) => one.key === key);
-  return { key, ...(plan === undefined ? { name: key, price: null, payment_ref: null } : termsOf(plan)) };
+  return { key, ...(plan === undefined ? { name: key } : termsOf(plan)) };
 }
 
 /** A limit in words, in its unit. */
@@ -90,7 +123,7 @@ export function sayLimit(unit: 'count' | 'micros' | 'bytes', value: number | nul
 export const limitRows = (limits: LimitValues) =>
   planLimits.map(({ key, name, counts, unit }) => ({ key, name, counts, unit, value: limits[key] }));
 
-/** Every plan: Internal, those that were saved, and any other that an organization is on. */
+/** Every plan: Internal, those that were saved, and any other that has plan limits. */
 export async function readPlans(ctx: ReadContext): Promise<PlanFacts[]> {
   const settings = await ctx.trx
     .selectFrom('platform_settings')
@@ -117,9 +150,7 @@ export async function readPlans(ctx: ReadContext): Promise<PlanFacts[]> {
         row === undefined
           ? {
               name: key === internalPlan.key ? internalPlan.name : key,
-              price: null,
               is_offered: false,
-              payment_ref: null,
             }
           : planSettingSchema.parse(row.value);
       return {
@@ -135,6 +166,18 @@ export async function readPlans(ctx: ReadContext): Promise<PlanFacts[]> {
         changed_at: row?.changed_at ?? null,
       };
     });
+}
+
+/** The display name of a plan key, from our saved plans, the held catalogue, or the key itself. */
+export function planNameOf(
+  plans: readonly Pick<PlanFacts, 'key' | 'name'>[],
+  catalogue: BillingCatalogue | null,
+  key: string,
+): string {
+  const saved = plans.find((one) => one.key === key);
+  if (saved !== undefined) return saved.name;
+  const sold = soldPlanOf(catalogue, key);
+  return sold?.names.en ?? Object.values(sold?.names ?? {})[0] ?? key;
 }
 
 /** The setting of the ceilings that new organizations start with. `app.start_level_ceiling()` reads the same. */
@@ -161,8 +204,25 @@ export async function startingLevels(ctx: ReadContext): Promise<(plan: string) =
   return (plan) => (levels as Readonly<Record<string, ObservabilityLevel>>)[plan] ?? levels.default;
 }
 
+const emptyLimits = (): LimitValues =>
+  Object.fromEntries(planLimits.map(({ key }) => [key, null])) as LimitValues;
+
 export async function showPlans(ctx: ReadContext, only?: string): Promise<PlanShown[]> {
-  const plans = (await readPlans(ctx)).filter(({ key }) => only === undefined || key === only);
+  const savedPlans = await readPlans(ctx);
+  const catalogue = await readCatalogue(ctx.trx);
+  const savedKeys = new Set(savedPlans.map(({ key }) => key));
+  // Plans that NimerPay sells and nobody saved here are listed too, with `changed_at: null`.
+  const unsavedSold: PlanFacts[] = (catalogue?.plans ?? [])
+    .filter((sold) => !sold.archived && !savedKeys.has(sold.key))
+    .map((sold) => ({
+      key: sold.key,
+      name: sold.names.en ?? Object.values(sold.names)[0] ?? sold.key,
+      is_offered: false,
+      limits: emptyLimits(),
+      changed_by: null,
+      changed_at: null,
+    }));
+  const plans = [...savedPlans, ...unsavedSold].filter(({ key }) => only === undefined || key === only);
   const counted = await sql<{ plan: string; organizations: string }>`
     select plan, count(*) as organizations from organizations
     where (${scopeOf(ctx)}::uuid[] is null or id = any (${scopeOf(ctx)}::uuid[])) group by plan`.execute(
@@ -174,13 +234,20 @@ export async function showPlans(ctx: ReadContext, only?: string): Promise<PlanSh
     plans.map((plan) => plan.changed_by),
   );
   const level = await startingLevels(ctx);
-  return plans.map(({ limits, changed_by, ...plan }) => ({
-    ...plan,
-    limits: limitRows(limits),
-    starting_level: level(plan.key),
-    organizations: on.get(plan.key) ?? 0,
-    changed_by: changed_by === null ? null : (staff.get(changed_by) ?? null),
-  }));
+  return plans.map(({ limits, changed_by, ...plan }) => {
+    const sold = soldPlanOf(catalogue, plan.key);
+    const is_sold = sold !== null && !sold.archived && sold.prices.length > 0;
+    const prices = sold !== null && !sold.archived ? sold.prices.map(priceOf) : [];
+    return {
+      ...plan,
+      prices,
+      is_sold,
+      limits: limitRows(limits),
+      starting_level: level(plan.key),
+      organizations: on.get(plan.key) ?? 0,
+      changed_by: changed_by === null ? null : (staff.get(changed_by) ?? null),
+    };
+  });
 }
 
 /**
@@ -201,7 +268,7 @@ async function keepLimitsOfThoseOnIt(ctx: WriteContext, plan: string, before: Li
   return new Set(rows.map(({ org_id }) => org_id)).size;
 }
 
-/** The same for its name and its price. */
+/** The same for its name. */
 async function keepTermsOfThoseOnIt(ctx: WriteContext, plan: string, before: PlanTerms): Promise<number> {
   const { rows } = await sql<{ kept: number }>`
     select app.keep_plan_terms(${plan}, ${JSON.stringify(termsOf(before))}::jsonb) as kept`.execute(ctx.trx);
@@ -220,14 +287,12 @@ export async function assignPlan(ctx: { readonly trx: Trx }, plan: string): Prom
 }
 
 export async function savePlan(ctx: WriteContext, input: AdminInput<'plan.save'>): Promise<PlanShown> {
-  const { key, name, price, limits } = input;
+  const { key, name, limits } = input;
   await lockPlan(ctx, key);
   const before = (await readPlans(ctx)).find((plan) => plan.key === key);
   const value = {
     name,
-    price,
     is_offered: input.is_offered ?? false,
-    payment_ref: input.payment_ref ?? null,
   };
   const changed = planLimits
     .filter((limit) => (before?.limits[limit.key] ?? null) !== limits[limit.key])
@@ -253,13 +318,23 @@ export async function savePlan(ctx: WriteContext, input: AdminInput<'plan.save'>
         .execute();
     }
     id = await saveSetting(ctx, `${settingPrefix}${key}`, value);
+    await ctx.enqueue({ kind: 'billing.catalogue', payload: {}, key: 'billing.catalogue' });
+    // Whoever paid for this plan before it was saved gets it now.
+    const { rows: waiting } = await sql<{ id: string }>`
+      select id from organizations
+      where billing_state ->> 'gives' = ${key}
+        and billing_state ->> 'applied' is distinct from ${key}`.execute(ctx.trx);
+    for (const { id: org_id } of waiting) {
+      await ctx.enqueue({ kind: 'billing.read', payload: { org_id }, key: `billing.read:${org_id}` });
+    }
     ctx.audit({
       details: {
         plan: key,
         made: before === undefined,
         limits_changed: changed,
         organizations_that_keep_their_limits: kept,
-        organizations_that_keep_their_name_and_price: keptTerms,
+        organizations_that_keep_their_name: keptTerms,
+        organizations_that_waited: waiting.length,
       },
     });
   } else ctx.unchanged();
@@ -277,4 +352,89 @@ async function settingId(ctx: ReadContext, plan: string): Promise<string | undef
     .where('key', '=', `${settingPrefix}${plan}`)
     .executeTakeFirst();
   return row?.id;
+}
+
+/** What `billing.catalogue` writes into `platform_settings`. Runs as the platform (admin role). */
+type CatalogueCall = Pick<PortCall<Trx>, 'trx' | 'clock' | 'enqueue'>;
+
+/**
+ * Keeps the catalogue read from NimerPay, refusing to switch from live to sandbox or to another product while any
+ * organization holds a live copy. When the system changes, queues `billing.read` for every organization with a
+ * `billing_ref`.
+ */
+export async function keepCatalogue(
+  call: CatalogueCall,
+  read: {
+    readonly product: z.output<(typeof nimerpayAnswers)['product']>;
+    readonly catalogue: z.output<(typeof nimerpayAnswers)['catalogue']>;
+  },
+): Promise<{
+  readonly environment: BillingSystem;
+  readonly changed_system: boolean;
+  readonly queued: number;
+}> {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${billingCatalogueKey}, 0))`.execute(call.trx);
+  const held = await readCatalogue(call.trx);
+  const next = billingCatalogueSchema.parse({
+    environment: read.catalogue.environment,
+    product: read.product.slug,
+    version: read.catalogue.version,
+    read_at: call.clock.now().toISOString(),
+    cancel_url: read.product.cancel_url,
+    plans: read.catalogue.plans,
+  });
+
+  if (
+    held !== null &&
+    ((held.environment === 'live' && next.environment === 'sandbox') || held.product !== next.product)
+  ) {
+    const { rows } = await sql<{ any_live: boolean }>`
+      select exists (
+        select 1 from organizations where billing_state ->> 'environment' = 'live'
+      ) as any_live`.execute(call.trx);
+    if (rows[0]?.any_live === true) {
+      const reason =
+        held.product !== next.product
+          ? `Refused to switch billing catalogue from product "${held.product}" to "${next.product}" while live customer copies exist.`
+          : 'Refused to switch billing catalogue from live to sandbox while live customer copies exist.';
+      throw new Error(reason);
+    }
+  }
+
+  const now = call.clock.now();
+  await call.trx
+    .insertInto('platform_settings')
+    .values({
+      key: billingCatalogueKey,
+      value: json(next as unknown as JsonObject),
+      changed_by: null,
+      changed_at: now,
+    })
+    .onConflict((conflict) =>
+      conflict.column('key').doUpdateSet({
+        value: json(next as unknown as JsonObject),
+        changed_by: null,
+        changed_at: now,
+      }),
+    )
+    .execute();
+
+  const changed_system = held !== null && held.environment !== next.environment;
+  let queued = 0;
+  if (changed_system) {
+    const orgs = await call.trx
+      .selectFrom('organizations')
+      .select('id')
+      .where('billing_ref', 'is not', null)
+      .execute();
+    for (const { id } of orgs) {
+      await call.enqueue({
+        kind: 'billing.read',
+        payload: { org_id: id },
+        key: `billing.read:${id}`,
+      });
+      queued += 1;
+    }
+  }
+  return { environment: next.environment, changed_system, queued };
 }

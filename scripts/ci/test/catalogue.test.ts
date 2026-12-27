@@ -75,7 +75,11 @@ describe('the address to cancel a purchase at', () => {
   let folder = '';
   beforeAll(() => {
     folder = mkdtempSync(join(tmpdir(), 'superseo-edge-'));
-    writeFileSync(join(folder, 'caddy'), '#!/bin/sh\necho started\n', { mode: 0o755 });
+    writeFileSync(
+      join(folder, 'caddy'),
+      '#!/bin/sh\nif [ "$1" = adapt ]; then echo \'{"apps":{"http":{"servers":{}}}}\'; else echo started; fi\n',
+      { mode: 0o755 },
+    );
   });
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
   /** What the script says that starts the edge, with a Caddy that only says that it was started. */
@@ -87,6 +91,7 @@ describe('the address to cancel a purchase at', () => {
         ...Object.fromEntries(origins),
         R2_ACCOUNT: 'a',
         PRIVATE_NETWORK: 'private_ranges',
+        WEBPUSH_PUBLIC_KEY: 'invented',
         PATH: `${folder}:${process.env.PATH}`,
         ...(address === undefined ? {} : { CANCEL_URL: address }),
       },

@@ -17,11 +17,32 @@ const answering = (body: string) => vi.stubGlobal('fetch', async () => new Respo
 
 describe('the configuration', () => {
   it('is what the host of the page says', async () => {
-    answering(JSON.stringify({ api_origin: 'https://api.superseo.test/', web_push_key: 'key' }));
-    expect(await readConfig()).toEqual({ apiOrigin: 'https://api.superseo.test', webPushKey: 'key' });
+    answering(
+      JSON.stringify({
+        api_origin: 'https://api.superseo.test/',
+        web_push_key: 'key',
+        cancel_url: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo',
+      }),
+    );
+    expect(await readConfig()).toEqual({
+      apiOrigin: 'https://api.superseo.test',
+      webPushKey: 'key',
+      cancelUrl: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo',
+    });
     answering(JSON.stringify({ api_origin: 'http://localhost:8080' }));
-    expect(await readConfig()).toEqual({ apiOrigin: 'http://localhost:8080', webPushKey: null });
+    expect(await readConfig()).toEqual({
+      apiOrigin: 'http://localhost:8080',
+      webPushKey: null,
+      cancelUrl: null,
+    });
   });
+  it.each(['', 'http://billing.test/cancel', 'javascript:x', 'not-a-url'])(
+    'ignores cancel_url %s that is not https',
+    async (cancel_url) => {
+      answering(JSON.stringify({ api_origin: 'https://api.superseo.test', cancel_url }));
+      expect((await readConfig()).cancelUrl).toBeNull();
+    },
+  );
   it.each(['<html>', 'null', '{}', '{"api_origin":"javascript:x"}'])('is refused as %s', async (body) => {
     answering(body);
     await expect(readConfig()).rejects.toThrow('address of the API');
@@ -202,7 +223,7 @@ describe('push', () => {
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'serviceWorker');
   });
-  const config = { apiOrigin: 'https://api.superseo.test', webPushKey: 'AQID_-8' };
+  const config = { apiOrigin: 'https://api.superseo.test', webPushKey: 'AQID_-8', cancelUrl: null };
   const words = { stop: 'Stops', needs_you: 'Needs you' };
 
   it('is impossible where the browser has none', async () => {

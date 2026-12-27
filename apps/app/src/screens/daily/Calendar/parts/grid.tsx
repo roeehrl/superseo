@@ -3,12 +3,12 @@ import { useWords } from '@superseo/screens/define';
 import { Card, Col, Cols, Panel, Row, Rule, Stack, Text, useTheme } from '@superseo/ui';
 import { AloneThisWeek, columnGap } from './alone.tsx';
 import type { Beside } from './context.ts';
-import { type Calendar, type Day, isEmpty, marksOf, noonOf, type View, weeksOf } from './days.ts';
+import { type Calendar, type Day, isEmpty, marksOf, type View, weekdayOf, weeksOf } from './days.ts';
 import { OneDay } from './items.tsx';
 
 /** Weeks under each other, and in each its seven days beside each other. A narrow page has the days alone. */
 function Month({ data, beside }: { data: Calendar; beside: Beside }) {
-  const { t, format } = useWords();
+  const { t, locale } = useWords();
   const { width } = useTheme();
   const weeks = weeksOf(data.days);
   const [first] = weeks;
@@ -24,7 +24,7 @@ function Month({ data, beside }: { data: Calendar; beside: Beside }) {
         {(first ?? []).map(({ date }) => (
           <Col key={date} grow>
             <Text size="tiny" weight={600} tone="faint">
-              {format.day(noonOf(date)).split(' ')[0] ?? ''}
+              {weekdayOf(date, locale)}
             </Text>
           </Col>
         ))}

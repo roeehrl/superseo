@@ -2,6 +2,7 @@
 import { ActButton } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -72,6 +73,7 @@ function PlanForm({ detail, plans }: { detail: Detail; plans: readonly Plan[] })
   const isSame = plan.value === detail.plan.key;
   return (
     <Col gap={12}>
+      <ChangedNote changed={form.changed} labels={{ plan: t('adminCustomers.list.plan') }} />
       <Field
         label={t('adminCustomers.plan.move')}
         hint={t(isSame ? 'adminCustomers.plan.same' : 'adminCustomers.plan.other')}
@@ -140,31 +142,44 @@ type Choice = 'own' | 'plan';
 
 function LimitForm({ org, limit }: { org: string; limit: Limit }) {
   const { t, format } = useWords();
+  const [choice, setChoice] = useState<Choice>('own');
   const form = useForm('plan.limit_set', {
     initial: { org_id: org, key: limit.key, value: limit.value },
     record: limit.key,
     source: { value: limit.value },
     refresh,
+    onDone: () => setChoice('own'),
   });
-  const [choice, setChoice] = useState<Choice>('own');
+  const activeChoice: Choice = limit.set_by === 'own' ? choice : 'own';
+  const changed: typeof form.changed =
+    form.changed === null
+      ? null
+      : {
+          ...form.changed,
+          takeTheirs: () => {
+            setChoice('own');
+            form.changed?.takeTheirs();
+          },
+        };
   const value = form.field('value');
   const reason = form.field('reason');
   const isEmpty = isBlank(reason.value);
   const isMissing = value.value === undefined;
-  const isSame = choice === 'own' && value.value === limit.value;
+  const isSame = activeChoice === 'own' && value.value === limit.value;
   const plan =
     limit.plan_value === null
       ? t('adminCustomers.limits.none')
       : amount(format, limit.unit, limit.plan_value);
   return (
     <Col gap={12}>
+      <ChangedNote changed={changed} labels={{ value: limit.name }} />
       <Text size="small" tone="dim">
         {[limit.counts, t('adminCustomers.limits.plan_gives', { value: plan })].join(dot)}
       </Text>
       {limit.set_by === 'own' ? (
         <Segments<Choice>
           label={t('adminCustomers.limits.choice')}
-          value={choice}
+          value={activeChoice}
           onChange={(next) => {
             setChoice(next);
             value.onChange(next === 'plan' ? 'plan' : limit.value);
@@ -175,7 +190,7 @@ function LimitForm({ org, limit }: { org: string; limit: Limit }) {
           ]}
         />
       ) : null}
-      {choice === 'plan' ? null : (
+      {activeChoice === 'plan' ? null : (
         <AmountField
           label={limit.name}
           unit={limit.unit}

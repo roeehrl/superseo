@@ -73,7 +73,7 @@ services:
     pids_limit: 50
     volumes:
       - ${METRICS_DIR:-/var/lib/superseo/metrics}:/watched/server:ro
-      - ${VOLUME_DIR:?}:/watched/database:ro
+      - ${VOLUME_DIR:?}/watched:/watched/database:ro
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9100/']
       interval: 30s

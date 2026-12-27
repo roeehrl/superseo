@@ -1072,3 +1072,137 @@ describe('when nothing can be read', () => {
     expect(page.getByTestId('not-refreshed')).toBeTruthy();
   });
 });
+
+describe('review fixes', () => {
+  it('offers Accept the flag on an overridable warn flag', async () => {
+    const warn = { ...problem, level: 'warn' as const, can_override: true };
+    const versions = [{ ...mine, checks: checksOf({ rulebook: { state: 'warn', problems: [warn] } }) }];
+    const drawn = await open({
+      'draft.get': ok(draftOf({ state: 'ready', versions })),
+      'draft.check_override': [needsConfirm('The text always waits for a yes then.'), ok(ready)],
+    });
+    await drawn.press('Accept the flag');
+    await drawn.user.type(page.getByTestId('accept-reason'), 'Reviewed warning');
+    await drawn.user.click(page.getByTestId('accept-flag'));
+    await drawn.settle();
+    const input = { draft_version_id: three, check: 'rulebook', flag_id: flag, reason: 'Reviewed warning' };
+    expect(drawn.api.callsOf('draft.check_override')).toMatchObject([{ input, confirm: false }]);
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('draft.check_override')[1]).toMatchObject({ input, confirm: true });
+  });
+
+  it('shows loading and error states for approval.list and never guesses Alone for a waiting version', async () => {
+    const waitingDraft = draftOf({
+      versions: [{ ...fine, id: two, version: 2 }],
+      state: 'waiting_approval',
+    });
+    await open({ 'draft.get': ok(waitingDraft), 'approval.list': stuck });
+    expect(page.getByTestId('state-waiting').textContent).toContain('Loading request details');
+    expect(page.getByTestId('after').textContent).not.toContain('It leaves by itself');
+    expect(page.getByTestId('after').textContent).toContain('Loading request details');
+  });
+
+  it('shows approval.list failure in StateLine and WhenYouAsk instead of guessing Alone', async () => {
+    const waitingDraft = draftOf({
+      versions: [{ ...fine, id: two, version: 2 }],
+      state: 'waiting_approval',
+    });
+    await open({ 'draft.get': ok(waitingDraft), 'approval.list': broken });
+    expect(page.getByTestId('after').textContent).not.toContain('It leaves by itself');
+    expect(page.getByTestId('after').textContent).toContain('Could not read the request details');
+  });
+
+  it('hides internal chapter citations for never_standing requests', async () => {
+    const waitingDraft = draftOf({
+      versions: [{ ...fine, id: two, version: 2 }],
+      state: 'waiting_approval',
+    });
+    const req = approvalOf({
+      waits: {
+        because: 'never_standing',
+        says: '28 §2.2 keeps it out of every standing approval',
+        check: null,
+        breakpoint: null,
+        held_under: null,
+      },
+    });
+    await open({ 'draft.get': ok(waitingDraft), 'approval.list': approvals([req]) });
+    expect(page.getByTestId('state-waiting').textContent).toContain(
+      'This kind always asks for a yes of its own.',
+    );
+    expect(page.getByTestId('state-waiting').textContent).not.toContain('28 §2.2');
+    expect(page.getByTestId('after').textContent).toContain('This kind always asks for a yes of its own.');
+    expect(page.getByTestId('after').textContent).not.toContain('28 §2.2');
+  });
+
+  it('omits product_id on standing.list so org-wide standing approvals are matched and loads all pages', async () => {
+    const orgWide = standingOf({
+      id: fixedId('standing', 'org-wide'),
+      product_id: null,
+      sentence: 'Org-wide LinkedIn posts',
+    });
+    const drawn = await open({
+      'draft.get': ok(ready),
+      'standing.list': (input) =>
+        'cursor' in input
+          ? ok({
+              items: [orgWide],
+              next_cursor: null,
+              counts: { proposed: 0, active: 1, paused: 0, ended: 0, declined: 0 },
+              choices: null,
+              approver: { rule: 'any_member' as const, members: [] },
+            })
+          : ok({
+              items: [],
+              next_cursor: 'page-2',
+              counts: { proposed: 0, active: 1, paused: 0, ended: 0, declined: 0 },
+              choices: null,
+              approver: { rule: 'any_member' as const, members: [] },
+            }),
+    });
+    const call = drawn.api.callsOf('standing.list')[0];
+    expect(call?.input).not.toHaveProperty('product_id');
+    expect(page.getByTestId('after').textContent).toContain('It leaves by itself');
+    expect(page.getByTestId('after').textContent).toContain('Org-wide LinkedIn posts');
+  });
+
+  it('uses version cost_micros when run.get is unavailable or pruned', async () => {
+    const pruned = draftOf({
+      versions: [{ ...mine, cost_micros: 230_000 }],
+    });
+    await open({ 'draft.get': ok(pruned), 'run.get': broken });
+    expect(page.getByText('The run cost $0.23')).toBeTruthy();
+  });
+
+  it('keeps anchor="text" when editing a bodyless draft with fields', async () => {
+    const bodyless = draftOf({
+      versions: [
+        versionOf(fixedId('version', 'fields-only'), 1, {
+          body: null,
+          fields: { subtitle: 'Short subtitle', notes: 'Extra notes' },
+        }),
+      ],
+      current_version: 1,
+    });
+    const drawn = await open({ 'draft.get': ok(bodyless) });
+    await drawn.press('Edit the text');
+    const editor = page.getByTestId('text') as HTMLTextAreaElement;
+    expect(editor.tagName).toBe('TEXTAREA');
+    expect(editor.value).toBe('Short subtitle');
+  });
+
+  it('reports a failed check without problem rows as flagged and blocks Request approval', async () => {
+    const bareFail = {
+      ...mine,
+      checks: checksOf({ rulebook: { state: 'fail', problems: [] } }),
+    };
+    await open({ 'draft.get': ok(draftOf({ state: 'flagged', versions: [bareFail] })) });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      'One thing in the text has to be settled first.',
+    );
+    const ask = page.getByTestId('request-approval');
+    expect(ask.getAttribute('aria-disabled') ?? ask.getAttribute('disabled')).not.toBeNull();
+    expect(page.getByText('Stopped by check 5, Rulebook')).toBeTruthy();
+  });
+});

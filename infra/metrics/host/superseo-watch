@@ -203,10 +203,14 @@ def read_docker(page, state, project, now):
     return [one for service, one in staying.values() if service == "broker" and one["State"]["Running"]]
 
 
-BROKER_LINE = re.compile(r'superseo_broker_[a-z_]+(?:\{[a-z_]+="[^"\\\n]{0,80}"\})? -?[0-9.e+]{1,24}')
+BROKER_LINE = re.compile(
+    r'superseo_broker_[a-z_]+'
+    r'(?:\{[a-z_]+="[^"\\\n]{0,80}"(?:,[a-z_]+="[^"\\\n]{0,80}")*\})?'
+    r' -?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?'
+)
 
 
-def read_broker(brokers):
+def read_broker(brokers, port=8080):
     """The broker opens pages that anyone wrote, so only what looks like its own numbers is taken from it."""
     for one in brokers:
         # Its network `browse` has no way out, and the server itself reaches the address of the container.
@@ -215,15 +219,21 @@ def read_broker(brokers):
         if not address:
             raise RuntimeError("the broker has no address in the network browse")
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(f"http://{address}:8080/metrics", timeout=5) as answer:
+        with opener.open(f"http://{address}:{port}/metrics", timeout=5) as answer:
             text = answer.read(65536).decode("utf-8", "replace")
-        good = {}
+        seen = set()
+        grouped = {}
         for line in text.splitlines():
-            if BROKER_LINE.fullmatch(line):
-                good.setdefault(re.split(r"[ {]", line, maxsplit=1)[0], line)
+            if len(line) <= 512 and BROKER_LINE.fullmatch(line):
+                selector = line.split(" ", 1)[0]
+                if selector in seen:
+                    continue
+                seen.add(selector)
+                name = re.split(r"[ {]", selector, maxsplit=1)[0]
+                grouped.setdefault(name, []).append(line)
         out = []
-        for name, line in good.items():
-            out += [f"# TYPE {name} {'counter' if name.endswith('_total') else 'gauge'}", line]
+        for name, lines in grouped.items():
+            out += [f"# TYPE {name} {'counter' if name.endswith('_total') else 'gauge'}", *lines]
         return "\n".join(out) + "\n"
     return ""
 

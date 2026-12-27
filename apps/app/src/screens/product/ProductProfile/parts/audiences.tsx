@@ -190,6 +190,8 @@ function OneAudience({
             name={t('productProfile.audience.edit_name', { name })}
             size="small"
             anchor={`edit-audience-${id}`}
+            disabled={acts.saveWhyNot !== null}
+            reason={acts.saveWhyNot ?? undefined}
             call={{ operation: 'audience.save', input: { audience_id: id } }}
             onPress={onEdit}
           />
@@ -295,7 +297,8 @@ function useAudienceActs(tell: (says: string) => void) {
         ].join(' '),
       ),
   });
-  return { confirm, remove };
+  const { whyNot: saveWhyNot } = useAct('audience.save');
+  return { confirm, remove, saveWhyNot };
 }
 
 export function Audiences({ product }: { product: Product }) {
@@ -329,6 +332,8 @@ export function Audiences({ product }: { product: Product }) {
             icon="plus"
             size="small"
             anchor="add-audience"
+            disabled={acts.saveWhyNot !== null}
+            reason={acts.saveWhyNot ?? undefined}
             call={{ operation: 'audience.save', input: { product_id: product.id } }}
             onPress={() => setOpen('new')}
           />

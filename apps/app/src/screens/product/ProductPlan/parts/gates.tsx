@@ -90,6 +90,7 @@ export function Gates({ plan }: { plan: Plan }) {
   return (
     <Card
       title={t('productPlan.gates.title')}
+      level={2}
       anchor="gates"
       footer={
         <Text size="small" tone="dim">

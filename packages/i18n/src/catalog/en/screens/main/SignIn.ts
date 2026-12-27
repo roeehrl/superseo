@@ -42,6 +42,8 @@ export default screenWords('SignIn', {
   'status.away': 'The service does not answer',
   'status.asking': 'Being checked',
   'status.checked': 'Checked {time}',
+  'cancel.he': 'ביטול עסקה',
+  'cancel.en': 'Cancel a purchase',
 
   // The form
   'form.title': 'Sign in',

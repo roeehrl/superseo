@@ -13,7 +13,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
+import { fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import { record, sample } from '../ApprovalDetail/sample.ts';
@@ -57,21 +57,29 @@ const itemOf = (more: Partial<Item>): Item => ({
   answered: 2,
   ...more,
 });
+const removedPlacementId = fixedId('placement', 'removed');
+const removalSource = `placement:${removedPlacementId}:removal`;
+const removalOutside = {
+  from: 'The moderators of the instance',
+  source: removalSource,
+  read_at: '2027-01-09T16:36:00.000Z',
+  text: 'No links in answers\nLinks are for your own posts',
+};
 const removedItem = itemOf({
   approval_id: fixedId('approval', 'removed'),
   title: 'A reply about hop schedules',
+  standing_approval: { id: ids.mastodon, kind: 'reply_api' as const, sentence: paused.sentence },
   left_at: '2027-01-09T12:00:00.000Z',
   answered: 0,
   placement: {
-    id: fixedId('placement', 'removed'),
+    id: removedPlacementId,
     state: 'removed',
     url: 'https://masto.example/2',
     seen_live_at: null,
     removed: {
       at: '2027-01-09T16:36:00.000Z',
       by_whom: 'moderators',
-      reason: 'No links in answers',
-      rule: 'Links are for your own posts',
+      source: removalSource,
     },
   },
 });
@@ -82,6 +90,8 @@ const opened: Week['went_out']['opened'] = [
     body: 'This week in hopsesh: 0.9 is planned for Thu 14 Jan.',
     fields: null,
     answers_url: 'https://bsky.example/post/1#replies',
+    subject: null,
+    answers: null,
     checks: { passed: 8, of: 8 },
     second_reader: { said: 'agreed', reason: 'It says what the fact sheet says.', words: [] },
   },
@@ -100,7 +110,7 @@ const decisionOf = (more: Partial<Decision>): Decision => ({
   asked_at: '2027-01-05T09:00:00.000Z',
   answer_by: null,
   default_action: null,
-  says: 'It was moved, as recommended.',
+  says: 'Nobody answered, so the platform accepted it.',
   decided_by: null,
   defaulted_at: '2027-01-08T09:00:00.000Z',
   can_undo: true,
@@ -176,7 +186,16 @@ const review = {
   minutes: null,
   next_on: '2027-01-19',
 };
-const ending = { ...working, ends_soon: true, ends_at: '2027-01-14T12:00:00.000Z' };
+const ending = {
+  ...working,
+  ends_soon: true,
+  ends_at: '2027-01-14T12:00:00.000Z',
+  notice: {
+    notification_id: fixedId('notification', 'bluesky'),
+    event: 'standing.ending_soon',
+    urgency: 'needs_you' as const,
+  },
+};
 const week: Week = sample('weekly.get', {
   week: '2027-01-04',
   ends_on: '2027-01-10',
@@ -218,6 +237,11 @@ const week: Week = sample('weekly.get', {
   standing: { working: [ending], paused: [paused], ending: [ids.bluesky], proposed: [proposed] },
   questions: [question],
   only_you: { tasks: [task], others: [handoff] },
+  runs_alone: {
+    until: '2027-02-01T12:00:00.000Z',
+    first_stop_at: '2027-01-14T12:00:00.000Z',
+    first_stop: null,
+  },
 });
 
 const visits = (more: Partial<Queried>): Queried => ({
@@ -236,7 +260,7 @@ const visits = (more: Partial<Queried>): Queried => ({
 const queried = (more: Partial<Queried>) => ok(sample('metric.query', { items: [visits(more)] }));
 
 const answers: Answers<'main'> = {
-  'weekly.get': ok(week),
+  'weekly.get': ok(week, { outside: [removalOutside] }),
   'queue.runway_get': horizon,
   'standing.release_list': releases([releasedOf({})]),
   'metric.query': queried({}),
@@ -259,11 +283,23 @@ const answers: Answers<'main'> = {
         default_action: 'apply',
         defaulted_at: null,
         can_undo: false,
-        says: 'It is applied on Thu 14 Jan if nobody answers.',
+        says: 'If nobody answers in time, the platform applied it.',
+      }),
+      decisionOf({
+        id: `campaign:${fixedId('campaign', 'wait')}`,
+        record_kind: 'campaign',
+        record_id: fixedId('campaign', 'wait'),
+        title: 'A campaign that waits for ever',
+        state: 'waiting',
+        answer_by: '2027-01-15T09:00:00.000Z',
+        default_action: 'wait',
+        defaulted_at: null,
+        can_undo: false,
+        says: 'It waits for a person. The platform never decides it by itself.',
       }),
     ],
     next_cursor: null,
-    waiting: 1,
+    waiting: 2,
     decided_by_default: 1,
     default_wait_hours: 72,
   }),
@@ -325,18 +361,24 @@ describe('the page', () => {
     expect(drawn.api.callsOf('weekly.get')[0]?.input).not.toHaveProperty('week');
   });
 
-  it('lists each item in the order it left, and where all of it is', async () => {
+  it('lists each item in the order it left, and shows outside removal words', async () => {
     await draw();
     expect(page.getByTestId('all-of-it').getAttribute('href')).toContain('2027-01-04..2027-01-10');
     expect(part(`release-${ids.note}`).getByText(/2 people answered/)).not.toBeNull();
     const removed = part(`release-${removedItem.approval_id}`);
-    expect(removed.getByText(/^Removed Sat 9 Jan.* by moderators$/)).not.toBeNull();
-    expect(removed.getByText('No links in answers')).not.toBeNull();
-    expect(removed.getByText('The rule: Links are for your own posts')).not.toBeNull();
+    expect(removed.getByText(/^Removed Sat 9 Jan/)).not.toBeNull();
+    expect(removed.getByText('moderators')).not.toBeNull();
+    expect(removed.getByTestId(`removed-${removedItem.approval_id}`).textContent).toContain(
+      'No links in answers',
+    );
+    expect(removed.getByTestId(`removed-${removedItem.approval_id}`).textContent).toContain(
+      'Links are for your own posts',
+    );
   });
 
-  it('shows the opened ones whole, and what was held for a person', async () => {
+  it('shows the opened ones whole with a plural heading, and what was held for a person', async () => {
     await draw();
+    expect(page.getByText('One opened for a closer look')).not.toBeNull();
     const whole = part(`opened-${ids.note}`);
     expect(whole.getByText('Most answered')).not.toBeNull();
     expect(whole.getByText('This week in hopsesh: 0.9 is planned for Thu 14 Jan.')).not.toBeNull();
@@ -348,19 +390,23 @@ describe('the page', () => {
     expect(part('held').getByText('It still waits')).not.toBeNull();
   });
 
-  it('opens an item in its place, and reads its release then', async () => {
+  it('opens an item in its place by approval_id, and does not offer Pause on a paused one', async () => {
     const drawn = await draw();
     expect(drawn.api.callsOf('standing.release_list')).toHaveLength(0);
     await click(drawn, `open-${ids.note}`);
-    expect(drawn.api.callsOf('standing.release_list')[0]?.input).toMatchObject({
-      standing_approval_id: ids.bluesky,
+    expect(drawn.api.callsOf('standing.release_list')[0]?.input).toEqual({
+      approval_id: ids.note,
       state: 'left',
-      since: '2027-01-08T09:05:00.000Z',
     });
     const row = part(`release-${ids.note}`);
-    expect(row.getByText(/^This week in hopsesh: .*…$/)).not.toBeNull();
+    expect(row.getByText('This week in hopsesh: 0.9 is planned for Thu 14 Jan.')).not.toBeNull();
     expect(row.getByText('255 characters')).not.toBeNull();
     expect(row.getByRole('link', { name: 'Open the post' }).getAttribute('href')).toContain(ids.notePlaced);
+
+    await click(drawn, `open-${removedItem.approval_id}`);
+    const pausedRow = part(`release-${removedItem.approval_id}`);
+    expect(pausedRow.queryByTestId(`pause-${removedItem.approval_id}`)).toBeNull();
+    expect(pausedRow.getByText('Its standing approval is paused.')).not.toBeNull();
   });
 
   it('gives counts with their source, and never a rate', async () => {
@@ -382,20 +428,70 @@ describe('the page', () => {
     });
   });
 
-  it('says why a number is missing', async () => {
+  it('says why a number is missing, including for the week before', async () => {
     await draw({
-      'metric.query': queried({ value: null, state: 'not_connected', state_text: 'No site is connected.' }),
+      'metric.query': queried({
+        value: null,
+        previous: null,
+        state: 'not_connected',
+        state_text: 'No site is connected.',
+      }),
     });
-    expect(part('how-it-did').getByText(/No site is connected/)).not.toBeNull();
+    const did = part('how-it-did');
+    expect(did.getByText(/No site is connected/)).not.toBeNull();
+    expect(did.getAllByText('Not connected').length).toBeGreaterThanOrEqual(2);
+    expect(did.queryByText('Not in yet')).toBeNull();
   });
 
-  it('leads to what only a person can do', async () => {
+  it('excludes decisions that wait for ever from What is decided next, and shows no raw ISO timestamp', async () => {
+    await draw();
+    const next = part('decided-next');
+    expect(next.getByText('Shorten the store listing')).not.toBeNull();
+    expect(next.queryByText('A campaign that waits for ever')).toBeNull();
+    expect(document.body.textContent ?? '').not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  });
+
+  it('shows Runs alone until and First stop as visible text in part 7', async () => {
+    await draw();
+    const summary = part('runs-alone-summary');
+    expect(
+      summary.getByText('Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (MrFix · Email outreach)'),
+    ).not.toBeNull();
+    expect(
+      summary.getByText('MrFix: Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (Email outreach)'),
+    ).not.toBeNull();
+    expect(summary.getByText('hopsesh: Runs alone until Mon 1 Feb.')).not.toBeNull();
+  });
+
+  it('leads to what only a person can do with right plural forms', async () => {
     await draw();
     expect(page.getByTestId(`do-${task.id}`).getAttribute('href')).toBe(`/briefs/${ids.draft}`);
     expect(page.getByTestId(`do-${handoff.id}`).getAttribute('href')).toContain(fixedId('session', 'store'));
     expect(
       page.getByText(
         'From Tue 12 Jan to Mon 18 Jan: 14 tasks, 9 go out by themselves, 3 would move faster with you.',
+      ),
+    ).not.toBeNull();
+  });
+
+  it('uses singular words when counts are 1', async () => {
+    await draw({
+      'queue.get': ok(
+        sample('queue.get', {
+          week: {
+            from: '2027-01-12',
+            to: '2027-01-18',
+            tasks: 1,
+            by_itself: 0,
+            faster_with_you: 1,
+            first: [],
+          },
+        }),
+      ),
+    });
+    expect(
+      page.getByText(
+        'From Tue 12 Jan to Mon 18 Jan: one task, 0 go out by themselves, one would move faster with you.',
       ),
     ).not.toBeNull();
   });
@@ -463,19 +559,49 @@ describe('what a person does', () => {
     expect(page.getByText('It can no longer be undone')).not.toBeNull();
   });
 
-  it('renews one that ends, 28 days on, after a person confirmed', async () => {
-    const ends_at = '2027-02-09T12:00:00.000Z';
+  it('renews one that ends, with a chosen date up to 90 days on, after a person confirmed', async () => {
+    const ends_at = '2027-03-01T12:00:00.000Z';
     const drawn = await draw({
-      'standing.renew': [needsConfirm('It works until Tue 9 Feb.'), ok({ ...working, ends_at })],
+      'standing.renew': [
+        needsConfirm('Dana Reyes renews it: until 2027-03-01.'),
+        ok({ ...working, ends_at }),
+      ],
     });
+    const renewCard = part(`standing-${ids.bluesky}`);
+    fireEvent.change(renewCard.getByLabelText(/^New end date/), {
+      target: { value: '2027-03-01' },
+    });
+    await drawn.settle();
     await click(drawn, `renew-${ids.bluesky}`);
     expect(drawn.api.callsOf('standing.renew').map(({ confirm }) => confirm)).toEqual([false]);
+    expect(part('confirm').getByText(/Dana Reyes renews it/)).not.toBeNull();
     await click(drawn, 'confirm-yes');
     expect(drawn.api.callsOf('standing.renew').at(-1)).toMatchObject({
       input: { standing_approval_id: ids.bluesky, ends_at },
       confirm: true,
     });
     expect(page.getByText('It is renewed.')).not.toBeNull();
+  });
+
+  it('leaves an ending notice until a day and stops leaving a paused one', async () => {
+    const drawn = await draw({
+      'notification.snooze': ok(sample('notification.snooze', {})),
+    });
+    await click(drawn, `leave-${ids.bluesky}`);
+    fireEvent.change(part('leave').getByLabelText(/^Until/), { target: { value: '2027-01-20' } });
+    await drawn.settle();
+    await click(drawn, 'leave-do');
+    expect(drawn.api.callsOf('notification.snooze')[0]?.input).toEqual({
+      notification_id: ending.notice.notification_id,
+      until: '2027-01-20',
+    });
+    expect(page.getByText('Left until Wed 20 Jan.')).not.toBeNull();
+
+    await click(drawn, `leave-end-${ids.mastodon}`);
+    expect(drawn.api.callsOf('notification.snooze').at(-1)?.input).toEqual({
+      notification_id: paused.notice?.notification_id,
+      until: null,
+    });
   });
 
   it('opens a paused one and a proposed one where they are read, and never acts on them here', async () => {
@@ -548,7 +674,7 @@ describe('what a person does', () => {
     expect(part('review').getByText(/^Closed Tue 12 Jan.*in 14 minutes$/)).not.toBeNull();
   });
 
-  it('says when the review was closed, and why it could not be', async () => {
+  it('says when the review was closed with the last line, and why it could not be', async () => {
     const drawn = await draw({ 'weekly.close': refused('state', 'That week is not over.') });
     await click(drawn, 'close-review');
     expect(page.getByText('That week is not over.')).not.toBeNull();
@@ -557,6 +683,7 @@ describe('what a person does', () => {
       'weekly.get': ok({ ...week, review: { ...review, closed_at: '2027-01-11T09:00:00.000Z' } }),
     });
     expect(part('close').getByText(/^You closed it Mon 11 Jan/)).not.toBeNull();
+    expect(page.getByTestId('last-line').textContent).toBe('Runs alone until Mon 1 Feb.');
     expect(page.queryByTestId('close-review')).toBeNull();
   });
 
@@ -647,7 +774,8 @@ describe('the states', () => {
     expect(says).toContain('Fri 8 Jan, 09:05: What is in 0.9, and when');
     expect(says).toContain('Sat 9 Jan, 16:36: removed, A reply about hop schedules');
     expect(says).toContain('held for you, A note with a number');
-    expect(says).toContain('2 out, 1 held');
+    expect(says).toContain('1 out, 1 held');
+    expect(says).toContain('1 out, 0 held');
     expect(says).toContain('Fri 8 Jan, 09:00: Move the launch post to Thursday');
   });
 
@@ -664,10 +792,10 @@ describe('the states', () => {
     expect(page.queryByTestId('week-chart')).toBeNull();
   });
 
-  it('is in one column on a phone, with the chart as a table', async () => {
+  it('is in one column on a phone, with the chart as words instead of a table', async () => {
     const drawn = await draw();
-    drawn.resize('phone');
-    await drawn.settle();
-    expect(page.getByRole('table', { name: 'The week on the chart' })).not.toBeNull();
+    await drawn.resize('phone');
+    expect(part('week-chart').queryByRole('table')).toBeNull();
+    expect(part('week-chart').getByText(/events happened across the week\./)).not.toBeNull();
   });
 });

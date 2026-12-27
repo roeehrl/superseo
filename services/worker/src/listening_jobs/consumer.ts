@@ -28,6 +28,7 @@ const scoresShape = z.object({
         risks: risksShape,
         route: z.enum(['api', 'browser', 'by_hand', 'pull_request', 'none']).nullable(),
         text_tier: z.enum(['brief_only', 'assisted_draft', 'draft_ok']).nullable(),
+        missing_fact: z.string().nullable().default(null),
       }),
     ),
   }),
@@ -114,6 +115,8 @@ async function keepScores(call: OrgCall, runId: string, productId: string | null
           scored_run_id: runId,
           ...(score.route === null ? {} : { route: score.route }),
           ...(score.text_tier === null ? {} : { text_tier: score.text_tier }),
+          missing_fact:
+            score.missing_fact !== null && score.missing_fact.trim() !== '' ? score.missing_fact : null,
         })
         .where('org_id', '=', orgId)
         .where('id', '=', row.id)

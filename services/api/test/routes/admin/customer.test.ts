@@ -297,8 +297,13 @@ describe('customer.get', () => {
       sent: { days: 28, counts: { email: 101 }, mailboxes: 1, mailboxes_paused_themselves: 1 },
       behind_walls: { mail_threads: 1, chats: 1, chat_messages: 1, vault_entries: 0, recordings: 0 },
       billing_connected: false,
+      limits: { plan: { prices: [] } },
       plan_since: app.build.at(-70 * day).toISOString(),
     });
+    // A billing_ref alone (opened checkout page) does not mean connected.
+    await sql("update organizations set billing_ref = 'cus_look' where id = $1", [codonic.id]);
+    expect((await get(codonic.id)).billing_connected).toBe(false);
+    await sql('update organizations set billing_ref = null where id = $1', [codonic.id]);
     expect(one.agents.by_type).toEqual([
       { type: 'researcher', count: 1, paused: 1 },
       { type: 'supervisor', count: 1, paused: 0 },
@@ -346,7 +351,6 @@ describe('customer.get', () => {
       key: 'studio',
       name: 'Studio',
       limits: Object.fromEntries(limits ?? []),
-      price: null,
     } as never);
     const move = () =>
       app.staff.admin.ok('plan.assign', { org_id: tidewater.id, plan: 'studio', reason: 'They grew' });
@@ -490,7 +494,6 @@ describe('customer.invite', () => {
     await app.staff.owner.ok('plan.save', {
       key: 'harbour',
       name: 'Harbour',
-      price: null,
       limits: {
         ...Object.fromEntries(planLimits.map(({ key }) => [key, null])),
         products: 2,

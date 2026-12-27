@@ -266,6 +266,8 @@ export function FactSheet({
     refresh: ['product.profile_get', 'source.list'],
     onDone: () => tell(t('productProfile.source.reading')),
   });
+  const { whyNot: proposeWhyNot } = useAct('fact.propose');
+  const { whyNot: rejectWhyNot } = useAct('fact.reject');
 
   const facts = list.items;
   const filter = params.facts ?? 'all';
@@ -301,6 +303,8 @@ export function FactSheet({
           size="small"
           kind={isLarge ? 'plain' : 'ghost'}
           anchor={`change-${fact.id}`}
+          disabled={proposeWhyNot !== null}
+          reason={proposeWhyNot ?? undefined}
           call={{ operation: 'fact.propose', input: { replaces_fact_id: fact.id } }}
           onPress={() => setOpen({ what: 'propose', fact })}
         />
@@ -312,6 +316,8 @@ export function FactSheet({
           size="small"
           kind={isLarge ? 'plain' : 'ghost'}
           anchor={`reject-${fact.id}`}
+          disabled={rejectWhyNot !== null}
+          reason={rejectWhyNot ?? undefined}
           call={{ operation: 'fact.reject', input: { fact_id: fact.id } }}
           onPress={() => setOpen({ what: 'reject', fact })}
         />
@@ -388,6 +394,7 @@ export function FactSheet({
   return (
     <Card
       title={t('productProfile.fact.title')}
+      level={2}
       note={isWhole ? format.number(facts.filter(isOnSheet).length) : undefined}
       body="flush"
       anchor="fact-sheet"
@@ -409,6 +416,8 @@ export function FactSheet({
             icon="plus"
             size="small"
             anchor="add-fact"
+            disabled={proposeWhyNot !== null}
+            reason={proposeWhyNot ?? undefined}
             call={{ operation: 'fact.propose', input: { product_id: product.id } }}
             onPress={() => setOpen({ what: 'propose', fact: null })}
           />

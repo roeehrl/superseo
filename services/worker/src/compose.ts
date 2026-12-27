@@ -137,6 +137,7 @@ export async function assembleWorker(parts: WorkerParts, options: AssembleOption
 
   const word = createWorkerWord({
     redis,
+    admin,
     clock,
     log,
     id: randomUUID(),

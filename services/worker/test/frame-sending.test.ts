@@ -139,9 +139,19 @@ const sender = defineJob({
     return undefined;
   },
 });
+let synced: unknown[] = [];
+/** A mail.sync stub so the test's fake outside is not hit when the sender asks to read a thread. */
+const syncStub = defineJob({
+  kind: 'mail.sync',
+  payload: z.object({ org_id: z.uuid(), mailbox_id: z.uuid() }),
+  async run(_ctx, payload) {
+    synced.push({ payload });
+    return undefined;
+  },
+});
 beforeAll(async () => {
   app = await createTestApp({ outside: reach });
-  worker = await createTestWorker(app, { jobs: [sender] });
+  worker = await createTestWorker(app, { jobs: [sender, syncStub] });
   places = await createPlaces(app);
 });
 afterAll(async () => {
@@ -151,6 +161,7 @@ afterAll(async () => {
 beforeEach(async () => {
   Object.assign(outside, { mails: [], articles: [], sends: 0, breaks: null });
   left = undefined;
+  synced = [];
   await worker.pool.query('delete from graphile_worker._private_jobs');
 });
 const query = <Row>(asked: RawBuilder<Row>) =>
@@ -343,7 +354,7 @@ describe('a mail', () => {
       { outcome: 'waits', next: new Date(app.clock.now().getTime() + 2 * minute) },
     ]);
     expect(outside.sends).toBe(0);
-    expect(await worker.queued('mail.sync')).toMatchObject([{ payload: { org_id, mailbox_id: mailbox.id } }]);
+    expect(synced).toMatchObject([{ payload: { org_id, mailbox_id: mailbox.id } }]);
     expect(await approval(id)).toMatchObject({ state: 'approved', sending_since: null });
 
     outside.mails.pop();

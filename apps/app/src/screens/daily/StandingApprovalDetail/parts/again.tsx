@@ -4,7 +4,6 @@ import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { Button, Field, Modal, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
-import { useMade } from '../../StandingApprovals/parts/made.ts';
 import { endsBetween, momentOf, Terms } from '../../StandingApprovals/parts/terms.tsx';
 import { type Detail, isOver, refresh } from './detail.ts';
 import { useTermWords } from './words.ts';
@@ -34,10 +33,10 @@ function Propose({ detail, productId, onClose }: { detail: Detail; productId: st
       reason: '',
     },
     refresh,
-  });
-  useMade(form, (standing) => {
-    onClose();
-    go('StandingApprovalDetail', { standing });
+    thenGo: ({ standing_approval }) => {
+      onClose();
+      go('StandingApprovalDetail', { standing: standing_approval.id });
+    },
   });
   const reason = form.field('reason');
   const ceiling = (n: number | undefined) =>

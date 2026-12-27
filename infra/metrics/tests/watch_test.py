@@ -44,6 +44,9 @@ BROKER = """# HELP superseo_broker_info The release that runs.
 superseo_broker_info{release="abc"} 1
 superseo_broker_sessions 2
 superseo_broker_sessions_failed_total 3
+superseo_broker_duration_seconds{kind="a",state="ok"} 1.2e-05
+superseo_broker_duration_seconds{kind="b",state="ok"} 3.4E+02
+superseo_broker_duration_seconds{kind="a",state="ok"} 99
 superseo_worker_failed_jobs 0
 superseo_broker_sessions 99
 up{job="worker"} 1
@@ -282,22 +285,26 @@ class Watch(unittest.TestCase):
             def log_message(self, *_):
                 pass
 
-        server = http.server.HTTPServer(("127.0.0.77", 8080), Answers)
+        server = http.server.HTTPServer(("127.0.0.1", 0), Answers)
+        port = server.server_address[1]
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         broker = container("broker")
         broker["NetworkSettings"]["Networks"] = {
             "superseo_out": {"IPAddress": "192.0.2.1"},
-            "superseo_browse": {"IPAddress": "127.0.0.77"},
+            "superseo_browse": {"IPAddress": "127.0.0.1"},
         }
-        # Its own numbers alone, and each once: it opens pages that anyone wrote.
+        # Its own numbers alone, each series once, and # TYPE once per metric: it opens pages that anyone wrote.
         self.assertEqual(
-            watch.read_broker([broker]),
+            watch.read_broker([broker], port=port),
             "# TYPE superseo_broker_info gauge\n"
             'superseo_broker_info{release="abc"} 1\n'
             "# TYPE superseo_broker_sessions gauge\nsuperseo_broker_sessions 2\n"
-            "# TYPE superseo_broker_sessions_failed_total counter\nsuperseo_broker_sessions_failed_total 3\n",
+            "# TYPE superseo_broker_sessions_failed_total counter\nsuperseo_broker_sessions_failed_total 3\n"
+            "# TYPE superseo_broker_duration_seconds gauge\n"
+            'superseo_broker_duration_seconds{kind="a",state="ok"} 1.2e-05\n'
+            'superseo_broker_duration_seconds{kind="b",state="ok"} 3.4E+02\n',
         )
 
     def test_one_part_that_is_broken_leaves_the_others(self):

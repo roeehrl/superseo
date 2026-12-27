@@ -1,7 +1,9 @@
 /** What a person answers to a proposal, and what they do about one that was given. Chapter 28 section 2.5. */
+import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
-import { useWhyNot } from '@superseo/screens/data';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useStore, useWords } from '@superseo/screens/define';
+import { HeldForYou, WentOutByItself } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -12,6 +14,7 @@ import {
   Input,
   Link,
   Modal,
+  Note,
   Row,
   Stack,
   Text,
@@ -22,7 +25,7 @@ import { dayOf, endsBetween, momentOf } from '../../StandingApprovals/parts/term
 import { ProposeAgain } from './again.tsx';
 import { type Detail, isOver, refresh } from './detail.ts';
 
-const { useRead, useAct, useForm, useParams, useGo } = screenHooks('StandingApprovalDetail');
+const { useReadPages, useAct, useForm, useParams, useGo } = screenHooks('StandingApprovalDetail');
 
 /** The approver rule in words, for whom it leaves out (18a section 8.10). */
 const notAllowed = ({ may_approve }: Detail): string | undefined =>
@@ -33,23 +36,24 @@ const isLeftOut = ({ may_approve }: Detail): boolean => may_approve !== null && 
 function OnlyThis({ detail, id }: { detail: Detail; id: string }) {
   const { t } = useWords();
   const go = useGo();
-  const read = useRead(
+  const list = useReadPages(
     'approval.list',
     {
       states: ['pending'],
-      limit: 200,
+      limit: 100,
       ...(detail.product_id === null ? {} : { product_id: detail.product_id }),
     },
     { events: ['approval.*'] },
   );
+  const allRead = useEveryPage(list);
   const give = useAct('approval.give', { refresh });
   const label = t('standingApprovalDetail.give.only_this');
-  const request = read.state === 'ready' ? read.data.items.find((one) => one.id === id) : undefined;
+  const request = list.items.find((one) => one.id === id);
   const rule = request?.may_approve ?? null;
   return (
     <Stack gap={8} anchor="only-this" label={label}>
       {request === undefined ? (
-        read.state !== 'ready' || give.now.state !== 'idle' ? null : (
+        !allRead || give.now.state !== 'idle' ? null : (
           <Row wrap>
             <Text tone="dim">{t('standingApprovalDetail.give.request_gone')}</Text>
             <Link href={go.to('ApprovalDetail', { approval: id })}>
@@ -78,6 +82,75 @@ function OnlyThis({ detail, id }: { detail: Detail; id: string }) {
       )}
       <ActAnswer act={give} label={label} done={t('standingApprovalDetail.give.only_this_done')} />
     </Stack>
+  );
+}
+
+/** What became of the request the page was reached from, kept visible after giving. */
+export function AfterGiveRequest({ detail, id }: { detail: Detail; id: string }) {
+  const { t, format, locale } = useWords();
+  const go = useGo();
+  const list = useReadPages(
+    'approval.list',
+    {
+      limit: 100,
+      ...(detail.product_id === null ? {} : { product_id: detail.product_id }),
+    },
+    { events: ['approval.*', 'standing.*'] },
+  );
+  const allRead = useEveryPage(list);
+  const request = list.items.find((one) => one.id === id);
+  if (request === undefined && !allRead) return null;
+  const open = (
+    <Link href={go.to('ApprovalDetail', { approval: id })}>
+      {t('standingApprovalDetail.give.request_open')}
+    </Link>
+  );
+  if (request === undefined)
+    return (
+      <Note title={t('standingApprovalDetail.give.request_gone')} anchor="after-give-request">
+        {open}
+      </Note>
+    );
+  const underThis = request.standing_approval?.id === detail.id;
+  if (underThis && request.state === 'used')
+    return (
+      <Note state="sea" title={t('standingApprovalDetail.give.after_left')} anchor="after-give-request">
+        <Stack gap={4}>
+          <WentOutByItself standing={{ id: detail.id, name: detail.sentence }} />
+          {open}
+        </Stack>
+      </Note>
+    );
+  if (underThis && request.leaves_at !== null)
+    return (
+      <Note
+        state="sea"
+        title={t('standingApprovalDetail.give.after_leaves_later', {
+          at: format.dateTime(request.leaves_at),
+        })}
+        anchor="after-give-request"
+      >
+        {open}
+      </Note>
+    );
+  if (request.state === 'pending')
+    return (
+      <Note state="watch" title={t('standingApprovalDetail.give.after_pending')} anchor="after-give-request">
+        <Stack gap={4}>
+          {request.waits === null ? null : <HeldForYou why={request.waits.says} />}
+          {open}
+        </Stack>
+      </Note>
+    );
+  return (
+    <Note
+      title={t('standingApprovalDetail.give.after_other', {
+        state: stateWord(locale, 'approvals', request.state),
+      })}
+      anchor="after-give-request"
+    >
+      {open}
+    </Note>
   );
 }
 

@@ -1,10 +1,27 @@
 /** What the parts of Today on the phone share: the records, the reads an act makes old, and the pages of an item. */
+import type { Read, ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 
+export { dayIn } from '@superseo/screens/records';
 export { noonOf } from '../../../daily/ApprovalDetail/parts/request.ts';
-export { dayIn } from '../../../daily/Calendar/parts/days.ts';
 export { startOfYesterday } from '../../../daily/Main/parts/today.ts';
+
+/** Presents a paginated read as a single `Read` combining all loaded items with the first page's summary fields. */
+export function asRead<
+  Data extends { readonly items: readonly unknown[]; readonly next_cursor: string | null },
+>(pages: ReadPages<Data>): Read<Data> {
+  if (pages.state !== 'ready') return pages;
+  return {
+    ...pages,
+    state: 'ready',
+    data: {
+      ...(pages.beside as Omit<Data, 'items' | 'next_cursor'>),
+      items: pages.items,
+      next_cursor: pages.hasMore ? '' : null,
+    } as Data,
+  };
+}
 
 const { useGo } = screenHooks('PhoneToday');
 

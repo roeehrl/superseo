@@ -1,6 +1,8 @@
 /** What would go out that is neither a text nor emails: a plan, a deletion, a set of questions, an experiment. */
+import type { experimentElementSchema } from '@superseo/api-contract/ops/main/store';
 import { useWords } from '@superseo/screens/define';
 import { Code, Col, Facts, jsonParts, List, ListRow, Mono, Row, Stack, Table, Tag, Text } from '@superseo/ui';
+import type { z } from 'zod';
 import type {
   DeletionPayload,
   Payload,
@@ -44,12 +46,22 @@ const cents = 10_000;
 
 function usePrice() {
   const { t, format } = useWords();
-  return (price: PlanPayload['before']['price']) =>
-    price === null
-      ? t('phoneApproval.plan.no_price')
-      : t(price.per === 'month' ? 'phoneApproval.plan.per_month' : 'phoneApproval.plan.per_year', {
-          amount: format.money(price.amount_cents * cents, price.currency.toUpperCase()),
-        });
+  return (prices: PlanPayload['before']['prices']) => {
+    if (prices.length === 0) return t('phoneApproval.plan.no_price');
+    return format.list(
+      prices.map((price) => {
+        const amount = format.money(price.amount_cents * cents, price.currency.toUpperCase());
+        const base = t(
+          price.per === 'month' ? 'phoneApproval.plan.per_month' : 'phoneApproval.plan.per_year',
+          { amount },
+        );
+        if (price.tax === 'included') return t('phoneApproval.plan.tax_included', { price: base });
+        if (price.tax === 'added') return t('phoneApproval.plan.tax_added', { price: base });
+        return base;
+      }),
+      'disjunction',
+    );
+  };
 }
 
 const gigabyte = 1_000_000_000;
@@ -69,14 +81,14 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
   const { t } = useWords();
   const price = usePrice();
   const limit = useLimit();
-  const { before, after, limits, organization, what } = payload;
+  const { before, after, limits, organization, what, does } = payload;
   const rows = [
     { key: 'plan', name: t('phoneApproval.plan.plan'), before: before.name, after: after.name },
     {
       key: 'price',
       name: t('phoneApproval.plan.price'),
-      before: price(before.price),
-      after: price(after.price),
+      before: price(before.prices),
+      after: price(after.prices),
     },
     ...limits.map(({ key, name, unit, before: was, after: is }) => ({
       key,
@@ -89,6 +101,9 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
     <Stack>
       <Text weight={600}>{what}</Text>
       <Text tone="dim">{t('phoneApproval.plan.of', { organization })}</Text>
+      <Text size="small" tone="dim">
+        {t(does === 'resume' ? 'phoneApproval.plan.does.resume' : 'phoneApproval.plan.does.pay')}
+      </Text>
       <Table
         label={t('phoneApproval.plan.table')}
         rows={rows}
@@ -111,7 +126,7 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
 function PlanEnd({ payload }: { payload: PlanEndPayload }) {
   const { t, format } = useWords();
   const price = usePrice();
-  const { before, ends_on, organization, what } = payload;
+  const { before, ends_on, at_once, organization, what } = payload;
   return (
     <Stack>
       <Text weight={600}>{what}</Text>
@@ -119,7 +134,7 @@ function PlanEnd({ payload }: { payload: PlanEndPayload }) {
         items={[
           { key: 'organization', term: t('phoneApproval.plan.organization'), value: organization },
           { key: 'plan', term: t('phoneApproval.plan.ends'), value: before.name },
-          { key: 'price', term: t('phoneApproval.plan.price'), value: price(before.price) },
+          { key: 'price', term: t('phoneApproval.plan.price'), value: price(before.prices) },
           {
             key: 'ends_on',
             term: t('phoneApproval.plan.last_day'),
@@ -127,11 +142,59 @@ function PlanEnd({ payload }: { payload: PlanEndPayload }) {
           },
         ]}
       />
+      {at_once ? (
+        <Text size="small" tone="watch">
+          {t('phoneApproval.plan.at_once')}
+        </Text>
+      ) : null}
     </Stack>
   );
 }
 
 const megabyte = 1_000_000;
+
+/** The record kinds emitted by `app.data_parts()` (migration 0201). */
+const deletionKinds = {
+  recordings: 'phoneApproval.deletion.kind.recordings',
+  raw_files: 'phoneApproval.deletion.kind.raw_files',
+  answer_mentions: 'phoneApproval.deletion.kind.answer_mentions',
+  answer_citations: 'phoneApproval.deletion.kind.answer_citations',
+  samples: 'phoneApproval.deletion.kind.samples',
+  metric_values: 'phoneApproval.deletion.kind.metric_values',
+  search_rows: 'phoneApproval.deletion.kind.search_rows',
+  link_clicks: 'phoneApproval.deletion.kind.link_clicks',
+  run_content: 'phoneApproval.deletion.kind.run_content',
+  mail_files: 'phoneApproval.deletion.kind.mail_files',
+  mail_messages: 'phoneApproval.deletion.kind.mail_messages',
+  mail_threads: 'phoneApproval.deletion.kind.mail_threads',
+  lead_files: 'phoneApproval.deletion.kind.lead_files',
+  sequence_messages: 'phoneApproval.deletion.kind.sequence_messages',
+  lead_events: 'phoneApproval.deletion.kind.lead_events',
+  lead_facts: 'phoneApproval.deletion.kind.lead_facts',
+  lead_people: 'phoneApproval.deletion.kind.lead_people',
+  leads: 'phoneApproval.deletion.kind.leads',
+  chat_messages: 'phoneApproval.deletion.kind.chat_messages',
+  chat_threads: 'phoneApproval.deletion.kind.chat_threads',
+  files: 'phoneApproval.deletion.kind.files',
+  people: 'phoneApproval.deletion.kind.people',
+  products: 'phoneApproval.deletion.kind.products',
+  campaigns: 'phoneApproval.deletion.kind.campaigns',
+  tasks: 'phoneApproval.deletion.kind.tasks',
+  drafts: 'phoneApproval.deletion.kind.drafts',
+  placements: 'phoneApproval.deletion.kind.placements',
+  accounts: 'phoneApproval.deletion.kind.accounts',
+  connections: 'phoneApproval.deletion.kind.connections',
+  runs: 'phoneApproval.deletion.kind.runs',
+} as const;
+const isDeletionKind = (kind: string): kind is keyof typeof deletionKinds =>
+  Object.hasOwn(deletionKinds, kind);
+
+const experimentElements = {
+  icon: 'phoneApproval.experiment.element.icon',
+  screenshots: 'phoneApproval.experiment.element.screenshots',
+  video: 'phoneApproval.experiment.element.video',
+  description: 'phoneApproval.experiment.element.description',
+} as const satisfies Record<z.infer<typeof experimentElementSchema>, string>;
 
 function Deletion({ payload }: { payload: DeletionPayload }) {
   const { t, format } = useWords();
@@ -149,7 +212,7 @@ function Deletion({ payload }: { payload: DeletionPayload }) {
           {
             key: 'kind',
             head: t('phoneApproval.deletion.kind'),
-            cell: ({ kind }) => kind.replaceAll('_', ' '),
+            cell: ({ kind }) => (isDeletionKind(kind) ? t(deletionKinds[kind]) : kind),
             share: 2,
           },
           {
@@ -256,7 +319,7 @@ function Experiment({
     {
       key: 'element',
       term: t('phoneApproval.experiment.element'),
-      value: String(payload.element).replaceAll('_', ' '),
+      value: t(experimentElements[payload.element]),
     },
   ];
   if (payload.kind === 'stop')

@@ -3,7 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { RouteMark, TierMark } from '@superseo/screens/records';
 import { Button, Card, Empty, List, ListRow, Row, SectionHead, Stack, Text } from '@superseo/ui';
-import { noon, ProductName, slash, type Week } from './week.tsx';
+import { ProductName, slash, type Week } from './week.tsx';
 
 const { useRead, useGo } = screenHooks('WeeklyReview');
 
@@ -47,7 +47,7 @@ function Doing({ task, last }: { task: Task; last: boolean }) {
           <Text size="small" tone="dim">
             {[
               ...(task.venue === null ? [] : [task.venue.name]),
-              t('weeklyReview.yours.due', { day: format.day(noon(task.due_date)) }),
+              t('weeklyReview.yours.due', { day: format.day(task.due_date) }),
               ...(task.minutes === 0 ? [] : [t('weeklyReview.yours.minutes', { count: task.minutes })]),
             ].join(slash)}
           </Text>
@@ -128,13 +128,10 @@ export function OnlyYou({ week }: { week: Week }) {
       <Reading read={ahead}>
         {({ week: next }) => (
           <Text>
-            {t('weeklyReview.yours.week', {
-              from: format.day(noon(next.from)),
-              to: format.day(noon(next.to)),
-              tasks: format.number(next.tasks),
-              itself: format.number(next.by_itself),
-              faster: format.number(next.faster_with_you),
-            })}
+            {`${t('weeklyReview.yours.week_range', {
+              from: format.day(next.from),
+              to: format.day(next.to),
+            })} ${t('weeklyReview.yours.week_tasks', { count: next.tasks })}, ${t('weeklyReview.yours.week_itself', { count: next.by_itself })}, ${t('weeklyReview.yours.week_faster', { count: next.faster_with_you })}.`}
           </Text>
         )}
       </Reading>

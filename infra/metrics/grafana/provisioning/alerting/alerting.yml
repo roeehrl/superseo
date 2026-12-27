@@ -117,7 +117,7 @@ templates:
       {{ end }}{{ end }}
 
       {{ define "superseo.page" }}{{ range .Alerts.Firing }}{{ template "superseo.said" . }}.
-      Since {{ .StartsAt.UTC.Format "2 January 15:04 UTC" }}.{{ if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}", in chapter 25 section 13.{{ end }}
+      Since {{ .StartsAt.UTC.Format "2 January 15:04 UTC" }}.{{ if .Labels.runbook_file }} The runbook: infra/runbooks/{{ .Labels.runbook_file }}{{ if .Labels.runbook }} ({{ .Labels.runbook }}){{ end }}.{{ else if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}".{{ end }}
 
       {{ end }}{{ range .Alerts.Resolved }}Ended: {{ template "superseo.said" . }}.
 
@@ -126,7 +126,7 @@ templates:
       {{ define "superseo.summary_title" }}SuperSEO: the last day, {{ if eq (len .Alerts.Firing) 1 }}nothing to report{{ else }}what was not right{{ end }}{{ end }}
 
       {{ define "superseo.summary" }}{{ if eq (len .Alerts.Firing) 1 }}No alert in the last 24 hours. The watching works.
-      {{ else }}{{ range .Alerts.Firing }}{{ if ne .Labels.alert "Watching" }}{{ if eq .Labels.level "page" }}PAGED. {{ end }}{{ template "superseo.said" . }}. It held for {{ printf "%.0f" .Values.minutes }} minutes.{{ if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}".{{ end }}
+      {{ else }}{{ range .Alerts.Firing }}{{ if ne .Labels.alert "Watching" }}{{ if eq .Labels.level "page" }}PAGED. {{ end }}{{ template "superseo.said" . }}. It held for {{ printf "%.0f" .Values.minutes }} minutes.{{ if .Labels.runbook_file }} The runbook: infra/runbooks/{{ .Labels.runbook_file }}.{{ else if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}".{{ end }}
       {{ end }}{{ end }}{{ end }}
       The dashboards: {{ .ExternalURL }}{{ end }}
 

@@ -922,7 +922,13 @@ describe('lesson.shared_get', () => {
     });
   });
 
-  test.each([
+  type SharingRow = readonly [
+    values: Record<string, unknown>,
+    share_lessons: boolean,
+    status: string,
+    why: string,
+  ];
+  test.each<SharingRow>([
     [{ state: 'proposed' }, true, 'would_leave', 'once it is applied'],
     [{ state: 'applied' }, true, 'would_leave', 'further reading'],
     [
@@ -939,13 +945,12 @@ describe('lesson.shared_get', () => {
         ['could_identify', 'second check'],
       ] as const
     ).map(
-      ([withheld_reason, why]) =>
-        [
-          { state: 'applied', prediction_held: true, withheld_reason, withheld_at: new Date(0) },
-          true,
-          'stays',
-          why,
-        ] as const,
+      ([withheld_reason, why]): SharingRow => [
+        { state: 'applied', prediction_held: true, withheld_reason, withheld_at: new Date(0) },
+        true,
+        'stays',
+        why,
+      ],
     ),
     [{ state: 'applied' }, false, 'stays', 'turned the sharing'],
     [{ state: 'rejected' }, true, 'stays', 'rejected'],

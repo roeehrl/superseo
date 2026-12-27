@@ -247,7 +247,7 @@ it('proves who holds the phone, or says that it cannot', async () => {
 
 describe('push', () => {
   const words = { stop: 'Stops', needs_you: 'Needs you' };
-  const config = { apiOrigin: 'https://a.test', webPushKey: null };
+  const config = { apiOrigin: 'https://a.test', webPushKey: null, cancelUrl: null };
   const response = (url: unknown) => ({ notification: { request: { content: { data: { url } } } } });
   it('makes the two channels of Android first, and gives the token', async () => {
     expect(await push.register(config, words)).toEqual({
@@ -310,6 +310,10 @@ it('sends a file, and offers a downloaded one', async () => {
 });
 
 it('reads what the build and the phone say', async () => {
-  expect(await readConfig()).toEqual({ apiOrigin: 'https://api.superseo.test', webPushKey: null });
+  expect(await readConfig()).toEqual({
+    apiOrigin: 'https://api.superseo.test',
+    webPushKey: null,
+    cancelUrl: null,
+  });
   expect([device.name, device.locales, device.timeZone]).toEqual(['Pixel 12', ['en-GB'], 'Asia/Jerusalem']);
 });

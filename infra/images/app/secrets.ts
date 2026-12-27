@@ -37,6 +37,18 @@ const brought = {
     what: 'The address that the outside checker gives for the heartbeat of the worker',
     invented: 'https://heartbeat.invalid/invented',
   },
+  backup_heartbeat_url: {
+    what: 'The address that the outside checker gives for the heartbeat of the nightly backup',
+    invented: 'https://heartbeat.invalid/backup',
+  },
+  pushover_user: {
+    what: "The owner's user key at Pushover, for critical alerts",
+    invented: 'invented',
+  },
+  pushover_token: {
+    what: 'The application token at Pushover, for critical alerts',
+    invented: 'invented',
+  },
 } as const;
 
 mkdirSync(folder, { recursive: true, mode: 0o700 });

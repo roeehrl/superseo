@@ -1,0 +1,228 @@
+import type { DataOf } from '@superseo/screens/define';
+import { type Answers, away, fixedId, needsConfirm, ok, refused } from '@superseo/screens/testing';
+import { screen as page, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { conformsToList, renderScreen } from '../../testing.generated.ts';
+
+type ProductRow = DataOf<'main', 'product.list'>['items'][number];
+type Source = DataOf<'main', 'source.list'>['items'][number];
+type Fact = DataOf<'main', 'fact.list'>['items'][number];
+type Run = DataOf<'main', 'run.get'>;
+
+const productId = fixedId('product', 'hopsesh');
+const sourceId = fixedId('source', 'repo');
+const factId = fixedId('fact', 'mit');
+const runId = fixedId('run', 'learn');
+const at = '2027-01-12T09:00:00.000Z';
+
+const hopsesh: ProductRow = {
+  id: productId,
+  key: 'hopsesh',
+  name: 'hopsesh',
+  type: 'open_source',
+  one_line: null,
+  state: 'learning',
+  state_reason: null,
+  state_changed_at: at,
+  onboarding: 'learning',
+  paused: false,
+  waits: { tasks: 0, approvals: 0, handoffs: 0, questions: 0, decisions: 0, total: 0 },
+  created_at: at,
+};
+
+const source: Source = {
+  id: sourceId,
+  product_id: productId,
+  kind: 'repository',
+  what: 'Repository',
+  name: 'codonic/hopsesh',
+  url: 'https://github.com/codonic/hopsesh',
+  repository: 'codonic/hopsesh',
+  store: null,
+  store_item_id: null,
+  storefront: null,
+  file: null,
+  read_route: 'github_app',
+  read_state: 'reading',
+  read_error: null,
+  last_read_at: at,
+  read_count: 12,
+  learned: { files: 12 },
+  facts: { confirmed: 0, proposed: 1, source_changed: 0 },
+  connection_id: null,
+  pull_requests: { paths: [], base_branch: null },
+  is_demo: false,
+  added: { by: null, at },
+  removed: null,
+};
+
+const fact: Fact = {
+  id: factId,
+  product_id: productId,
+  statement: 'Free and open source under MIT.',
+  state: 'proposed',
+  is_public: true,
+  valid_until: null,
+  source: {
+    source_id: sourceId,
+    url: 'https://github.com/codonic/hopsesh',
+    place: 'LICENSE',
+    from_outside: false,
+    changed_at: null,
+  },
+  replaces_fact_id: null,
+  proposed: { by: null, at },
+  confirmed: null,
+  rejected: null,
+  retired: null,
+  standing_approvals: [],
+};
+
+const run: Run = {
+  id: runId,
+  agent_type: 'learner',
+  agent_name: 'Learner',
+  agent_id: null,
+  product: { id: productId, name: 'hopsesh' },
+  what: 'Read linked sources for hopsesh',
+  is_private: false,
+  state: 'running',
+  state_reason: null,
+  queued_for: null,
+  paused_by: null,
+  trigger: 'event',
+  started: { from: 'page', by: null },
+  parent_run_id: null,
+  source: null,
+  subagents: [],
+  wait: null,
+  breakpoint_stop: null,
+  now: { seq: 3, name: 'docs/how-it-works.md', provider: 'anthropic', tier: 'balanced', started_at: at },
+  steps_used: 3,
+  max_steps: 10,
+  cost_micros: 270_000,
+  cost_with_subagents_micros: 270_000,
+  budget_micros: 1_000_000,
+  partial: false,
+  created_at: at,
+  started_at: at,
+  finished_at: null,
+  active_ms: 252_000,
+  content: 'kept',
+  request: null,
+  result: null,
+  recorded: [],
+  steps: [],
+  steps_by_state: { running: 1, done: 2, failed: 0, waiting: 0 },
+  usage: { model_calls: 4, input_tokens: 1000, cached_tokens: 0, output_tokens: 400, by_provider: [] },
+  deadline_at: null,
+  waited_ms: 0,
+  stopped_by: null,
+  instruction_versions: [],
+  knowledge_items: [],
+  serves: [],
+  parent: null,
+  copies: [],
+  approvals: [],
+  audit_rows: 1,
+  trace_id: 'trace-1',
+};
+
+const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
+  'product.list': ok({ items: [hopsesh], next_cursor: null }),
+  'source.list': ok({ items: [source], next_cursor: null }),
+  'fact.list': ok({ items: [fact], next_cursor: null, stopped_28_days: 0 }),
+  'product.learn': ok({
+    product_id: productId,
+    run_id: runId,
+    source_ids: [sourceId],
+    state: 'learning',
+    was_running: false,
+  }),
+  'run.get': ok(run),
+  'run.stop': (input, { confirm }) =>
+    confirm
+      ? ok({ run_id: input.run_id, state: 'stopped', stopped_run_ids: [input.run_id] })
+      : needsConfirm('Stop the learning run?'),
+  ...more,
+});
+
+conformsToList('Onboard2Learning', {
+  params: { product: 'hopsesh' },
+  answers: answers(),
+});
+
+describe('Onboard2Learning', () => {
+  it('renders sources, proposed facts, and live run after Read again', async () => {
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers(),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toContain('hopsesh');
+    expect(page.getByTestId(`source-row-${sourceId}`).textContent).toContain('codonic/hopsesh');
+    expect(page.getByTestId(`fact-row-${factId}`).textContent).toContain('Free and open source under MIT.');
+
+    await drawn.press('Read again');
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.learn')[0]?.input).toEqual({ product_id: productId });
+    expect(page.getByTestId('run-progress').textContent).toContain('docs/how-it-works.md');
+  });
+
+  it('asks for confirmation before stopping a running learning run', async () => {
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers(),
+    });
+    await drawn.press('Read again');
+    await drawn.settle();
+    await drawn.press('Stop the run');
+    await drawn.settle();
+
+    expect(drawn.api.callsOf('run.stop')[0]?.confirm).not.toBe(true);
+    expect(within(page.getByTestId('confirm')).getByText('Stop the learning run?')).not.toBeNull();
+  });
+
+  it('shows link to Accounts when a source needs sign-in', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': ok({
+          items: [{ ...source, read_state: 'needs_sign_in', read_error: 'Sign in required' }],
+          next_cursor: null,
+        }),
+      }),
+    });
+    expect(page.getByText('Needs sign-in')).not.toBeNull();
+    expect(page.getByRole('link', { name: 'Accounts' })).not.toBeNull();
+  });
+
+  it('shows empty/refused/away states gracefully', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': ok({ items: [], next_cursor: null }),
+        'fact.list': ok({ items: [], next_cursor: null, stopped_28_days: 0 }),
+      }),
+    });
+    expect(page.getByText('No sources are attached to this product.')).not.toBeNull();
+    expect(page.getByText('No facts proposed yet. They appear here as the Learner reads.')).not.toBeNull();
+
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': refused('not_found', 'Sources missing'),
+        'fact.list': away,
+      }),
+    });
+    expect(page.getByTestId('refusal').textContent).toContain('Sources missing');
+  });
+
+  it('disables write actions for a viewer', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      person: 'viewer',
+      answers: answers(),
+    });
+    expect(page.getByTestId('read-again').getAttribute('aria-disabled')).toBe('true');
+  });
+});

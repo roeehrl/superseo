@@ -6,14 +6,6 @@ export default screenWords('StandingApprovalDetail', {
   'title.place': '{kind} for {product}, in {place}, until {day}.',
   'title.anywhere': '{kind} for {product}, until {day}.',
   'title.no_product': 'A product that is no longer here',
-  'kind.post_api': 'Posts through the API',
-  'kind.reply_api': 'Replies in threads',
-  'kind.review_reply': 'Replies to store reviews',
-  'kind.email_first': 'First emails and follow-ups',
-  'kind.email_answer': 'Answers to email replies',
-  'kind.listing_change': 'Changes to a listing',
-  'kind.directory_form': 'Listings in directories',
-  'kind.browser_post': 'Posts through your browser',
   'eyebrow.proposed': 'Proposed {at}',
   'eyebrow.proposed_by': 'Proposed {at} by {name}',
   'eyebrow.given': 'Given {at}',
@@ -36,6 +28,16 @@ export default screenWords('StandingApprovalDetail', {
   'stop.rule_unread': 'Read the changed rule first. By resuming it you say that you have read it.',
   'stop.leave_hint':
     'Its notices can be left until a day from the bell. It stays paused, and this page says who left it.',
+  'leave.open': 'Leave it until',
+  'leave.open_of': 'Leave it until: {title}',
+  'leave.end': 'Stop leaving it',
+  'leave.end_of': 'Stop leaving it: {title}',
+  'leave.day': 'Until',
+  'leave.about': 'Its notices stop nudging until that day. 28 days ahead at most. It stays as it is.',
+  'leave.needs_day': 'Choose a day',
+  'leave.do': 'Leave it until then',
+  'leave.done': 'Left until {day}.',
+  'leave.ended': 'Its notices nudge again.',
   'record.placement': 'Open the post that caused it',
   'record.venue': 'Read the rule of the place',
   'record.mailbox': 'Open the mailbox',
@@ -57,6 +59,14 @@ export default screenWords('StandingApprovalDetail', {
   'browser.about':
     'The account can lose the post, be restricted or be banned for it. It posts at half the pace of the rulebook, and never more than once a day.',
   'browser.rule': 'Read what the place says about automated posts',
+  'browser.rule_read': 'Read on {day}',
+  'browser.risk': 'Account risk: {risk}',
+  'runs_alone.title': 'If you answer now',
+  'runs_alone.if_given': 'If given',
+  'runs_alone.if_declined': 'If declined',
+  'runs_alone.stopped': 'Stopped',
+  'runs_alone.product': 'The whole product: {day}',
+  'runs_alone.no_end': 'No end date',
 
   // 1. The scope
   'scope.title': 'The scope',
@@ -87,6 +97,8 @@ export default screenWords('StandingApprovalDetail', {
   'preview.title': 'What it would have done, and what it will do',
   'preview.needs': 'The preview is worked out from your requests and your tasks.',
   'preview.past': 'In the last 28 days',
+  'preview.past_says_none':
+    'From {from} to {to}, no items would have left by itself, and {waited} would have waited for you.',
   'preview.past_says': {
     one: 'From {from} to {to}, one item would have left by itself, and {waited} would have waited for you.',
     other:
@@ -131,6 +143,11 @@ export default screenWords('StandingApprovalDetail', {
   'examples.taken': 'It took up the drafts that were made since.',
   'examples.no_text': 'This example has no text of its own.',
   'examples.open_name': 'Open the draft {n}',
+  'examples.to': 'To',
+  'examples.subject': 'Subject',
+  'examples.answers': 'Answers',
+  'examples.answers_stars': { one: '{count} star', other: '{count} stars' },
+  'examples.open_post': 'Open the post it answers',
   'checks.passed': '{passed} of {of} checks',
   'reader.agreed': 'Second reader agreed',
   'reader.disagreed': 'Second reader disagreed',
@@ -170,6 +187,7 @@ export default screenWords('StandingApprovalDetail', {
   'trips.also': 'Also: {what}.',
   'trips.while': 'Not resumed while: {what}.',
   'trips.tripped': 'This one stopped it',
+  'trips.not_applicable': 'Cannot trip for this kind of standing approval.',
 
   // 6. Who is asking
   'asked.title': 'Who is asking, and why',
@@ -208,14 +226,24 @@ export default screenWords('StandingApprovalDetail', {
   'left.not_seen': 'Not seen live yet',
   'left.removed': 'Removed {at}',
   'left.removed_by': 'Removed {at} by {who}',
+  'left.subject': 'Subject',
+  'left.answers': 'Answers',
   'left.fingerprint': 'Fingerprint {hash}',
   'left.not_live': 'Open the post',
 
   // What it never does
   'never.title': 'What it never does',
   'never.about': 'These wait for a yes each time, whatever the scope says.',
+  'never.kind_title': 'Also for this kind',
+  'never.billing_change': 'A billing change',
+  'never.data_deletion': 'Deleting data',
+  'never.experiment_start': 'The start of a store listing experiment',
+  'never.complaint_answer': 'An answer to a complaint or a hostile message',
+  'never.first_account_use': 'The first use of a newly connected account',
+  'never.breakpoint': 'Anything a breakpoint catches',
+  'never.agent_text': 'Any text supplied by a person’s coding agent',
   'never.overrides':
-    'It never overrides a check, a cap, the pacing, the do-not-contact list, the text tier, the rulebook, a budget, a breakpoint or a pause.',
+    'It never overrides a check, a cap, the pacing, the mailbox ramp and its self-pauses, the do-not-contact list, the text tier, the rulebook, a budget, a breakpoint or a pause.',
 
   // History
   'history.title': 'History',
@@ -248,6 +276,10 @@ export default screenWords('StandingApprovalDetail', {
   'give.request': 'You came here from one request: {title}',
   'give.request_open': 'Open the request',
   'give.request_gone': 'The request that you came from no longer waits.',
+  'give.after_left': 'The request you came from went out under this standing approval.',
+  'give.after_leaves_later': 'The request you came from is approved and leaves at {at}.',
+  'give.after_pending': 'The request you came from still waits for a yes.',
+  'give.after_other': 'The request you came from is now {state}.',
   'give.decline_reason': 'Why not',
   'give.decline_hint':
     'The one who proposed it reads this. Each item of the scope goes on waiting for its own yes.',

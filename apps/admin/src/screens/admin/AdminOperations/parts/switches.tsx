@@ -209,6 +209,7 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
   const { key, org_id, org_name, is_on, hard_off } = state;
   const words = wordsOf(key);
   const place = org_id === null ? key : `${key}-${org_id}`;
+  const isStopped = is_on || hard_off;
   const on = !is_on;
   const done = () => {
     setOpen(false);
@@ -218,8 +219,8 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
     <Panel look="well" gap={8} anchor={`switch-${place}`} label={t(words.name)}>
       <Row wrap gap={8} justify="spread">
         <Text weight={600}>{org_name ?? t(words.name)}</Text>
-        <Chip state={is_on ? 'foul' : 'fair'}>
-          {t(is_on ? 'adminOperations.switches.stopped' : 'adminOperations.switches.runs')}
+        <Chip state={isStopped ? 'foul' : 'fair'}>
+          {t(isStopped ? 'adminOperations.switches.stopped' : 'adminOperations.switches.runs')}
         </Chip>
       </Row>
       <Text size="small" tone="dim">
@@ -239,7 +240,14 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
       <Opener
         operation={key}
         label={t(on ? words.stop : words.go)}
-        name={org_name === null ? undefined : `${t(on ? words.stop : words.go)}: ${org_name}`}
+        name={
+          org_name === null
+            ? undefined
+            : t('adminOperations.switches.action_one', {
+                action: t(on ? words.stop : words.go),
+                name: org_name,
+              })
+        }
         anchor={`open-${place}`}
         isOpen={isOpen}
         danger={on}

@@ -484,6 +484,7 @@ function Older({ product, version }: { product: Product; version: number }) {
   return (
     <Card
       title={t('productProfile.profile.in_force', { version: format.number(version) })}
+      level={2}
       note={read.state === 'ready' && read.data.profile !== null ? who(read.data.profile) : undefined}
       anchor="profile-confirmed"
     >
@@ -522,6 +523,8 @@ export function TheProfile({
   const who = useWho();
   const [told, tell] = useTold();
   const [open, setOpen] = useState<'edit' | 'product' | 'confirm' | null>(null);
+  const { whyNot: saveWhyNot } = useAct('product.profile_save');
+  const { whyNot: confirmWhyNot } = useAct('product.profile_confirm');
   const { profile, versions } = read;
   const done = (says: string) => {
     setOpen(null);
@@ -538,6 +541,7 @@ export function TheProfile({
             ? t('productProfile.profile.waits', { version: format.number(profile.version) })
             : t('productProfile.profile.title')
         }
+        level={2}
         note={profile === null ? undefined : who(profile)}
         anchor="profile"
         edge={waits ? 'magenta' : 'line'}
@@ -551,6 +555,8 @@ export function TheProfile({
                 icon="edit"
                 size="small"
                 anchor="open-edit-profile"
+                disabled={saveWhyNot !== null}
+                reason={saveWhyNot ?? undefined}
                 call={{ operation: 'product.profile_save', input: { product_id: product.id } }}
                 onPress={() => setOpen('edit')}
               />
@@ -565,7 +571,8 @@ export function TheProfile({
                 kind="primary"
                 icon="check"
                 anchor="open-confirm-profile"
-                disabled={!isWhole}
+                disabled={!isWhole || confirmWhyNot !== null}
+                reason={confirmWhyNot ?? undefined}
                 call={{ operation: 'product.profile_confirm', input: { product_id: product.id } }}
                 onPress={() => setOpen('confirm')}
               />

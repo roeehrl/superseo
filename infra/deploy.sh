@@ -95,7 +95,13 @@ start_all() {
   say 'The worker' && start worker || return
   # It takes no new session, and ends when the last one has or after 5 minutes.
   say 'The broker' && start broker || return
-  if [ -e "$root/metrics-changed" ]; then in_live up --detach --no-deps --force-recreate metrics grafana 2>/dev/null || true; fi
+  if [ -e "$root/metrics-changed" ]; then
+    if in_live up --detach --no-deps --force-recreate metrics grafana; then
+      rm -f "$root/metrics-changed"
+    else
+      echo 'metrics or grafana was not started again, so it has not read its new settings. The next deploy tries it again' >&2
+    fi
+  fi
   # A file that it reads has changed, which compose does not see.
   if [ -e "$root/searxng-changed" ]; then
     if in_live up --detach --no-deps --force-recreate searxng; then
@@ -106,7 +112,6 @@ start_all() {
   fi
   say 'What watches it, and the search of the open web'
   up_beside
-  rm -f "$root/metrics-changed"
 }
 go_back() { # <commit>: after a step that failed
   echo "Putting $1 back" >&2
@@ -201,10 +206,23 @@ on_server() { # <commit> <is_back> <who> <notes>
     names="$(jq -r '[.pending[].name] | join(", ")' <<<"$pending")"
     echo "  ${names:-none}"
     risky="$(jq -r '[.pending[] | select(.destructive) | .name][0] // empty' <<<"$pending")"
-    if [ -n "$risky" ] && [ -n "$before" ]; then
-      say "A backup first: $risky drops or rewrites data"
-      # By the release that runs, whose schema it still is.
-      in_live run --rm --no-deps -T backup backup --before "$risky" </dev/null || fail 'There is no backup, so nothing was changed'
+    if [ -n "$risky" ]; then
+      local applied
+      applied="$(in_live exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only \
+        --command "select case when to_regclass('app.schema_migrations') is null then 0 else (select count(*) from app.schema_migrations) end" \
+        </dev/null 2>/dev/null || true)"
+      [[ "$applied" =~ ^[0-9]+$ ]] || fail "Could not check whether the database has applied migrations before $risky"
+      if [ "$applied" -gt 0 ]; then
+        say "A backup first: $risky drops or rewrites data"
+        if [ -n "$before" ]; then
+          # By the release that runs, whose schema it still is.
+          in_live run --rm --no-deps -T backup backup --before "$risky" </dev/null || fail 'There is no backup, so nothing was changed'
+        else
+          # No live release is recorded (for example a rebuilt server with an attached volume).
+          (cd "$new" && docker compose run --rm --no-deps -T backup backup --before "$risky" </dev/null) ||
+            fail 'There is no backup, so nothing was changed'
+        fi
+      fi
     fi
     say 'migrate'
     (cd "$new" && docker compose run --rm --no-deps -T migrate </dev/null) || {
@@ -366,6 +384,30 @@ deploy() { # <is_back>
   return "$status"
 }
 
+# Tags a passing forward deploy on origin/main as release/<YYYY-MM-DD> (or -N if that day already has a tag)
+# so breaking-change and old-client CI checks have a release to compare against (chapter 26 sections 4 and 16).
+tag_release() {
+  local existing day tag n
+  existing="$(git -C "$repository" tag --points-at "$commit" 'release/*' | head -n 1 || true)"
+  if [ -n "$existing" ]; then
+    say "Release tag $existing already points to ${commit:0:12}"
+    return 0
+  fi
+  day="$(date -u +%Y-%m-%d)"
+  tag="release/$day"
+  n=2
+  while git -C "$repository" rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; do
+    tag="release/$day-$n"
+    n=$((n + 1))
+  done
+  if git -C "$repository" tag -a "$tag" -m "Release $day ($commit)" "$commit" &&
+    git -C "$repository" push origin "refs/tags/$tag"; then
+    say "Tagged and pushed $tag"
+  else
+    echo "The deploy passed, but could not push tag $tag. Run: git tag -a $tag -m \"Release $day ($commit)\" $commit && git push origin refs/tags/$tag" >&2
+  fi
+}
+
 case "$way" in
   status) [ -z "$commit" ] || usage; run_there "$script" --on-server-status; exit ;;
   switch) [ -z "$commit" ] || usage; run_there "$script" --on-server-switch "$switch" "$to"; exit ;;
@@ -393,5 +435,8 @@ fi
 ship
 case "$way" in
   prepare) run_there "$root/releases/$commit/infra/deploy.sh" --on-server-prepare "$commit" ;;
-  deploy) deploy false ;;
+  deploy)
+    deploy false
+    if [ "$unmerged" = no ]; then tag_release; fi
+    ;;
 esac

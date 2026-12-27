@@ -128,12 +128,18 @@ const cents = 10_000;
 
 function usePrice() {
   const { t, format } = useWords();
-  return (price: PlanPayload['before']['price']) =>
-    price === null
-      ? t('approvalDetail.plan.no_price')
-      : t(price.per === 'month' ? 'approvalDetail.plan.per_month' : 'approvalDetail.plan.per_year', {
-          amount: format.money(price.amount_cents * cents, price.currency.toUpperCase()),
-        });
+  return (prices: PlanPayload['before']['prices']) => {
+    if (prices.length === 0) return t('approvalDetail.plan.no_price');
+    const formatted = prices.map(({ amount_cents, currency, per, tax }) => {
+      const base = t(per === 'month' ? 'approvalDetail.plan.per_month' : 'approvalDetail.plan.per_year', {
+        amount: format.money(amount_cents * cents, currency.toUpperCase()),
+      });
+      if (tax === 'included') return t('approvalDetail.plan.tax_included', { amount: base });
+      if (tax === 'added') return t('approvalDetail.plan.tax_added', { amount: base });
+      return base;
+    });
+    return formatted.length === 1 ? (formatted[0] ?? '') : format.list(formatted, 'disjunction');
+  };
 }
 
 const gigabyte = 1_000_000_000;
@@ -153,14 +159,14 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
   const { t } = useWords();
   const price = usePrice();
   const limit = useLimit();
-  const { before, after, limits, organization, what } = payload;
+  const { before, after, limits, organization, what, does } = payload;
   const rows = [
     { key: 'plan', name: t('approvalDetail.plan.plan'), before: before.name, after: after.name },
     {
       key: 'price',
       name: t('approvalDetail.plan.price'),
-      before: price(before.price),
-      after: price(after.price),
+      before: price(before.prices),
+      after: price(after.prices),
     },
     ...limits.map(({ key, name, unit, before: was, after: is }) => ({
       key,
@@ -173,6 +179,9 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
     <Stack>
       <Text weight={600}>{what}</Text>
       <Text tone="dim">{t('approvalDetail.plan.of', { organization })}</Text>
+      <Text size="small" tone="dim">
+        {t(does === 'resume' ? 'approvalDetail.plan.does.resume' : 'approvalDetail.plan.does.pay')}
+      </Text>
       <Table
         label={t('approvalDetail.plan.table')}
         rows={rows}
@@ -195,7 +204,7 @@ function PlanChange({ payload }: { payload: PlanPayload }) {
 function PlanEnd({ payload }: { payload: PlanEndPayload }) {
   const { t, format } = useWords();
   const price = usePrice();
-  const { before, ends_on, organization, what } = payload;
+  const { before, ends_on, at_once, organization, what } = payload;
   return (
     <Stack>
       <Text weight={600}>{what}</Text>
@@ -203,7 +212,7 @@ function PlanEnd({ payload }: { payload: PlanEndPayload }) {
         items={[
           { key: 'organization', term: t('approvalDetail.plan.organization'), value: organization },
           { key: 'plan', term: t('approvalDetail.plan.ends'), value: before.name },
-          { key: 'price', term: t('approvalDetail.plan.price'), value: price(before.price) },
+          { key: 'price', term: t('approvalDetail.plan.price'), value: price(before.prices) },
           {
             key: 'ends_on',
             term: t('approvalDetail.plan.last_day'),
@@ -211,9 +220,49 @@ function PlanEnd({ payload }: { payload: PlanEndPayload }) {
           },
         ]}
       />
+      {at_once ? (
+        <Text size="small" tone="watch">
+          {t('approvalDetail.plan.at_once')}
+        </Text>
+      ) : null}
     </Stack>
   );
 }
+
+const deletionKindWords = {
+  recordings: 'approvalDetail.deletion.kinds.recordings',
+  raw_files: 'approvalDetail.deletion.kinds.raw_files',
+  answer_mentions: 'approvalDetail.deletion.kinds.answer_mentions',
+  answer_citations: 'approvalDetail.deletion.kinds.answer_citations',
+  samples: 'approvalDetail.deletion.kinds.samples',
+  metric_values: 'approvalDetail.deletion.kinds.metric_values',
+  search_rows: 'approvalDetail.deletion.kinds.search_rows',
+  link_clicks: 'approvalDetail.deletion.kinds.link_clicks',
+  run_content: 'approvalDetail.deletion.kinds.run_content',
+  mail_files: 'approvalDetail.deletion.kinds.mail_files',
+  mail_messages: 'approvalDetail.deletion.kinds.mail_messages',
+  mail_threads: 'approvalDetail.deletion.kinds.mail_threads',
+  lead_files: 'approvalDetail.deletion.kinds.lead_files',
+  sequence_messages: 'approvalDetail.deletion.kinds.sequence_messages',
+  lead_events: 'approvalDetail.deletion.kinds.lead_events',
+  lead_facts: 'approvalDetail.deletion.kinds.lead_facts',
+  lead_people: 'approvalDetail.deletion.kinds.lead_people',
+  leads: 'approvalDetail.deletion.kinds.leads',
+  chat_messages: 'approvalDetail.deletion.kinds.chat_messages',
+  chat_threads: 'approvalDetail.deletion.kinds.chat_threads',
+  files: 'approvalDetail.deletion.kinds.files',
+  people: 'approvalDetail.deletion.kinds.people',
+  products: 'approvalDetail.deletion.kinds.products',
+  campaigns: 'approvalDetail.deletion.kinds.campaigns',
+  tasks: 'approvalDetail.deletion.kinds.tasks',
+  drafts: 'approvalDetail.deletion.kinds.drafts',
+  placements: 'approvalDetail.deletion.kinds.placements',
+  accounts: 'approvalDetail.deletion.kinds.accounts',
+  connections: 'approvalDetail.deletion.kinds.connections',
+  runs: 'approvalDetail.deletion.kinds.runs',
+} as const;
+const isKnownDeletionKind = (kind: string): kind is keyof typeof deletionKindWords =>
+  Object.hasOwn(deletionKindWords, kind);
 
 const megabyte = 1_000_000;
 
@@ -233,7 +282,7 @@ function Deletion({ payload }: { payload: DeletionPayload }) {
           {
             key: 'kind',
             head: t('approvalDetail.deletion.kind'),
-            cell: ({ kind }) => kind.replaceAll('_', ' '),
+            cell: ({ kind }) => (isKnownDeletionKind(kind) ? t(deletionKindWords[kind]) : kind),
             share: 2,
           },
           {
@@ -323,6 +372,13 @@ function Prompts({ payload }: { payload: PromptsPayload }) {
   );
 }
 
+const elementWords = {
+  icon: 'approvalDetail.experiment.elements.icon',
+  screenshots: 'approvalDetail.experiment.elements.screenshots',
+  video: 'approvalDetail.experiment.elements.video',
+  description: 'approvalDetail.experiment.elements.description',
+} as const satisfies Record<StartPayload['element'], string>;
+
 function Experiment({
   payload,
 }: {
@@ -340,7 +396,7 @@ function Experiment({
     {
       key: 'element',
       term: t('approvalDetail.experiment.element'),
-      value: String(payload.element).replaceAll('_', ' '),
+      value: t(elementWords[payload.element]),
     },
   ];
   if (payload.kind === 'stop')

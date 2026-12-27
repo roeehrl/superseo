@@ -1,10 +1,11 @@
 /** What stops it now, how it ended, and what a person has to know before they read on. */
+import { standingKindWord } from '@superseo/i18n';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { useLeftWords } from '@superseo/screens/records';
-import { Button, Link, Note, Stack, Text } from '@superseo/ui';
-import type { Detail } from './detail.ts';
+import { Button, Facts, Link, Note, Stack, Text } from '@superseo/ui';
+import { LeaveUntil, type LeaveWords } from '../../StandingApprovals/parts/leave.tsx';
+import { type Detail, refresh } from './detail.ts';
 
-const { useGo } = screenHooks('StandingApprovalDetail');
+const { useAct, useGo } = screenHooks('StandingApprovalDetail');
 
 /** The record that caused a trip, where this page may open it. */
 function useCause(detail: Detail): { readonly label: string; readonly href: string } | null {
@@ -37,10 +38,36 @@ function useCause(detail: Detail): { readonly label: string; readonly href: stri
   }
 }
 
-function Paused({ detail, paused }: { detail: Detail; paused: NonNullable<Detail['paused']> }) {
-  const { t, format } = useWords();
-  const said = useLeftWords();
+function useLeaveWords(detail: Detail): LeaveWords {
+  const { t, locale } = useWords();
+  const title = standingKindWord(locale, detail.kind);
+  return {
+    open: t('standingApprovalDetail.leave.open'),
+    open_of: t('standingApprovalDetail.leave.open_of', { title }),
+    end: t('standingApprovalDetail.leave.end'),
+    end_of: t('standingApprovalDetail.leave.end_of', { title }),
+    day: t('standingApprovalDetail.leave.day'),
+    about: t('standingApprovalDetail.leave.about'),
+    needs_day: t('standingApprovalDetail.leave.needs_day'),
+    send: t('standingApprovalDetail.leave.do'),
+    done: (day) => t('standingApprovalDetail.leave.done', { day }),
+    ended: t('standingApprovalDetail.leave.ended'),
+    hint: t('standingApprovalDetail.stop.leave_hint'),
+  };
+}
+
+function Paused({
+  detail,
+  paused,
+  snooze,
+}: {
+  detail: Detail;
+  paused: NonNullable<Detail['paused']>;
+  snooze: ReturnType<typeof useAct<'notification.snooze'>>;
+}) {
+  const { t, format, locale } = useWords();
   const cause = useCause(detail);
+  const leaveWords = useLeaveWords(detail);
   const at = format.dateTime(paused.at);
   const isTrip = paused.trip !== null;
   const waitsForReading = paused.trip === 'rule_changed' && paused.rule_read_at === null;
@@ -72,13 +99,14 @@ function Paused({ detail, paused }: { detail: Detail; paused: NonNullable<Detail
           </Text>
         )}
         <Text>{t('standingApprovalDetail.stop.only_person')}</Text>
-        {detail.left_until === null ? (
-          <Text>{t('standingApprovalDetail.stop.leave_hint')}</Text>
-        ) : (
-          <Text weight={600} anchor="left-until">
-            {said({ ...detail.left_until, is_on: true })}
-          </Text>
-        )}
+        <LeaveUntil
+          id={detail.id}
+          notice={detail.notice}
+          leftUntil={detail.left_until}
+          title={standingKindWord(locale, detail.kind)}
+          snooze={snooze}
+          words={leaveWords}
+        />
       </Stack>
     </Note>
   );
@@ -126,10 +154,43 @@ function Over({ detail }: { detail: Detail }) {
   );
 }
 
-export function Status({ detail }: { detail: Detail }) {
+function RunsAloneEffect({ runsAlone }: { runsAlone: NonNullable<Detail['runs_alone']> }) {
   const { t, format } = useWords();
+  const describe = (side: NonNullable<Detail['runs_alone']>['if_given']) => {
+    const first = side.stopped
+      ? t('standingApprovalDetail.runs_alone.stopped')
+      : side.until === null
+        ? t('standingApprovalDetail.runs_alone.no_end')
+        : format.day(side.until);
+    return side.product_until === null
+      ? first
+      : `${first} · ${t('standingApprovalDetail.runs_alone.product', { day: format.day(side.product_until) })}`;
+  };
+  return (
+    <Note title={t('standingApprovalDetail.runs_alone.title')} anchor="runs-alone">
+      <Facts
+        items={[
+          {
+            key: 'given',
+            term: t('standingApprovalDetail.runs_alone.if_given'),
+            value: describe(runsAlone.if_given),
+          },
+          {
+            key: 'declined',
+            term: t('standingApprovalDetail.runs_alone.if_declined'),
+            value: describe(runsAlone.if_declined),
+          },
+        ]}
+      />
+    </Note>
+  );
+}
+
+export function Status({ detail }: { detail: Detail }) {
+  const { t, format, locale } = useWords();
   const go = useGo();
-  const said = useLeftWords();
+  const snooze = useAct('notification.snooze', { refresh });
+  const leaveWords = useLeaveWords(detail);
   return (
     <>
       {detail.stopped_by === null ? null : (
@@ -152,7 +213,7 @@ export function Status({ detail }: { detail: Detail }) {
         </Note>
       )}
       {detail.paused === null || detail.state !== 'paused' ? null : (
-        <Paused detail={detail} paused={detail.paused} />
+        <Paused detail={detail} paused={detail.paused} snooze={snooze} />
       )}
       {detail.ends_soon ? (
         <Note
@@ -162,14 +223,18 @@ export function Status({ detail }: { detail: Detail }) {
         >
           <Stack gap={4}>
             <Text>{t('standingApprovalDetail.soon.about')}</Text>
-            {detail.left_until === null ? null : (
-              <Text weight={600} anchor="left-until">
-                {said({ ...detail.left_until, is_on: true })}
-              </Text>
-            )}
+            <LeaveUntil
+              id={detail.id}
+              notice={detail.notice}
+              leftUntil={detail.left_until}
+              title={standingKindWord(locale, detail.kind)}
+              snooze={snooze}
+              words={leaveWords}
+            />
           </Stack>
         </Note>
       ) : null}
+      {detail.runs_alone === null ? null : <RunsAloneEffect runsAlone={detail.runs_alone} />}
       <Over detail={detail} />
     </>
   );

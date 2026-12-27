@@ -7,6 +7,7 @@ groups:
         labels:
           level: warn
           runbook: A stop notice was not delivered
+          runbook_file: stop-not-delivered.md
           says: 'A stop notice of the organization {{ $labels.organization }} failed on the channel {{ $labels.channel }}'
       - alert: StopNotActedOn
         expr: superseo_worker_oldest_open_stop_seconds > 4 * 3600
@@ -26,6 +27,7 @@ groups:
         labels:
           level: page
           runbook: A stop notice was not delivered
+          runbook_file: stop-not-delivered.md
           says: 'A stop reached nobody: neither push nor email delivered {{ $labels.event }} to anyone of the organization {{ $labels.organization }} within 5 minutes'
 
   - name: platform_mail
@@ -34,16 +36,16 @@ groups:
         expr: |
           superseo_worker_platform_mail_day{outcome="bounced"}
             / ignoring (outcome) superseo_worker_platform_mail_day{outcome="sent"} > 0.02
-        labels: { level: warn, runbook: The platform's own mail is down, says: Over 2% of a day's messages of the platform's own mail bounced }
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: Over 2% of a day's messages of the platform's own mail bounced }
       - alert: PlatformMailMarkedAsSpam
         expr: superseo_worker_platform_mail_day{outcome="complained"} > 0
-        labels: { level: warn, runbook: The platform's own mail is down, says: A message of the platform's own mail was marked as spam }
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: A message of the platform's own mail was marked as spam }
       - alert: PlatformMailUnreported
         expr: superseo_worker_platform_mail_unreported_seconds > 30 * 60
-        labels: { level: warn, runbook: The platform's own mail is down, says: There has been no delivery report from the mail service for 30 minutes }
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: There has been no delivery report from the mail service for 30 minutes }
       - alert: PlatformMailDown
         expr: superseo_worker_platform_mail_failing_seconds >= 10 * 60
-        labels: { level: page, runbook: The platform's own mail is down, says: The mail service has refused or not answered for 10 minutes }
+        labels: { level: page, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: The mail service has refused or not answered for 10 minutes }
 
   - name: push
     rules:
@@ -52,7 +54,7 @@ groups:
         labels: { level: warn, says: A device token was refused by a push service. The person registers the device again }
       - alert: PushDown
         expr: min(superseo_worker_push_failing_seconds) >= 15 * 60 and count(superseo_worker_push_failing_seconds) == 2
-        labels: { level: page, runbook: A stop notice was not delivered, says: Expo's push service and web push have both failed for 15 minutes }
+        labels: { level: page, runbook: A stop notice was not delivered, runbook_file: stop-not-delivered.md, says: Expo's push service and web push have both failed for 15 minutes }
 
   - name: alone
     rules:
@@ -66,6 +68,7 @@ groups:
         labels:
           level: warn
           runbook: '"Runs alone until" is wrong'
+          runbook_file: runs-alone-wrong.md
           says: 'runway.compute has not run for 26 hours for the organization {{ $labels.organization }}'
       - alert: FirstStopNear
         expr: superseo_worker_streams_ending_soon > 0
@@ -77,6 +80,7 @@ groups:
         labels:
           level: warn
           runbook: A standing approval released something wrong
+          runbook_file: standing-approval-wrong.md
           says: 'A standing approval of the organization {{ $labels.organization }} paused itself: {{ $labels.trip }}'
       - alert: ManyHeldForAPerson
         expr: |
@@ -90,4 +94,5 @@ groups:
         labels:
           level: page
           runbook: A standing approval released something wrong
+          runbook_file: standing-approval-wrong.md
           says: 'An item left under a standing approval that was not active, or outside its dates or caps. Turn sending off first'

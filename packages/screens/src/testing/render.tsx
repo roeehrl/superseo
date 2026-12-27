@@ -50,6 +50,8 @@ export interface RenderOptions<Of extends Server, Name extends PageName = PageNa
   readonly onDevice?: Map<string, string> | undefined;
   /** With the frame of the app around the screen. Without it a test is about the screen alone. */
   readonly framed?: boolean | undefined;
+  /** The payment provider's public cancel address, as `/config.json` gives it. */
+  readonly cancelUrl?: string | null | undefined;
 }
 
 export interface Rendered<Of extends Server> extends RenderResult {
@@ -112,7 +114,7 @@ export async function renderPage<Of extends Server>(
   const router = createMemoryRouter(app.screens, address);
   const engine = createEngine({
     app: options.framed === true ? app : { ...app, Frame: null },
-    config: { apiOrigin, webPushKey: null },
+    config: { apiOrigin, webPushKey: null, cancelUrl: options.cancelUrl ?? null },
     platform,
     router,
     clock,

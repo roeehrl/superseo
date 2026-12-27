@@ -6,7 +6,7 @@ import type { DataOf } from '@superseo/screens/define';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import { Button, Card, Col, Cols, Link, Row, Stack, Text, Way } from '@superseo/ui';
-import { dayAfter, noon, type Week } from './week.tsx';
+import { dayAfter, type Week } from './week.tsx';
 
 const { useParams, useGo } = screenHooks('WeeklyReview');
 
@@ -48,7 +48,7 @@ function Review({ week }: { week: Week }) {
             <Text tone="dim">{t('weeklyReview.head.opened', { at: format.dateTime(review.opened_at) })}</Text>
           )}
           <Text tone="dim">
-            {`${t(dayWords[review.day])}. ${t('weeklyReview.head.next', { day: format.day(noon(review.next_on)) })}.`}
+            {`${t(dayWords[review.day])}. ${t('weeklyReview.head.next', { day: format.day(review.next_on) })}.`}
           </Text>
           <Link href={go.to('Notifications')} anchor="review-day">
             {t('weeklyReview.head.change_day')}

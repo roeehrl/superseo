@@ -1,6 +1,6 @@
 /** The open thread: its messages, the work under each answer, and the composer. Chapter 18a section 8.8. */
-import { ActAnswer, ActButton, isHidden, LevelPlaceholder } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import { ActAnswer, ActButton, isHidden, LevelPlaceholder, ListReading } from '@superseo/screens/answer';
+import { type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import {
   AgentBadge,
@@ -24,7 +24,7 @@ import {
 import { useState } from 'react';
 import { type Agent, isWriting, type Message, type Run, type Thread, type Turn, turnsOf } from './chats.ts';
 
-const { useRead, useAct, useGo } = screenHooks('Chats');
+const { useReadPages, useAct, useGo } = screenHooks('Chats');
 
 const threadReads = ['chat.thread_get', 'chat.thread_list'] as const;
 type Send = ReturnType<typeof useSend>;
@@ -79,7 +79,7 @@ function ChangedRecord({ change, thread }: { change: Changed; thread: Thread }) 
         </Stack>
       </Panel>
     );
-  if (kind === 'standing_approval') return <ProposedStanding id={id} name={name} thread={thread} />;
+  if (kind === 'standing_approval') return <ProposedStanding id={id} name={name} />;
   const link =
     kind === 'draft' ? (
       <Link size="small" href={go.to('Draft', { draft: id })}>
@@ -104,32 +104,49 @@ function ChangedRecord({ change, thread }: { change: Changed; thread: Thread }) 
   );
 }
 
+const standingStateCopy = {
+  proposed: 'chats.changed.standing_about',
+  active: 'chats.changed.standing_given',
+  paused: 'chats.changed.standing_paused',
+  ended: 'chats.changed.standing_ended',
+  declined: 'chats.changed.standing_declined',
+} as const;
+
 /** No chat gives a standing approval: the card says its scope, and the screen of the approval gives it. */
-function ProposedStanding({ id, name, thread }: { id: string; name: string; thread: Thread }) {
+function ProposedStanding({ id, name }: { id: string; name: string }) {
   const { t } = useWords();
   const go = useGo();
-  const read = useRead(
-    'standing.list',
-    {
-      ...(thread.product === null ? {} : { product_id: thread.product.id }),
-      states: ['active', 'proposed'],
-      limit: 50,
-    },
-    { events: ['standing.*'] },
-  );
-  const found = read.state === 'ready' ? read.data.items.find((one) => one.id === id) : undefined;
-  const isOpen = found === undefined || found.state === 'proposed';
+  // Omit product_id and states so org-wide and non-active (declined/paused/ended) rows are all returned.
+  const read = useReadPages('standing.list', { limit: 50 }, { events: ['standing.*'] });
+  const allRead = useEveryPage(read);
+  const found = read.items.find((one) => one.id === id);
+  const isProposed = found?.state === 'proposed';
+  const noteKey =
+    found !== undefined ? standingStateCopy[found.state] : allRead ? 'chats.changed.standing_unknown' : null;
   return (
     <Panel anchor={`changed-${id}`} label={t('chats.changed.standing')}>
       <Stack gap={8}>
         <Strong>{t('chats.changed.standing')}</Strong>
         <Text>{found?.sentence ?? name}</Text>
-        <Text size="small" tone="dim">
-          {t(isOpen ? 'chats.changed.standing_about' : 'chats.changed.standing_given')}
-        </Text>
+        <ListReading
+          read={read}
+          empty={
+            <Text size="small" tone="dim">
+              {t('chats.changed.standing_unknown')}
+            </Text>
+          }
+        >
+          {() =>
+            noteKey === null ? null : (
+              <Text size="small" tone="dim">
+                {t(noteKey)}
+              </Text>
+            )
+          }
+        </ListReading>
         <Row>
           <Button
-            label={t(found?.state === 'proposed' ? 'chats.changed.read_and_give' : 'chats.changed.read')}
+            label={t(isProposed ? 'chats.changed.read_and_give' : 'chats.changed.read')}
             size="small"
             anchor={`read-${id}`}
             href={go.to('StandingApprovalDetail', { standing: id })}

@@ -5,38 +5,19 @@
  */
 
 import type { Log } from '@superseo/api';
+import { dropWorkerRecord, keepWorkerRecord } from '@superseo/api/domain/fleet/workers';
 import type { JobKind } from '@superseo/api-contract/manifest/jobs';
+import { type WorkerRecord, workerRecordSchema } from '@superseo/api-contract/ops/admin/worker';
 import type { Clock } from '@superseo/api-contract/primitives';
+import type { Database } from '@superseo/db';
 import type { Redis } from 'ioredis';
-import { z } from 'zod';
 import type { JobEnd } from '../runner.ts';
+
+export { type WorkerRecord, workerRecordSchema };
 
 const prefix = 'worker:record:';
 const goneAfterMs = 10 * 60_000;
 export const heardEveryMs = 30_000;
-
-export const workerRecordSchema = z.object({
-  id: z.string(),
-  release: z.string(),
-  started_at: z.iso.datetime(),
-  heartbeat_at: z.iso.datetime(),
-  /** How many jobs it runs at once. */
-  concurrency: z.int(),
-  kinds: z.array(z.string()),
-  running: z.array(
-    z.object({
-      job_id: z.string(),
-      kind: z.string(),
-      org_id: z.string().nullable(),
-      since: z.iso.datetime(),
-    }),
-  ),
-  jobs_done: z.int(),
-  /** Tries that failed, and jobs that failed for good, since it started. */
-  tries_failed: z.int(),
-  jobs_failed: z.int(),
-});
-export type WorkerRecord = z.output<typeof workerRecordSchema>;
 
 /** The workers that were heard in the last 10 minutes. */
 export async function readWorkers(redis: Redis): Promise<WorkerRecord[]> {
@@ -69,6 +50,7 @@ export interface WorkerWord {
 
 export function createWorkerWord(parts: {
   readonly redis: Redis;
+  readonly admin?: Database;
   readonly clock: Clock;
   readonly log: Log;
   readonly id: string;
@@ -76,9 +58,10 @@ export function createWorkerWord(parts: {
   readonly concurrency: number;
   readonly kinds: readonly JobKind[];
 }): WorkerWord {
-  const { redis, clock, log, id, release, concurrency, kinds } = parts;
+  const { redis, admin, clock, log, id, release, concurrency, kinds } = parts;
   const startedAt = clock.now().toISOString();
   const running = new Map<string, WorkerRecord['running'][number]>();
+  const endedByKind = new Map<string, [number, number]>();
   let done = 0;
   let triesFailed = 0;
   let failed = 0;
@@ -94,16 +77,27 @@ export function createWorkerWord(parts: {
     jobs_done: done,
     tries_failed: triesFailed,
     jobs_failed: failed,
+    ended: Object.fromEntries(endedByKind),
   });
   const tell = async () => {
-    await redis.set(`${prefix}${id}`, JSON.stringify(record()), 'PX', goneAfterMs);
+    const current = record();
+    await redis.set(`${prefix}${id}`, JSON.stringify(current), 'PX', goneAfterMs);
+    if (admin !== undefined) {
+      await admin.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+        keepWorkerRecord(trx, current, clock.now()),
+      );
+    }
   };
   return {
     started({ kind, job_id, org_id }) {
       running.set(job_id, { job_id, kind, org_id, since: clock.now().toISOString() });
     },
-    ended({ job_id, outcome }) {
+    ended({ kind, job_id, outcome }) {
       running.delete(job_id);
+      if (outcome === 'done' || outcome === 'failed') {
+        const [d, f] = endedByKind.get(kind) ?? [0, 0];
+        endedByKind.set(kind, [d + (outcome === 'done' ? 1 : 0), f + (outcome === 'failed' ? 1 : 0)]);
+      }
       if (outcome === 'done') done += 1;
       if (outcome === 'tried_again' || outcome === 'failed') triesFailed += 1;
       if (outcome === 'failed') failed += 1;
@@ -116,6 +110,11 @@ export function createWorkerWord(parts: {
         await clock.wait(heardEveryMs, signal).catch(() => undefined);
       }
       await redis.del(`${prefix}${id}`).catch(() => undefined);
+      if (admin !== undefined) {
+        await admin
+          .transaction({ kind: 'job', app: 'admin' }, (trx) => dropWorkerRecord(trx, record(), clock.now()))
+          .catch((error: unknown) => log.warn({ error }, 'The worker’s record was not dropped'));
+      }
     },
   };
 }

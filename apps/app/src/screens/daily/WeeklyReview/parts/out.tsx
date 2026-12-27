@@ -1,8 +1,10 @@
 /** 1. Every item that left by itself, three of them whole, and what was held for a person instead. */
+
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import type { Act } from '@superseo/screens/data';
-import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
-import { HeldForYou, RouteMark, WentOutByItself } from '@superseo/screens/records';
+import type { Act, OutsideTexts } from '@superseo/screens/data';
+import type { DataOf, InputOf } from '@superseo/screens/define';
+import { screenHooks, useWords } from '@superseo/screens/define';
+import { HeldForYou, Outside, RouteMark, WentOutByItself } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -18,7 +20,6 @@ import {
   SectionHead,
   Stack,
   Text,
-  Voice,
 } from '@superseo/ui';
 import { useState } from 'react';
 import { WeekChart } from './chart.tsx';
@@ -27,13 +28,37 @@ import { type Item, type Opened, ProductName, refresh, slash, useSome, type Week
 const { useRead, useAct, useGo } = screenHooks('WeeklyReview');
 
 type Pause = Act<unknown, InputOf<'main', 'standing.pause'>>;
+type Answered = NonNullable<Opened['answers']>;
+type StandingStatus = 'working' | 'paused' | 'other';
 
 const isRoute = (route: string | null): route is 'api' | 'browser' | 'pull_request' =>
   route === 'api' || route === 'browser' || route === 'pull_request';
 
-function PauseIt({ item, pause }: { item: Item; pause: Pause }) {
+const outsideOf = (outside: OutsideTexts, source: string | null) =>
+  source === null ? undefined : (outside.find((entry) => entry.source === source) ?? undefined);
+
+const standingStatusOf = (week: Week, id: string): StandingStatus => {
+  if (week.standing.working.some((one) => one.id === id)) return 'working';
+  if (week.standing.paused.some((one) => one.id === id)) return 'paused';
+  return 'other';
+};
+
+function PauseIt({ item, week, pause }: { item: Item; week: Week; pause: Pause }) {
   const { t } = useWords();
+  const go = useGo();
   if (item.standing_approval === null) return null;
+  const status = standingStatusOf(week, item.standing_approval.id);
+  if (status !== 'working')
+    return (
+      <Row wrap gap={8}>
+        <Text size="small" tone="dim">
+          {t(status === 'paused' ? 'weeklyReview.out.paused_already' : 'weeklyReview.out.over_already')}
+        </Text>
+        <Link href={go.to('StandingApprovalDetail', { standing: item.standing_approval.id })}>
+          {t('weeklyReview.out.see_standing')}
+        </Link>
+      </Row>
+    );
   return (
     <Col gap={4}>
       <Text size="small" tone="dim">
@@ -53,31 +78,141 @@ function PauseIt({ item, pause }: { item: Item; pause: Pause }) {
   );
 }
 
-function Removed({ removed }: { removed: NonNullable<NonNullable<Item['placement']>['removed']> }) {
+function Removed({
+  removed,
+  outside,
+  anchor,
+}: {
+  removed: NonNullable<NonNullable<Item['placement']>['removed']>;
+  outside: OutsideTexts;
+  anchor?: string;
+}) {
   const { t, format } = useWords();
   const at = format.dateTime(removed.at);
+  const note = outsideOf(outside, removed.source);
   return (
     <Col gap={4}>
       <Text tone="foul" weight={600}>
-        {removed.by_whom === null
-          ? t('weeklyReview.out.removed', { at })
-          : t('weeklyReview.out.removed_by', { at, who: removed.by_whom })}
+        {t('weeklyReview.out.removed', { at })}
       </Text>
-      {removed.reason === null ? null : <Text>{removed.reason}</Text>}
-      {removed.rule === null ? null : (
-        <Text size="small">{t('weeklyReview.out.removed_rule', { rule: removed.rule })}</Text>
+      {removed.by_whom === null ? null : (
+        <Text size="small" tone="dim">
+          {removed.by_whom}
+        </Text>
       )}
+      {note === undefined ? null : <Outside text={note} {...(anchor === undefined ? {} : { anchor })} />}
+    </Col>
+  );
+}
+
+function AnswersBlock({ answers, outside }: { answers: Answered; outside: OutsideTexts }) {
+  const { t } = useWords();
+  const note = outsideOf(outside, answers.source);
+  const heading =
+    answers.what === 'review'
+      ? t('weeklyReview.out.answers_review')
+      : answers.what === 'mail'
+        ? t('weeklyReview.out.answers_mail')
+        : t('weeklyReview.out.answers_post');
+  const meta = [
+    ...(answers.stars === null ? [] : [t('weeklyReview.out.answers_stars', { count: answers.stars })]),
+    ...(answers.app_version === null
+      ? []
+      : [t('weeklyReview.out.answers_version', { version: answers.app_version })]),
+  ];
+  return (
+    <Col gap={4}>
+      <Text size="small" weight={600}>
+        {heading}
+      </Text>
+      {meta.length === 0 ? null : (
+        <Text size="small" tone="dim">
+          {meta.join(slash)}
+        </Text>
+      )}
+      {note === undefined ? null : <Outside text={note} />}
+      {answers.url === null ? null : <Link href={answers.url}>{t('weeklyReview.out.open_post')}</Link>}
+    </Col>
+  );
+}
+
+function BodyAndFields({
+  body,
+  fields,
+  subject,
+}: {
+  body: string | null;
+  fields: Record<string, unknown> | null;
+  subject: string | null;
+}) {
+  const { t } = useWords();
+  const entries = Object.entries(fields ?? {}).flatMap(([key, value]) =>
+    typeof value === 'string' && value !== '' ? [{ key, term: key.replaceAll('_', ' '), value }] : [],
+  );
+  return (
+    <>
+      {subject === null ? null : <Text weight={600}>{t('weeklyReview.out.subject', { subject })}</Text>}
+      {body === null ? null : <Text selectable>{body}</Text>}
+      {entries.length === 0 ? null : <Facts items={entries} />}
+      {body === null && entries.length === 0 ? <Text tone="dim">{t('weeklyReview.out.no_text')}</Text> : null}
+    </>
+  );
+}
+
+type Released = DataOf<'main', 'standing.release_list'>['items'][number];
+
+function ReleasedBody({ one, outside }: { one: Released; outside: OutsideTexts }) {
+  const { t, format } = useWords();
+  const passed = one.check_results.filter(({ stands }) => stands === 'pass').length;
+  const checks = {
+    passed: format.number(passed),
+    of: format.number(one.check_results.length),
+  };
+  const removalNote = outsideOf(outside, one.removal_source);
+  return (
+    <Col gap={8}>
+      {one.answers === null ? null : <AnswersBlock answers={one.answers} outside={outside} />}
+      <BodyAndFields
+        body={
+          one.body ??
+          (one.text === null
+            ? null
+            : `${one.text.start}${one.text.length > one.text.start.length ? '…' : ''}`)
+        }
+        fields={one.fields}
+        subject={one.subject}
+      />
+      {one.text === null ? null : (
+        <Text size="small" tone="dim">
+          {t('weeklyReview.out.length', { count: one.text.length })}
+        </Text>
+      )}
+      {one.check_results.length === 0 ? null : (
+        <Row wrap>
+          <Chip state={passed === one.check_results.length ? 'fair' : 'foul'}>
+            {one.second_reader?.said === 'agreed'
+              ? t('weeklyReview.out.checks', checks)
+              : t('weeklyReview.out.checks_only', checks)}
+          </Chip>
+        </Row>
+      )}
+      {one.placement?.last_checked_at === undefined || one.placement.last_checked_at === null ? null : (
+        <Text size="small">
+          {t('weeklyReview.out.checked', { at: format.dateTime(one.placement.last_checked_at) })}
+        </Text>
+      )}
+      {removalNote === undefined ? null : <Outside text={removalNote} />}
     </Col>
   );
 }
 
 /** What the record of the release says of one item, read when a person opens it. */
-function More({ item, standingId, pause }: { item: Item; standingId: string; pause: Pause }) {
-  const { t, format } = useWords();
+function More({ item, week, pause }: { item: Item; week: Week; pause: Pause }) {
+  const { t } = useWords();
   const go = useGo();
   const read = useRead(
     'standing.release_list',
-    { standing_approval_id: standingId, state: 'left', since: item.left_at, limit: 200 },
+    { approval_id: item.approval_id, state: 'left' },
     { events: ['placement.*'] },
   );
   return (
@@ -86,40 +221,7 @@ function More({ item, standingId, pause }: { item: Item; standingId: string; pau
         {({ items }) => {
           const one = items.find(({ id }) => id === item.approval_id);
           if (one === undefined) return <Text tone="dim">{t('weeklyReview.out.gone')}</Text>;
-          const passed = one.check_results.filter(({ stands }) => stands === 'pass').length;
-          const checks = {
-            passed: format.number(passed),
-            of: format.number(one.check_results.length),
-          };
-          return (
-            <Col gap={8}>
-              {one.text === null ? (
-                <Text tone="dim">{t('weeklyReview.out.no_text')}</Text>
-              ) : (
-                <Text>{`${one.text.start}${one.text.length > one.text.start.length ? '…' : ''}`}</Text>
-              )}
-              {one.text === null ? null : (
-                <Text size="small" tone="dim">
-                  {t('weeklyReview.out.length', { count: one.text.length })}
-                </Text>
-              )}
-              {one.check_results.length === 0 ? null : (
-                <Row wrap>
-                  <Chip state={passed === one.check_results.length ? 'fair' : 'foul'}>
-                    {one.second_reader?.said === 'agreed'
-                      ? t('weeklyReview.out.checks', checks)
-                      : t('weeklyReview.out.checks_only', checks)}
-                  </Chip>
-                </Row>
-              )}
-              {one.placement?.last_checked_at === undefined ||
-              one.placement.last_checked_at === null ? null : (
-                <Text size="small">
-                  {t('weeklyReview.out.checked', { at: format.dateTime(one.placement.last_checked_at) })}
-                </Text>
-              )}
-            </Col>
-          );
+          return <ReleasedBody one={one} outside={read.outside} />;
         }}
       </Reading>
       {item.standing_approval === null ? null : (
@@ -132,12 +234,24 @@ function More({ item, standingId, pause }: { item: Item; standingId: string; pau
           {t('weeklyReview.out.placement')}
         </Link>
       )}
-      <PauseIt item={item} pause={pause} />
+      <PauseIt item={item} week={week} pause={pause} />
     </Stack>
   );
 }
 
-function Left({ item, pause, last }: { item: Item; pause: Pause; last: boolean }) {
+function Left({
+  item,
+  week,
+  outside,
+  pause,
+  last,
+}: {
+  item: Item;
+  week: Week;
+  outside: OutsideTexts;
+  pause: Pause;
+  last: boolean;
+}) {
   const { t, format } = useWords();
   const [isOpen, setOpen] = useState(false);
   const { placement, place, route, standing_approval: standing } = item;
@@ -190,8 +304,10 @@ function Left({ item, pause, last }: { item: Item; pause: Pause; last: boolean }
         )
       }
     >
-      {placement === null || placement.removed === null ? null : <Removed removed={placement.removed} />}
-      {isOpen && standing !== null ? <More item={item} standingId={standing.id} pause={pause} /> : null}
+      {placement === null || placement.removed === null ? null : (
+        <Removed removed={placement.removed} outside={outside} anchor={`removed-${item.approval_id}`} />
+      )}
+      {isOpen && standing !== null ? <More item={item} week={week} pause={pause} /> : null}
     </ListRow>
   );
 }
@@ -207,13 +323,20 @@ const readerWords = {
   not_run: 'weeklyReview.out.reader.not_run',
 } as const satisfies Record<NonNullable<Opened['second_reader']>['said'], string>;
 
-function Whole({ item, pause }: { item: Opened; pause: Pause }) {
+function Whole({
+  item,
+  week,
+  outside,
+  pause,
+}: {
+  item: Opened;
+  week: Week;
+  outside: OutsideTexts;
+  pause: Pause;
+}) {
   const { t, format } = useWords();
   const go = useGo();
-  const { checks, second_reader: reader, placement, body } = item;
-  const fields = Object.entries(item.fields ?? {}).flatMap(([key, value]) =>
-    typeof value === 'string' && value !== '' ? [{ key, term: key.replaceAll('_', ' '), value }] : [],
-  );
+  const { checks, second_reader: reader, placement, body, fields, subject, answers } = item;
   const agreed = reader?.said === 'agreed';
   return (
     <Card
@@ -223,11 +346,8 @@ function Whole({ item, pause }: { item: Opened; pause: Pause }) {
       actions={<Chip state={item.why === 'removed' ? 'foul' : 'plain'}>{t(whyWords[item.why])}</Chip>}
     >
       <Stack gap={12}>
-        {body === null ? null : <Voice>{body}</Voice>}
-        {fields.length === 0 ? null : <Facts items={fields} />}
-        {body === null && fields.length === 0 ? (
-          <Text tone="dim">{t('weeklyReview.out.no_text')}</Text>
-        ) : null}
+        {answers === null ? null : <AnswersBlock answers={answers} outside={outside} />}
+        <BodyAndFields body={body} fields={fields} subject={subject} />
         <Text size="small" tone="dim">
           {[
             ...(item.place === null ? [] : [item.place.name]),
@@ -253,7 +373,9 @@ function Whole({ item, pause }: { item: Opened; pause: Pause }) {
             {reader.reason}
           </Text>
         )}
-        {placement === null || placement.removed === null ? null : <Removed removed={placement.removed} />}
+        {placement === null || placement.removed === null ? null : (
+          <Removed removed={placement.removed} outside={outside} />
+        )}
         <Row wrap>
           {placement === null ? null : (
             <Link href={go.to('Placements', { placement: placement.id })}>
@@ -264,7 +386,7 @@ function Whole({ item, pause }: { item: Opened; pause: Pause }) {
             <Link href={item.answers_url}>{t('weeklyReview.out.answers')}</Link>
           )}
         </Row>
-        <PauseIt item={item} pause={pause} />
+        <PauseIt item={item} week={week} pause={pause} />
       </Stack>
     </Card>
   );
@@ -320,7 +442,7 @@ function Held({ held }: { held: Week['held'] }) {
   );
 }
 
-export function WentOut({ week }: { week: Week }) {
+export function WentOut({ week, outside }: { week: Week; outside: OutsideTexts }) {
   const { t } = useWords();
   const go = useGo();
   const pause = useAct('standing.pause', { refresh });
@@ -361,9 +483,9 @@ export function WentOut({ week }: { week: Week }) {
           aside={
             opened.length === 0 ? null : (
               <>
-                <SectionHead title={t('weeklyReview.out.opened')} level={3} />
+                <SectionHead title={t('weeklyReview.out.opened', { count: opened.length })} level={3} />
                 {opened.map((item) => (
-                  <Whole key={item.approval_id} item={item} pause={pause} />
+                  <Whole key={item.approval_id} item={item} week={week} outside={outside} pause={pause} />
                 ))}
               </>
             )
@@ -372,7 +494,14 @@ export function WentOut({ week }: { week: Week }) {
           <Card title={t('weeklyReview.out.count', { count: items.length })} body="flush">
             <List label={t('weeklyReview.out.title')}>
               {shown.map((item, at) => (
-                <Left key={item.approval_id} item={item} pause={pause} last={at === shown.length - 1} />
+                <Left
+                  key={item.approval_id}
+                  item={item}
+                  week={week}
+                  outside={outside}
+                  pause={pause}
+                  last={at === shown.length - 1}
+                />
               ))}
             </List>
             {more}

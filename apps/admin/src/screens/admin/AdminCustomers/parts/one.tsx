@@ -192,7 +192,12 @@ function Known({ detail }: { detail: Detail }) {
             agents.logins.length === 0
               ? t('adminCustomers.one.none')
               : agents.logins
-                  .map(({ level, count }) => `${levelWord(locale, level)}: ${format.number(count)}`)
+                  .map(({ level, count }) =>
+                    t('adminCustomers.one.login_count', {
+                      level: levelWord(locale, level),
+                      n: format.number(count),
+                    }),
+                  )
                   .join(dot),
         },
         {

@@ -165,6 +165,7 @@ export function Changes({
   return (
     <Card
       title={title}
+      level={2}
       body="flush"
       anchor="changes"
       note={

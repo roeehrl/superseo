@@ -868,6 +868,7 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "asks_whether_sent": { "type": "boolean" },
                             "codes_entered": {
                               "type": "object",
                               "properties": {
@@ -1487,6 +1488,7 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "asks_whether_sent": { "type": "boolean" },
                             "codes_entered": {
                               "type": "object",
                               "properties": {
@@ -2083,6 +2085,7 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "asks_whether_sent": { "type": "boolean" },
                             "codes_entered": {
                               "type": "object",
                               "properties": {
@@ -2984,7 +2987,8 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
-                            }
+                            },
+                            "asks_whether_sent": { "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -3205,6 +3209,7 @@
                                   "ended_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                   },
+                                  "asks_whether_sent": { "type": "boolean" },
                                   "product_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
@@ -3453,7 +3458,8 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
-                            }
+                            },
+                            "asks_whether_sent": { "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -3651,7 +3657,8 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
-                            }
+                            },
+                            "asks_whether_sent": { "type": "boolean" }
                           },
                           "required": [
                             "id",
@@ -3727,7 +3734,11 @@
                 "properties": {
                   "input": {
                     "type": "object",
-                    "properties": { "handoff_id": { "type": "string", "format": "uuid" } },
+                    "properties": {
+                      "handoff_id": { "type": "string", "format": "uuid" },
+                      "was_sent": { "type": "boolean" },
+                      "url": { "type": "string", "maxLength": 2000, "format": "uri" }
+                    },
                     "required": ["handoff_id"],
                     "additionalProperties": false
                   },
@@ -3849,7 +3860,8 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
-                            }
+                            },
+                            "asks_whether_sent": { "type": "boolean" }
                           },
                           "required": [
                             "id",

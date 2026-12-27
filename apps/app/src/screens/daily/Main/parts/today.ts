@@ -1,6 +1,7 @@
 /** What the parts of Today share: the records they show, the days they go back to, and the pages they lead to. */
 
 import { type DataOf, screenHooks } from '@superseo/screens/define';
+import { dayIn, midnightOf, plusDays } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 
 const { useGo } = screenHooks('Main');
@@ -20,21 +21,10 @@ type FirstStop = NonNullable<Runway['first_stop']>;
 export const refresh = ['queue.get', 'queue.calendar', 'queue.runway_get'] as const;
 
 export const separator = ' · ';
-const dayMs = 86_400_000;
 
-/** Midnight at the beginning of yesterday, in the time zone of the organization. */
-export function startOfYesterday(now: Date, zone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(now);
-  const of = (type: string) => Number(parts.find((part) => part.type === type)?.value);
-  const past = ((of('hour') * 60 + of('minute')) * 60 + of('second')) * 1000 + now.getUTCMilliseconds();
-  return new Date(now.getTime() - past - dayMs).toISOString();
-}
+/** Midnight at the beginning of yesterday, in the time zone of the organization (DST-safe). */
+export const startOfYesterday = (now: Date, zone: string): string =>
+  new Date(midnightOf(plusDays(dayIn(now.getTime(), zone), -1), zone)).toISOString();
 
 /** The page of a task: its request, its brief or its draft. Null: it has none, and is done from its row. */
 export function usePageOf() {
@@ -66,44 +56,51 @@ export function useStartOf() {
 }
 
 /** Where the one thing is done that moves a stop. Null: it is done here, or nobody in the organization can. */
+export function movePageOf(
+  { move, product_id }: Pick<FirstStop, 'move' | 'product_id'>,
+  products: readonly Product[],
+  go: ReturnType<typeof useGo>,
+) {
+  const { operation, record } = move;
+  const product = products.find(({ id }) => id === product_id)?.key;
+  if (record === null) {
+    if (operation === 'standing.propose') return go.to('StandingApprovals', {});
+    if (operation === 'connection.connect') return go.to('Connections', {});
+    return operation === null ? null : go.to('Control', {});
+  }
+  const { kind, id } = record;
+  switch (kind) {
+    case 'standing_approval':
+      return go.to('StandingApprovalDetail', { standing: id });
+    case 'approval':
+      return go.to('ApprovalDetail', { approval: id });
+    case 'mailbox':
+      return go.to('Mailboxes', { mailbox: id });
+    case 'connection':
+      return go.to('Connections', { connection: id });
+    case 'account':
+      return go.to('Accounts', { account: id });
+    case 'sequence':
+      return go.to('SequenceDetail', { sequence: id });
+    case 'venue':
+      return go.to('VenueDetail', { venue: id });
+    case 'product':
+    case 'budget':
+      return go.to('Control', {});
+    case 'plan_item':
+    case 'campaign':
+      return product === undefined ? null : go.to('ProductPlan', { product });
+    case 'audience':
+      return product === undefined ? null : go.to('ProductProfile', { product });
+    case 'prompt_set':
+      return product === undefined ? null : go.to('ProductAIAnswers', { product });
+    default:
+      return null;
+  }
+}
+
 export function useMovePage() {
   const go = useGo();
-  return ({ move, product_id }: Pick<FirstStop, 'move' | 'product_id'>, products: readonly Product[]) => {
-    const { operation, record } = move;
-    const product = products.find(({ id }) => id === product_id)?.key;
-    if (record === null) {
-      if (operation === 'standing.propose') return go.to('StandingApprovals', {});
-      if (operation === 'connection.connect') return go.to('Connections', {});
-      return operation === null ? null : go.to('Control', {});
-    }
-    const { kind, id } = record;
-    switch (kind) {
-      case 'standing_approval':
-        return go.to('StandingApprovalDetail', { standing: id });
-      case 'approval':
-        return go.to('ApprovalDetail', { approval: id });
-      case 'mailbox':
-        return go.to('Mailboxes', { mailbox: id });
-      case 'connection':
-        return go.to('Connections', { connection: id });
-      case 'account':
-        return go.to('Accounts', { account: id });
-      case 'sequence':
-        return go.to('SequenceDetail', { sequence: id });
-      case 'venue':
-        return go.to('VenueDetail', { venue: id });
-      case 'product':
-      case 'budget':
-        return go.to('Control', {});
-      case 'plan_item':
-      case 'campaign':
-        return product === undefined ? null : go.to('ProductPlan', { product });
-      case 'audience':
-        return product === undefined ? null : go.to('ProductProfile', { product });
-      case 'prompt_set':
-        return product === undefined ? null : go.to('ProductAIAnswers', { product });
-      default:
-        return null;
-    }
-  };
+  return (stop: Pick<FirstStop, 'move' | 'product_id'>, products: readonly Product[]) =>
+    movePageOf(stop, products, go);
 }

@@ -9,7 +9,7 @@ import { Head } from './parts/head.tsx';
 import { WentOut } from './parts/out.tsx';
 import { Questions } from './parts/questions.tsx';
 import { StandingApprovals } from './parts/standing.tsx';
-import { noon, type Week } from './parts/week.tsx';
+import type { Week } from './parts/week.tsx';
 import { OnlyYou } from './parts/yours.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('WeeklyReview');
@@ -39,6 +39,8 @@ function WeeklyReview() {
       'product.*',
       'task.*',
       'handoff.*',
+      'thread.*',
+      'opportunity.*',
     ],
   });
   const horizon = useRead(
@@ -57,22 +59,18 @@ function WeeklyReview() {
           week === null
             ? undefined
             : t('weeklyReview.eyebrow', {
-                from: format.day(noon(week.week)),
-                to: format.date(noon(week.ends_on)),
+                from: format.day(week.week),
+                to: format.day(week.ends_on),
               })
         }
-        sub={
-          first === null
-            ? t('weeklyReview.sub')
-            : t('weeklyReview.sub.first', { day: format.day(noon(first)) })
-        }
+        sub={first === null ? t('weeklyReview.sub') : t('weeklyReview.sub.first', { day: format.day(first) })}
         actions={<Button label={t('weeklyReview.head.main')} {...go.way('Main')} />}
       />
       <Reading read={read}>
         {(data) => (
           <Stack gap={32}>
             <Head week={data} horizon={horizon} />
-            <WentOut week={data} />
+            <WentOut week={data} outside={read.outside} />
             <HowItDid week={data} />
             <Decided week={data} />
             <StandingApprovals week={data} />

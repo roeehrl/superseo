@@ -21,6 +21,7 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { Overridden } from './checks.tsx';
+import { readPayload } from './payload.ts';
 import { type Request, refresh, stateColour } from './request.ts';
 
 const { useRead, useAct, useForm, useGo } = screenHooks('ApprovalDetail');
@@ -29,11 +30,13 @@ const { useRead, useAct, useForm, useGo } = screenHooks('ApprovalDetail');
 export function useYes(request: Request) {
   const { t } = useWords();
   const act = useAct('approval.give', { refresh: [...refresh] });
+  const payload = readPayload(request.operation, request.payload);
   return {
     act,
     input: { approval_id: request.id, fingerprint: request.payload_hash },
     label: t(request.proposed_standing === null ? 'approvalDetail.approve' : 'approvalDetail.approve_only'),
     done: t('approvalDetail.approved'),
+    isToPay: payload.kind === 'plan' && payload.does === 'pay',
     /** The approver rule leaves this person out. */
     why: request.may_approve?.allowed === false ? (request.may_approve.why ?? undefined) : undefined,
   };
@@ -366,5 +369,16 @@ export function Ended({ request }: { request: Request & { state: Exclude<Request
 
 /** The answer to the yes stands under the head, where both buttons have it in sight. */
 export function YesAnswer({ yes }: { yes: Yes }) {
-  return <ActAnswer act={yes.act} label={yes.label} done={yes.done} />;
+  const { t } = useWords();
+  const go = useGo();
+  return (
+    <Stack gap={8}>
+      <ActAnswer act={yes.act} label={yes.label} done={yes.done} />
+      {yes.act.now.state === 'ok' && yes.isToPay ? (
+        <Link href={go.to('Settings', { section: 'billing' })} anchor="pay-in-settings">
+          {t('approvalDetail.plan.pay_in_settings')}
+        </Link>
+      ) : null}
+    </Stack>
+  );
 }

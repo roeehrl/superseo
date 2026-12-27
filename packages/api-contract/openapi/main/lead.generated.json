@@ -2259,7 +2259,8 @@
                                 { "type": "string", "enum": ["met", "not_met", "unknown"] },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "capture_file_id": { "type": "string", "format": "uuid" }
                           },
                           "required": ["claim", "evidence", "used_for"],
                           "additionalProperties": false
@@ -3048,7 +3049,8 @@
                                       { "type": "string", "enum": ["met", "not_met", "unknown"] },
                                       { "type": "null" }
                                     ]
-                                  }
+                                  },
+                                  "capture_file_id": { "type": "string", "format": "uuid" }
                                 },
                                 "required": ["claim", "evidence", "used_for"],
                                 "additionalProperties": false
@@ -4997,7 +4999,8 @@
                                 { "type": "string", "enum": ["met", "not_met", "unknown"] },
                                 { "type": "null" }
                               ]
-                            }
+                            },
+                            "capture_file_id": { "type": "string", "format": "uuid" }
                           },
                           "required": ["claim", "evidence", "used_for"],
                           "additionalProperties": false

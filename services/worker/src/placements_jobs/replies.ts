@@ -2,10 +2,12 @@
  * The replies under a placement, for 14 days. Chapter 13 section 5.10. Each is a row of `opportunities` with the
  * origin `reply`, and its words are text from outside. What it asks for is sorted in `sort.ts`.
  */
+
 import { actOf, follow } from '@superseo/api/domain/release/desk';
 import { cancelAbout } from '@superseo/api/domain/release/requests';
 import { holdFollowers } from '@superseo/api/domain/tasks_drafts/let-go';
 import { readAddress } from '@superseo/api/domain/venues/conversation';
+import { keepReplies } from '@superseo/api/placements';
 import { isConnectorError } from '@superseo/connectors';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
@@ -18,7 +20,6 @@ import { sortReplies } from './sort.ts';
 import { readThreadPage } from './thread-page.ts';
 
 const hour = 3_600_000;
-const extractMost = 8_000;
 /** From then on it is read once a day, and whole. */
 const quickFor = 24 * hour;
 
@@ -96,54 +97,45 @@ const checked = (ctx: JobContext, { org_id, placement_id }: PlacementOf) =>
 
 async function keep(ctx: JobContext, org_id: string, under: Under, replies: readonly Post[]): Promise<void> {
   await ctx.inOrg(org_id, async (call) => {
-    const { trx, clock, ids } = call;
+    const { trx, clock } = call;
     const now = clock.now();
-    for (const reply of replies) {
-      const key = keyOf(under.network, reply);
-      const posted_at = reply.posted_at === null ? now : new Date(reply.posted_at);
-      const made = await trx
-        .insertInto('opportunities')
-        .values({
-          id: ids.next(),
-          org_id,
-          product_id: under.product_id,
-          venue_id: under.venue_id,
-          url: reply.url ?? under.url,
-          conversation_key: key,
-          origin: 'reply',
-          placement_id: under.id,
-          extract: [reply.title, reply.text]
-            .filter((part) => part !== '')
-            .join('\n\n')
-            .slice(0, extractMost),
-          author_handle: reply.author?.handle ?? null,
-          language: reply.language,
-          posted_at,
-          seen_at: now,
-          stale_at: new Date(posted_at.getTime() + under.stale_after_hours * hour),
-        })
-        .onConflict((oc) => oc.columns(['org_id', 'product_id', 'conversation_key']).doNothing())
-        .returning('id')
-        .executeTakeFirst();
-      if (made === undefined) {
-        // Listening found it first, as a conversation of somebody else. It is an answer to us.
-        await trx
-          .updateTable('opportunities')
-          .set({ origin: 'reply', placement_id: under.id, kind: null })
-          .where('org_id', '=', org_id)
-          .where('product_id', '=', under.product_id)
-          .where('conversation_key', '=', key)
-          .where('origin', '=', 'found')
-          .where('state', '=', 'new')
-          .execute();
-        continue;
-      }
+    const added = await keepReplies(
+      { trx, orgId: org_id, now },
+      {
+        id: under.id,
+        product_id: under.product_id,
+        venue_id: under.venue_id,
+        url: under.url,
+        stale_after_hours: under.stale_after_hours,
+      },
+      replies.map((reply) => ({
+        key: keyOf(under.network, reply),
+        url: reply.url,
+        text: [reply.title, reply.text].filter((part) => part !== '').join('\n\n'),
+        author_handle: reply.author?.handle ?? null,
+        language: reply.language,
+        posted_at: reply.posted_at === null ? null : new Date(reply.posted_at),
+      })),
+    );
+    for (const id of added) {
       await call.emit({
         name: 'opportunity.found',
-        record: { kind: 'opportunity', id: made.id },
+        record: { kind: 'opportunity', id },
         product_id: under.product_id,
         state_after: 'new',
       });
+    }
+    for (const reply of replies) {
+      // Listening found it first, as a conversation of somebody else. It is an answer to us.
+      await trx
+        .updateTable('opportunities')
+        .set({ origin: 'reply', placement_id: under.id, kind: null })
+        .where('org_id', '=', org_id)
+        .where('product_id', '=', under.product_id)
+        .where('conversation_key', '=', keyOf(under.network, reply))
+        .where('origin', '=', 'found')
+        .where('state', '=', 'new')
+        .execute();
     }
   });
 }
@@ -226,6 +218,7 @@ export async function readReplies(ctx: JobContext, of: PlacementOf): Promise<Lat
   if (thread === null || thread === 'gone') {
     ctx.log.info({ placement_id, network: under.network }, 'Nobody can read the replies there');
     await checked(ctx, of);
+    if (thread === null) return sortReplies(ctx, { org_id, placement_id, answered: [] });
     return undefined;
   }
   const isOurs = ({ author }: Post) => under.handle !== null && isBy(author, under.handle);
@@ -233,9 +226,19 @@ export async function readReplies(ctx: JobContext, of: PlacementOf): Promise<Lat
   await keep(ctx, org_id, under, theirs);
   const keys = new Set(theirs.map((reply) => keyOf(under.network, reply)));
   if (thread.is_whole) {
-    for (const one of under.known) {
-      const isOpen = one.state === 'new' || one.state === 'queued';
-      if (isOpen && !keys.has(one.key)) await takeAway(ctx, org_id, one.id);
+    // Re-read after `keep`: a reply that was stored by its words alone (`seen:`) has the network's key now.
+    const current = await ctx.inOrg(org_id, ({ trx }) =>
+      trx
+        .selectFrom('opportunities')
+        .select(['id', 'conversation_key as key', 'state'])
+        .where('org_id', '=', org_id)
+        .where('placement_id', '=', placement_id)
+        .where('origin', '=', 'reply')
+        .where('state', 'in', ['new', 'queued'])
+        .execute(),
+    );
+    for (const one of current) {
+      if (!keys.has(one.key)) await takeAway(ctx, org_id, one.id);
     }
   }
   await checked(ctx, of);

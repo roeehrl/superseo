@@ -1,11 +1,11 @@
 /** Around the grid: the hours of this week, the readings, what moved, the ends, the dated changes and the room. */
-import { ListReading, Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import { ListReading } from '@superseo/screens/answer';
+import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Empty, HBar, List, ListRow, Mono, Note, Stack, Text, Timeline } from '@superseo/ui';
 import { type Beside, howWords } from './context.ts';
-import { type Calendar, howOf, mondayOf, noonOf, plusDays } from './days.ts';
-import { readings } from './items.tsx';
+import { type Calendar, howOf, minutesInZone, minutesOfTime, mondayOf, noonOf, plusDays } from './days.ts';
+import { isKnownSurface, readings, surfaceWords } from './items.tsx';
 
 const { useReadPages, useGo } = screenHooks('Calendar');
 
@@ -25,10 +25,15 @@ export function ByTheHour({ data, beside }: { data: Calendar; beside: Beside }) 
         .map((task) => {
           const release = day.leaving.find(({ task_id }) => task_id === task.id);
           const time = release === undefined ? task.due_time : format.time(release.leaves_at);
+          const sortMinutes =
+            release === undefined
+              ? minutesOfTime(task.due_time)
+              : minutesInZone(release.leaves_at, data.time_zone);
           return {
             key: task.id,
             date: day.date,
             time,
+            sortMinutes,
             title: task.title,
             detail: [
               t(howWords[howOf(task, day.date, beside)]),
@@ -45,6 +50,7 @@ export function ByTheHour({ data, beside }: { data: Calendar; beside: Beside }) 
           key: approval_id,
           date: day.date,
           time: format.time(leaves_at),
+          sortMinutes: minutesInZone(leaves_at, data.time_zone),
           title,
           detail: [
             t(standing_approval_id === null ? 'calendar.how.approved' : 'calendar.how.by_itself'),
@@ -54,7 +60,7 @@ export function ByTheHour({ data, beside }: { data: Calendar; beside: Beside }) 
             .join(separator),
         })),
     ])
-    .sort((a, b) => `${a.date} ${a.time ?? '99'}`.localeCompare(`${b.date} ${b.time ?? '99'}`));
+    .sort((a, b) => a.date.localeCompare(b.date) || a.sortMinutes - b.sortMinutes);
   return (
     <Card level={2} title={t('calendar.week.title')} note={data.time_zone} anchor="this-week">
       {items.length === 0 ? (
@@ -144,7 +150,7 @@ export function Moved({ data }: { data: Calendar }) {
   );
 }
 
-export function Ends({ read }: { read: Read<DataOf<'main', 'standing.list'>> }) {
+export function Ends({ read }: { read: ReadPages<DataOf<'main', 'standing.list'>> }) {
   const { t, format } = useWords();
   const go = useGo();
   return (
@@ -158,34 +164,30 @@ export function Ends({ read }: { read: Read<DataOf<'main', 'standing.list'>> }) 
         </Text>
       }
     >
-      <Reading read={read}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <Empty>{t('calendar.ends.none')}</Empty>
-          ) : (
-            <List label={t('calendar.ends.title')}>
-              {items.map(({ id, sentence, product, ends_at, ends_soon, paused }, index) => (
-                <ListRow
-                  key={id}
-                  anchor={`standing-${id}`}
-                  title={sentence}
-                  href={go.to('StandingApprovalDetail', { standing: id })}
-                  meta={[
-                    ...(product === null ? [] : [product.name]),
-                    ...(paused === null ? [] : [t('calendar.ends.paused')]),
-                  ].join(separator)}
-                  trail={
-                    <Text size="small" tone={ends_soon ? 'magenta' : 'ink'}>
-                      {format.day(ends_at)}
-                    </Text>
-                  }
-                  last={index === items.length - 1}
-                />
-              ))}
-            </List>
-          )
-        }
-      </Reading>
+      <ListReading read={read} empty={<Empty>{t('calendar.ends.none')}</Empty>}>
+        {(items) => (
+          <List label={t('calendar.ends.title')}>
+            {items.map(({ id, sentence, product, ends_at, ends_soon, paused }, index) => (
+              <ListRow
+                key={id}
+                anchor={`standing-${id}`}
+                title={sentence}
+                href={go.to('StandingApprovalDetail', { standing: id })}
+                meta={[
+                  ...(product === null ? [] : [product.name]),
+                  ...(paused === null ? [] : [t('calendar.ends.paused')]),
+                ].join(separator)}
+                trail={
+                  <Text size="small" tone={ends_soon ? 'magenta' : 'ink'}>
+                    {format.day(ends_at)}
+                  </Text>
+                }
+                last={index === items.length - 1}
+              />
+            ))}
+          </List>
+        )}
+      </ListReading>
     </Card>
   );
 }
@@ -202,12 +204,15 @@ export function DatedChanges({ data }: { data: Calendar }) {
       ) : (
         <Timeline
           label={t('calendar.changes.title')}
-          items={changes.map(({ id, date, surface, what }) => ({
-            key: id,
-            when: format.day(noonOf(date)),
-            title: what?.title ?? t('calendar.item.change', { surface }),
-            detail: what?.summary ?? undefined,
-          }))}
+          items={changes.map(({ id, date, surface, what }) => {
+            const surfaceName = isKnownSurface(surface) ? t(surfaceWords[surface]) : surface;
+            return {
+              key: id,
+              when: format.day(noonOf(date)),
+              title: what?.title ?? t('calendar.item.change', { surface: surfaceName }),
+              detail: what?.summary ?? undefined,
+            };
+          })}
         />
       )}
     </Card>

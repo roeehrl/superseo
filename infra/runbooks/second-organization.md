@@ -9,13 +9,13 @@ Chapter 25 section 14. The organizations are kept apart from the first day, so n
 |---|---|---|---|
 | **A staging stack** | One stack | Each release runs there first, with its own database and no real mailbox | A second, small server by [FIRST-SETUP.md](../FIRST-SETUP.md), with other names, buckets and keys. A Host of its own in `~/.ssh/config`, and then `SUPERSEO_SERVER=superseo-staging infra/deploy.sh <commit>` |
 | **The size of the server** | 4 cores, 8 GB | 8 cores and 16 GB, or the database on its own server | Hetzner's console, "Rescale", with the server off. Then `WORKER_JOBS` and `BROKER_MAX_SESSIONS` |
-| **The backup** | Each night: a day is lost at worst | The database's log is archived all the time: minutes are lost at worst. The drill also restores the export of one organization | To be built |
+| **The backup** | Each night: a day is lost at worst | Continuous WAL archiving (minutes lost at worst) and single-organization restore drill | Requires `services/db` + companion WAL archive/restore pipeline (age-encrypted R2 upload) and single-org export restore support in `infra/restore-drill.sh` |
 | **Google's review** | An app for yourself | Google verifies the app for Gmail, or the customer brings a Google client of their own | Weeks. Begin with it |
 | **The other providers' reviews** | You are a tester of your own app | LinkedIn, and Meta for Threads, review the app | At each provider |
 | **A second person who can be paged** | You | Someone who answers when you sleep | Pushover, and `ops call staff.invite` |
-| **Tracing of requests** | None | "Which organization is slow, and where" is a question now | To be built |
-| **The database's connections** | Direct | A pool in front of it. The settings of a caller are safe for one | To be built |
-| **The cloud browser** | Two sessions on the server | A server of its own. The profiles move by a fresh sign-in | To be built |
+| **Tracing of requests** | None | "Which organization is slow, and where" is a question now | Requires OpenTelemetry instrumentation and `OTEL_*` config in `services/api` and `services/worker`, plus a pinned collector/store Compose overlay |
+| **The database's connections** | Direct | A pool in front of it. The settings of a caller are safe for one | Requires a pinned PgBouncer image (transaction mode) with separate direct URL for `migrate`, updated `DATABASE_URL_*` files, and pool metrics |
+| **The cloud browser** | Two sessions on the server | A server of its own. The profiles move by a fresh sign-in | [../compose.broker.yml](../compose.broker.yml). Provision a dedicated host with only `broker_identity_key` and `broker_sealing_key`, set `RUNNER_ORIGIN` to the public HTTPS runner origin, apply the `DOCKER-USER` firewall rules from [FIRST-SETUP.md](../FIRST-SETUP.md) part 4, and deploy with `docker compose --file compose.broker.yml up --detach --wait` |
 
 ## With the invitation
 

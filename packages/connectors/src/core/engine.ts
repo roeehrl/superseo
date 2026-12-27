@@ -8,6 +8,7 @@ import type {
   ConnectionFacts,
   Connector,
   Credential,
+  Deployment,
   GrantedResource,
   ReadOperation,
   Slot,
@@ -47,6 +48,8 @@ export interface ConnectorSecrets extends Pick<SecretsPort<Trx>, 'seal' | 'open'
 }
 
 export interface HostOptions extends Omit<HostParts, 'mints'>, HealthParts {
+  /** Required here, so that no program makes a host and forgets it. */
+  readonly deployment: Deployment;
   readonly connectors: readonly Connector[];
   readonly secrets: ConnectorSecrets;
   /** A transaction of a job in an organization, or of the platform for null. It commits when `work` ends. */

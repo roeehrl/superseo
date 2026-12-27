@@ -166,6 +166,7 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
     instances: { web_search: { address: 'http://searxng:8080', fetch: outside } },
     clock,
     ids,
+    deployment: 'development',
     log: { error: (_, text) => faults.push(text) },
     whenLost: async (_, connection) => {
       lost.push(connection);

@@ -50,7 +50,8 @@ esac
   program('git', `case " $* " in *' archive '*) tar -cf - -T /dev/null ;; *) exec '${real}' "$@" ;; esac\n`);
   program(
     'curl',
-    `name="$FOLDER/registry/$(sed 's/:pull$//; s,/,%,g' <<<"\${*##*:someone/thing/}")"
+    `all="$*"
+name="$FOLDER/registry/$(sed 's/:pull$//; s,/,%,g' <<<"\${all##*:someone/thing/}")"
 if grep -qx public "$name" 2>/dev/null; then printf 200; else printf 403; fi
 `,
   );

@@ -68,9 +68,13 @@ for (const file of composeFiles) {
 // What the stack gives a container: the keys in capitals, of which some are made for Caddy's file by its script.
 const given = new Set(found(withoutComments(read(stack)), /^\s+([A-Z][A-Z0-9_]*):/gm));
 for (const name of given) note(name, stack);
-const caddy = found(withoutComments(read('infra/Caddyfile')), /\{\$([A-Z][A-Z0-9_]*)/g);
+const caddyFiles = ['infra/Caddyfile', 'infra/web/web.caddy'];
 const made = new Set(found(read('infra/images/web/entry.sh'), /\b([A-Z][A-Z0-9_]*)="/g));
-for (const name of new Set(caddy)) if (!made.has(name)) note(name, 'infra/Caddyfile');
+for (const file of caddyFiles) {
+  for (const name of new Set(found(withoutComments(read(file)), /\{\$([A-Z][A-Z0-9_]*)/g))) {
+    if (!made.has(name)) note(name, file);
+  }
+}
 
 // --------------------------------------------------------------------------------------- what .env.example has
 

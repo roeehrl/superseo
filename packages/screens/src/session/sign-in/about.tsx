@@ -6,6 +6,7 @@ import {
   Dot,
   Eyebrow,
   Heading,
+  Link,
   Row,
   Stack,
   Text,
@@ -82,9 +83,11 @@ export function About({ withTitle = false }: { withTitle?: boolean }) {
 /** What holds for every sign-in here, in one box. */
 export function WhatHolds() {
   const { t, format } = useWords();
-  const { server } = useEngine().app;
+  const { app, config } = useEngine();
+  const { server } = app;
   const { whole, unused } = lasts[server];
   const isWide = useTheme().width === 'wide';
+  const cancelUrl = server === 'main' ? config.cancelUrl : null;
   const told = (
     <>
       <Told title={t('signIn.where.title')} text={t('signIn.where.text', { host: useHost() })} />
@@ -100,16 +103,28 @@ export function WhatHolds() {
     </>
   );
   return (
-    <Card body="tight" label={t('signIn.where.title')}>
-      {/* All four in one line on their half, and as many as fit elsewhere. */}
-      {isWide ? (
-        <Row align="start" gap={16}>
-          {told}
+    <Stack gap={12}>
+      <Card body="tight" label={t('signIn.where.title')}>
+        {/* All four in one line on their half, and as many as fit elsewhere. */}
+        {isWide ? (
+          <Row align="start" gap={16}>
+            {told}
+          </Row>
+        ) : (
+          <Cols min={160}>{told}</Cols>
+        )}
+      </Card>
+      {cancelUrl === null ? null : (
+        <Row wrap gap={8} align="center" anchor="cancel-purchase">
+          <Link href={cancelUrl} size="small" anchor="cancel-purchase-link">
+            {t('signIn.cancel.he')}
+          </Link>
+          <Text size="small" tone="dim">
+            {t('signIn.cancel.en')}
+          </Text>
         </Row>
-      ) : (
-        <Cols min={160}>{told}</Cols>
       )}
-    </Card>
+    </Stack>
   );
 }
 

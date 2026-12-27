@@ -39,6 +39,7 @@ export function TwoLists({
   return (
     <Card
       title={title}
+      level={2}
       anchor="two-lists"
       footer={
         <Row wrap gap={12}>

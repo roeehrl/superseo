@@ -374,7 +374,7 @@ export async function markSent(desk: Desk, approvalId: string, count = 1): Promi
 }
 
 /** Everything it covers was sent, or its own last day passed. */
-async function closeUsed(desk: Desk, row: ApprovalRow): Promise<void> {
+export async function closeUsed(desk: Desk, row: ApprovalRow): Promise<void> {
   await follow(desk, 'approvals', row.id, { from: ['approved'], to: 'used', event: 'approval.used' });
   if (row.draft_version_id === null) return;
   const draftId = await draftOf(desk.trx, desk.orgId, row.draft_version_id);

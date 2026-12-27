@@ -576,7 +576,10 @@ describe('task.create', () => {
       const input = { ...asked(), kind: 'communities.launch_post' as const, venue_id: venue.id, due_date };
       return { venue, task: await app.as.member.ok('task.create', input) };
     };
-    const old = await launch({ verify_state: 'verified', last_verified_at: new Date('2026-12-01T00:00:00Z') });
+    const old = await launch({
+      verify_state: 'verified',
+      last_verified_at: new Date('2026-12-01T00:00:00Z'),
+    });
     expect(old.task).toMatchObject({
       state: 'held',
       held_reason: 'the rules of its place are read again before the launch',

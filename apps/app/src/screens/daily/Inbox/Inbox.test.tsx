@@ -1300,3 +1300,81 @@ describe('at the width of a phone', () => {
     expect(page.getByTestId('back-to-list').getAttribute('href')).toBe('/inbox');
   });
 });
+
+describe('review fixes', () => {
+  it('guards malformed lead.why.source_url without crashing and links city and headcount sources', async () => {
+    await open({
+      'lead.get': ok({
+        ...oneLead,
+        city_source_url: 'https://source.example/city',
+        people_count_source_url: 'https://source.example/team',
+        why: {
+          id: fixedId('lead_fact', 'bad'),
+          claim: 'Mentioned a returned plan set',
+          source_url: 'not-a-valid-url',
+          read_at: now,
+        },
+      }),
+    });
+    const place = page.getByTestId('lead-place');
+    const links = within(place).getAllByRole('link');
+    expect(links.map((el) => el.getAttribute('href'))).toEqual([
+      'https://source.example/city',
+      'https://source.example/team',
+    ]);
+    expect(page.getByTestId('open-thread').textContent).toContain('Mentioned a returned plan set');
+    expect(page.getByTestId('open-thread').textContent).toContain('not-a-valid-url');
+  });
+
+  it('omits product_id from standing.list so org-wide standing approvals apply when filtered by product', async () => {
+    const orgWide = standingOf({
+      id: fixedId('standing', 'org-wide'),
+      product_id: null,
+      sentence: 'Org-wide answers to later',
+    });
+    const otherProduct = standingOf({
+      id: fixedId('standing', 'other-prod'),
+      product_id: fixedId('product', 'pad'),
+      sentence: 'Pad-only answers',
+    });
+    const drawn = await open({ 'standing.list': standings([orgWide, otherProduct]) }, { product: 'mrfix' });
+    expect(drawn.api.callsOf('standing.list')[0]?.input).not.toHaveProperty('product_id');
+    const handled = page.getByTestId('handled').textContent;
+    expect(handled).toContain('Org-wide answers to later');
+    expect(handled).not.toContain('Pad-only answers');
+  });
+
+  it('discloses truncated standing.release_list items with Showing n of m and a link to the standing approval', async () => {
+    await open({}, {});
+    const left = page.getByTestId(`left-under-${standing}`);
+    expect(left.textContent).toContain('Showing 1 of 3');
+    expect(within(left).getByRole('link', { name: 'See all answers' }).getAttribute('href')).toBe(
+      `/standing/${standing}`,
+    );
+  });
+
+  it('shows Showing n of m when filtered by kind alone, and hides it when both kind and state are filtered', async () => {
+    const drawn = await open(
+      {
+        'thread.list': (input) =>
+          'kinds' in input && (input.kinds as string[]).length === 1
+            ? listOf([first], { next_cursor: 'more' })
+            : listOf([gone]),
+      },
+      { kind: 'interested' },
+    );
+    expect(page.getByText('Showing 1 of 1')).toBeTruthy();
+    drawn.unmount();
+
+    await open(
+      {
+        'thread.list': (input) =>
+          'kinds' in input && (input.kinds as string[]).length === 1
+            ? listOf([first], { next_cursor: 'more' })
+            : listOf([gone]),
+      },
+      { kind: 'interested', state: 'needs_answer' },
+    );
+    expect(page.queryByText('Showing 1 of 1')).toBeNull();
+  });
+});

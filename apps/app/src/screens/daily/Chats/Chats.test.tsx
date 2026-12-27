@@ -1003,3 +1003,66 @@ describe('the states of the page', () => {
     expect(href('back-to-list')).toBe('/chats');
   });
 });
+
+describe('review fixes', () => {
+  const standingList = (items: readonly Standing[]) =>
+    ok({
+      items: [...items],
+      next_cursor: null,
+      counts: { proposed: 0, active: 0, paused: 0, ended: 0, declined: 0 },
+      choices: null,
+      approver: { rule: 'any_member' as const, members: [] },
+    });
+
+  it.each([
+    ['paused', 'It is paused.'],
+    ['ended', 'It has ended.'],
+    ['declined', 'It was declined.'],
+  ] as const)('reports a %s standing approval honestly, not as an open proposal', async (state, copy) => {
+    const drawn = await open({
+      'standing.list': standingList([standingOf({ state })]),
+    });
+    const card = page.getByTestId(`changed-${standing}`);
+    expect(card.textContent).toContain(copy);
+    expect(card.textContent).not.toContain('No chat gives one.');
+    expect(page.getByTestId(`read-${standing}`).textContent).toBe('Read it');
+    const calls = drawn.api.callsOf('standing.list');
+    for (const call of calls) {
+      expect(call.input).not.toHaveProperty('product_id');
+    }
+    expect(
+      calls.some(({ input }) => typeof input === 'object' && input !== null && !('states' in input)),
+    ).toBe(true);
+  });
+
+  it('never presents a missing or loading standing approval as an open proposal', async () => {
+    const drawn = await open({ 'standing.list': standingList([]) });
+    const card = page.getByTestId(`changed-${standing}`);
+    expect(card.textContent).toContain('Open it to see whether it still waits for a yes.');
+    expect(card.textContent).not.toContain('No chat gives one.');
+    expect(page.getByTestId(`read-${standing}`).textContent).toBe('Read it');
+    drawn.unmount();
+
+    await open({ 'standing.list': stuck });
+    expect(page.getByTestId(`changed-${standing}`).textContent).not.toContain('No chat gives one.');
+    expect(page.getByTestId(`read-${standing}`).textContent).toBe('Read it');
+  });
+
+  it('includes org-wide standing approvals in MayDo when filtered by thread product', async () => {
+    const orgWide = standingOf({
+      id: fixedId('standing', 'org-wide'),
+      product_id: null,
+      state: 'active',
+      sentence: 'Org-wide replies across products',
+    });
+    const otherProd = standingOf({
+      id: fixedId('standing', 'other-prod'),
+      product_id: fixedId('product', 'other'),
+      state: 'active',
+      sentence: 'Other product replies',
+    });
+    await open({ 'standing.list': standingList([orgWide, otherProd]) });
+    expect(text('may')).toContain('Org-wide replies across products');
+    expect(text('may')).not.toContain('Other product replies');
+  });
+});

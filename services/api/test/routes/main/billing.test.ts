@@ -1,8 +1,9 @@
 import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
 import { type PlanLimitKey, planLimits } from '@superseo/api-contract/manifest/access';
-import { refuse } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
+import type { Clock } from '@superseo/api-contract/primitives';
 import type { Trx } from '@superseo/db';
+import { createTestClock } from '@superseo/testing';
 import { buildConnection, buildRunner } from '@superseo/testing/builders/connections_browser';
 import { buildModelCall, buildRun } from '@superseo/testing/builders/knowledge_agents';
 import {
@@ -14,63 +15,76 @@ import {
 import { buildMailbox } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildPrompt } from '@superseo/testing/builders/search_answers';
-import { sql } from 'kysely';
+import { createFakeNimerPay, type FakeNimerPay } from '@superseo/testing/fakes/nimerpay';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { ReadContext } from '../../../src/context.ts';
 import {
+  type BillingState,
+  billingCatalogueKey,
+  billingChangeSchema,
+  billingStateSchema,
+} from '../../../src/domain/controls/billing-shapes.ts';
+import {
   billingToAsk,
-  billingToRead,
   checkRoom,
-  endPaidPeriod,
-  keepBillingRead,
+  keepCatalogue,
   limitsInForce,
-  readPeriodEnd,
+  nextBillingKey,
   refuseBilling,
-  settleBilling,
+  toRead,
 } from '../../../src/domain/controls/index.ts';
 import { asJob } from '../../../src/domain/machines/call.ts';
 import { conforms } from '../../conforms.ts';
 
 let app: TestApp;
-const customer = 'cus_codonic';
-const noLimits = Object.fromEntries(planLimits.map(({ key }) => [key, null])) as Record<PlanLimitKey, null>;
-const inMinutes = (minutes: number) => new Date(app.clock.now().getTime() + minutes * 60_000).toISOString();
-const invoice = (n: number) => ({
-  id: `inv_${n}`,
-  number: `2026-${n}`,
-  state: 'paid' as const,
-  issued_on: '2026-12-01',
-  due_on: '2026-12-15',
-  paid_on: '2026-12-02',
-  period_from: '2026-12-01',
-  period_to: '2026-12-31',
-  amount_cents: 4900,
-  currency: 'USD',
-  file_url: `https://pay.example/files/${n}.pdf`,
-});
-const subscription = {
-  next_invoice: { on: '2027-02-01', amount_cents: 4900, currency: 'USD' },
-  period_ends_on: '2027-01-31',
-  ends_with_period: false,
-  needs_card: false,
-};
-const over = { next_invoice: null, period_ends_on: null, ends_with_period: false, needs_card: false };
-const providerAnswers = () =>
-  app.fakes.connectors.answer(({ method, args }) => {
-    if (method === 'subscription.get') return subscription;
-    if (method === 'invoice.list') {
-      return args.cursor === null
-        ? { invoices: [invoice(2)], next_cursor: 'inv_2' }
-        : { invoices: [invoice(1)], next_cursor: null };
-    }
-    return { url: 'https://pay.example/portal/once', expires_at: inMinutes(10) };
-  });
-const payWith = (ref: string | null) =>
-  app.database
-    .pool('superseo_owner')
-    .query('update organizations set billing_ref = $2 where id = $1', [codonic.id, ref]);
+let pay: FakeNimerPay;
 
-/** What the worker's job does here, in one transaction as the main role. */
+const noLimits = Object.fromEntries(planLimits.map(({ key }) => [key, null])) as Record<PlanLimitKey, null>;
+const manifest = {
+  customers_are: 'organisations',
+  return_urls: { sandbox: ['https://app.superseo.example/settings'], live: [] },
+  plans: {
+    solo: {
+      name: { en: 'Solo', he: 'סולו' },
+      prices: [
+        { seller: 'us-llc', USD: 19, tax: 'added', every: 'month' },
+        { seller: 'il-dealer', ILS: 69, tax: 'included', every: 'month' },
+      ],
+      grants: [{ kind: 'plan', plan: 'solo' }],
+    },
+    studio: {
+      name: { en: 'Studio', he: 'סטודיו' },
+      prices: [
+        { seller: 'us-llc', USD: 49, tax: 'added', every: 'month' },
+        { seller: 'il-dealer', ILS: 179, tax: 'included', every: 'month' },
+      ],
+      grants: [{ kind: 'plan', plan: 'studio' }],
+    },
+    annual: {
+      name: { en: 'Annual' },
+      prices: [
+        { seller: 'us-llc', USD: 99, tax: 'added', every: 'month' },
+        { seller: 'us-llc', USD: 990, tax: 'added', every: 'year' },
+      ],
+      grants: [{ kind: 'plan', plan: 'annual' }],
+    },
+    untagged: {
+      name: { en: 'Untagged' },
+      prices: [{ seller: 'us-llc', USD: 29, every: 'month' }],
+      grants: [{ kind: 'plan', plan: 'untagged' }],
+    },
+  },
+};
+
+const pool = () => app.database.pool('superseo_owner');
+const asAdminJob = <Result>(work: (call: PortCall<Trx>) => Promise<Result>) => {
+  const { api } = app.admin;
+  return asJob(
+    { database: api.database, clock: app.clock, ids: api.ids, jobs: api.ports.jobs },
+    { server: 'admin', orgId: null, jobKind: 'billing.catalogue' },
+    work,
+  );
+};
 const asWorker = <Result>(work: (call: PortCall<Trx>) => Promise<Result>, orgId = codonic.id) => {
   const { api } = app.main;
   return asJob(
@@ -79,128 +93,311 @@ const asWorker = <Result>(work: (call: PortCall<Trx>) => Promise<Result>, orgId 
     work,
   );
 };
-/** The whole of `billing.apply`, with what the provider answers. */
-const apply = async (id: string, answer: object) => {
-  const asked = await asWorker((call) => billingToAsk(call, id));
-  await asWorker((call) => settleBilling(call, id, answer));
-  return asked;
-};
-const changed = { ...subscription, customer };
-const ended = { ...subscription, next_invoice: null, ends_with_period: true };
-const fresh = () =>
-  app.database
-    .pool('superseo_owner')
-    .query(
-      'update organizations set billing_change = null, billing_paid = null, plan_ends_on = null where id = $1',
-      [codonic.id],
-    );
-/** What the provider said last, as the jobs keep it. */
-const knows = (paid: { period_ends_on: string | null; ends_with_period: boolean }, is_over = false) => {
-  const { period_ends_on, ends_with_period } = paid;
-  const read_at = app.clock.now().toISOString();
-  return app.database
-    .pool('superseo_owner')
-    .query('update organizations set billing_paid = $2 where id = $1', [
-      codonic.id,
-      { period_ends_on, ends_with_period, is_over, read_at },
-    ]);
-};
-const paidNow = async () => (await app.find('organizations', codonic.id))?.billing_paid;
 
-beforeAll(async () => {
-  app = await createTestApp({ fake: ['connectors'] });
-});
-beforeEach(async () => {
-  providerAnswers();
-  await fresh();
-  await payWith(customer);
-});
-afterAll(() => app.close());
+async function syncCatalogue(target: FakeNimerPay = pay) {
+  const { answer: product } = await app.main.api.ports.connectors.host.read(null, {
+    provider: 'nimerpay',
+    connection_id: null,
+    method: 'product',
+    args: {},
+  });
+  const { answer: catalogue } = await app.main.api.ports.connectors.host.read(null, {
+    provider: 'nimerpay',
+    connection_id: null,
+    method: 'catalogue',
+    args: {},
+  });
+  expect(product).toMatchObject({ environment: target.environment });
+  await asAdminJob((call) =>
+    keepCatalogue(call, { product: product as never, catalogue: catalogue as never }),
+  );
+}
 
+const baseSubscription = {
+  id: 'sub_codonic',
+  item_key: 'solo',
+  per: 'month' as const,
+  state: 'active' as const,
+  period_start: '2027-01-12T09:00:00.000Z',
+  period_end: '2027-02-12T09:00:00.000Z',
+  renews_at: '2027-02-12T09:00:00.000Z',
+  access_until: '2027-02-13T09:00:00.000Z',
+  cancel_at_period_end: false,
+  resumes_at: null,
+  ended_at: null,
+  ended_reason: null,
+};
+const baseMore = {
+  of_version: 3,
+  seller: 'us-llc',
+  has_card: true,
+  price: { amount_cents: 1900, currency: 'USD', tax: 'added' as const },
+  pending_change: null,
+  price_change: null,
+  unpaid: null,
+  read_at: '2027-01-12T09:00:00.000Z',
+};
+const makeState = (more: Partial<BillingState> = {}): BillingState =>
+  billingStateSchema.parse({
+    environment: 'sandbox',
+    customer_id: 'cus_codonic',
+    version: 3,
+    deleted: false,
+    gives: 'solo',
+    applied: 'solo',
+    access_until: '2027-02-13T09:00:00.000Z',
+    subscription: baseSubscription,
+    grants: [
+      {
+        id: 'gr_1',
+        plan: 'solo',
+        expires_at: null,
+        issued_at: '2027-01-12T09:00:00.000Z',
+        source_kind: 'subscription',
+        source_id: 'sub_codonic',
+        trial: false,
+      },
+    ],
+    kept_at: '2027-01-12T09:00:00.000Z',
+    more: baseMore,
+    ...more,
+  });
+
+const setBilling = (
+  {
+    ref = null,
+    state = null,
+    change = null,
+    ends_on = null,
+    contact = null,
+  }: {
+    ref?: string | null;
+    state?: BillingState | null;
+    change?: object | null;
+    ends_on?: string | null;
+    contact?: object | null;
+  } = {},
+  orgId = codonic.id,
+) =>
+  pool().query(
+    `update organizations
+     set billing_ref = $2, billing_state = $3, billing_change = $4, plan_ends_on = $5, billing_contact = $6
+     where id = $1`,
+    [
+      orgId,
+      ref,
+      state === null ? null : JSON.stringify(state),
+      change === null ? null : JSON.stringify(change),
+      ends_on,
+      contact === null ? null : JSON.stringify(contact),
+    ],
+  );
+
+const fresh = () => setBilling();
+const savePlan = (key: string, people_: number | null, is_offered = true) =>
+  app.staff.admin.ok('plan.save', {
+    key,
+    name: key.toUpperCase(),
+    limits: { ...noLimits, people: people_ },
+    is_offered,
+  });
+const onPlan = (plan = 'solo') =>
+  app.staff.admin.ok('plan.assign', { org_id: codonic.id, plan, reason: 'For the test' });
+const ask = async (name: 'billing.plan_change' | 'billing.cancel', input: object) => {
+  const answer = await app.as.owner.call(name, input as never);
+  if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+  return answer.approval.id;
+};
 const limit = async (key: string) =>
   (await app.as.admin.ok('billing.get', {})).limits.find((one) => one.key === key);
 
+beforeAll(async () => {
+  const fallbackClock = createTestClock();
+  let activeClock: Clock = fallbackClock;
+  const clock: Clock = {
+    now: () => activeClock.now(),
+    wait: (ms, signal) => activeClock.wait(ms, signal),
+  };
+  pay = createFakeNimerPay({ clock, manifest });
+  app = await createTestApp({ outside: pay.fetch });
+  activeClock = app.clock;
+
+  const { rows } = await pool().query(
+    "select id from provider_apps where provider = 'nimerpay' and host = ''",
+  );
+  const connector_id = rows[0]?.id as string;
+  await app.staff.owner.ok('connector.key_set', {
+    connector_id,
+    credential: {
+      api_key: pay.credential.api_key as string,
+      webhook_secret: pay.credential.webhook_secret as string,
+    },
+  });
+  await syncCatalogue();
+  await pool().query("delete from plan_limits where source = 'own'");
+  await savePlan('solo', 4);
+  await savePlan('studio', 25);
+  await savePlan('annual', 50);
+  await savePlan('untagged', 10);
+});
+
+beforeEach(async () => {
+  await fresh();
+  await onPlan('internal');
+});
+
+afterAll(() => app.close());
+
 describe('billing.get', () => {
-  test('on Internal there is no invoice to come, and nobody is asked', async () => {
-    await payWith(null);
-    const asked = app.fakes.connectors.asked.length;
+  test('on Internal there is no invoice, no payment, and nobody outside is asked', async () => {
+    const asked = pay.asked.length;
     const billing = await app.as.admin.ok('billing.get', {});
     expect(billing).toMatchObject({
-      plan: { key: 'internal', name: 'Internal', price: null },
-      other_plans: [],
+      plan: { key: 'internal', name: 'Internal', per: null, prices: [], ends_on: null, may_start: false },
       change: null,
-      payment: { state: 'none', next_invoice: null, period_ends_on: null, ends_with_period: null },
-    });
-    // It has no price, so nobody can pay for it.
-    expect(billing.plan).toMatchObject({ ends_on: null, may_start: false });
-    expect(billing.limits.map(({ key }) => key)).toEqual(planLimits.map(({ key }) => key));
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
-  });
-
-  test('the next invoice is read from the payment provider', async () => {
-    const billing = await app.as.admin.ok('billing.get', {});
-    expect(billing.payment).toEqual({ state: 'connected', ...subscription });
-    expect(app.fakes.connectors.asked.at(-1)).toEqual({
-      provider: 'nimerpay',
-      connection_id: null,
-      method: 'subscription.get',
-      args: { customer },
-    });
-  });
-
-  test('the plan and its limits are shown while the provider is away', async () => {
-    app.fakes.connectors.answer(() => {
-      throw refuse.limit('It is away', new Date(inMinutes(3)));
-    });
-    expect((await app.as.admin.ok('billing.get', {})).payment).toEqual({
-      state: 'not_reachable',
-      next_invoice: null,
-      period_ends_on: null,
-      ends_with_period: null,
-      needs_card: null,
-    });
-    // Nor does an answer that makes no sense, or a fault of our own way there, take the plan away.
-    for (const wrong of [
-      () => ({ nothing: true }),
-      () => {
-        throw new Error('No connector');
+      plan_waits: null,
+      payment: {
+        state: 'none',
+        is_test: false,
+        next_invoice: null,
+        period_ends_on: null,
+        ends_with_period: null,
+        access_ends_on: null,
+        needs_card: null,
+        unpaid: null,
+        pending_change: null,
+        price_change: null,
       },
-    ]) {
-      app.fakes.connectors.answer(wrong);
-      const billing = await app.as.admin.ok('billing.get', {});
-      expect(billing).toMatchObject({ plan: { key: 'internal' }, payment: { state: 'not_reachable' } });
-      expect(billing.limits).toHaveLength(planLimits.length);
-    }
-    app.fakes.connectors.answer(() => {
-      throw refuse.limit('It is away', new Date(inMinutes(3)));
+      read_at: app.clock.now().toISOString(),
     });
-    expect(await app.as.admin.refused('billing.invoice_list', {})).toMatchObject({
-      reason: 'limit',
-      next: { text: expect.stringContaining('payment provider'), retry_at: inMinutes(3) },
+    expect(billing.cancel_url).toMatch(/^https:\/\//);
+    expect(billing.limits.map(({ key }) => key)).toEqual(planLimits.map(({ key }) => key));
+    // All four offered plans show both sellers' prices while no seller is fixed.
+    const solo = billing.other_plans.find(({ key }) => key === 'solo');
+    expect(solo?.prices).toEqual([
+      { amount_cents: 1900, currency: 'USD', per: 'month', tax: 'added' },
+      { amount_cents: 6900, currency: 'ILS', per: 'month', tax: 'included' },
+    ]);
+    expect(pay.asked).toHaveLength(asked);
+  });
+
+  test('shows test money, tax_included, unpaid, pending_change, price_change and plan_waits from the copy', async () => {
+    await onPlan('solo');
+    const state = makeState({
+      gives: 'team-2',
+      applied: 'solo',
+      subscription: {
+        ...baseSubscription,
+        state: 'past_due',
+        renews_at: '2027-02-12T09:00:00.000Z',
+      },
+      more: {
+        of_version: 3,
+        seller: 'us-llc',
+        has_card: false,
+        price: { amount_cents: 1900, currency: 'USD', tax: 'added' },
+        pending_change: { plan: 'studio', per: 'month' },
+        price_change: {
+          amount_cents: 2400,
+          currency: 'USD',
+          effective_at: '2027-02-01T09:00:00.000Z',
+          needs_consent: true,
+          answer: 'no_answer',
+        },
+        unpaid: {
+          amount_cents: 1900,
+          currency: 'USD',
+          next_try_at: '2027-01-15T09:00:00.000Z',
+          access_ends_at: '2027-02-05T09:00:00.000Z',
+          is_being_tried: true,
+        },
+        read_at: '2027-01-12T09:00:00.000Z',
+      },
+    });
+    await setBilling({ ref: 'cus_codonic', state });
+    const billing = await app.as.admin.ok('billing.get', {});
+    expect(billing.plan_waits).toEqual({ key: 'team-2', name: 'team-2' });
+    expect(billing.payment).toMatchObject({
+      state: 'past_due',
+      is_test: true,
+      needs_card: true,
+      // Price change takes effect before next renewal, so next_invoice uses its tax-included sum.
+      next_invoice: { on: '2027-02-12', amount_cents: 2400, currency: 'USD', tax_included: true },
+      unpaid: {
+        amount_cents: 1900,
+        currency: 'USD',
+        tax_included: false,
+        next_try_on: '2027-01-15',
+        is_being_tried: true,
+      },
+      pending_change: { key: 'studio', name: 'STUDIO', per: 'month', on: '2027-02-12' },
+      price_change: {
+        amount_cents: 2400,
+        currency: 'USD',
+        tax_included: true,
+        on: '2027-02-01',
+        needs_consent: true,
+        answer: 'no_answer',
+      },
     });
   });
 
-  test('other plans are those an owner may change to', async () => {
-    const plan = (key: string, is_offered: boolean) =>
-      buildPlatformSetting(app.build, {
-        key: `plan.${key}`,
-        value: JSON.stringify({
-          name: key.toUpperCase(),
-          price: { amount_cents: 9900, currency: 'USD', per: 'month' },
-          is_offered,
-          payment_ref: 'price_secret',
-        }),
+  test('billing.get reads tax_included true/false/null and still answers when NimerPay is offline', async () => {
+    await onPlan('solo');
+    for (const [tax, expected] of [
+      ['included', true],
+      ['added', false],
+      [null, null],
+    ] as const) {
+      const state = makeState({
+        more: {
+          ...baseMore,
+          price: { amount_cents: 1900, currency: 'USD', tax },
+        },
       });
-    await plan('team', true);
-    await plan('closed', false);
-    await buildPlanLimit(app.build, { source: 'plan', plan: 'team', org_id: null, key: 'people', value: 25 });
-    const { other_plans } = await app.as.owner.ok('billing.get', {});
-    expect(other_plans).toMatchObject([{ key: 'team', name: 'TEAM', price: { amount_cents: 9900 } }]);
-    expect(other_plans[0]).not.toHaveProperty('payment_ref');
-    expect(other_plans[0]?.limits.find(({ key }) => key === 'people')?.value).toBe(25);
+      await setBilling({ ref: 'cus_codonic', state });
+      const shown = await pay.offline(() => app.as.admin.ok('billing.get', {}));
+      expect(shown.payment.next_invoice?.tax_included).toBe(expected);
+      expect(shown.plan.key).toBe('solo');
+    }
   });
 
-  test('the use of each limit', async () => {
+  test('a to_pay older than 72 hours counts as gone', async () => {
+    const at = new Date(app.clock.now().getTime() - 72 * 3_600_000).toISOString();
+    await setBilling({
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000001',
+        does: 'pay',
+        to: { key: 'solo', name: 'SOLO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at,
+        key_number: 1,
+        note: null,
+      }),
+    });
+    expect((await app.as.owner.ok('billing.get', {})).change).toBeNull();
+    const stillAt = new Date(app.clock.now().getTime() - 71 * 3_600_000).toISOString();
+    await setBilling({
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000001',
+        does: 'pay',
+        to: { key: 'solo', name: 'SOLO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at: stillAt,
+        key_number: 1,
+        note: null,
+      }),
+    });
+    expect((await app.as.owner.ok('billing.get', {})).change).toMatchObject({
+      changes: 'plan',
+      state: 'to_pay',
+      until: new Date(Date.parse(stillAt) + 72 * 3_600_000).toISOString(),
+    });
+  });
+
+  test('the use of each limit and limit precedence', async () => {
     const org_id = codonic.id;
     const { build } = app;
     const before = Object.fromEntries(
@@ -210,7 +407,6 @@ describe('billing.get', () => {
     expect(before.agent_logins).toBe(3);
     const product = await buildProduct(build, { org_id });
     await buildProduct(build, { org_id, state: 'archived' });
-    // Berlin is an hour ahead: 22:59 UTC of the day before is yesterday there, and 23:01 is today.
     await buildModelCall(build, { org_id, cost_micros: 700, created_at: new Date('2027-01-11T22:59:00Z') });
     await buildModelCall(build, { org_id, cost_micros: 40, created_at: new Date('2027-01-11T23:01:00Z') });
     await buildRun(build, { org_id, state: 'running' });
@@ -247,9 +443,8 @@ describe('billing.get', () => {
       files_kept: 2048,
       calls_a_minute: 3,
     });
-  });
 
-  test('its own limit comes before its copy of the plan, and that before the plan', async () => {
+    await pool().query("delete from plan_limits where source = 'assigned' and org_id = $1", [codonic.id]);
     const of = { key: 'people', plan: 'internal' };
     await buildPlanLimit(app.build, { ...of, source: 'plan', org_id: null, value: 20 });
     expect(await limit('people')).toMatchObject({ value: 20, plan_value: 20, set_by: 'plan', state: 'open' });
@@ -262,15 +457,10 @@ describe('billing.get', () => {
       value: 3,
       reason: 'A note of the team',
     });
-    const own = await limit('people');
-    expect(own).toMatchObject({ value: 3, plan_value: 4, set_by: 'own', state: 'over' });
-    // The same for work that is made outside a handler.
+    expect(await limit('people')).toMatchObject({ value: 3, plan_value: 4, set_by: 'own', state: 'over' });
     const read = await asWorker((call) => limitsInForce(call.trx, [codonic.id], 'people'));
     expect(read.get(codonic.id)).toBe(3);
-    const none = await asWorker((call) => limitsInForce(call.trx, [codonic.id], 'runners'));
-    expect(none.get(codonic.id)).toBeNull();
-    // Who of the platform set it, and what they noted, is not told here.
-    expect(JSON.stringify(own)).not.toContain('A note of the team');
+    await pool().query("delete from plan_limits where source = 'own'");
   });
 
   test('checkRoom refuses what would pass a limit', async () => {
@@ -289,478 +479,401 @@ describe('billing.get', () => {
         next: { text: 'Runners: 1 of 2 are used, and this needs 2 more. Ask SuperSEO support.' },
       },
     });
+    await pool().query("delete from plan_limits where source = 'own'");
   });
 });
 
-describe('invoices and the portal', () => {
-  test('a file of an invoice is a page of the web, and nothing else is passed on', async () => {
-    for (const file_url of ['javascript:alert(1)', 'http://pay.example/1.pdf', 'data:text/html,x']) {
-      app.fakes.connectors.answer(() => ({ invoices: [{ ...invoice(1), file_url }], next_cursor: null }));
-      await expect(app.as.admin.ok('billing.invoice_list', {})).rejects.toThrow();
-    }
-    app.fakes.connectors.answer(() => ({ invoices: [{ ...invoice(1), file_url: null }], next_cursor: null }));
-    expect((await app.as.admin.ok('billing.invoice_list', {})).items[0]?.file_url).toBeNull();
+describe('checkout, portal_open and invoices through the fake NimerPay', () => {
+  test('an agent receives the settings address and never reaches NimerPay', async () => {
+    const asked = pay.asked.length;
+    const answer = await app.agent.administer.ok('billing.portal_open', {});
+    expect(answer).toEqual({
+      url: 'https://app.superseo.example/settings?section=billing',
+      expires_at: null,
+      opens: 'settings',
+    });
+    expect(pay.asked).toHaveLength(asked);
   });
 
-  test('billing.invoice_list passes the pages of the provider on, and keeps nothing', async () => {
-    const first = await app.as.admin.ok('billing.invoice_list', { limit: 1 });
-    expect(first).toEqual({ items: [invoice(2)], next_cursor: 'inv_2' });
-    expect(app.fakes.connectors.asked.at(-1)?.args).toEqual({ customer, limit: 1, cursor: null });
-    const second = await app.as.admin.ok('billing.invoice_list', { limit: 1, cursor: 'inv_2' });
-    expect(second).toEqual({ items: [invoice(1)], next_cursor: null });
-    app.fakes.connectors.answer(() => {
-      throw refuse.invalid('args', 'No such cursor');
+  test('billing.plan_change approves to_pay, portal_open opens checkout, keeps ref/contact, and queues link read', async () => {
+    const id = await ask('billing.plan_change', { plan: 'studio', note: 'We grew' });
+    const row = await app.find('approvals', id);
+    expect(row?.payload).toMatchObject({
+      changes: 'plan',
+      does: 'pay',
+      before: { key: 'internal', prices: [] },
+      after: { key: 'studio', per: 'month' },
     });
-    expect(await app.as.admin.refused('billing.invoice_list', { cursor: 'x' })).toMatchObject({
-      reason: 'invalid',
-      field: 'cursor',
+    await app.approve(id);
+    const approved = await app.runApproved(id);
+    expect(approved).toMatchObject({
+      status: 'ok',
+      data: { does: 'pay', state: 'to_pay', after: { key: 'studio' } },
     });
-    await payWith(null);
+    // Audit row of the yes uses plan/asked/does, never before/after.
+    const yesDetails = (await app.audit('billing.plan_change')).at(-1)?.details;
+    expect(yesDetails).toMatchObject({ plan: 'internal', asked: 'studio', does: 'pay' });
+    expect(yesDetails).not.toHaveProperty('before');
+    expect(yesDetails).not.toHaveProperty('after');
+    expect(app.fakes.jobs.of('billing.apply')).toHaveLength(0);
+
+    // Queue a pending billing.read for now first, to confirm portal_open uses its own `:link` key.
+    const earlier = app.fakes.jobs.of('billing.read').length;
+    const open = await app.as.owner.call('billing.portal_open', {}, { key: 'checkout-key-1' });
+    if (open.status !== 'ok') throw new Error(JSON.stringify(open));
+    expect(open.data.opens).toBe('checkout');
+    expect(open.data.url).toMatch(/^https:\/\/sandbox\.checkout\.codonic\.dev\//);
+    expect(open.data.expires_at).not.toBeNull();
+
+    // Stored idempotency answer never keeps the link.
+    const again = await app.as.owner.call('billing.portal_open', {}, { key: 'checkout-key-1' });
+    expect(again).toMatchObject({ status: 'ok', replayed: true });
+    expect(JSON.stringify(again)).not.toContain(open.data.url);
+
+    // billing_ref and billing_contact are kept on the organization.
+    const org = await app.find('organizations', codonic.id);
+    expect(org?.billing_ref).toMatch(/^cus_/);
+    expect(org?.billing_contact).toMatchObject({
+      membership_id: people.dana.membershipId,
+      email_sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+
+    // Scheduled reading uses `:link` key so it cannot delay a reading waiting for now.
+    const expiresAt = open.data.expires_at;
+    if (expiresAt === null) throw new Error('Expected checkout expiry');
+    expect(app.fakes.jobs.of('billing.read').slice(earlier)).toMatchObject([
+      {
+        payload: { org_id: codonic.id },
+        key: `billing.read:${codonic.id}:link`,
+        run_at: new Date(expiresAt),
+      },
+    ]);
+
+    // Pay and renew twice on the fake, then read invoices with paging.
+    const checkoutUrl = open.data.url;
+    if (checkoutUrl === undefined) throw new Error('Expected checkout URL');
+    const { payment_id } = await pay.completeCheckout(checkoutUrl, { country: 'US' });
+    expect(payment_id).not.toBeNull();
+    const start = app.clock.now();
+    app.clock.advance(32 * 86_400_000);
+    try {
+      await pay.renew(codonic.id);
+    } finally {
+      app.clock.set(start);
+    }
+
+    const firstPage = await app.as.admin.ok('billing.invoice_list', { limit: 1 });
+    expect(firstPage.items).toHaveLength(1);
+    expect(firstPage.items[0]).toMatchObject({ state: 'paid', tax_included: true, currency: 'USD' });
+    expect(firstPage.next_cursor).not.toBeNull();
+
+    const nextCursor = firstPage.next_cursor;
+    if (nextCursor === null) throw new Error('Expected next_cursor on first page');
+    const secondPage = await app.as.admin.ok('billing.invoice_list', {
+      limit: 1,
+      cursor: nextCursor,
+    });
+    expect(secondPage.items).toHaveLength(1);
+    expect(secondPage.items[0]?.id).not.toBe(firstPage.items[0]?.id);
+    expect(secondPage.next_cursor).toBeNull();
+
+    // Portal session with part.
+    const portal = await app.as.owner.ok('billing.portal_open', { part: 'cards' });
+    expect(portal.opens).toBe('account');
+    expect(portal.url).toMatch(/^https:\/\//);
+
+    expect(await app.as.admin.refused('billing.portal_open', {})).toMatchObject({ reason: 'role' });
+  });
+
+  test('billing.invoice_list is empty without a customer or for another system', async () => {
+    expect(await app.as.admin.ok('billing.invoice_list', {})).toEqual({ items: [], next_cursor: null });
+    await setBilling({ ref: 'cus_live', state: makeState({ environment: 'live' }) });
     expect(await app.as.admin.ok('billing.invoice_list', {})).toEqual({ items: [], next_cursor: null });
   });
 
-  test('billing.portal_open gives the owner the link, and logs none of it', async () => {
-    const key = 'portal-open-once';
-    await knows(subscription);
-    const first = await app.as.owner.call('billing.portal_open', {}, { key });
-    expect(first).toMatchObject({
-      status: 'ok',
-      data: { url: 'https://pay.example/portal/once', expires_at: inMinutes(10) },
+  test('billing.portal_open refuses when no customer and nothing to pay', async () => {
+    expect(await app.as.owner.refused('billing.portal_open', {})).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.plan_change' },
     });
-    const asked = app.fakes.connectors.asked.length;
-    const again = await app.as.owner.call('billing.portal_open', {}, { key });
-    expect(again).toMatchObject({ status: 'ok', replayed: true });
-    // The link is told once: the stored answer that a second call gets has none.
-    expect(JSON.stringify(again)).not.toContain('portal/once');
-    const { rows } = await app.database
-      .pool('superseo_owner')
-      .query('select k::text as stored from idempotency_keys k');
-    expect(rows.length).toBeGreaterThan(0);
-    expect(JSON.stringify(rows)).not.toContain('portal/once');
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
-    expect(JSON.stringify(await app.audit('billing.portal_open'))).not.toContain('portal/once');
-    // The owner may change the plan there, so what was known is read again when the link ends.
-    expect(await paidNow()).toBeNull();
-    expect(app.fakes.jobs.of('billing.read').at(-1)).toMatchObject({
-      payload: { org_id: codonic.id },
-      key: `billing.read:${codonic.id}`,
-      run_at: new Date(inMinutes(10)),
-    });
-
-    expect(await app.as.admin.refused('billing.portal_open', {})).toMatchObject({ reason: 'role' });
-    await payWith(null);
-    expect(await app.as.owner.refused('billing.portal_open', {})).toMatchObject({ reason: 'state' });
   });
 
-  test('a link that is no page of the web is a fault, and is not given', async () => {
-    app.fakes.connectors.answer(() => ({ url: 'javascript:alert(1)', expires_at: inMinutes(1) }));
-    await expect(app.as.owner.ok('billing.portal_open', {})).rejects.toThrow();
+  test('billing.portal_open uses checkout_session only when no part is passed', async () => {
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState(),
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000002',
+        does: 'pay',
+        to: { key: 'studio', name: 'STUDIO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at: app.clock.now().toISOString(),
+        key_number: 1,
+        note: null,
+      }),
+    });
+    const portal = await app.as.owner.ok('billing.portal_open', { part: 'documents' });
+    expect(portal.opens).toBe('account');
   });
 });
 
-describe('a change of the paid plan', () => {
-  const price = { amount_cents: 4900, currency: 'USD', per: 'month' as const };
-  const pool = () => app.database.pool('superseo_owner');
-  const save = (key: string, people_: number, amount_cents: number) =>
-    app.staff.admin.ok('plan.save', {
-      key,
-      name: key.toUpperCase(),
-      limits: { ...noLimits, people: people_ },
-      price: { ...price, amount_cents },
-      is_offered: true,
-      payment_ref: `price_${key}`,
+describe('planChangeOf and planEndOf decision tables', () => {
+  test('requires per when a plan has multiple periods and rejects unknown per', async () => {
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'annual' })).toMatchObject({
+      reason: 'invalid',
+      field: 'per',
     });
-  const onPlan = () =>
-    app.staff.admin.ok('plan.assign', { org_id: codonic.id, plan: 'solo', reason: 'For the test' });
-  const planNow = async () => (await app.find('organizations', codonic.id))?.plan;
-  const limitsIn = async (id: string) =>
-    ((await app.find('approvals', id))?.payload as { limits: { key: string }[] } | undefined)?.limits ?? [];
-  const ask = async (name: 'billing.plan_change' | 'billing.cancel', input: object) => {
-    const answer = await app.as.owner.call(name, input as never);
-    if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
-    return answer.approval.id;
-  };
-
-  beforeAll(async () => {
-    await pool().query("delete from plan_limits where source = 'own'");
-    await save('solo', 4, 1900);
-    await save('studio', 25, 4900);
-  });
-  beforeEach(async () => {
-    await onPlan();
-  });
-
-  test('billing.plan_change shows the plan, the price and the limits before and after, and waits', async () => {
-    const asked = app.fakes.connectors.asked.length;
-    const id = await ask('billing.plan_change', { plan: 'studio', note: 'We are more people now' });
-    const row = await app.find('approvals', id);
-    expect(row).toMatchObject({ operation: 'billing.plan_change', state: 'pending', kind: 'item' });
-    expect(row?.payload).toMatchObject({
-      changes: 'plan',
-      organization: 'Codonic',
-      before: { key: 'solo', name: 'SOLO', price: { ...price, amount_cents: 1900 } },
-      after: { key: 'studio', name: 'STUDIO', price },
-      what: expect.stringContaining('From SOLO at 19.00 USD a month, to STUDIO at 49.00 USD a month'),
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'solo', per: 'year' })).toMatchObject({
+      reason: 'invalid',
+      field: 'per',
     });
-    const limits = await limitsIn(id);
-    expect(limits).toHaveLength(planLimits.length);
-    expect(limits.find(({ key }) => key === 'people')).toMatchObject({ before: 4, after: 25 });
-    expect(await planNow()).toBe('solo');
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
-    // The same request is the same row.
-    expect(await ask('billing.plan_change', { plan: 'studio' })).toBe(id);
+    const id = await ask('billing.plan_change', { plan: 'annual', per: 'year' });
+    expect((await app.find('approvals', id))?.payload).toMatchObject({
+      does: 'pay',
+      after: { key: 'annual', per: 'year' },
+    });
   });
 
-  test('the yes queues the change, and the plan is changed once the payment provider has done it', async () => {
-    const id = await ask('billing.plan_change', { plan: 'studio' });
+  test('refuses past_due, paused, pending_change on same plan, same active plan, and waiting change', async () => {
+    await onPlan('solo');
+    // active same plan
+    await setBilling({ ref: 'cus_codonic', state: makeState() });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'solo' })).toMatchObject({
+      reason: 'state',
+    });
+    // past_due
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({ subscription: { ...baseSubscription, state: 'past_due' } }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.portal_open' },
+    });
+    // paused
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({ subscription: { ...baseSubscription, state: 'paused' } }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.portal_open' },
+    });
+    // pending_change on current plan
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({
+        more: { ...baseMore, pending_change: { plan: 'studio', per: 'month' } },
+      }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'solo' })).toMatchObject({
+      reason: 'state',
+    });
+    // waiting change blocks both plan_change and cancel
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState(),
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000003',
+        does: 'end',
+        to: null,
+        by_agent: false,
+        state: 'waiting',
+        at: app.clock.now().toISOString(),
+        key_number: 1,
+        note: null,
+      }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.get' },
+    });
+    expect(await app.as.owner.refused('billing.cancel', {})).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.get' },
+    });
+  });
+
+  test('cancel_at_period_end resumes same plan via billing.apply and refuses another plan', async () => {
+    await onPlan('solo');
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({
+        subscription: { ...baseSubscription, cancel_at_period_end: true },
+      }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({
+      reason: 'state',
+    });
+    const id = await ask('billing.plan_change', { plan: 'solo' });
+    expect((await app.find('approvals', id))?.payload).toMatchObject({
+      does: 'resume',
+      after: { key: 'solo', per: 'month' },
+    });
     await app.approve(id);
-    const asked = app.fakes.connectors.asked.length;
-    expect(await app.runApproved(id)).toMatchObject({
-      status: 'ok',
-      data: { after: { key: 'studio' }, state: 'waiting' },
-    });
-    expect((await app.audit('billing.plan_change')).at(-1)).toMatchObject({
-      details: { before: 'solo', after: 'studio' },
-    });
-    // Nobody outside is asked while the transaction is open, and nothing is changed yet.
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
+    const done = await app.runApproved(id);
+    expect(done).toMatchObject({ status: 'ok', data: { does: 'resume', state: 'waiting' } });
     expect(app.fakes.jobs.of('billing.apply').at(-1)).toMatchObject({
       payload: { org_id: codonic.id, approval_id: id },
       key: `billing.apply:${id}`,
     });
-    expect(await planNow()).toBe('solo');
-    expect((await app.as.owner.ok('billing.get', {})).change).toEqual({
-      changes: 'plan',
-      to: { key: 'studio', name: 'STUDIO', price },
-      state: 'waiting',
-      at: app.clock.now().toISOString(),
-      note: null,
+    const asked = await asWorker((call) => billingToAsk(call, id));
+    expect(asked).toEqual({
+      method: 'resume_subscription',
+      args: { system: 'sandbox', subscription: 'sub_codonic' },
+      key: id,
     });
-    // One at a time.
-    for (const [name, input] of [
-      ['billing.plan_change', { plan: 'studio' }],
-      ['billing.cancel', {}],
-    ] as const) {
-      expect(await app.as.owner.refused(name, input)).toMatchObject({
-        reason: 'state',
-        next: { operation: 'billing.get' },
-      });
-    }
-
-    expect(await apply(id, changed)).toEqual({
-      method: 'subscription.change',
-      args: { customer, organization: { id: codonic.id, name: 'Codonic' }, price: 'price_studio' },
+    const next = await asWorker((call) => nextBillingKey(call, id));
+    expect(next).toEqual({ key_number: 2, key: `${id}:2` });
+    expect(await asWorker((call) => billingToAsk(call, id))).toMatchObject({ key: `${id}:2` });
+    await asWorker((call) => nextBillingKey(call, id));
+    await asWorker((call) => nextBillingKey(call, id));
+    expect(await asWorker((call) => nextBillingKey(call, id))).toBeNull();
+    await asWorker((call) => refuseBilling(call, id, 'Could not confirm'));
+    expect((await app.as.owner.ok('billing.get', {})).change).toMatchObject({
+      state: 'refused',
+      note: 'Could not confirm',
     });
-    expect(await planNow()).toBe('studio');
-    expect(await limit('people')).toMatchObject({ value: 25, set_by: 'plan' });
-    expect(await app.as.owner.ok('billing.get', {})).toMatchObject({
-      plan: { key: 'studio', price },
-      change: null,
-    });
-    // The job runs at least once: a second time has nothing to ask and changes nothing.
-    await onPlan();
-    expect(await apply(id, changed)).toBeNull();
-    expect(await planNow()).toBe('solo');
   });
 
-  test('the price that was approved is kept, when the plan is saved again on the way', async () => {
-    const id = await ask('billing.plan_change', { plan: 'studio' });
-    await app.approve(id);
-    await app.runApproved(id);
-    await save('studio', 25, 5900);
-    await apply(id, changed);
-    expect((await app.as.owner.ok('billing.get', {})).plan.price?.amount_cents).toBe(4900);
-    await save('studio', 25, 4900);
-  });
-
-  test('one that never paid becomes a customer', async () => {
-    await payWith(null);
-    const id = await ask('billing.plan_change', { plan: 'studio' });
-    await app.approve(id);
-    await app.runApproved(id);
-    const asked = await apply(id, { ...changed, customer: 'cus_new', needs_card: true });
-    expect(asked?.args.customer).toBeNull();
-    expect((await app.find('organizations', codonic.id))?.billing_ref).toBe('cus_new');
-  });
-
-  test('one that the platform put on a plan may start to pay for that plan', async () => {
-    await payWith(null);
-    expect((await app.as.owner.ok('billing.get', {})).plan).toMatchObject({ key: 'solo', may_start: true });
-    const id = await ask('billing.plan_change', { plan: 'solo' });
-    expect((await app.find('approvals', id))?.payload).toMatchObject({
-      before: { key: 'solo' },
-      after: { key: 'solo' },
-      what: expect.stringContaining('SOLO at 19.00 USD a month, is paid for from the day it is approved.'),
-    });
-    await app.approve(id);
-    expect(await app.runApproved(id)).toMatchObject({ status: 'ok' });
-    await apply(id, { ...changed, customer: 'cus_new' });
-    expect((await app.find('organizations', codonic.id))?.billing_ref).toBe('cus_new');
-    expect(await planNow()).toBe('solo');
-  });
-
-  test('a limit of its own stays', async () => {
-    await app.staff.admin.ok('plan.limit_set', {
-      org_id: codonic.id,
-      key: 'people',
-      value: 7,
-      reason: 'For the test',
-    });
-    const id = await ask('billing.plan_change', { plan: 'studio' });
-    const limits = await limitsIn(id);
-    expect(limits.find(({ key }) => key === 'people')).toMatchObject({ before: 7, after: 7 });
-    await app.approve(id);
-    await app.runApproved(id);
-    await apply(id, changed);
-    expect(await limit('people')).toMatchObject({ value: 7, plan_value: 25, set_by: 'own' });
-    await pool().query("delete from plan_limits where source = 'own'");
-  });
-
-  test('what the provider refuses for good changes nothing, and the owner sees why and may ask again', async () => {
-    const id = await ask('billing.plan_change', { plan: 'studio' });
-    await app.approve(id);
-    await app.runApproved(id);
-    await app.clock.advance(60_000);
-    const note = 'The payment provider refused the change.';
-    await asWorker((call) => refuseBilling(call, id, note));
-    expect(await app.as.owner.ok('billing.get', {})).toMatchObject({
-      plan: { key: 'solo' },
-      change: { state: 'refused', to: { key: 'studio' }, at: app.clock.now().toISOString(), note },
-    });
-    // A late answer to the refused one does nothing.
-    expect(await apply(id, changed)).toBeNull();
-    expect(await planNow()).toBe('solo');
-    const again = await ask('billing.plan_change', { plan: 'studio' });
-    expect(again).not.toBe(id);
-  });
-
-  test('a plan that changed since is asked for again', async () => {
-    const id = await ask('billing.plan_change', { plan: 'studio' });
-    await app.approve(id);
-    await save('studio', 25, 5900);
-    const asked = app.fakes.connectors.asked.length;
-    expect(await app.runApproved(id)).toMatchObject({
-      status: 'refused',
-      refusal: { reason: 'state', next: { operation: 'billing.plan_change' } },
-    });
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
-    expect(await planNow()).toBe('solo');
-    await save('studio', 25, 4900);
-  });
-
-  test('billing.cancel ends the plan with its period', async () => {
-    await knows(subscription);
-    const asked = app.fakes.connectors.asked.length;
+  test('billing.cancel sets ends_on for active, at_once for past_due, and refuses when ending or none', async () => {
+    await onPlan('solo');
+    await setBilling({ ref: 'cus_codonic', state: makeState() });
     const id = await ask('billing.cancel', {});
     expect((await app.find('approvals', id))?.payload).toMatchObject({
       changes: 'end',
-      before: { key: 'solo', price: { amount_cents: 1900 } },
-      after: null,
-      ends_on: '2027-01-31',
-      what: expect.stringContaining('on 2027-01-31'),
+      ends_on: '2027-02-12',
+      at_once: false,
     });
     await app.approve(id);
-    expect(await app.runApproved(id)).toMatchObject({
-      status: 'ok',
-      data: { ends_on: '2027-01-31', state: 'waiting' },
+    expect(await app.runApproved(id)).toMatchObject({ status: 'ok', data: { state: 'waiting' } });
+    expect(await asWorker((call) => billingToAsk(call, id))).toEqual({
+      method: 'cancel_subscription',
+      args: { system: 'sandbox', subscription: 'sub_codonic', when: 'period_end' },
+      key: id,
     });
-    expect((await app.audit('billing.cancel')).at(-1)).toMatchObject({
-      details: { plan: 'solo', ends_on: '2027-01-31' },
+
+    await fresh();
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({ subscription: { ...baseSubscription, state: 'past_due' } }),
     });
-    // Neither the request nor the yes asks the provider while its transaction is open.
-    expect(app.fakes.connectors.asked).toHaveLength(asked);
-    expect((await app.as.owner.ok('billing.get', {})).change).toMatchObject({ changes: 'end', to: null });
-    expect(await apply(id, ended)).toEqual({ method: 'subscription.end', args: { customer } });
-    // It runs until then, and the job that ends it waits for the end of that day in Berlin.
-    expect(await planNow()).toBe('solo');
-    expect((await app.as.owner.ok('billing.get', {})).plan).toMatchObject({
-      key: 'solo',
-      ends_on: '2027-01-31',
-      may_start: true,
+    const pastDueId = await ask('billing.cancel', {});
+    expect((await app.find('approvals', pastDueId))?.payload).toMatchObject({
+      changes: 'end',
+      ends_on: null,
+      at_once: true,
+      what: expect.stringContaining('ends at once'),
     });
-    expect(app.fakes.jobs.of('billing.period_end').at(-1)).toMatchObject({
-      payload: { org_id: codonic.id },
-      run_at: new Date('2027-01-31T23:00:00Z'),
+
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState({ subscription: { ...baseSubscription, cancel_at_period_end: true } }),
     });
     expect(await app.as.owner.refused('billing.cancel', {})).toMatchObject({ reason: 'state' });
   });
 
-  test('billing.cancel names no day where the provider was not read, and the job finds it out', async () => {
-    const id = await ask('billing.cancel', {});
-    expect((await app.find('approvals', id))?.payload).toMatchObject({ changes: 'end', ends_on: null });
-    await app.approve(id);
-    expect(await app.runApproved(id)).toMatchObject({ status: 'ok' });
-    await apply(id, ended);
-    expect((await app.as.owner.ok('billing.get', {})).plan.ends_on).toBe('2027-01-31');
-    expect(await paidNow()).toMatchObject({ ends_with_period: true, period_ends_on: '2027-01-31' });
-  });
-
-  test('billing.read keeps what the provider says, and an end that was chosen on its page ends here', async () => {
-    expect(await asWorker(billingToRead)).toEqual({ customer });
-    await asWorker((call) => keepBillingRead(call, customer, subscription));
-    expect(await paidNow()).toMatchObject({
-      ends_with_period: false,
-      period_ends_on: '2027-01-31',
-      is_over: false,
+  test('toRead returns snapshot before reading and null when no catalogue exists', async () => {
+    await setBilling({ ref: 'cus_codonic', state: makeState() });
+    expect(await asWorker(toRead)).toMatchObject({
+      system: 'sandbox',
+      customer_id: 'cus_codonic',
+      version: 3,
+      subscription_id: 'sub_codonic',
+      billing_ref: 'cus_codonic',
     });
-    // It is read again once that period is over.
-    const again = { payload: { org_id: codonic.id }, run_at: new Date('2027-01-31T23:00:00Z') };
-    expect(app.fakes.jobs.of('billing.read').at(-1)).toMatchObject(again);
-    expect((await app.find('organizations', codonic.id))?.plan_ends_on).toBeNull();
-    // An answer about a customer that it no longer is changes nothing.
-    await asWorker((call) => keepBillingRead(call, 'cus_before', ended));
-    expect(await paidNow()).toMatchObject({ ends_with_period: false });
+  });
 
-    await asWorker((call) => keepBillingRead(call, customer, ended));
-    expect((await app.as.owner.ok('billing.get', {})).plan).toMatchObject({
-      key: 'solo',
-      ends_on: '2027-01-31',
-      may_start: true,
+  test('keepCatalogue refuses switching from live to sandbox while live copies exist', async () => {
+    const held = await pool().query('select value from platform_settings where key = $1', [
+      billingCatalogueKey,
+    ]);
+    await setBilling({ ref: 'cus_live', state: makeState({ environment: 'live' }) });
+    const liveCatalogue = { ...held.rows[0].value, environment: 'live' };
+    await pool().query('update platform_settings set value = $2 where key = $1', [
+      billingCatalogueKey,
+      JSON.stringify(liveCatalogue),
+    ]);
+    const { answer: product } = await app.main.api.ports.connectors.host.read(null, {
+      provider: 'nimerpay',
+      connection_id: null,
+      method: 'product',
+      args: {},
     });
-    expect(app.fakes.jobs.of('billing.period_end').at(-1)).toMatchObject(again);
-    await fresh();
-    await asWorker((call) => keepBillingRead(call, customer, over));
-    expect((await app.as.owner.ok('billing.get', {})).plan.ends_on).toBe('2027-01-12');
-    await payWith(null);
-    expect(await asWorker(billingToRead)).toBeNull();
-  });
-
-  test('billing.read leaves a change alone that is on its way', async () => {
-    const id = await ask('billing.cancel', {});
-    await app.approve(id);
-    await app.runApproved(id);
-    expect(await asWorker(billingToRead)).toBeNull();
-    await asWorker((call) => keepBillingRead(call, customer, ended));
-    expect(await paidNow()).toBeNull();
-    expect((await app.find('organizations', codonic.id))?.plan_ends_on).toBeNull();
-  });
-
-  const cancelled = async () => {
-    const id = await ask('billing.cancel', {});
-    await app.approve(id);
-    await app.runApproved(id);
-    await apply(id, ended);
-  };
-
-  test('a cancellation is taken back by asking for the same plan', async () => {
-    await cancelled();
-    const id = await ask('billing.plan_change', { plan: 'solo' });
-    expect((await app.find('approvals', id))?.payload).toMatchObject({
-      what: expect.stringContaining('is paid for on, and no longer ends with its period.'),
+    const { answer: catalogue } = await app.main.api.ports.connectors.host.read(null, {
+      provider: 'nimerpay',
+      connection_id: null,
+      method: 'catalogue',
+      args: {},
     });
-    await app.approve(id);
-    await app.runApproved(id);
-    expect((await apply(id, changed))?.method).toBe('subscription.change');
-    expect((await app.as.owner.ok('billing.get', {})).plan).toMatchObject({ key: 'solo', ends_on: null });
-    expect(await asWorker(readPeriodEnd)).toEqual({ state: 'none' });
+    await expect(
+      asAdminJob((call) => keepCatalogue(call, { product: product as never, catalogue: catalogue as never })),
+    ).rejects.toThrow('live to sandbox');
+    await pool().query('update platform_settings set value = $2 where key = $1', [
+      billingCatalogueKey,
+      JSON.stringify(held.rows[0].value),
+    ]);
   });
 
-  test('a cancelled plan is over after its last day, and no day before', async () => {
-    await cancelled();
-    const until = new Date('2027-01-31T23:00:00Z');
-    expect(await asWorker(readPeriodEnd)).toEqual({ state: 'running', until });
-    expect(await asWorker((call) => endPaidPeriod(call, over))).toBeNull();
-    expect(await planNow()).toBe('solo');
-    const start = app.clock.now().getTime();
-    try {
-      await app.clock.advance(until.getTime() - start);
-      expect(await asWorker(readPeriodEnd)).toEqual({ state: 'over', customer });
-      // The provider says that it goes on for a month: so it does here, and is looked at again.
-      expect(
-        await asWorker((call) => endPaidPeriod(call, { ...ended, period_ends_on: '2027-02-28' })),
-      ).toEqual(new Date('2027-02-28T23:00:00Z'));
-      expect(await planNow()).toBe('solo');
-      await app.clock.advance(28 * 86_400_000);
-      expect(await asWorker((call) => endPaidPeriod(call, over))).toBeNull();
-      expect(await planNow()).toBe('internal');
-      expect((await app.audit('billing.cancel')).at(-1)).toMatchObject({
-        details: { before: 'solo', after: 'internal', ended_on: '2027-02-28' },
-      });
-      // Done is done.
-      expect(await asWorker(readPeriodEnd)).toEqual({ state: 'none' });
-    } finally {
-      app.clock.set(new Date(start));
-    }
-  });
-
-  test('a plan that the platform assigns since is not ended', async () => {
-    await cancelled();
-    await app.staff.admin.ok('plan.assign', { org_id: codonic.id, plan: 'studio', reason: 'For the test' });
-    expect(await asWorker(readPeriodEnd)).toEqual({ state: 'none' });
-  });
-
-  test('an end of another plan than the one that was approved is refused', async () => {
-    const id = await ask('billing.cancel', {});
-    await app.approve(id);
-    await app.staff.admin.ok('plan.assign', { org_id: codonic.id, plan: 'studio', reason: 'For the test' });
-    expect(await app.runApproved(id)).toMatchObject({ status: 'refused', refusal: { reason: 'state' } });
-  });
-
-  test('what is refused', async () => {
-    const { owner, admin } = app.as;
-    await knows(subscription);
-    expect(await owner.refused('billing.plan_change', { plan: 'solo' })).toMatchObject({ reason: 'state' });
-    // Neither one that is not offered, nor one without a price, nor one that is not there.
-    for (const plan of ['closed', 'internal', 'nothing']) {
-      expect(await owner.refused('billing.plan_change', { plan })).toMatchObject({
-        reason: 'invalid',
-        field: 'plan',
-      });
-    }
-    expect(await admin.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({ reason: 'role' });
-    for (const paid of [{ ...subscription, ends_with_period: true }, over]) {
-      await knows(paid, paid === over);
-      expect(await owner.refused('billing.cancel', {})).toMatchObject({ reason: 'state' });
-    }
-    await payWith(null);
-    expect(await owner.refused('billing.cancel', {})).toMatchObject({ reason: 'state' });
-    expect(await admin.refused('billing.cancel', {})).toMatchObject({ reason: 'role' });
-  });
-
-  test('the main role gets onto a plan that is offered, and no other', async () => {
-    const assign = (plan: string) =>
-      app.database.api.transaction(
-        { kind: 'person', app: 'app', orgId: codonic.id, identityId: people.dana.identityId },
-        (trx) => sql`select app.assign_plan(${plan}, array['people'])`.execute(trx),
-      );
-    await expect(assign('internal')).rejects.toThrow('This plan is not offered');
-    await assign('studio');
-    expect(await planNow()).toBe('studio');
+  test('organizationDeletionOf notes paid plan ends immediately without refund', async () => {
+    await setBilling({ ref: 'cus_codonic', state: makeState({ applied: 'solo' }) });
+    const answer = await app.as.owner.call('org.delete', {});
+    if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+    expect((await app.find('approvals', answer.approval.id))?.payload).toMatchObject({
+      what: expect.stringContaining('Its paid plan ends at once, without a refund.'),
+    });
   });
 });
 
-describe('the connectors as they are in production', () => {
-  test('billing.get shows the plan and the limits of one that pays, whatever is there for the provider', async () => {
-    const real = await createTestApp();
-    try {
-      await real.database
-        .pool('superseo_owner')
-        .query("update organizations set billing_ref = 'cus_1' where id = $1", [codonic.id]);
-      expect(await real.as.owner.ok('billing.get', {})).toMatchObject({
-        plan: { key: 'internal' },
-        payment: { state: 'not_reachable' },
-      });
-    } finally {
-      await real.close();
-    }
+describe('no unbuilt settings row', () => {
+  test('an unsaved plan offered in settings is refused cleanly', async () => {
+    await buildPlatformSetting(app.build, {
+      key: 'plan.closed_legacy',
+      value: JSON.stringify({
+        name: 'Closed Legacy',
+        price: { amount_cents: 1000, currency: 'USD', per: 'month' },
+        is_offered: false,
+        payment_ref: 'price_old',
+      }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'closed_legacy' })).toMatchObject({
+      reason: 'invalid',
+      field: 'plan',
+    });
+    await pool().query("delete from platform_settings where key = 'plan.closed_legacy'");
   });
 });
 
 conforms('main', 'billing', () => app, {
   'billing.get': () => ({}),
   'billing.invoice_list': () => ({}),
-  'billing.portal_open': () => ({}),
-  'billing.plan_change': async (app) => {
-    await fresh();
-    await app.staff.admin.ok('plan.assign', {
-      org_id: codonic.id,
-      plan: 'internal',
-      reason: 'For the test',
+  'billing.portal_open': async () => {
+    await setBilling({
+      ref: 'cus_codonic',
+      state: makeState(),
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000009',
+        does: 'pay',
+        to: { key: 'studio', name: 'STUDIO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at: app.clock.now().toISOString(),
+        key_number: 1,
+        note: null,
+      }),
     });
+    return {};
+  },
+  'billing.plan_change': async () => {
+    await fresh();
+    await onPlan('internal');
     return { plan: 'studio' };
   },
   'billing.cancel': async () => {
     await fresh();
+    await onPlan('solo');
+    await setBilling({ ref: 'cus_codonic', state: makeState() });
     return {};
   },
 });

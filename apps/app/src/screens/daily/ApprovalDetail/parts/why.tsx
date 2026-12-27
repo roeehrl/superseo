@@ -1,5 +1,6 @@
 /** Why a request waits for a person, and what would let the next one like it go by itself. */
-import { Reading } from '@superseo/screens/answer';
+import { ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { HeldForYou, RecordLink } from '@superseo/screens/records';
 import { Button, Card, Col, Link, Note, Row, Stack, Text } from '@superseo/ui';
@@ -7,7 +8,7 @@ import { useState } from 'react';
 import { type Proposal, ProposeFields, proposalOf, useMade } from './propose.tsx';
 import type { Request } from './request.ts';
 
-const { useRead, useForm, useGo } = screenHooks('ApprovalDetail');
+const { useReadPages, useForm, useGo } = screenHooks('ApprovalDetail');
 
 const separator = ' · ';
 
@@ -17,10 +18,11 @@ export function Why({ request }: { request: Request }) {
   const { waits, asked, second_reader } = request;
   if (waits === null) return null;
   const { held_under: held } = waits;
+  const says = waits.because === 'never_standing' ? t('approvalDetail.why.never_standing') : waits.says;
   return (
     <Card title={t('approvalDetail.why.title')} level={2} anchor="why" edge="magenta">
       <Stack gap={12}>
-        {held === null ? <Text>{waits.says}</Text> : <HeldForYou why={waits.says} />}
+        {held === null ? <Text>{says}</Text> : <HeldForYou why={says} />}
         {held === null ? null : (
           <Row wrap gap={8}>
             <Text size="small" tone="dim">
@@ -60,7 +62,7 @@ function Proposed({
   const { t, format } = useWords();
   const go = useGo();
   const { product_id } = request;
-  const list = useRead(
+  const list = useReadPages(
     'standing.list',
     {
       states: ['proposed'],
@@ -70,7 +72,8 @@ function Proposed({
     },
     { events: ['standing.*'] },
   );
-  const whole = list.state === 'ready' ? list.data.items.find(({ id }) => id === standing.id) : undefined;
+  useEveryPage(list);
+  const whole = list.items.find(({ id }) => id === standing.id);
   return (
     <Note
       state="sea"
@@ -87,7 +90,7 @@ function Proposed({
     >
       <Stack gap={4}>
         <Text>{standing.sentence}</Text>
-        <Reading read={list}>
+        <ListReading read={list} empty={null}>
           {() =>
             whole === undefined ? null : (
               <Text size="small" tone="dim">
@@ -104,7 +107,7 @@ function Proposed({
               </Text>
             )
           }
-        </Reading>
+        </ListReading>
         <Text size="small" tone="dim">
           {t('approvalDetail.standing.only_this')}
         </Text>

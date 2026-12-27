@@ -175,6 +175,7 @@ test('from a merged change that the platform sees live to the notice, with nobod
   );
   world.answer(received);
   const url = site.at('/guide');
+  world.browser.serve(url, webPage(url, '<html><title>Guide</title><p>The guide</p></html>'));
   const { id } = await another(site.product_id, [url], {
     url: 'https://github.com/codonic/pad/pull/9',
     pr_number: 9,

@@ -311,7 +311,10 @@ describe('"View as"', () => {
   test('reads one organization, and the customer sees who, when, how long and why', async () => {
     const browser = await ownerPage();
     const started = await begin(browser, { membership_id: people.sam.membershipId });
-    expect(started.body.data).toMatchObject({ reads_as_role: 'viewer', ends_at: '2027-01-12T09:30:00.000Z' });
+    expect(started.body.data).toMatchObject({
+      reads_as: { role: 'viewer' },
+      ends_at: '2027-01-12T09:30:00.000Z',
+    });
     const { id } = started.body.data;
     const inside = { 'x-superseo-support-session': id };
     expect((await browser.get('/auth/session', inside)).body.data).toMatchObject({
@@ -364,9 +367,10 @@ describe('"View as"', () => {
     await world.app.clock.advance(1);
     expect((await browser.get('/auth/session', inside)).status).toBe(410);
     const target = { org_id: codonic.id, session_id: id };
-    expect((await call(browser, 'support.view_as_write_enable', { ...target, reason: 'x' })).status).toBe(
-      409,
-    );
+    expect(
+      (await call(browser, 'support.view_as_write_enable', { ...target, reason: 'Check late session' }))
+        .status,
+    ).toBe(409);
     // A new one in the same organization closes the row, which the sweep would do within the minute.
     const again = await ownerPage();
     const next = await begin(again);

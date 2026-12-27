@@ -10,9 +10,11 @@
  *   backup log-hash <moment>     the hashes of the logs of the newest day that was over by then, or null
  *   backup lock-check           tries to overwrite and to delete in the bucket with the server's own key, and is content
  *                                when the bucket refuses both
- *   backup load                  a decrypted dump from standard input, in place of the database. As the superuser
+ *   backup load                  a decrypted dump from standard input, restored into a side database and swapped in
+ *   backup drop-old <name>       removes a previous database kept by `backup load`
  *   backup check <folder>        checks a restored database with manifest.json, log-hash.json and the master key in
  *                                the file MASTER_KEY_FILE
+ *   backup check-key             checks that the master key in MASTER_KEY_FILE opens the secrets in the database
  *   backup reconcile             queues restore.reconcile and waits for it
  *
  * No secret is an argument. An error names the place and never a value.
@@ -25,9 +27,9 @@ import { systemClock } from '../../packages/api-contract/src/primitives/clock.ts
 import { createR2Store, parseR2Key } from '../../services/api/src/files/r2.ts';
 import { databaseUrl } from '../../services/db/src/connection.ts';
 import { createHeartbeatChecker } from '../../services/worker/src/health/heartbeat.ts';
-import { checkRestored, type LogHashes } from './check.ts';
+import { checkMasterKey, checkRestored, type LogHashes } from './check.ts';
 import { listBackups } from './list.ts';
-import { load } from './load.ts';
+import { dropOldDatabase, load } from './load.ts';
 import { makeBackup } from './make.ts';
 import { folder, isBackupName, logHashKey, manifestKey, readManifest } from './manifest.ts';
 import { reconcile } from './reconcile.ts';
@@ -157,7 +159,11 @@ const commands: Record<string, (argument: string | undefined) => Promise<void>> 
     print(JSON.stringify(await logHashes(madeAt)));
   },
   'lock-check': lockCheck,
-  load: () => load(databaseUrl()),
+  load: () => load(databaseUrl(), { now: systemClock.now(), print }),
+  'drop-old': async (name) => {
+    await dropOldDatabase(databaseUrl(), name);
+    print(`Removed ${name}`);
+  },
   async check(folderOf) {
     if (folderOf === undefined) throw new Wrong('Give the folder of manifest.json');
     const steps = await checkRestored(databaseUrl(), {
@@ -169,6 +175,11 @@ const commands: Record<string, (argument: string | undefined) => Promise<void>> 
       print(`${passed === null ? 'nothing yet' : passed ? 'pass' : 'FAIL'}  ${step}: ${found}`);
     }
     if (steps.some(({ passed }) => passed === false)) process.exitCode = 1;
+  },
+  async 'check-key'() {
+    const { step, passed, found } = await checkMasterKey(databaseUrl(), file('MASTER_KEY_FILE'));
+    print(`${passed === null ? 'nothing yet' : passed ? 'pass' : 'FAIL'}  ${step}: ${found}`);
+    if (passed === false) process.exitCode = 1;
   },
   reconcile: () => reconcile(databaseUrl(), systemClock, print),
 };

@@ -67,28 +67,47 @@ function LeftItem({ item }: { item: DataOf<'main', 'standing.release_list'>['ite
 
 /** The answers that left under one standing approval, each with its text. */
 function LeftUnder({ standing }: { standing: Standing }) {
-  const { t } = useWords();
-  const read = useRead(
+  const { t, format } = useWords();
+  const go = useGo();
+  const read = useReadPages(
     'standing.release_list',
     { standing_approval_id: standing.id, state: 'left', limit: 5 },
     { events: ['approval.*', 'standing.*'] },
   );
+  const allLeft = read.beside?.counts.left;
   return (
-    <Reading read={read}>
-      {({ items, counts }) => (
-        <Stack gap={8} anchor={`left-under-${standing.id}`}>
-          <Row wrap>
-            <WentOutByItself standing={{ id: standing.id, name: standing.sentence }} />
-          </Row>
-          <Text size="small" tone="faint">
-            {t('inbox.alone.count', { count: counts.left })}
-          </Text>
-          {items.map((item) => (
-            <LeftItem key={item.id} item={item} />
-          ))}
-        </Stack>
+    <Stack gap={8} anchor={`left-under-${standing.id}`}>
+      <Row wrap>
+        <WentOutByItself standing={{ id: standing.id, name: standing.sentence }} />
+      </Row>
+      {allLeft === undefined ? null : (
+        <Text size="small" tone="faint">
+          {t('inbox.alone.count', { count: allLeft })}
+        </Text>
       )}
-    </Reading>
+      <ListReading read={read} empty={null}>
+        {(items) => (
+          <Stack gap={8}>
+            {items.map((item) => (
+              <LeftItem key={item.id} item={item} />
+            ))}
+            {allLeft !== undefined && items.length < allLeft ? (
+              <Row wrap gap={12}>
+                <Text size="small" tone="faint">
+                  {t('inbox.alone.part', {
+                    shown: format.number(items.length),
+                    all: format.number(allLeft),
+                  })}
+                </Text>
+                <Link size="small" href={go.to('StandingApprovalDetail', { standing: standing.id })}>
+                  {t('inbox.alone.see_standing')}
+                </Link>
+              </Row>
+            ) : null}
+          </Stack>
+        )}
+      </ListReading>
+    </Stack>
   );
 }
 

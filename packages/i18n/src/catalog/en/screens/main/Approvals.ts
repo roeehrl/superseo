@@ -49,6 +49,7 @@ export default screenWords('Approvals', {
   'card.waits': 'Waiting for you',
   'card.expires': 'expires {at}',
   'card.why': 'Why it asks you: {says}',
+  'card.never_standing': 'This kind always asks for a yes of its own.',
   'card.held_under': 'It is inside the scope of: {standing}',
   'card.what': 'What goes out',
   'card.what_version': 'What goes out · version {version}',

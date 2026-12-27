@@ -171,6 +171,9 @@ async function sameLogs(client: Client, hashes: LogHashes | null): Promise<Step>
   };
 }
 
+export const checkMasterKey = (address: string, masterKey: string): Promise<Step> =>
+  withClient(address, (client) => opensWithMasterKey(client, masterKey));
+
 export const checkRestored = (
   address: string,
   with_: { readonly manifest: Manifest; readonly masterKey: string; readonly hashes: LogHashes | null },

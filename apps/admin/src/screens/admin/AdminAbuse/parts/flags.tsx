@@ -21,7 +21,7 @@ import {
   Text,
 } from '@superseo/ui';
 import { useEffect, useState } from 'react';
-import { dot, type Flag, flagWords, healthReadings, isBlank } from './abuse.ts';
+import { type Detail, dot, type Flag, flagWords, healthReadings, isBlank, type Mailbox } from './abuse.ts';
 import { MailboxStop } from './stops.tsx';
 
 const { useForm, useGo, useParams } = screenHooks('AdminAbuse');
@@ -93,19 +93,24 @@ function CloseForm({ flag, onDone }: { flag: Flag; onDone: () => void }) {
 
 function OpenFlag({
   flag,
+  knownMailbox,
   onClosed,
   onStopped,
 }: {
   flag: Flag;
+  knownMailbox: Mailbox | undefined;
   onClosed: () => void;
-  onStopped: (label: string) => void;
+  onStopped: (label: string, stopped: boolean) => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const passed = usePassed();
-  const why = useWhyNot('abuse.mailbox_suspend');
+  const whyStop = useWhyNot('abuse.mailbox_suspend');
+  const whyLift = useWhyNot('abuse.mailbox_resume');
   const [isStopping, setStopping] = useState(false);
   const { mailbox, held } = flag;
+  const isStopped = knownMailbox !== undefined && knownMailbox.stopped_by_platform !== null;
+  const why = isStopped ? whyLift : whyStop;
   return (
     <Card
       title={
@@ -158,8 +163,10 @@ function OpenFlag({
         <Row wrap gap={8}>
           {mailbox === null ? null : (
             <Button
-              label={t('adminAbuse.mailbox.stop')}
-              name={t('adminAbuse.mailbox.stop_one', { label: mailbox.label })}
+              label={t(isStopped ? 'adminAbuse.mailbox.lift' : 'adminAbuse.mailbox.stop')}
+              name={t(isStopped ? 'adminAbuse.mailbox.lift_one' : 'adminAbuse.mailbox.stop_one', {
+                label: mailbox.label,
+              })}
               size="small"
               disabled={why !== null}
               reason={why ?? undefined}
@@ -186,13 +193,13 @@ function OpenFlag({
             org_name: flag.org_name,
             id: mailbox.id,
             label: mailbox.label,
-            paused_itself: false,
+            paused_itself: knownMailbox?.state === 'paused_itself',
           }}
-          on
+          on={!isStopped}
           onClose={() => setStopping(false)}
           onDone={() => {
             setStopping(false);
-            onStopped(mailbox.label);
+            onStopped(mailbox.label, !isStopped);
           }}
         />
       ) : null}
@@ -200,21 +207,38 @@ function OpenFlag({
   );
 }
 
-export function Flags({ flags, chosen }: { flags: readonly Flag[]; chosen: string | null }) {
+export function Flags({
+  flags,
+  chosen,
+  detail,
+}: {
+  flags: readonly Flag[];
+  chosen: string | null;
+  detail: Detail | null;
+}) {
   const { t } = useWords();
-  const [, setParams] = useParams();
+  const [params, setParams] = useParams();
   // A flag that closes was what opened its organization: the page stays there without it. The address changes only
   // once the form of the flag is no longer an edit that would be lost.
-  const [staysAt, setStaysAt] = useState<string | null>(null);
-  const isClosed = staysAt !== null && flags.every(({ org_id }) => org_id !== staysAt);
+  const [staysAt, setStaysAt] = useState<{ readonly org: string; readonly flag: string | null } | null>(null);
+  const isClosed = staysAt !== null && flags.every(({ org_id }) => org_id !== staysAt.org);
   useEffect(() => {
+    if (staysAt === null) return;
+    if ((params.org !== null && params.org !== staysAt.org) || params.flag !== staysAt.flag) {
+      setStaysAt(null);
+      return;
+    }
     if (!isClosed) return;
-    setParams({ org: staysAt });
+    setParams({ org: staysAt.org });
     setStaysAt(null);
-  }, [isClosed, staysAt, setParams]);
+  }, [isClosed, staysAt, params.org, params.flag, setParams]);
   // The one that the address names is the first.
   const inOrder = [...flags.filter(({ id }) => id === chosen), ...flags.filter(({ id }) => id !== chosen)];
   const [told, setTold] = useState<string | null>(null);
+  const mailboxOf = (flag: Flag): Mailbox | undefined =>
+    detail !== null && detail.org_id === flag.org_id && flag.mailbox !== null
+      ? detail.mailbox_list.find(({ id }) => id === flag.mailbox?.id)
+      : undefined;
   return (
     <Stack>
       {told === null ? null : <Note state="fair" title={told} told anchor="flag-told" />}
@@ -236,11 +260,14 @@ export function Flags({ flags, chosen }: { flags: readonly Flag[]; chosen: strin
               <OpenFlag
                 key={flag.id}
                 flag={flag}
+                knownMailbox={mailboxOf(flag)}
                 onClosed={() => {
                   setTold(t('adminAbuse.flag.closed'));
-                  setStaysAt(flag.org_id);
+                  setStaysAt({ org: flag.org_id, flag: params.flag });
                 }}
-                onStopped={(label) => setTold(t('adminAbuse.mailbox.stopped', { label }))}
+                onStopped={(label, stopped) =>
+                  setTold(t(stopped ? 'adminAbuse.mailbox.stopped' : 'adminAbuse.mailbox.lifted', { label }))
+                }
               />
             ))}
           </Stack>
@@ -256,7 +283,7 @@ export function ClosedFlags({ flags, chosen }: { flags: readonly Flag[]; chosen:
   const passed = usePassed();
   const closed = flags.filter(({ state }) => state === 'resolved');
   return (
-    <Card title={t('adminAbuse.flag.closed_title')} level={3} body="flush" anchor="closed-flags">
+    <Card title={t('adminAbuse.flag.closed_title')} level={2} body="flush" anchor="closed-flags">
       {closed.length === 0 ? (
         <Empty icon="history">{t('adminAbuse.flag.none_closed')}</Empty>
       ) : (

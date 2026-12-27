@@ -81,6 +81,7 @@ export function Names({ product, trademarks }: { product: Product; trademarks: r
   return (
     <Card
       title={t('productProfile.names.title')}
+      level={2}
       anchor="names"
       actions={
         <Button

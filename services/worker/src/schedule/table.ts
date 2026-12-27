@@ -18,6 +18,7 @@ import {
   openPullRequests,
   organization,
   ownPosts,
+  payers,
   products,
   repliesDue,
   repositories,
@@ -50,6 +51,8 @@ export const schedules: readonly Schedule[] = [
   { kind: 'retention.purge', cron: '10 2 * * *' },
   { kind: 'metric.ops_snapshot', cron: '55 23 * * *', each: organization },
   { kind: 'collect.search_status', cron: '15 4 * * *' },
+  { kind: 'billing.catalogue', cron: '25 4 * * *' },
+  { kind: 'billing.read', cron: '40 4 * * *', each: payers },
 
   { kind: 'connector.health_check', cron: '*/10 * * * *', platform: connectors },
   { kind: 'playbook.watch', cron: '30 5 * * *' },

@@ -4,7 +4,7 @@ import { ActButton } from '@superseo/screens/answer';
 import type { Act } from '@superseo/screens/data';
 import { useWhyNot } from '@superseo/screens/data';
 import { type InputOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { ActorName, RouteMark, TierMark, useLeftWords } from '@superseo/screens/records';
+import { ActorName, RouteMark, TierMark } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -21,6 +21,7 @@ import {
   Text,
 } from '@superseo/ui';
 import type { Asked } from './dialogs.tsx';
+import { LeaveUntil, type LeaveWords } from './leave.tsx';
 import { isLeftOut, notAllowed, plain, type Standing, useNameOf } from './standing.ts';
 import { daysUntil } from './terms.tsx';
 
@@ -104,19 +105,34 @@ function Budget({ one }: { one: Standing }) {
 }
 
 /** Why it stands still, or how it ended. */
-function Why({ one }: { one: Standing }) {
+function Why({ one, snooze }: { one: Standing; snooze: CardActs['snooze'] }) {
   const { t, format } = useWords();
   const go = useGo();
-  const said = useLeftWords();
+  const title = useNameOf()(one);
   const { paused, ended } = one;
-  const left =
-    one.left_until === null ? (
-      <Text>{t('standingApprovals.card.leave_hint')}</Text>
-    ) : (
-      <Text weight={600} anchor={`left-until-${one.id}`}>
-        {said({ ...one.left_until, is_on: true })}
-      </Text>
-    );
+  const leaveWords: LeaveWords = {
+    open: t('standingApprovals.leave.open'),
+    open_of: t('standingApprovals.leave.open_of', { title }),
+    end: t('standingApprovals.leave.end'),
+    end_of: t('standingApprovals.leave.end_of', { title }),
+    day: t('standingApprovals.leave.day'),
+    about: t('standingApprovals.leave.about'),
+    needs_day: t('standingApprovals.leave.needs_day'),
+    send: t('standingApprovals.leave.do'),
+    done: (day) => t('standingApprovals.leave.done', { day }),
+    ended: t('standingApprovals.leave.ended'),
+    hint: t('standingApprovals.card.leave_hint'),
+  };
+  const left = (
+    <LeaveUntil
+      id={one.id}
+      notice={one.notice}
+      leftUntil={one.left_until}
+      title={title}
+      snooze={snooze}
+      words={leaveWords}
+    />
+  );
   if (one.state === 'paused' && paused !== null) {
     const at = format.dateTime(paused.at);
     const cause = (() => {
@@ -304,6 +320,7 @@ function useFacts(one: Standing) {
 export interface CardActs {
   readonly pause: Act<unknown, InputOf<'main', 'standing.pause'>>;
   readonly resume: Act<unknown, InputOf<'main', 'standing.resume'>>;
+  readonly snooze: Act<unknown, InputOf<'main', 'notification.snooze'>>;
   readonly ask: (what: Asked, one: Standing) => void;
 }
 
@@ -396,11 +413,13 @@ function Controls({ one, acts }: { one: Standing; acts: CardActs }) {
 export function StandingCard({
   one,
   place,
+  zone = 'UTC',
   acts,
 }: {
   one: Standing;
   /** The place of its product among all products, for its colour. */
   place: number | undefined;
+  zone?: string;
   acts: CardActs;
 }) {
   const { t, format } = useWords();
@@ -455,14 +474,14 @@ export function StandingCard({
                   },
                 ),
                 t('standingApprovals.card.days_left', {
-                  count: daysUntil(one.ends_at, clock.now().getTime()),
+                  count: daysUntil(one.ends_at, clock.now().getTime(), zone),
                 }),
               ].join(', ')}
             </Text>
           )}
         </Row>
         <Text size="body">{one.sentence}</Text>
-        <Why one={one} />
+        <Why one={one} snooze={acts.snooze} />
         {one.stopped_by === null ? null : (
           <Text weight={600} tone="foul" anchor={`stopped-by-${one.id}`}>
             {t('standingApprovals.card.stopped_by', { what: one.stopped_by })}

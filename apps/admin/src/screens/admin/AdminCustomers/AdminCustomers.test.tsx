@@ -695,22 +695,116 @@ describe('its plan and its limits', () => {
   });
 
   it('gives a limit back to the plan, and takes every limit away', async () => {
-    const back = await open({ 'plan.limit_set': needsConfirm('The plan’s 2 would hold.') });
+    const reverted = limitOf('runs_at_once', {
+      value: 2,
+      plan_value: 2,
+      used: 2,
+      set_by: 'plan',
+      own: null,
+    });
+    const back = await open({
+      'plan.limit_set': [
+        needsConfirm('The plan’s 2 would hold.'),
+        ok({ org_id: codonic, org_name: 'Codonic', limit: reverted }),
+      ],
+    });
     await press(back, 'change-runs_at_once');
     await press(back, 'limit-plan');
     await type(back, 'limit-reason', 'The week is over');
-    await press(back, 'limit-set');
-    expect(back.api.callsOf('plan.limit_set')[0]?.input).toMatchObject({
+    back.api.answer({
+      'customer.get': ok(
+        detailOf(first, {
+          limits: {
+            ...detailOf(first).limits,
+            limits: limits.map((one) => (one.key === 'runs_at_once' ? reverted : one)),
+          },
+        }),
+      ),
+    });
+    await confirmed(back, 'plan.limit_set', 'limit-set', {
+      org_id: codonic,
       key: 'runs_at_once',
       value: 'plan',
+      reason: 'The week is over',
     });
+    expect(page.queryByTestId('limit-plan')).toBeNull();
+    expect((page.getByTestId('limit-value') as HTMLInputElement).value).toBe('2');
+    expect(isOff('limit-set')).toBe(true);
     back.unmount();
-    const none = await open({ 'plan.limit_set': needsConfirm('Nothing would hold it.') });
+
+    const unlimited = limitOf('products', { value: null, plan_value: 5, set_by: 'own' });
+    const none = await open({
+      'plan.limit_set': [
+        needsConfirm('Nothing would hold it.'),
+        ok({ org_id: codonic, org_name: 'Codonic', limit: unlimited }),
+      ],
+    });
     await press(none, 'change-products');
     await press(none, 'limit-value-none');
     await type(none, 'limit-reason', 'Ours');
-    await press(none, 'limit-set');
-    expect(none.api.callsOf('plan.limit_set')[0]?.input).toMatchObject({ key: 'products', value: null });
+    await confirmed(none, 'plan.limit_set', 'limit-set', {
+      org_id: codonic,
+      key: 'products',
+      value: null,
+      reason: 'Ours',
+    });
+    expect(page.getByText('The limit holds from now on.')).not.toBeNull();
+  });
+
+  it('shows ChangedNote in PlanForm, LimitForm, CeilingForm and SubjectForm', async () => {
+    const drawn = await open();
+    await choose(drawn, 'assign-plan', 'Team');
+    drawn.api.answer({
+      'customer.get': ok(detailOf(first, { plan: { key: 'other', name: 'Other' } })),
+    });
+    await act(async () => drawn.engine.cache.refresh(['customer.get']));
+    await drawn.settle();
+    expect(part('plan').getByTestId('changed-while-editing').textContent).toContain('other');
+    await drawn.user.click(part('plan').getByRole('button', { name: 'Take theirs' }));
+    await drawn.settle();
+
+    await press(drawn, 'change-products');
+    await drawn.user.clear(page.getByTestId('limit-value'));
+    await type(drawn, 'limit-value', '9');
+    drawn.api.answer({
+      'customer.get': ok(
+        detailOf(first, {
+          limits: {
+            ...detailOf(first).limits,
+            limits: limits.map((one) => (one.key === 'products' ? { ...one, value: 6 } : one)),
+          },
+        }),
+      ),
+    });
+    await act(async () => drawn.engine.cache.refresh(['customer.get']));
+    await drawn.settle();
+    expect(part('one-limit').getByTestId('changed-while-editing').textContent).toContain('6');
+    await drawn.user.click(part('one-limit').getByRole('button', { name: 'Keep mine' }));
+    await drawn.settle();
+    await drawn.user.keyboard('{Escape}');
+    await drawn.settle();
+
+    await press(drawn, 'ceiling-summaries');
+    drawn.api.answer({ 'level.get': ok({ ...ceiling, level: 'read' }) });
+    await act(async () => drawn.engine.cache.refresh(['level.get']));
+    await drawn.settle();
+    expect(part('what-it-sees').getByTestId('changed-while-editing').textContent).toContain('read');
+    await drawn.user.click(part('what-it-sees').getByRole('button', { name: 'Keep mine' }));
+    await drawn.settle();
+
+    await press(drawn, 'change-playbooks');
+    await choose(drawn, 'subject-level', 'Summaries');
+    drawn.api.answer({
+      'level.get': ok({
+        ...ceiling,
+        subjects: ceiling.subjects.map((one) =>
+          one.key === 'playbooks' ? { ...one, comes_from: 'override', level: 'read' } : one,
+        ),
+      }),
+    });
+    await act(async () => drawn.engine.cache.refresh(['level.get']));
+    await drawn.settle();
+    expect(part('one-subject').getByTestId('changed-while-editing').textContent).toContain('read');
   });
 
   it.each([
@@ -897,6 +991,22 @@ describe('the requests that wait', () => {
     expect(part('delete').getByText(/yes/i)).not.toBeNull();
   });
 
+  it('shows why approval.approve and approval.reject were refused', async () => {
+    const drawn = await open(
+      {
+        'approval.approve': refused('expired', 'The request has expired.'),
+        'approval.reject': refused('state', 'The request was already decided.'),
+      },
+      fresh,
+    );
+    await press(drawn, `read-${request}`);
+    await press(drawn, 'request-approve');
+    expect(page.getByText('The request has expired.')).not.toBeNull();
+    await type(drawn, 'request-reason', 'Too late');
+    await press(drawn, 'request-reject');
+    expect(page.getByText('The request was already decided.')).not.toBeNull();
+  });
+
   it('say that there is none', async () => {
     await open({ 'approval.list': requestsOf() });
     expect(page.getByText('Nothing was asked about this organization.')).not.toBeNull();
@@ -994,6 +1104,11 @@ describe('the plans', () => {
     await act(async () => drawn.engine.cache.refresh(['plan.list']));
     await drawn.settle();
     expect((page.getByTestId('plan-label') as HTMLInputElement).value).toBe('Internal two');
+    const note = part('changed-while-editing');
+    expect(note.getByText('House')).not.toBeNull();
+    expect(note.getByText('Internal two')).not.toBeNull();
+    expect(note.getByRole('button', { name: 'Take theirs' })).not.toBeNull();
+    expect(note.getByRole('button', { name: 'Keep mine' })).not.toBeNull();
   });
 
   it('have the level that a new organization starts with, for all or for one', async () => {

@@ -3,13 +3,7 @@ import type { approvalWaitsBecause } from '@superseo/api-contract/manifest/machi
 import { ListReading, Reading } from '@superseo/screens/answer';
 import { type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import {
-  DecisionWaits,
-  RouteMark,
-  TierMark,
-  useLeftWords,
-  useRecordAddress,
-} from '@superseo/screens/records';
+import { DecisionWaits, RouteMark, TierMark, useLeftWords } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Badge,
@@ -288,8 +282,29 @@ const woulds = {
   release: 'phoneToday.would.release',
   write_without: 'phoneToday.would.write_without',
 } as const;
-/** The kinds of the records as a link to one names them. */
-const tableOf = (kind: string): string => `${kind}s`;
+/** Routes every `decision.list` record kind to its declared screen and parameters (chapter 18b section 6.0). */
+function decisionPage(
+  go: ReturnType<typeof useGo>,
+  kind: Decision['record_kind'],
+  id: string,
+  productKey: string | undefined,
+): string | null {
+  switch (kind) {
+    case 'plan_item':
+      return productKey === undefined ? null : go.to('ProductPlan', { product: productKey, item: id });
+    case 'campaign':
+      return productKey === undefined ? null : go.to('Campaign', { product: productKey, campaign: id });
+    case 'audience':
+    case 'product_profile':
+      return productKey === undefined ? null : go.to('ProductProfile', { product: productKey });
+    case 'revision':
+      return go.to('Revision', { revision: id });
+    case 'org_lesson':
+      return go.to('Lessons', { lesson: id });
+    case 'prompt_set':
+      return productKey === undefined ? null : go.to('AnswerPrompt', { product: productKey });
+  }
+}
 
 /** What the platform decides by itself when the wait passes, and when. */
 function DecisionRow({
@@ -303,12 +318,9 @@ function DecisionRow({
 }) {
   const { t } = useWords();
   const go = useGo();
-  const addressOf = useRecordAddress();
   const { id, title, product, record_kind, record_id, default_action: would, answer_by } = decision;
   const whole = productOf(products, product?.id ?? null);
-  const page =
-    addressOf(tableOf(record_kind), record_id) ??
-    (whole === undefined ? null : go.to('ProductPlan', { product: whole.key }));
+  const page = decisionPage(go, record_kind, record_id, whole?.key);
   return (
     <ListRow
       anchor={`decision-${id}`}

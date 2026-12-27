@@ -124,6 +124,7 @@ export default screenWords('AdminCustomers', {
     other: '{count} items wait for its people',
   },
   'one.logins': 'Agent logins',
+  'one.login_count': '{level}: {n}',
   'one.none': 'none',
   'one.sent': { one: 'Sent in {count} day', other: 'Sent in {count} days' },
   'one.emails': { one: '{count} email', other: '{count} emails' },

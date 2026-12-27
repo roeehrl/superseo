@@ -1,355 +1,820 @@
-/** The paid plan at the payment provider: what an owner approved, and the end of a period. */
-import { codonic } from '@superseo/api/testing';
-import { planLimits } from '@superseo/api-contract/manifest/access';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+/**
+ * NimerPay billing jobs over `createFakeNimerPay`: `billing.apply`, `billing.read`, `billing.period_end`,
+ * `billing.catalogue`, `billing.forget`, and the `billing contact` event consumer (D47, plan §4.3–4.5, §7.5).
+ */
 import {
-  type Answers,
-  createWorld,
-  day,
-  hour,
-  minute,
-  outcomes,
-  type World,
-} from './platform_upkeep/world.ts';
+  type BillingState,
+  billingCatalogueKey,
+  billingStateSchema,
+} from '@superseo/api/domain/controls/billing-shapes';
+import {
+  billingToAsk,
+  emailHash,
+  keepCatalogue,
+  keepCustomer,
+  nextBillingKey,
+  refuseBilling,
+} from '@superseo/api/domain/controls/index';
+import { asJob } from '@superseo/api/machines';
+import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
+import { type PlanLimitKey, planLimits } from '@superseo/api-contract/manifest/access';
+import type { JobKind } from '@superseo/api-contract/manifest/jobs';
+import type { PortCall } from '@superseo/api-contract/ports';
+import type { Trx } from '@superseo/db';
+import { buildOrganization } from '@superseo/testing/builders/tenancy';
+import { createFakeNimerPay, type FakeNimerPay } from '@superseo/testing/fakes/nimerpay';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import nimerpayPlugin from '../../api/src/nimerpay_notices/plugin.ts';
+import type { JobEnd } from '../src/runner.ts';
+import { payers } from '../src/schedule/targets.ts';
+import { createTestWorker, type TestWorker } from '../src/testing.ts';
 
+const minute = 60_000;
+const hour = 60 * minute;
+const day = 24 * hour;
 const org_id = codonic.id;
-const customer = 'cus_codonic';
-const key = 'the-payment-key-of-the-platform';
-const paid = {
-  next_invoice: { on: '2027-02-01', amount_cents: 4900, currency: 'USD' },
-  period_ends_on: '2027-01-31',
-  ends_with_period: false,
-  needs_card: false,
-};
-const ending = { ...paid, next_invoice: null, ends_with_period: true };
-const nothing = { next_invoice: null, period_ends_on: null, ends_with_period: false, needs_card: false };
-const error = (status: number, code: string, headers = {}) =>
-  Response.json({ error: { code, message: `What NimerPay says of ${code}` } }, { status, headers });
+const noLimits = Object.fromEntries(planLimits.map(({ key }) => [key, null])) as Record<PlanLimitKey, null>;
 
-let world: World;
-let solo: unknown;
-/** Without the readings that the page of the owner makes. */
-const changes = () => world.asked.filter(({ method }) => method !== 'GET');
+const makeManifest = (more: object = {}) => ({
+  customers_are: 'organisations',
+  return_urls: { sandbox: ['https://app.superseo.example/settings'], live: [] },
+  plans: {
+    solo: {
+      name: { en: 'Solo' },
+      prices: [
+        { seller: 'us-llc', USD: 19, tax: 'added', every: 'month' },
+        { seller: 'il-dealer', ILS: 69, tax: 'included', every: 'month' },
+      ],
+      grants: [{ kind: 'plan', plan: 'solo' }],
+    },
+    studio: {
+      name: { en: 'Studio' },
+      prices: [
+        { seller: 'us-llc', USD: 49, tax: 'added', every: 'month' },
+        { seller: 'il-dealer', ILS: 179, tax: 'included', every: 'month' },
+      ],
+      grants: [{ kind: 'plan', plan: 'studio' }],
+    },
+  },
+  ...more,
+});
+
+let app: TestApp;
+let worker: TestWorker;
+let pay: FakeNimerPay;
+let activeFetch: typeof fetch;
+let connectorId: string;
+let deliverEvents = true;
+
 const query = async (text: string, values: unknown[] = []) =>
-  (await world.app.database.pool('superseo_owner').query(text, values)).rows;
-const organization = async () =>
-  (
-    await query(
-      'select plan, billing_ref, billing_change, plan_ends_on::text as ends_on from organizations where id = $1',
-      [org_id],
-    )
-  )[0];
-const billing = () => world.app.as.owner.ok('billing.get', {});
+  (await app.database.pool('superseo_owner').query(text, values)).rows;
 
-beforeAll(async () => {
-  world = await createWorld();
-  const { app } = world;
-  const [connector] = await query("select id from provider_apps where provider = 'nimerpay'");
-  await app.staff.owner.ok('connector.key_set', {
-    connector_id: connector.id,
-    credential: { api_key: key, api_host: 'api.nimerpay.com' },
-  });
-  const limits = Object.fromEntries(planLimits.map((limit) => [limit.key, null]));
-  for (const [plan, amount_cents] of [
-    ['solo', 1900],
-    ['studio', 4900],
-  ] as const) {
-    await app.staff.admin.ok('plan.save', {
-      key: plan,
-      name: plan.toUpperCase(),
-      limits: { ...limits, people: amount_cents / 100 } as never,
-      price: { amount_cents, currency: 'USD', per: 'month' },
-      is_offered: true,
-      payment_ref: `price_${plan}`,
-    });
-  }
-  await app.staff.admin.ok('plan.assign', { org_id, plan: 'solo', reason: 'For the test' });
-  const [row] = await query('select plan_terms from organizations where id = $1', [org_id]);
-  solo = row.plan_terms;
-});
-afterAll(() => world.close());
-beforeEach(async () => {
-  await world.worker.pool.query('delete from graphile_worker._private_jobs');
-  await query(
-    `update organizations set plan = 'solo', plan_terms = $3, billing_ref = $2, billing_change = null,
-       plan_ends_on = null where id = $1`,
-    [org_id, customer, solo],
+const renewSessions = async () => {
+  const now = app.clock.now();
+  await query('update sessions set signed_in_at = $1, last_used_at = $1, expires_at = $2', [
+    now,
+    new Date(now.getTime() + 30 * day),
+  ]);
+};
+
+const orgRow = async (id = org_id) => {
+  const [row] = await query(
+    `select plan, billing_ref, billing_state, billing_change, billing_contact, plan_ends_on::text as ends_on
+     from organizations where id = $1`,
+    [id],
   );
-  await query("update provider_apps set is_enabled = true where provider = 'nimerpay'");
-  world.answer(() => Response.json(paid));
-});
+  return {
+    ...row,
+    billing_state: billingStateSchema.nullable().parse(row.billing_state),
+  };
+};
 
-/** The owner asks and says yes, and the approved item is carried out. */
-async function approved(name: 'billing.plan_change' | 'billing.cancel', input: object): Promise<string> {
-  const { app } = world;
+const outcomes = (ends: readonly JobEnd[], kind: JobKind) =>
+  ends.filter((end) => end.kind === kind).map(({ outcome }) => outcome);
+
+async function workThrough(): Promise<JobEnd[]> {
+  let done = false;
+  const ends = worker.work().finally(() => {
+    done = true;
+  });
+  let ticks = 0;
+  while (!done) {
+    await new Promise((resolve) => setImmediate(resolve));
+    ticks += 1;
+    if (ticks >= 200 && app.clock.waiting > 0) {
+      ticks = 0;
+      await app.clock.advance(1_000);
+    }
+  }
+  return ends;
+}
+
+const asOrgJob = <Result>(id: string, work: (call: PortCall<Trx>) => Promise<Result>) =>
+  asJob(
+    {
+      database: app.main.api.database,
+      clock: app.clock,
+      ids: app.main.api.ids,
+      jobs: app.main.api.ports.jobs,
+    },
+    { server: 'main', orgId: id, jobKind: 'billing.read' },
+    work,
+  );
+
+const asAdminJob = <Result>(work: (call: PortCall<Trx>) => Promise<Result>) =>
+  asJob(
+    {
+      database: app.admin.api.database,
+      clock: app.clock,
+      ids: app.admin.api.ids,
+      jobs: app.admin.api.ports.jobs,
+    },
+    { server: 'admin', orgId: null, jobKind: 'billing.catalogue' },
+    work,
+  );
+
+const enqueueLatest = async (kind: JobKind) => {
+  const job = app.fakes.jobs.of(kind).at(-1);
+  if (job === undefined) throw new Error(`Nothing queued ${kind}`);
+  await worker.add(kind, job.payload, { ...(job.key == null ? {} : { key: job.key }) });
+};
+
+const hookEvents = (target: FakeNimerPay) => {
+  target.eventsTo(async (body, headers) => {
+    if (!deliverEvents) return 503;
+    const response = await app.main.http.inject({
+      method: 'POST',
+      url: '/hooks/nimerpay',
+      headers,
+      payload: Buffer.from(body),
+    });
+    return response.statusCode;
+  });
+};
+
+const approved = async (name: 'billing.plan_change' | 'billing.cancel', input: object): Promise<string> => {
+  await renewSessions();
   const answer = await app.as.owner.call(name, input as never);
   if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
   await app.approve(answer.approval.id);
   expect(await app.runApproved(answer.approval.id)).toMatchObject({ status: 'ok' });
   return answer.approval.id;
-}
-const queued = async (kind: 'billing.apply' | 'billing.period_end') =>
-  (await world.worker.queued(kind)).map(({ run_at, attempts, key: name }) => ({
-    in_minutes: Math.round((run_at.getTime() - world.app.clock.now().getTime()) / minute),
-    attempts,
-    key: name,
-  }));
+};
+
+const seedCatalogueFromFake = async () => {
+  await renewSessions();
+  await worker.add('billing.catalogue', {});
+  expect(outcomes(await workThrough(), 'billing.catalogue')).toEqual(['done']);
+};
+
+const buyPlan = async (plan: 'solo' | 'studio', country: 'US' | 'IL' = 'US') => {
+  await approved('billing.plan_change', { plan });
+  const { url } = await app.as.owner.ok('billing.portal_open', {});
+  if (typeof url !== 'string') throw new Error('Expected a checkout URL');
+  const result = await pay.completeCheckout(url, { country });
+  await worker.add('billing.read', { org_id }, { key: `billing.read:${org_id}` });
+  await workThrough();
+  return { url, payment_id: result.payment_id ?? '' };
+};
+
+beforeAll(async () => {
+  app = await createTestApp({
+    plugins: [nimerpayPlugin],
+    outside: (input, init) => activeFetch(input, init),
+  });
+  worker = await createTestWorker(app);
+  const [row] = await query("select id from provider_apps where provider = 'nimerpay'");
+  connectorId = row.id;
+  pay = createFakeNimerPay({ clock: app.clock, manifest: makeManifest() });
+  activeFetch = pay.fetch;
+  hookEvents(pay);
+
+  await app.staff.owner.ok('connector.key_set', {
+    connector_id: connectorId,
+    credential: pay.credential,
+  });
+  await seedCatalogueFromFake();
+  for (const [plan, peopleLimit] of [
+    ['solo', 19],
+    ['studio', 49],
+  ] as const) {
+    await app.staff.admin.ok('plan.save', {
+      key: plan,
+      name: plan.toUpperCase(),
+      limits: { ...noLimits, people: peopleLimit } as never,
+      is_offered: true,
+    });
+  }
+});
+
+afterAll(async () => {
+  await worker.close();
+  await app.close();
+});
+
+beforeEach(async () => {
+  deliverEvents = true;
+  await worker.pool.query('delete from graphile_worker._private_jobs');
+  await query("update provider_apps set is_enabled = true where provider = 'nimerpay'");
+  await query(
+    `update organizations
+     set plan = 'internal', billing_ref = null, billing_state = null, billing_change = null,
+         billing_contact = null, plan_ends_on = null
+     where id = $1`,
+    [org_id],
+  );
+  await renewSessions();
+  pay = createFakeNimerPay({ clock: app.clock, manifest: makeManifest() });
+  activeFetch = pay.fetch;
+  hookEvents(pay);
+  await seedCatalogueFromFake();
+});
 
 describe('billing.apply', () => {
-  it('asks once with the approval as the key, and then puts the organization on the plan', async () => {
-    const id = await approved('billing.plan_change', { plan: 'studio' });
-    expect(changes()).toEqual([]);
-    expect(await world.workOn('billing.apply')).toMatchObject([{ kind: 'billing.apply', outcome: 'done' }]);
-    expect(changes()).toMatchObject([
-      {
-        method: 'PUT',
-        url: `https://api.nimerpay.com/v1/customers/${customer}/subscription`,
-        body: { price: 'price_studio' },
-      },
-    ]);
-    expect(changes()[0]?.headers.get('authorization')).toBe(`Bearer ${key}`);
-    expect(changes()[0]?.headers.get('idempotency-key')).toMatch(/^[0-9a-f]{64}$/);
-    expect(await organization()).toMatchObject({
-      plan: 'studio',
-      billing_ref: customer,
-      billing_change: null,
-    });
-    expect((await billing()).limits.find((limit) => limit.key === 'people')?.value).toBe(49);
+  it('cancels a paid plan at period end and then resumes it', async () => {
+    await buyPlan('solo');
+    expect((await orgRow()).plan).toBe('solo');
 
-    // Once more: nothing is asked, and a plan that was assigned since stays.
-    await world.app.staff.admin.ok('plan.assign', { org_id, plan: 'solo', reason: 'Back' });
-    await world.worker.add('billing.apply', { org_id, approval_id: id });
-    expect(outcomes(await world.workThrough(), 'billing.apply')).toEqual(['done']);
-    expect(changes()).toHaveLength(1);
-    expect(await organization()).toMatchObject({ plan: 'solo' });
-  });
-
-  it('does not ask twice when it was cut off between the answer and our own part', async () => {
-    const id = await approved('billing.plan_change', { plan: 'studio' });
-    await world.app.main.api.ports.connectors.host.write(org_id, {
-      connection_id: null,
-      provider: 'nimerpay',
-      method: 'subscription.change',
-      args: { customer, organization: { id: org_id, name: 'Codonic' }, price: 'price_studio' },
-      key: id,
-    });
-    expect(changes()).toHaveLength(1);
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['done']);
-    expect(changes()).toHaveLength(1);
-    expect(await organization()).toMatchObject({ plan: 'studio' });
-  });
-
-  it('makes a customer of one that never paid', async () => {
-    await query('update organizations set billing_ref = null where id = $1', [org_id]);
-    world.answer(({ url }) => Response.json(url.endsWith('/customers') ? { id: 'cus_new' } : paid));
-    await approved('billing.plan_change', { plan: 'studio' });
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['done']);
-    expect(changes().map(({ method, url }) => `${method} ${new URL(url).pathname}`)).toEqual([
-      'POST /v1/customers',
-      'PUT /v1/customers/cus_new/subscription',
-    ]);
-    expect(await organization()).toMatchObject({ plan: 'studio', billing_ref: 'cus_new' });
-  });
-
-  it('keeps the last day of a cancelled plan, and queues its end', async () => {
-    world.answer(({ method }) => Response.json(method === 'DELETE' ? ending : paid));
     await approved('billing.cancel', {});
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['done']);
-    expect(changes().map(({ method }) => method)).toEqual(['DELETE']);
-    expect(await organization()).toMatchObject({ plan: 'solo', ends_on: '2027-01-31', billing_change: null });
-    // Midnight in Berlin after the last day.
-    expect(await world.worker.queued('billing.period_end')).toMatchObject([
-      { payload: { org_id }, run_at: new Date('2027-01-31T23:00:00Z'), key: `billing.period_end:${org_id}` },
-    ]);
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    const afterCancel = await orgRow();
+    expect(afterCancel.billing_change).toBeNull();
+    expect(afterCancel.ends_on).toEqual(expect.any(String));
+    expect(afterCancel.billing_state?.subscription?.cancel_at_period_end).toBe(true);
+
+    // Resume the cancelled plan.
+    await approved('billing.plan_change', { plan: 'solo' });
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    const afterResume = await orgRow();
+    expect(afterResume.billing_change).toBeNull();
+    expect(afterResume.ends_on).toBeNull();
+    expect(afterResume.billing_state?.subscription?.cancel_at_period_end).toBe(false);
   });
 
-  it.each([
-    [422, 'price_unknown', 'did not accept'],
-    [403, 'not_allowed', 'does not allow'],
-    [404, 'no_customer', 'does not know'],
-  ])(
-    'tells the owner of a refusal for good (%i), changes nothing, and may be asked again',
-    async (status, code, words) => {
-      world.answer(() => error(status, code));
-      await approved('billing.plan_change', { plan: 'studio' });
-      expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['done']);
-      expect((await billing()).change).toMatchObject({
-        state: 'refused',
-        note: expect.stringContaining(words),
-      });
-      // In our words, not in those of the provider.
-      expect((await billing()).change?.note).not.toContain('NimerPay');
-      expect(await organization()).toMatchObject({ plan: 'solo' });
-      expect(await queued('billing.apply')).toEqual([]);
-      world.answer(() => Response.json(paid));
-      await approved('billing.plan_change', { plan: 'studio' });
-      await world.workOn('billing.apply');
-      expect(await organization()).toMatchObject({ plan: 'studio' });
-    },
-  );
-
-  it('waits for a rate limit without using up a try', async () => {
-    world.answer(() => error(429, 'slow_down', { 'retry-after': '1800' }));
-    await approved('billing.plan_change', { plan: 'studio' });
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['waits']);
-    expect(await queued('billing.apply')).toMatchObject([{ in_minutes: 30, attempts: 0 }]);
-    expect((await billing()).change).toMatchObject({ state: 'waiting' });
-    world.answer(() => Response.json(paid));
-    await world.app.clock.advance(31 * minute);
-    expect(outcomes(await world.workThrough(), 'billing.apply')).toEqual(['done']);
-    expect(await organization()).toMatchObject({ plan: 'studio' });
+  it('clears the wait when the owner already cancelled on NimerPay page (equal version)', async () => {
+    await buyPlan('solo');
+    await approved('billing.cancel', {});
+    // Cancel on NimerPay's page directly before billing.apply runs.
+    await pay.cancelAtPage(org_id);
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    expect((await orgRow()).billing_change).toBeNull();
+    expect((await orgRow()).billing_state?.subscription?.cancel_at_period_end).toBe(true);
   });
 
-  it('waits while the connector is switched off', async () => {
-    await approved('billing.plan_change', { plan: 'studio' });
-    await query("update provider_apps set is_enabled = false where provider = 'nimerpay'");
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['waits']);
-    expect(changes()).toEqual([]);
-    expect(await queued('billing.apply')).toMatchObject([{ in_minutes: 10, attempts: 0 }]);
-  });
+  it('rotates write keys after idempotency_in_progress / internal_error and gives up after key 4', async () => {
+    await buyPlan('solo');
+    const approvalId = await approved('billing.cancel', {});
+    // First break-off as running, then succeed on the next key.
+    pay.breakOff(1, 'running');
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['waits']);
+    expect((await orgRow()).billing_change).toMatchObject({ state: 'waiting', key_number: 2 });
+    await app.clock.advance(minute);
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    expect((await orgRow()).billing_change).toBeNull();
+    expect((await orgRow()).billing_state?.subscription?.cancel_at_period_end).toBe(true);
 
-  const usualWaits = [minute, 5 * minute, 30 * minute, 2 * hour];
-  const twoWeeks = [...usualWaits, ...Array.from({ length: 14 }, () => day)];
-  /** Each wait of the job, with the change on its way before each. */
-  const triedFor = async (waits: readonly number[]) => {
-    const ends: string[] = [];
-    for (const wait of waits) {
-      expect((await organization()).billing_change).toMatchObject({ state: 'waiting' });
-      await world.app.clock.advance(wait);
-      ends.push(...outcomes(await world.workThrough(), 'billing.apply'));
+    // Resume and exhaust all 4 keys with broken `internal_error`.
+    await approved('billing.plan_change', { plan: 'solo' });
+    pay.breakOff(4, 'broken');
+    await enqueueLatest('billing.apply');
+    for (const expectedKey of [2, 3, 4]) {
+      expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['waits']);
+      expect((await orgRow()).billing_change).toMatchObject({ state: 'waiting', key_number: expectedKey });
+      await app.clock.advance(minute);
     }
-    return ends;
-  };
-
-  it('finds out that a change was made whose answers did not arrive, days later and with the same key', async () => {
-    await query('update organizations set billing_ref = null where id = $1', [org_id]);
-    const lost: Answers = ({ url }) =>
-      url.endsWith('/customers') ? Response.json({ id: 'cus_new' }) : new Response('', { status: 504 });
-    world.answer(lost);
-    await approved('billing.plan_change', { plan: 'studio' });
-    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['tried_again']);
-    expect(await triedFor([...usualWaits, day])).toEqual(Array.from({ length: 5 }, () => 'tried_again'));
-    const before = new Set(changes().map(({ headers }) => headers.get('idempotency-key')));
-    world.answer(({ url }) => Response.json(url.endsWith('/customers') ? { id: 'cus_new' } : paid));
-    expect(await triedFor([day])).toEqual(['done']);
-    for (const { headers } of changes()) expect(before).toContain(headers.get('idempotency-key'));
-    expect(await organization()).toMatchObject({
-      plan: 'studio',
-      billing_ref: 'cus_new',
-      billing_change: null,
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    expect((await orgRow()).billing_change).toMatchObject({
+      state: 'refused',
+      note: expect.stringContaining('did not confirm'),
     });
-  }, 20_000);
+    expect(approvalId).toBeTruthy();
+  });
 
-  it.each<[string, string | null, string, Answers]>([
-    ['refuses the key of the platform', customer, 'your invoices', () => error(401, 'bad_key')],
-    ['is down', customer, 'your invoices', () => error(503, 'down')],
-    ['is down for one who never paid', null, 'your card was charged', () => error(503, 'down')],
-    ['answers something else', customer, 'your invoices', () => Response.json({ surprise: true })],
-  ])(
-    'tells the owner to look, after two weeks, where the provider %s',
-    async (_, ref, words, answers) => {
-      await query('update organizations set billing_ref = $2 where id = $1', [org_id, ref]);
-      world.answer(answers);
-      await approved('billing.plan_change', { plan: 'studio' });
-      expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['tried_again']);
-      expect(await triedFor(twoWeeks)).toEqual([...twoWeeks.slice(1).map(() => 'tried_again'), 'failed']);
-      const keys = new Set(changes().map(({ headers }) => headers.get('idempotency-key')));
-      expect(keys.size, 'each try has the same key').toBe(1);
-      expect(await organization()).toMatchObject({ plan: 'solo' });
-      const { note, state } = (await organization()).billing_change;
-      expect(state).toBe('refused');
-      expect(note).toContain('did not confirm');
-      expect(note).toContain(words);
-      const [job] = (await world.worker.queued('billing.apply')).filter(({ attempts }) => attempts > 0);
-      expect(job?.last_error).toEqual(expect.any(String));
-      expect(job?.last_error).not.toContain(key);
-      // What stands at the provider is read again, where a customer is known.
-      expect((await world.worker.queued('billing.read')).map(({ payload }) => payload)).toEqual(
-        ref === null ? [] : [{ org_id }],
-      );
-    },
-    30_000,
-  );
+  it('waits while the connector is switched off without using up a try', async () => {
+    await buyPlan('solo');
+    await approved('billing.cancel', {});
+    await query("update provider_apps set is_enabled = false where provider = 'nimerpay'");
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['waits']);
+    expect((await orgRow()).billing_change).toMatchObject({ state: 'waiting' });
+    expect((await worker.queued('billing.apply'))[0]?.attempts).toBe(0);
+  });
+
+  it('handles gaveUp after two weeks offline by refusing and enqueueing billing.read', async () => {
+    await buyPlan('solo');
+    await approved('billing.cancel', {});
+    await enqueueLatest('billing.apply');
+    const waits = [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 14 }, () => day)];
+    const ends: string[] = [];
+    await pay.offline(async () => {
+      ends.push(...outcomes(await workThrough(), 'billing.apply'));
+      for (const wait of waits) {
+        await app.clock.advance(wait);
+        ends.push(...outcomes(await workThrough(), 'billing.apply'));
+      }
+    });
+    expect(ends.at(-1)).toBe('failed');
+    expect((await orgRow()).billing_change).toMatchObject({
+      state: 'refused',
+      note: expect.stringContaining('your invoices'),
+    });
+    expect(await worker.queued('billing.read')).toMatchObject([{ payload: { org_id } }]);
+  }, 30_000);
+
+  it('exposes clean wave-2 controls imports for billingToAsk, nextBillingKey, refuseBilling', async () => {
+    await buyPlan('solo');
+    const approvalId = await approved('billing.cancel', {});
+    const ask = await asOrgJob(org_id, (call) => billingToAsk(call, approvalId));
+    expect(ask?.method).toBe('cancel_subscription');
+    const next = await asOrgJob(org_id, (call) => nextBillingKey(call, approvalId));
+    expect(next?.key_number).toBe(2);
+    await asOrgJob(org_id, (call) => refuseBilling(call, approvalId, 'No thanks'));
+    expect((await orgRow()).billing_change).toMatchObject({ state: 'refused', note: 'No thanks' });
+  });
+});
+
+describe('billing.read', () => {
+  it('stores `more` with tax from catalogue and marks a declined change of plan', async () => {
+    await buyPlan('solo', 'US');
+    const first = await orgRow();
+    expect(first.billing_state?.more).toMatchObject({
+      seller: 'us-llc',
+      has_card: true,
+      price: { amount_cents: 1900, currency: 'USD', tax: 'added' },
+    });
+
+    await approved('billing.plan_change', { plan: 'studio' });
+    const { url } = await app.as.owner.ok('billing.portal_open', {});
+    if (typeof url !== 'string') throw new Error('Expected a checkout URL');
+    await pay.declineChange(url);
+    await worker.add('billing.read', { org_id }, { key: `billing.read:${org_id}` });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).billing_change).toMatchObject({
+      state: 'to_pay',
+      note: 'The payment did not go through. Nothing was charged. Open the payment page and try again.',
+    });
+  });
+
+  it('fails loudly on an unsaved plan and leaves the organization on its previous plan', async () => {
+    const unsavedManifest = makeManifest({
+      plans: {
+        ...makeManifest().plans,
+        unlisted: {
+          name: { en: 'Unlisted' },
+          prices: [{ seller: 'us-llc', USD: 99, tax: 'added', every: 'month' }],
+          grants: [{ kind: 'plan', plan: 'unlisted' }],
+        },
+      },
+    });
+    await pay.changeCatalogue(unsavedManifest);
+    await seedCatalogueFromFake();
+    await asOrgJob(org_id, (call) =>
+      keepCustomer(
+        call,
+        {
+          environment: 'sandbox',
+          customer_id: 'cus_unsaved',
+          version: 1,
+          access_until: new Date(app.clock.now().getTime() + 30 * day).toISOString(),
+          subscription: {
+            id: 'sub_unsaved',
+            item_key: 'unlisted',
+            interval: 'month',
+            state: 'active',
+            period_start: app.clock.now().toISOString(),
+            period_end: new Date(app.clock.now().getTime() + 30 * day).toISOString(),
+            renews_at: new Date(app.clock.now().getTime() + 30 * day).toISOString(),
+            access_until: new Date(app.clock.now().getTime() + 30 * day).toISOString(),
+            cancel_at_period_end: false,
+            resumes_at: null,
+            ended_at: null,
+            ended_reason: null,
+          },
+          grants: [
+            {
+              id: 'gr_unsaved',
+              kind: 'plan',
+              details: { plan: 'unlisted' },
+              expires_at: null,
+              issued_at: app.clock.now().toISOString(),
+              source: { kind: 'subscription', id: 'sub_unsaved' },
+              trial: false,
+            },
+          ],
+        },
+        'read',
+      ),
+    );
+    // Point fake fetch to return that unsaved plan on customer read.
+    const realFetch = pay.fetch;
+    activeFetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes(`/customers/ext%3A${org_id}`)) {
+        const at = app.clock.now().toISOString();
+        const laterAt = new Date(app.clock.now().getTime() + 30 * day).toISOString();
+        return Response.json({
+          environment: 'sandbox',
+          data: {
+            id: 'cus_unsaved',
+            external_id: org_id,
+            version: 2,
+            access_until: laterAt,
+            seller: 'us-llc',
+            email: people.dana.email,
+            payment_methods: [{ status: 'active' }],
+            subscription: {
+              id: 'sub_unsaved',
+              item_key: 'unlisted',
+              interval: 'month',
+              quantity: 1,
+              price_id: 'prc_unlisted',
+              state: 'active',
+              access_until: laterAt,
+              period_start: at,
+              period_end: laterAt,
+              renews_at: laterAt,
+              cancel_at_period_end: false,
+              resumes_at: null,
+              ended_at: null,
+              ended_reason: null,
+            },
+            grants: [
+              {
+                id: 'gr_unsaved',
+                kind: 'plan',
+                amount: null,
+                revoked_amount: 0,
+                details: { plan: 'unlisted' },
+                expires_at: null,
+                issued_at: at,
+                source: { kind: 'subscription', id: 'sub_unsaved' },
+                item_key: 'unlisted',
+                trial: false,
+              },
+            ],
+          },
+        });
+      }
+      if (url.includes('/subscriptions/sub_unsaved')) {
+        return Response.json({
+          environment: 'sandbox',
+          data: {
+            id: 'sub_unsaved',
+            item_key: 'unlisted',
+            interval: 'month',
+            state: 'active',
+            price: { amount_minor: 9900, currency: 'USD' },
+            price_id: 'prc_unlisted',
+            seller: 'us-llc',
+            pending_change: null,
+            price_change: null,
+            invoices: [],
+          },
+        });
+      }
+      return realFetch(input, init);
+    };
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['failed']);
+    const [job] = await worker.queued('billing.read');
+    expect(job?.last_error).toContain('unlisted');
+    expect(job?.last_error).toContain('not saved in the admin app');
+    expect((await orgRow()).plan).toBe('internal');
+  });
+
+  it('never drops a live copy on a sandbox 404', async () => {
+    const liveState: BillingState = billingStateSchema.parse({
+      environment: 'live',
+      customer_id: 'cus_live',
+      version: 5,
+      deleted: false,
+      gives: 'solo',
+      applied: 'solo',
+      access_until: new Date(app.clock.now().getTime() + 30 * day).toISOString(),
+      subscription: null,
+      grants: [],
+      kept_at: app.clock.now().toISOString(),
+      more: null,
+    });
+    await query(
+      `update organizations set plan = 'solo', billing_ref = 'cus_live', billing_state = $2::jsonb where id = $1`,
+      [org_id, JSON.stringify(liveState)],
+    );
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    const row = await orgRow();
+    expect(row.plan).toBe('solo');
+    expect(row.billing_ref).toBe('cus_live');
+    expect(row.billing_state?.deleted).toBe(false);
+    expect(row.billing_state?.environment).toBe('live');
+  });
+
+  it('syncs the billing contact when the original owner is demoted and ignores bookkeeper addresses', async () => {
+    await buyPlan('solo');
+    // Verify the buyer (Dana, owner of Codonic) is tracked as billing_contact.
+    expect((await orgRow()).billing_contact).toMatchObject({
+      email_sha256: emailHash(people.dana.email),
+    });
+
+    // Promote Omar to owner so demoting Dana leaves an active owner to take over.
+    await query(`update memberships set role = 'owner' where org_id = $1 and identity_id = $2`, [
+      org_id,
+      people.omar.identityId,
+    ]);
+    await query(`update memberships set role = 'admin' where org_id = $1 and identity_id = $2`, [
+      org_id,
+      people.dana.identityId,
+    ]);
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).billing_contact).toMatchObject({
+      email_sha256: emailHash(people.omar.email),
+    });
+
+    // Reset roles back for cleanliness and simulate a bookkeeper address set directly on NimerPay's page.
+    await query(`update memberships set role = 'owner' where org_id = $1 and identity_id = $2`, [
+      org_id,
+      people.dana.identityId,
+    ]);
+    await query(`update memberships set role = 'admin' where org_id = $1 and identity_id = $2`, [
+      org_id,
+      people.omar.identityId,
+    ]);
+    const realFetch = pay.fetch;
+    activeFetch = async (input, init) => {
+      const response = await realFetch(input, init);
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes(`/customers/ext%3A${org_id}`) && (init?.method ?? 'GET') === 'GET') {
+        const body = (await response.json()) as { environment: string; data: Record<string, unknown> };
+        body.data.email = 'bookkeeper@example.com';
+        return Response.json(body, { status: response.status });
+      }
+      return response;
+    };
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).billing_contact).toBeNull();
+  });
+
+  it('heals lost events with the daily payers reading', async () => {
+    deliverEvents = false;
+    await buyPlan('solo');
+    // Reset local copy as if events never arrived, keeping billing_ref.
+    await query("update organizations set plan = 'internal', billing_state = null where id = $1", [org_id]);
+    const targets = await app.owner.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
+      payers(trx, { orgId: org_id, now: app.clock.now() }),
+    );
+    expect(targets).toEqual([{ id: org_id, payload: {} }]);
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).plan).toBe('solo');
+  });
+
+  it('leaves the plan after a plain refund and ends it on a withdrawal', async () => {
+    const { payment_id } = await buyPlan('solo');
+    await pay.refund(payment_id, { amount: 500 });
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).plan).toBe('solo');
+
+    await pay.refund(payment_id, { withdrawal: true });
+    await worker.add('billing.read', { org_id });
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
+    expect((await orgRow()).plan).toBe('internal');
+  });
 });
 
 describe('billing.period_end', () => {
-  const cancelled = async () => {
-    await query("update organizations set plan_ends_on = '2027-01-31' where id = $1", [org_id]);
-    await world.worker.add('billing.period_end', { org_id }, { key: `billing.period_end:${org_id}` });
-  };
-  const afterTheLastDay = async () => {
-    const at = new Date('2027-01-31T23:00:00Z');
-    if (world.app.clock.now() < at) await world.app.clock.advanceTo(at);
-  };
+  it('moves a cancelled plan to internal immediately at access_until even while still active, then loops until ended', async () => {
+    await buyPlan('solo');
+    await approved('billing.cancel', {});
+    await enqueueLatest('billing.apply');
+    expect(outcomes(await workThrough(), 'billing.apply')).toEqual(['done']);
+    const endAt = new Date((await orgRow()).billing_state?.access_until as string);
 
-  it('waits for the last day where the organization is, and asks nobody before', async () => {
-    await cancelled();
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['waits']);
-    expect(world.asked).toEqual([]);
-    const [job] = await world.worker.queued('billing.period_end');
-    expect(job).toMatchObject({ run_at: new Date('2027-01-31T23:00:00Z'), attempts: 0 });
+    // Before access_until: waits without calling NimerPay.
+    await worker.add('billing.period_end', { org_id }, { key: `billing.period_end:${org_id}` });
+    const askedBefore = pay.asked.length;
+    expect(outcomes(await workThrough(), 'billing.period_end')).toEqual(['waits']);
+    expect(pay.asked.length).toBe(askedBefore);
+
+    // At access_until while NimerPay still says `active`: moves to internal and looks again in 10 min.
+    await app.clock.advanceTo(endAt);
+    expect(outcomes(await workThrough(), 'billing.period_end')).toEqual(['waits']);
+    expect((await orgRow()).plan).toBe('internal');
+    expect((await orgRow()).billing_state?.subscription?.state).toBe('active');
+    const [nextJob] = await worker.queued('billing.period_end');
+    expect(nextJob?.run_at).toEqual(new Date(endAt.getTime() + 10 * minute));
+
+    // NimerPay finishes cancelling the subscription -> next run completes cleanly.
+    await pay.endPeriod(org_id);
+    await app.clock.advance(10 * minute);
+    expect(outcomes(await workThrough(), 'billing.period_end')).toEqual(['done']);
+    expect((await orgRow()).billing_state?.subscription?.state).toBe('canceled');
   });
 
-  it('puts the organization on Internal once the provider says that it is over, and a second run changes nothing', async () => {
-    await cancelled();
-    await afterTheLastDay();
-    world.answer(() => Response.json(nothing));
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['done']);
-    expect(world.asked.map(({ method, url }) => `${method} ${url}`)).toEqual([
-      `GET https://api.nimerpay.com/v1/customers/${customer}/subscription`,
-    ]);
-    expect(await organization()).toMatchObject({ plan: 'internal', ends_on: null });
-    const audit = await world.app.audit('billing.cancel');
-    expect(audit.at(-1)).toMatchObject({
-      job_kind: 'billing.period_end',
-      details: { before: 'solo', after: 'internal', ended_on: '2027-01-31' },
+  it('keeps a renewing plan when access_until moved forward', async () => {
+    await buyPlan('solo');
+    const accessUntil = new Date((await orgRow()).billing_state?.access_until as string);
+    await app.clock.advanceTo(accessUntil);
+    // Simulate a missed event so billing.period_end reads the renewed plan straight from NimerPay.
+    deliverEvents = false;
+    await pay.renew(org_id);
+    deliverEvents = true;
+    await worker.add('billing.period_end', { org_id }, { key: `billing.period_end:${org_id}` });
+    expect(outcomes(await workThrough(), 'billing.period_end')).toEqual(['done']);
+    expect((await orgRow()).plan).toBe('solo');
+  });
+});
+
+describe('billing.catalogue', () => {
+  it('refuses to switch from live to sandbox while live customer copies exist', async () => {
+    const liveState: BillingState = billingStateSchema.parse({
+      environment: 'live',
+      customer_id: 'cus_live_guard',
+      version: 1,
+      deleted: false,
+      gives: 'solo',
+      applied: 'solo',
+      access_until: null,
+      subscription: null,
+      grants: [],
+      kept_at: app.clock.now().toISOString(),
+      more: null,
     });
-    await world.worker.add('billing.period_end', { org_id });
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['done']);
-    expect(world.asked).toHaveLength(1);
-    expect(await world.app.audit('billing.cancel')).toHaveLength(audit.length);
+    await query(
+      `update organizations set billing_ref = 'cus_live_guard', billing_state = $2::jsonb where id = $1`,
+      [org_id, JSON.stringify(liveState)],
+    );
+    await asAdminJob((call) =>
+      call.trx
+        .updateTable('platform_settings')
+        .set({
+          value: JSON.stringify({
+            environment: 'live',
+            product: 'superseo',
+            version: 1,
+            read_at: app.clock.now().toISOString(),
+            cancel_url: 'https://billing.office.codonic.dev/cancel',
+            plans: [],
+          }),
+        })
+        .where('key', '=', billingCatalogueKey)
+        .execute(),
+    );
+    await worker.add('billing.catalogue', {});
+    expect(outcomes(await workThrough(), 'billing.catalogue')).toEqual(['tried_again']);
+    const [held] = await query('select value from platform_settings where key = $1', [billingCatalogueKey]);
+    expect(held.value.environment).toBe('live');
   });
 
-  it('leaves the plan to an owner who took the end back at the provider', async () => {
-    await cancelled();
-    await afterTheLastDay();
-    world.answer(() => Response.json({ ...paid, period_ends_on: '2027-02-28' }));
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['done']);
-    expect(await organization()).toMatchObject({ plan: 'solo', ends_on: null });
-  });
-
-  it('comes back after the new last day where the provider names a later one', async () => {
-    await cancelled();
-    await afterTheLastDay();
-    world.answer(() => Response.json({ ...ending, period_ends_on: '2027-02-28' }));
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['waits']);
-    expect(await organization()).toMatchObject({ plan: 'solo', ends_on: '2027-02-28' });
-    const [job] = await world.worker.queued('billing.period_end');
-    expect(job?.run_at).toEqual(new Date('2027-02-28T23:00:00Z'));
-  });
-
-  it('keeps the plan until the provider has answered: a limit waits, and an outage is tried for two weeks', async () => {
-    await cancelled();
-    await afterTheLastDay();
-    world.answer(() => error(429, 'slow_down', { 'retry-after': '600' }));
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['waits']);
-    world.answer(() => error(503, 'down'));
-    await world.app.clock.advance(11 * minute);
-    const waits = [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 14 }, () => day)];
-    for (const wait of waits) {
-      expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['tried_again']);
-      expect(await organization()).toMatchObject({ plan: 'solo', ends_on: '2027-01-31' });
-      await world.app.clock.advance(wait);
+  it('queues billing.read for every customer when switching from sandbox to live', async () => {
+    await query("update organizations set billing_ref = 'cus_sb' where id = $1", [org_id]);
+    const liveApp = await createTestApp({
+      environment: { DEPLOYMENT: 'production' },
+      plugins: [nimerpayPlugin],
+      outside: (input, init) => activeFetch(input, init),
+    });
+    const liveWorker = await createTestWorker(liveApp);
+    try {
+      const livePay = createFakeNimerPay({
+        clock: liveApp.clock,
+        environment: 'live',
+        manifest: makeManifest({
+          return_urls: { sandbox: [], live: ['https://app.superseo.example/settings'] },
+        }),
+      });
+      activeFetch = livePay.fetch;
+      const [conn] = await (
+        await liveApp.database
+          .pool('superseo_owner')
+          .query("select id from provider_apps where provider = 'nimerpay'")
+      ).rows;
+      await liveApp.staff.owner.ok('connector.key_set', {
+        connector_id: conn.id,
+        credential: livePay.credential,
+      });
+      await liveApp.database.pool('superseo_owner').query(
+        `insert into platform_settings (key, value) values ($1, $2::jsonb)
+         on conflict (key) do update set value = excluded.value`,
+        [
+          billingCatalogueKey,
+          JSON.stringify({
+            environment: 'sandbox',
+            product: 'superseo',
+            version: 1,
+            read_at: liveApp.clock.now().toISOString(),
+            cancel_url: 'https://sandbox.billing.office.codonic.dev/cancel',
+            plans: [],
+          }),
+        ],
+      );
+      await liveApp.database
+        .pool('superseo_owner')
+        .query("update organizations set billing_ref = 'cus_sb' where id = $1", [codonic.id]);
+      await asJob(
+        {
+          database: liveApp.admin.api.database,
+          clock: liveApp.clock,
+          ids: liveApp.admin.api.ids,
+          jobs: liveApp.admin.api.ports.jobs,
+        },
+        { server: 'admin', orgId: null, jobKind: 'billing.catalogue' },
+        (call) =>
+          keepCatalogue(call, {
+            product: {
+              environment: 'live',
+              slug: 'superseo',
+              name: 'SuperSEO',
+              default_locale: 'en',
+              locales: ['en'],
+              customers_are: 'organisations',
+              cancel_url: 'https://billing.office.codonic.dev/cancel',
+            },
+            catalogue: { environment: 'live', version: 2, plans: [] },
+          }),
+      );
+      expect(liveApp.fakes.jobs.of('billing.read').at(-1)).toMatchObject({
+        payload: { org_id: codonic.id },
+        key: `billing.read:${codonic.id}`,
+      });
+    } finally {
+      await liveWorker.close();
+      await liveApp.close();
     }
-    world.answer(() => Response.json(nothing));
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['done']);
-    expect(await organization()).toMatchObject({ plan: 'internal' });
-  }, 20_000);
+  });
+});
 
-  it('has nothing to do where the platform assigned a plan since', async () => {
-    await world.worker.add('billing.period_end', { org_id });
-    expect(outcomes(await world.workThrough(), 'billing.period_end')).toEqual(['done']);
-    expect(world.asked).toEqual([]);
-    expect(await organization()).toMatchObject({ plan: 'solo' });
+describe('billing.forget', () => {
+  it('deletes a customer whose organization is gone, including one that opened a checkout page with no billing_ref', async () => {
+    const mill = await buildOrganization(app.build, { name: 'Mill' });
+    // Create a checkout session directly on NimerPay without writing billing_ref.
+    const res = await pay.fetch('https://sandbox.billing.office.codonic.dev/api/v1/checkout_sessions', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${pay.credential.api_key}`,
+        'idempotency-key': 'orphan-checkout',
+      },
+      body: JSON.stringify({
+        items: [{ key: 'solo', interval: 'month' }],
+        customer: { external_id: mill.id, email: 'mill@example.com', name: 'Mill' },
+        return_url: 'https://app.superseo.example/settings?section=billing',
+      }),
+    });
+    const { data } = (await res.json()) as { data: { url: string } };
+    await pay.completeCheckout(data.url);
+    await query('delete from organizations where id = $1', [mill.id]);
+
+    await worker.add('billing.forget', { organization_id: mill.id });
+    expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['done']);
+    const after = await pay.fetch(
+      `https://sandbox.billing.office.codonic.dev/api/v1/customers/ext%3A${mill.id}`,
+      { headers: { authorization: `Bearer ${pay.credential.api_key}` } },
+    );
+    expect(after.status).toBe(404);
+  });
+
+  it('cancels a running subscription before retrying when a payment is unresolved or disputed', async () => {
+    const { payment_id } = await buyPlan('solo');
+    await pay.dispute(payment_id, 'open');
+    await worker.add('billing.forget', { organization_id: org_id });
+    expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['tried_again']);
+
+    const check = await pay.fetch(
+      `https://sandbox.billing.office.codonic.dev/api/v1/customers/ext%3A${org_id}`,
+      { headers: { authorization: `Bearer ${pay.credential.api_key}` } },
+    );
+    const { data } = (await check.json()) as { data: { subscription: { cancel_at_period_end: boolean } } };
+    expect(data.subscription.cancel_at_period_end).toBe(true);
+
+    // Resolve the dispute and move to the next UTC day (new key!).
+    await pay.dispute(payment_id, 'won');
+    await app.clock.advance(day);
+    expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['done']);
+  });
+});
+
+describe('billing contact consumer', () => {
+  it('queues billing.read on member.role_set / member.remove only when billing_contact is set', async () => {
+    await query('update organizations set billing_contact = null where id = $1', [org_id]);
+    await app.as.owner.ok('member.role_set', {
+      membership_id: people.omar.membershipId,
+      role: 'member',
+    } as never);
+    await worker.add('event.dispatch');
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual([]);
+
+    await buyPlan('solo');
+    await worker.pool.query('delete from graphile_worker._private_jobs');
+    await app.as.owner.ok('member.role_set', {
+      membership_id: people.omar.membershipId,
+      role: 'admin',
+    } as never);
+    await worker.add('event.dispatch');
+    expect(outcomes(await workThrough(), 'billing.read')).toEqual(['done']);
   });
 });

@@ -48,19 +48,6 @@ export default screenWords('WeeklyReview', {
   'steps.note.none': 'nothing',
   'horizon.before': 'As it stands now',
 
-  // What a standing approval is called
-  'kind.post_api': 'Posts through the API',
-  'kind.reply_api': 'Replies in threads',
-  'kind.review_reply': 'Replies to store reviews',
-  'kind.email_first': 'First emails and follow-ups',
-  'kind.email_answer': 'Answers to email replies',
-  'kind.listing_change': 'Changes to a listing',
-  'kind.directory_form': 'Listings in directories',
-  'kind.browser_post': 'Posts through your browser',
-  'name.place': '{kind}, {product} in {place}',
-  'name.anywhere': '{kind}, {product}',
-  'name.no_product': 'a product that is no longer here',
-
   // 1. Went out by itself
   'out.title': 'What went out by itself',
   'out.count': { one: 'One item, in the order it left', other: 'All {count}, in the order they left' },
@@ -78,7 +65,10 @@ export default screenWords('WeeklyReview', {
   'out.all': 'All of it',
   'out.none': 'Nothing went out by itself in this week.',
   'out.proposed': 'Read what is proposed',
-  'out.opened': 'Three opened for a closer look',
+  'out.opened': {
+    one: 'One opened for a closer look',
+    other: '{count} opened for a closer look',
+  },
   'out.why.most_answered': 'Most answered',
   'out.why.removed': 'Removed',
   'out.why.drawn': 'Drawn at random',
@@ -86,8 +76,16 @@ export default screenWords('WeeklyReview', {
   'out.seen': 'Seen live {at}',
   'out.not_seen': 'Not seen live yet',
   'out.removed': 'Removed {at}',
-  'out.removed_by': 'Removed {at} by {who}',
-  'out.removed_rule': 'The rule: {rule}',
+  'out.subject': 'Subject: {subject}',
+  'out.answers_review': 'In reply to a review',
+  'out.answers_post': 'In reply to a post',
+  'out.answers_mail': 'In reply to an email',
+  'out.answers_stars': { one: '{count} star', other: '{count} stars' },
+  'out.answers_version': 'Version {version}',
+  'out.open_post': 'Open the post it answers',
+  'out.paused_already': 'Its standing approval is paused.',
+  'out.over_already': 'Its standing approval is no longer active.',
+  'out.see_standing': 'Open the standing approval',
   'out.answered': { one: 'one person answered', other: '{count} people answered' },
   'out.open': 'Open',
   'out.open_name': 'Open {name}',
@@ -197,6 +195,19 @@ export default screenWords('WeeklyReview', {
   'standing.asked': 'It was proposed on {at}.',
   'standing.leave_hint':
     'Its notices can be left until a day from the bell. It stays as it is until you act.',
+  'standing.leave': 'Leave it until',
+  'standing.leave_of': 'Leave it until: {title}',
+  'standing.leave_end': 'Stop leaving it',
+  'standing.leave_end_of': 'Stop leaving it: {title}',
+  'standing.leave_day': 'Until',
+  'standing.leave_about':
+    'Its notices stop nudging until that day. 28 days ahead at most. It stays as it is.',
+  'standing.leave_needs_day': 'Choose a day',
+  'standing.leave_do': 'Leave it until then',
+  'standing.leave_done': 'Left until {day}.',
+  'standing.leave_ended': 'Its notices nudge again.',
+  'standing.renew_until': 'New end date',
+  'standing.renew_hint': '28 days on by default. 90 days at most.',
   'standing.renew': 'Renew until {day}',
   'standing.renew_name': 'Renew until {day}: {name}',
   'standing.renewed': 'It is renewed.',
@@ -245,8 +256,20 @@ export default screenWords('WeeklyReview', {
   'yours.browser_name': 'Open the browser: {name}',
   'yours.today': 'Open on Today',
   'yours.today_name': 'Open on Today: {name}',
-  'yours.week':
-    'From {from} to {to}: {tasks} tasks, {itself} go out by themselves, {faster} would move faster with you.',
+  'yours.week_range': 'From {from} to {to}:',
+  'yours.week_tasks': { one: 'one task', other: '{count} tasks' },
+  'yours.week_itself': {
+    one: 'one goes out by itself',
+    other: '{count} go out by themselves',
+  },
+  'yours.week_faster': {
+    one: 'one would move faster with you',
+    other: '{count} would move faster with you',
+  },
+  'chart.words': {
+    one: 'One event happened across the week.',
+    other: '{count} events happened across the week.',
+  },
 
   // 7. After this review
   'after.title': 'After this review',

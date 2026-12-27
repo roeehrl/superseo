@@ -31,6 +31,18 @@ export function workflowProblems(file: string, text: string): string[] {
       );
     }
   }
+  for (const [, body = ''] of text.matchAll(/uses: docker\/setup-qemu-action@.*\n((?:[ ]{8,}.*\n)*)/g)) {
+    const match = /^\s+image:\s*(\S+)/m.exec(body);
+    if (!match || !/@sha256:[0-9a-f]{64}$/.test(match[1] ?? '')) {
+      problems.push(`${file} has setup-qemu-action without an image pinned by @sha256:...`);
+    }
+  }
+  for (const [, body = ''] of text.matchAll(/uses: docker\/setup-buildx-action@.*\n((?:[ ]{8,}.*\n)*)/g)) {
+    const match = /driver-opts:.*\bimage=(\S+)/m.exec(body);
+    if (!match || !/@sha256:[0-9a-f]{64}$/.test(match[1] ?? '')) {
+      problems.push(`${file} has setup-buildx-action without driver-opts image= pinned by @sha256:...`);
+    }
+  }
   return problems;
 }
 
@@ -42,9 +54,12 @@ export function imageProblems(file: string, text: string): string[] {
   );
   const stages = new Set([...text.matchAll(/^FROM .* AS (\S+)/gim)].map(([, name = '']) => name));
   const names = isDocker
-    ? [...text.matchAll(/^FROM (?:--\S+ )*(\S+)/gm)].map(([, name = '']) =>
-        name.replace(/^\$\{?(\w+)\}?$/, (_, arg) => args.get(arg) ?? ''),
-      )
+    ? [
+        ...[...text.matchAll(/^#\s*syntax=(\S+)/gm)].map(([, name = '']) => name),
+        ...[...text.matchAll(/^FROM (?:--\S+ )*(\S+)/gm)].map(([, name = '']) =>
+          name.replace(/^\$\{?(\w+)\}?$/, (_, arg) => args.get(arg) ?? ''),
+        ),
+      ]
     : [...text.matchAll(/^\s*image:\s*(\S+)/gm)].map(([, name = '']) => name);
   return names
     .filter(

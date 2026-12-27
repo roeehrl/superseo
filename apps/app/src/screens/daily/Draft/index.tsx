@@ -1,6 +1,7 @@
 /** Draft: `/drafts/:draft`. Chapter 18a section 8.4. */
 import { checkWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { WalkEnd } from '@superseo/screens/walk';
@@ -37,8 +38,12 @@ function useTitle(draft: Draft | null): string {
         ? t('draft.title.checking', { version: current.version })
         : t('draft.title.drafting');
     case 'flagged': {
-      const count = current === null ? 0 : stopsOf(current).length;
-      return count === 0 ? t('draft.title.not_run') : t('draft.title.flagged', { count });
+      if (current === null) return t('draft.title.not_run');
+      const count = stopsOf(current).length;
+      if (count > 0) return t('draft.title.flagged', { count });
+      return current.checks.some(({ state }) => state === 'fail')
+        ? t('draft.title.flagged', { count: 1 })
+        : t('draft.title.not_run');
     }
     case 'ready':
       return t('draft.title.ready');
@@ -77,6 +82,12 @@ function useWhyNotAsk(draft: Draft, version: Version | null): string | undefined
     return t('draft.request.not.flagged', {
       number: stop.check.number,
       check: checkWord(locale, stop.check.key),
+    });
+  const failed = version.checks.find(({ state }) => state === 'fail');
+  if (failed !== undefined)
+    return t('draft.request.not.flagged', {
+      number: failed.number,
+      check: checkWord(locale, failed.key),
     });
   if (version.check_state === 'checking') return t('draft.request.not.checking');
   if (version.check_state === 'not_run') return t('draft.request.not.not_run');
@@ -168,6 +179,7 @@ function OneDraft({ draft, acts }: { draft: Draft; acts: Acts }) {
     },
   );
   const requests = useReadPages('approval.list', { draft_id: draft.id }, { events: ['approval.*'] });
+  useEveryPage(requests);
   const place = venue.state === 'ready' ? venue.data : null;
   const fixes = { save: acts.save, confirm: acts.confirm };
   const canDiscard = draft.state !== 'approved' && draft.state !== 'sent' && draft.state !== 'discarded';

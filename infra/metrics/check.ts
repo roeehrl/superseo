@@ -12,7 +12,7 @@
  *   node infra/metrics/check.ts --given      the same, and one of those is a failure. For a release
  */
 import { execFileSync } from 'node:child_process';
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { all, others, programs } from './numbers.ts';
 
@@ -68,10 +68,16 @@ for (const file of globSync('infra/metrics/prometheus/rules/*.yml', { cwd: root 
     alerts.add(name);
     if (!/\blevel: (?:page|warn)\b/.test(rule)) say(`${file}: ${name} has no level`);
     if (!/\bsays: ./.test(rule)) say(`${file}: ${name} says nothing`);
-    const runbook = /\brunbook: (?:'([^']*)'|(.*?))(?:, says:.*| \})?$/m.exec(rule);
+    const runbook = /\brunbook: (?:'([^']*)'|(.*?))(?:, (?:runbook_file|says):.*| \})?$/m.exec(rule);
     const heading = runbook?.[1] ?? runbook?.[2];
     if (heading !== undefined && !runbooks.includes(heading)) {
       say(`${file}: ${name} names the runbook "${heading}", which section 13 does not have`);
+    }
+    const runbookFile = /\brunbook_file: ([a-z0-9-]+\.md)\b/.exec(rule)?.[1];
+    if (heading !== undefined && runbookFile === undefined) {
+      say(`${file}: ${name} has a runbook label but no runbook_file`);
+    } else if (runbookFile !== undefined && !existsSync(`${root}infra/runbooks/${runbookFile}`)) {
+      say(`${file}: ${name} names infra/runbooks/${runbookFile}, which does not exist`);
     }
     const cases = tests.filter((line) => line.includes(`alertname="${name}"`));
     if (!cases.some((line) => line.includes('exp_samples: []'))) say(`tests: ${name} is never quiet`);

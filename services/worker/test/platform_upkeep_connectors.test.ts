@@ -16,7 +16,24 @@ import { connectProvider } from '../src/testing.ts';
 import { createWorld, day, minute, outcomes, type World } from './platform_upkeep/world.ts';
 
 const org_id = codonic.id;
-const key = 'the-first-payment-key-of-the-platform';
+const key = 'np_test_first_payment_key_of_the_platform';
+const webhookSecret = `whsec_${Buffer.alloc(32, 7).toString('base64')}`;
+const productAnswer = {
+  environment: 'sandbox',
+  data: {
+    slug: 'superseo',
+    name: 'SuperSEO',
+    default_locale: 'en',
+    locales: ['en', 'he'],
+    customers_are: 'organisations',
+    cancel_url: 'https://sandbox.billing.office.codonic.dev/cancel',
+  },
+};
+const badKeyError = () =>
+  Response.json(
+    { environment: 'sandbox', error: { code: 'bad_api_key', message: `No such key: ${key}` } },
+    { status: 401 },
+  );
 let world: World;
 const query = async (text: string, values: unknown[] = []) =>
   (await world.app.database.pool('superseo_owner').query(text, values)).rows;
@@ -42,7 +59,7 @@ beforeAll(async () => {
 afterAll(() => world.close());
 beforeEach(async () => {
   await world.worker.pool.query('delete from graphile_worker._private_jobs');
-  world.answer(() => Response.json({ id: 'acc_superseo', name: 'SuperSEO' }));
+  world.answer(() => Response.json(productAnswer));
 });
 
 describe('connector.health_check', () => {
@@ -50,7 +67,7 @@ describe('connector.health_check', () => {
   const setKey = (api_key: string) =>
     world.app.staff.owner.ok('connector.key_set', {
       connector_id,
-      credential: { api_key, api_host: 'api.nimerpay.com' },
+      credential: { api_key, webhook_secret: webhookSecret },
     });
   const check = async () => {
     await world.worker.add('connector.health_check', { connector_id });
@@ -78,13 +95,13 @@ describe('connector.health_check', () => {
       'done',
     ]);
     expect(world.asked.map(({ method, url }) => `${method} ${url}`)).toEqual([
-      'GET https://api.nimerpay.com/v1/account',
+      'GET https://sandbox.billing.office.codonic.dev/api/v1/products/me',
     ]);
     expect(world.asked[0]?.headers.get('authorization')).toBe(`Bearer ${key}`);
     const now = world.app.clock.now();
     expect(await appRow(connector_id)).toMatchObject({
       health: 'answering',
-      health_detail: null,
+      health_detail: expect.stringContaining('It is the sandbox of NimerPay, product superseo.'),
       last_checked_at: now,
       recent_checks: [{ day: now.toISOString().slice(0, 10), checks: 1, failures: [] }],
     });
@@ -123,9 +140,7 @@ describe('connector.health_check', () => {
 
   it('says that the credential is refused, without the credential, and counts the days', async () => {
     await check();
-    world.answer(() =>
-      Response.json({ error: { code: 'bad_key', message: `No such key: ${key}` } }, { status: 401 }),
-    );
+    world.answer(badKeyError);
     expect(await check()).toEqual(['done']);
     const row = await appRow(connector_id);
     expect(row).toMatchObject({ health: 'failing', health_detail: expect.any(String) });
@@ -138,17 +153,18 @@ describe('connector.health_check', () => {
     world.answer(() => new Response('', { status: 503 }));
     expect(await check()).toEqual(['done']);
     expect(await appRow(connector_id)).toMatchObject({ health: 'failing' });
-    world.answer(() => Response.json({ id: 'acc_superseo', name: 'SuperSEO' }));
+    world.answer(() => Response.json(productAnswer));
     await check();
-    expect(await appRow(connector_id)).toMatchObject({ health: 'answering', health_detail: null });
+    expect(await appRow(connector_id)).toMatchObject({
+      health: 'answering',
+      health_detail: expect.stringContaining('It is the sandbox of NimerPay, product superseo.'),
+    });
   });
 
   it('goes on with the key from before for a day, and says so', async () => {
-    await setKey('the-second-key-with-a-slip');
+    await setKey('np_test_second_key_with_a_slip');
     world.answer(({ headers }) =>
-      headers.get('authorization') === `Bearer ${key}`
-        ? Response.json({ id: 'acc_superseo', name: 'SuperSEO' })
-        : Response.json({ error: { code: 'bad_key' } }, { status: 401 }),
+      headers.get('authorization') === `Bearer ${key}` ? Response.json(productAnswer) : badKeyError(),
     );
     await check();
     expect(await appRow(connector_id)).toMatchObject({
@@ -199,7 +215,7 @@ describe('connector.health_check', () => {
       await query("update provider_apps set set_at = set_at + interval '1 second' where id = $1", [
         connector_id,
       ]);
-      return Response.json({ error: { code: 'bad_key' } }, { status: 401 });
+      return badKeyError();
     });
     expect(await check()).toEqual(['done']);
     expect(await appRow(connector_id)).toMatchObject({ health: 'unknown', last_checked_at: null });

@@ -5,9 +5,11 @@
 #   infra/backup/bucket.sh --check                    from the server, with its key: a backup cannot be overwritten or
 #                                                     deleted
 #
-# A backup is locked for 35 days. Until then nobody can overwrite or delete it, not even with the key that is on the
-# server, so whoever takes the server over cannot take the backups too. A day later the bucket deletes it. The hashes of
-# the logs (log-hashes/) are locked for good, as the logs themselves have no end. They are a few hundred bytes a day.
+# A backup and a deletion record (deletions/) are locked for 35 days. Until then nobody can overwrite or delete them,
+# not even with the key that is on the server, so whoever takes the server over cannot take the backups or deletion
+# receipts too. A day later (36 days, to avoid racing the lock expiry at the 35-day boundary) the bucket deletes them.
+# The hashes of the logs (log-hashes/) are locked for good, as the logs themselves have no end. They are a few hundred
+# bytes a day.
 #
 # It asks for an API token of Cloudflare with the permission "Workers R2 Storage: Edit" for the account. It is not
 # shown and not kept. That token never goes to the server: it could take the lock away. The server's own key is made on
@@ -59,16 +61,19 @@ case "$(ask GET "/$bucket")" in
   *) fail "Cloudflare: $(head -c 400 "$work/answer")" ;;
 esac
 day=86400
-must 'Locked: database/ for 35 days, log-hashes/ for good' PUT "/$bucket/lock" "$(cat <<JSON
+must 'Locked: database/ and deletions/ for 35 days, log-hashes/ for good' PUT "/$bucket/lock" "$(cat <<JSON
 {"rules":[
   {"id":"backups","enabled":true,"prefix":"database/","condition":{"type":"Age","maxAgeSeconds":$((35 * day))}},
+  {"id":"deletions","enabled":true,"prefix":"deletions/","condition":{"type":"Age","maxAgeSeconds":$((35 * day))}},
   {"id":"log-hashes","enabled":true,"prefix":"log-hashes/","condition":{"type":"Indefinite"}}
 ]}
 JSON
 )"
-must 'Deleted: database/ after 36 days' PUT "/$bucket/lifecycle" "$(cat <<JSON
+must 'Deleted: database/ and deletions/ after 36 days' PUT "/$bucket/lifecycle" "$(cat <<JSON
 {"rules":[
   {"id":"backups","enabled":true,"conditions":{"prefix":"database/"},
+    "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":$((36 * day))}}},
+  {"id":"deletions","enabled":true,"conditions":{"prefix":"deletions/"},
     "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":$((36 * day))}}},
   {"id":"broken-uploads","enabled":true,"conditions":{"prefix":""},
     "abortMultipartUploadsTransition":{"condition":{"type":"Age","maxAge":$((7 * day))}}}

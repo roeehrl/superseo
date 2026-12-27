@@ -1,24 +1,25 @@
 /** "Leave it until" on a stop, and on an item that asks for a yes. The thing stays as it is. Chapter 28 section 8.2. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { dayIn, plusDays } from '@superseo/screens/records';
 import { Button, DateInput, Field, Modal, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { type Notice, noonOf } from './today.ts';
 
 const { useAct } = screenHooks('PhoneToday');
 
-const dayMs = 86_400_000;
 const longest = 28;
 const refresh = ['notification.list', 'approval.list', 'standing.list'] as const;
 
 function Ask({ notice, title, onClose }: { notice: Notice; title: string; onClose: () => void }) {
   const { t, format } = useWords();
-  const { clock, words } = useEngine();
+  const { clock, platform, words } = useEngine();
   const [until, setUntil] = useState('');
   const act = useAct('notification.snooze', { refresh: [...refresh] });
   useHold('dialog', true);
-  const dayAhead = (days: number) =>
-    new Date(clock.now().getTime() + days * dayMs).toISOString().slice(0, 10);
+  // `notification.snooze` interprets `until` in the caller's own time zone.
+  const today = dayIn(clock.now().getTime(), platform.device.timeZone);
+  const dayAhead = (days: number) => plusDays(today, days);
   const isDone = act.now.state === 'ok';
   return (
     <Modal

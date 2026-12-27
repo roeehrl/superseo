@@ -295,6 +295,16 @@ function Decide({ item, tell }: { item: FullItem; tell: (says: string) => void }
   const [asked, setAsked] = useState<Asked | null>(null);
   const accept = useAct('plan.item_accept', { refresh, onDone: () => tell(t('productPlan.act.accepted')) });
   const again = useAct('plan.replan', { refresh, onDone: () => tell(t('productPlan.act.planned')) });
+  const { whyNot: disputeWhyNot } = useAct('plan.item_dispute');
+  const { whyNot: withdrawWhyNot } = useAct('plan.item_withdraw');
+  const { whyNot: closeWhyNot } = useAct('plan.item_close');
+  const { whyNot: reviseWhyNot } = useAct('plan.item_revise');
+  const whyNotOf = {
+    dispute: disputeWhyNot,
+    withdraw: withdrawWhyNot,
+    close: closeWhyNot,
+    revise: reviseWhyNot,
+  } as const;
   const { state, id } = item;
   const isOpen = state === 'proposed' || state === 'accepted' || state === 'running' || state === 'disputed';
   const button = (what: Asked, operation: string, label: string, icon?: 'chat' | 'edit' | 'check') => (
@@ -302,6 +312,8 @@ function Decide({ item, tell }: { item: FullItem; tell: (says: string) => void }
       label={label}
       size="small"
       anchor={what}
+      disabled={whyNotOf[what] !== null}
+      reason={whyNotOf[what] ?? undefined}
       {...(icon === undefined ? {} : { icon })}
       call={{ operation, input: { item_id: id } }}
       onPress={() => setAsked(what)}
@@ -598,6 +610,7 @@ export function DecisionRecord({
   return (
     <Card
       title={t('productPlan.record.title')}
+      level={2}
       anchor="record"
       edge={item?.state === 'proposed' ? 'magenta' : 'line'}
       actions={

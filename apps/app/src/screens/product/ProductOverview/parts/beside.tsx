@@ -73,6 +73,7 @@ export function PlanCard({ product }: { product: Product }) {
   return (
     <Card
       title={t('productOverview.plan.title')}
+      level={2}
       anchor="plan"
       actions={
         <Button
@@ -239,6 +240,7 @@ export function Supervisor({ product }: { product: Product }) {
   return (
     <Card
       title={t('productOverview.agent.title')}
+      level={2}
       anchor="supervisor"
       actions={
         <Button

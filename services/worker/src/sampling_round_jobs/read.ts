@@ -9,6 +9,7 @@ import { type Selectable, sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import { GiveUpError, type Later, later } from '../define.ts';
 import { HeldError, heldBy } from '../gate.ts';
+import { settleAnswersEngineNames } from '../mechanism_checks.ts';
 import { matchOwn, type Names, placeOfName, plain, standsIn } from './names.ts';
 import { type ReaderForm, readerAsk, readerVersion } from './reader.ts';
 import { holdRound, hour, type OrgCall, orgOf, settle } from './rounds.ts';
@@ -288,6 +289,17 @@ async function secondPass(
     .where('org_id', '=', of.org_id)
     .where('id', '=', sample.id)
     .execute();
+  if (named === true && sample.prompt_id !== null) {
+    await settleAnswersEngineNames(
+      { ...call, orgId: of.org_id },
+      {
+        product_id: sample.product_id,
+        sample_id: sample.id,
+        prompt_id: sample.prompt_id,
+        engine: sample.engine,
+      },
+    );
+  }
   await afterReading(call, sample);
 }
 
