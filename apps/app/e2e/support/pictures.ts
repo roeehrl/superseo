@@ -218,9 +218,15 @@ async function captureEmails(browser: Browser, platform: Platform): Promise<void
     locale: 'en-GB',
     timezoneId: 'UTC',
   });
+  let previewHtml = '';
+  const previewUrl = `${origins.app}/__email_preview.html`;
+  await context.route(previewUrl, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: previewHtml }),
+  );
   const page = await context.newPage();
   for (const [name, html] of Object.entries(rendered)) {
-    await page.setContent(html, { waitUntil: 'load' });
+    previewHtml = html.replace('</head>', '<link rel="stylesheet" href="/fonts/fonts.css"></head>');
+    await page.goto(previewUrl, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const shot = await page.screenshot({ animations: 'disabled', caret: 'hide' });
     saveThumbnail(`emails/${name}.png`, shot, 2);

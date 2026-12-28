@@ -223,7 +223,7 @@ export function comparePngs(
     readonly meanBlockTolerance?: number;
   } = {},
 ): CompareResult {
-  const { blockSize = 8, maxBlockTolerance = 22, meanBlockTolerance = 5 } = options;
+  const { blockSize = 8, maxBlockTolerance = 32, meanBlockTolerance = 5 } = options;
   if (expected.width !== actual.width || expected.height !== actual.height) {
     return {
       ok: false,

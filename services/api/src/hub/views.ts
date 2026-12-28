@@ -307,12 +307,19 @@ export function createViews(parts: { redis: Redis; clock: Clock }): Views {
       const leave = await bus.subscribe(key, () => bell.ring());
       try {
         await redis.set(key, `open ${keyOf(owner)} ${view.id}`, 'PX', intentLasts + 5_000);
-        await tell(owner, {
-          type: 'intent',
-          view_id: view.id,
-          intent: { ...intent, agent: { name: view.link.name, login_id: view.link.login_id } },
-        });
-        await bell.wait(intentLasts, new AbortController().signal);
+        const stop = new AbortController();
+        const waiting = bell.wait(intentLasts, stop.signal);
+        try {
+          await tell(owner, {
+            type: 'intent',
+            view_id: view.id,
+            intent: { ...intent, agent: { name: view.link.name, login_id: view.link.login_id } },
+          });
+          await waiting;
+        } finally {
+          stop.abort();
+          await waiting;
+        }
         // Read and gone in one step: an answer that comes now is too late, and its page does not move.
         const left = await redis.getdel(key);
         if (left === null || left.startsWith('open ')) return { view, answer: 'timeout', result: null };

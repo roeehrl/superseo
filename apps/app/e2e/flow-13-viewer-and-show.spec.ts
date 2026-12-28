@@ -318,11 +318,18 @@ function isLongLivedStream(request: Request): boolean {
   );
 }
 
-/** Tracks non-stream requests because open SSE `/live` streams prevent Playwright `networkidle` from ever settling. */
+function isTrackedApiRequest(request: Request): boolean {
+  const type = request.resourceType();
+  if (type !== 'fetch' && type !== 'xhr') return false;
+  if (request.method() === 'OPTIONS') return false;
+  return !isLongLivedStream(request);
+}
+
+/** Tracks non-stream API requests because open SSE `/live` streams prevent Playwright `networkidle` from ever settling. */
 function trackInFlightReads(page: Page): Set<Request> {
   const inFlight = new Set<Request>();
   page.on('request', (request) => {
-    if (!isLongLivedStream(request)) inFlight.add(request);
+    if (isTrackedApiRequest(request)) inFlight.add(request);
   });
   page.on('requestfinished', (request) => {
     inFlight.delete(request);
@@ -336,24 +343,29 @@ function trackInFlightReads(page: Page): Set<Request> {
 async function waitForReadsToSettle(
   page: Page,
   inFlight: Set<Request>,
-  { timeoutMs = 5_000 } = {},
+  { timeoutMs = 2_000 } = {},
 ): Promise<void> {
   const deadline = performance.now() + timeoutMs;
   while (performance.now() < deadline && !page.isClosed()) {
     if (inFlight.size > 0) {
+      const remaining = Math.max(1, Math.ceil(deadline - performance.now()));
       await new Promise<void>((resolve) => {
+        const timeout = AbortSignal.timeout(remaining);
         const done = () => {
-          if (inFlight.size === 0 || page.isClosed()) {
+          if (inFlight.size === 0 || page.isClosed() || timeout.aborted) {
             page.off('requestfinished', done);
             page.off('requestfailed', done);
             page.off('close', done);
+            timeout.removeEventListener('abort', done);
             resolve();
           }
         };
         page.on('requestfinished', done);
         page.on('requestfailed', done);
         page.on('close', done);
+        timeout.addEventListener('abort', done, { once: true });
       });
+      if (performance.now() >= deadline) return;
       continue;
     }
     await page.evaluate(
