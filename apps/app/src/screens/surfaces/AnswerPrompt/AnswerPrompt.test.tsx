@@ -297,6 +297,7 @@ describe('AnswerPrompt', () => {
     expect(page.getByText('rate_limited')).toBeTruthy();
     expect(page.getByText('Extra')).toBeTruthy();
     expect(page.getByText('Different products or order named.')).toBeTruthy();
+    expect(page.getAllByText(/Accurate/).length).toBeGreaterThan(0);
     expect(page.getByText(/Decided without you/i)).toBeTruthy();
     fireEvent.click(page.getByTestId('undo-set-release'));
     await waitFor(() => {

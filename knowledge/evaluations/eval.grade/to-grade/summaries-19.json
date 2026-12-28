@@ -8,14 +8,14 @@
     "answer": "{\"claim\":null}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["summaries"],

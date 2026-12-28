@@ -8,14 +8,14 @@
     "answer": "It is not known whether cloners dropped. The last reading is of 5 January: 212 unique cloners in 14 days (GitHub). Since 6 January nothing could be read, because the credential of the connection expired.\n\nGitHub keeps 14 days. If you renew the connection before 19 January, no day is lost."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

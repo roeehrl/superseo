@@ -85,6 +85,7 @@ describe('POST /hooks/github', () => {
       issuesSince('2026-12-16T00:00:00Z', [
         github.issue(12, { created_at: '2027-01-11T08:00:00Z', comments: 0 }),
       ]),
+      issuesSince('2026-10-15T00:00:00Z', []),
       discussions(),
       releases(),
     );

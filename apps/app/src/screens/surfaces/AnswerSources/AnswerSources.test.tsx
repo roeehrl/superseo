@@ -1,3 +1,4 @@
+import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { planItemSchema } from '@superseo/api-contract/ops/main/plan';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { citedSourceSchema, sampleShareSchema } from '@superseo/api-contract/ops/main/sample';
@@ -145,6 +146,7 @@ const answers: Answers<'main'> = {
   'source.audit_get': ok(
     sample('source.audit_get', { audit: null, findings: [], findings_total: 0, speed: [] }),
   ),
+  'metric.query': ok(sample('metric.query', { items: [], next_cursor: null })),
   'source.finding_list': ok(
     sample('source.finding_list', {
       items: [
@@ -495,5 +497,48 @@ describe('AnswerSources', () => {
       expect(drawn.api.callsOf('venue.listing_list').length).toBeGreaterThan(listingsBefore);
       expect(drawn.api.callsOf('plan.get').length).toBeGreaterThan(planBefore);
     });
+  });
+
+  it('shows site.ai_fetches counts per crawler and avoids falling back to robotsFindings[0]', async () => {
+    await renderScreen('AnswerSources', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [
+              {
+                ...record(metricValueSchema, {
+                  metric: 'site.ai_fetches',
+                  value: 342,
+                  dimensions: { agent: 'OAI-SearchBot' },
+                  state: 'ok',
+                }),
+                series: null,
+              },
+            ],
+            next_cursor: null,
+          }),
+        ),
+        'source.finding_list': ok(
+          sample('source.finding_list', {
+            items: [
+              record(findingSchema, {
+                id: findingId1,
+                engine: 'answers',
+                check: 'robots',
+                result: 'fail',
+                what: 'GPTBot is disallowed in robots.txt.',
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText('342')).toBeTruthy();
+    // Only GPTBot matches the single robots fail finding; other crawlers remain Not checked yet.
+    expect(page.getAllByText('Blocked')).toHaveLength(1);
+    expect(page.getAllByText('Not checked yet').length).toBeGreaterThan(0);
   });
 });

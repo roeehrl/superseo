@@ -291,7 +291,7 @@ describe('AdminSupport', () => {
   it('avoids duplicate open-session anchors in SessionDrawer and handles past drawer', async () => {
     const drawn = await draw({}, { params: { session: sessionOpen } });
     expect(page.getByTestId('session-drawer')).not.toBeNull();
-    expect(page.getAllByTestId(`banner-${sessionOpen}`)).toHaveLength(1);
+    expect(page.getAllByTestId(`open-session-${sessionOpen}`)).toHaveLength(1);
     expect(page.getAllByTestId('end-session')).toHaveLength(1);
     expect(page.getByTestId('drawer-open-note')).not.toBeNull();
     drawn.unmount();
@@ -319,6 +319,6 @@ describe('AdminSupport', () => {
       ends_at: '2020-01-01T00:00:00.000Z',
     });
     await draw({ 'support.view_as_list': listOf([expired], [expired]) });
-    expect(page.getByTestId(`banner-${sessionOpen}`).textContent).toContain('Time ran out');
+    expect(page.getByTestId(`open-session-${sessionOpen}`).textContent).toContain('Time ran out');
   });
 });

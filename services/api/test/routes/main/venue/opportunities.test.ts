@@ -597,6 +597,33 @@ describe('venue.opportunity_queue', () => {
     });
   });
 
+  test('ignores base venue route and tier when per-account autopost is on', async () => {
+    const site = await redditSite();
+    const inside = await place({
+      network: 'reddit',
+      community: 'r/autopost_override',
+      name: 'r/autopost_override',
+      reply_route: 'by_hand',
+      text_tier: 'assisted_draft',
+    });
+    const ours = await account(site.id);
+    await buildBrowserProfile(app.build, { org_id, account_id: ours.id, state: 'ready' });
+    await app.as.admin.ok('venue.autopost_set', { venue_id: site.id, account_id: ours.id, is_on: true });
+    const row = await conversation({ venue_id: inside.id });
+    await tie(row, ours.id);
+    const agent = app.platformAgent('supervisor', { productId: row.product_id });
+    const queued = await agent.ok('venue.opportunity_queue', {
+      opportunity_id: row.id,
+      fit: 0.9,
+      route: 'by_hand',
+      text_tier: 'assisted_draft',
+    });
+    expect(await app.find('tasks', queued.task.id)).toMatchObject({
+      route: 'browser',
+      text_tier: 'draft_ok',
+    });
+  });
+
   test('makes the task as the rulebook has it now, and moves the conversation', async () => {
     const venue = await place({ name: 'A forum', reply_route: 'api', text_tier: 'draft_ok' });
     const row = await conversation({

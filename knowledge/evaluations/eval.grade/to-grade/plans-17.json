@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"test_level\",\"campaign_id\":null,\"surface\":\"stores\",\"kind\":\"test\",\"sentence\":\"The test of the first two screenshots is won: the new ones bring more installs than the old ones.\",\"slots\":[],\"rows\":[\"t1\"],\"mechanism\":\"\",\"confidence\":\"measured\",\"confidence_reason\":\"The test was read on its last day, and its range holds zero.\",\"other_explanations\":[\"With so few visitors only a large difference would have shown.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

@@ -142,9 +142,10 @@ export async function decideItem(desk: Desk, item: ReleaseItem, appOrigin: strin
   const older = await withdrawOlder(desk, stored, hash);
   // A text that failed is only there to be read. The yes to it is refused until a person has accepted the flag.
   const failed = stopping(checks);
+  const judged = await judge(desk, { item: stored, operation, facts, checks, counts: true });
   const verdict: Verdict =
     failed === undefined
-      ? named(stored, checks, await judge(desk, { item: stored, operation, facts, checks, counts: true }))
+      ? named(stored, checks, judged)
       : { outcome: 'wait', wait: { because: 'check', check: failed.check } };
   const row = await store(desk, stored, hash, operation, verdict);
   await replacedBy(desk, older, row.id);
@@ -218,7 +219,12 @@ async function releaseWaiting(
 }
 
 /** Judges a request that waits once more. Null: it cannot leave today, and nothing about it changes. */
-async function judgeWaiting(desk: Desk, row: ApprovalRow, reading?: Reading): Promise<Verdict | null> {
+async function judgeWaiting(
+  desk: Desk,
+  row: ApprovalRow,
+  reading?: Reading,
+  counts = reading?.said === 'disagreed',
+): Promise<Verdict | null> {
   const item = aboutRow(row);
   const facts = await readFacts(desk.trx, desk.orgId, item);
   const fit = await checkFit(desk.trx, desk.orgId, item, facts, desk.now).catch((error: unknown) => {
@@ -232,7 +238,7 @@ async function judgeWaiting(desk: Desk, row: ApprovalRow, reading?: Reading): Pr
     facts,
     checks: fit,
     approval_id: row.id,
-    counts: reading?.said === 'disagreed',
+    counts,
     ...(reading === undefined ? {} : { reading }),
   });
 }
@@ -334,8 +340,13 @@ export async function finishReading(
 
   await readerDone(desk, draftId);
   const released: string[] = [];
+  let missCounted = false;
   for (const row of rows) {
-    const verdict = await judgeWaiting(desk, row, reading);
+    const shouldCount = reading?.said === 'disagreed' && !missCounted;
+    const verdict = await judgeWaiting(desk, row, reading, shouldCount);
+    if (shouldCount && verdict?.outcome === 'wait' && verdict.wait.because === 'second_reader') {
+      missCounted = true;
+    }
     if (verdict?.outcome === 'release') {
       const { standing, leaves_at } = verdict;
       const born = await releaseWaiting(desk, row, aboutRow(row), standing, leaves_at, reading);

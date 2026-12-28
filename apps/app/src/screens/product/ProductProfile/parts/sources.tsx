@@ -328,6 +328,8 @@ function OneSource({
             label={t('productProfile.source.again')}
             icon="refresh"
             size="small"
+            disabled={product.state === 'archived'}
+            reason={product.state === 'archived' ? t('productProfile.archived.about') : undefined}
             anchor="read-again"
           />
           <ActButton
@@ -337,6 +339,8 @@ function OneSource({
             icon="trash"
             size="small"
             kind="danger"
+            disabled={product.state === 'archived'}
+            reason={product.state === 'archived' ? t('productProfile.archived.about') : undefined}
             anchor="remove-source"
           />
         </Row>
@@ -399,8 +403,12 @@ export function Sources({
           icon="plus"
           size="small"
           anchor="open-add-source"
-          disabled={addWhyNot !== null}
-          reason={addWhyNot ?? undefined}
+          disabled={product.state === 'archived' || addWhyNot !== null}
+          reason={
+            (product.state === 'archived' ? t('productProfile.archived.about') : undefined) ??
+            addWhyNot ??
+            undefined
+          }
           call={{ operation: 'source.add', input: { product_id: product.id } }}
           onPress={() => setAdding(true)}
         />

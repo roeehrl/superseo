@@ -112,6 +112,48 @@ describe('a sentence', () => {
     expect(made.sentence).toBe('The rate is 18%, +8 points.');
   });
 
+  test('formats before slot with previous window counts when below 100 base', async () => {
+    const product = await oldProduct(app);
+    const asked = await prompts(app, product.id, 1);
+    await answers(app, product.id, asked, '2026-12-01', () => 2, ['chatgpt']);
+    await answers(app, product.id, asked, '2027-01-05', () => 6, ['chatgpt']);
+    const { lineage } = await app.as.viewer.ok('metric.get', {
+      metric: 'answers.named',
+      product_id: product.id,
+      dimensions: { engine: 'chatgpt', prompt: asked[0]?.id ?? '' },
+    });
+    const made = await save({
+      ...words(lineage),
+      product_id: product.id,
+      surface: 'answers',
+      kind: 'no_change',
+      confidence: 'possible',
+      sentence: 'It moved from {before} to {now}.',
+      slots: [
+        { slot: 'before', lineage, value: 'before' },
+        { slot: 'now', lineage, value: 'now' },
+      ],
+      evidence: [lineage],
+    });
+    expect(made.sentence).toBe('It moved from 2 of 8 to 6 of 8.');
+    // Single-prompt answer move must not earn `measured` confidence (requires >= 10 pooled needs).
+    await expect(
+      refused({
+        ...words(lineage),
+        product_id: product.id,
+        surface: 'answers',
+        kind: 'change',
+        confidence: 'measured',
+        sentence: 'It moved from {before} to {now}.',
+        slots: [
+          { slot: 'before', lineage, value: 'before' },
+          { slot: 'now', lineage, value: 'now' },
+        ],
+        evidence: [lineage],
+      }),
+    ).resolves.toMatchObject(invalid('confidence'));
+  });
+
   test('and every other text of it take a number from a slot, which is read again too', async () => {
     const { product, clicks, sessions } = await grown(app);
     const made = await save({

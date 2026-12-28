@@ -41,33 +41,40 @@ function AdminRulebook() {
       events: ['venue.check_due', 'venue.verified', 'venue.provisional', 'venue.changed', 'venue.unverified'],
     },
   );
+  const isFiltered = params.filter === 'due' || params.filter === 'changed';
+  const allList = useReadPages('venue.list', isFiltered ? { limit: 200 } : null, {
+    events: ['venue.check_due', 'venue.verified', 'venue.provisional', 'venue.changed', 'venue.unverified'],
+  });
   const isKnown = useEveryPage(list);
+  const isAllLoaded = useEveryPage(allList);
+  const isAllKnown = isFiltered ? isAllLoaded : isKnown;
   const rows = list.items;
-  const waitingChanges = list.beside?.waiting_changes ?? [];
-  const datedChanges = list.beside?.dated_changes ?? [];
+  const summaryRows = isFiltered ? allList.items : rows;
+  const waitingChanges = (isFiltered ? allList.beside?.waiting_changes : list.beside?.waiting_changes) ?? [];
+  const datedChanges = (isFiltered ? allList.beside?.dated_changes : list.beside?.dated_changes) ?? [];
 
-  const networks = rows.filter((r) => r.is_network).length;
-  const communities = rows.length - networks;
-  const verified = rows.filter((r) => r.verification.state === 'verified').length;
-  const due = rows.filter(
+  const networks = summaryRows.filter((r) => r.is_network).length;
+  const communities = summaryRows.length - networks;
+  const verified = summaryRows.filter((r) => r.verification.state === 'verified').length;
+  const due = summaryRows.filter(
     (r) => r.verification.state === 'due' || r.verification.state === 'unverified',
   ).length;
-  const overdue = rows.filter((r) => r.is_overdue || r.verification.state === 'unverified').length;
+  const overdue = summaryRows.filter((r) => r.is_overdue || r.verification.state === 'unverified').length;
   const provisional = waitingChanges.filter((c) => c.is_provisional).length;
-  const overridesCount = rows.reduce(
+  const overridesCount = summaryRows.reduce(
     (sum, r) => sum + r.overrides.routes + r.overrides.tighter + r.overrides.paused,
     0,
   );
   // Per-place max until the API returns a deduplicated cross-venue organization count.
-  const overrideOrgs = rows.reduce((max, r) => Math.max(max, r.overrides.organizations), 0);
+  const overrideOrgs = summaryRows.reduce((max, r) => Math.max(max, r.overrides.organizations), 0);
 
   const title =
-    !isKnown && list.state === 'loading'
+    !isAllKnown && (isFiltered ? allList.state === 'loading' : list.state === 'loading')
       ? t('adminRulebook.title.loading')
-      : rows.length === 0
+      : summaryRows.length === 0
         ? t('adminRulebook.title.empty')
         : t('adminRulebook.title.summary', {
-            total: rows.length,
+            total: summaryRows.length,
             due,
             changes: waitingChanges.length,
           });
@@ -110,20 +117,22 @@ function AdminRulebook() {
           {
             key: 'places',
             label: t('adminRulebook.kpi.places'),
-            value: isKnown ? format.number(rows.length) : '—',
+            value: isAllKnown ? format.number(summaryRows.length) : '—',
             source: t('adminRulebook.kpi.places_note', { networks, communities }),
           },
           {
             key: 'verified',
             label: t('adminRulebook.kpi.verified'),
-            value: isKnown ? format.number(verified) : '—',
-            unit: isKnown ? t('adminRulebook.kpi.verified_unit', { total: rows.length }) : undefined,
+            value: isAllKnown ? format.number(verified) : '—',
+            unit: isAllKnown
+              ? t('adminRulebook.kpi.verified_unit', { total: summaryRows.length })
+              : undefined,
             drawing:
-              isKnown && rows.length > 0 ? (
+              isAllKnown && summaryRows.length > 0 ? (
                 <Progress
                   label={t('adminRulebook.kpi.verified')}
-                  share={verified / rows.length}
-                  value={`${verified} / ${rows.length}`}
+                  share={verified / summaryRows.length}
+                  value={`${verified} / ${summaryRows.length}`}
                   state="fair"
                 />
               ) : undefined,
@@ -132,7 +141,7 @@ function AdminRulebook() {
           {
             key: 'due',
             label: t('adminRulebook.kpi.due'),
-            value: isKnown ? format.number(due) : '—',
+            value: isAllKnown ? format.number(due) : '—',
             source: t('adminRulebook.kpi.due_note', { overdue }),
           },
           {
@@ -144,7 +153,7 @@ function AdminRulebook() {
           {
             key: 'overrides',
             label: t('adminRulebook.kpi.overrides'),
-            value: isKnown ? format.number(overridesCount) : '—',
+            value: isAllKnown ? format.number(overridesCount) : '—',
             source: t('adminRulebook.kpi.overrides_note', { orgs: overrideOrgs }),
           },
         ]}
@@ -175,7 +184,7 @@ function AdminRulebook() {
         }
       >
         <Stack gap={16}>
-          <ScheduleCard rows={rows} />
+          <ScheduleCard rows={summaryRows} />
           <DatedChangesCard changes={datedChanges} />
         </Stack>
       </MainAside>

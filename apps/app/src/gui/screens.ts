@@ -74,6 +74,8 @@ export interface ScreenShape {
   readonly frame: 'main' | 'bare' | 'phone';
   /** The phone app takes no part in showing (D36). */
   readonly agentMayShow: boolean;
+  /** Whether the screen registers a live agent view. Defaults to `shell !== 'phone'`. */
+  readonly registersView?: boolean;
   /** The words the agent bar adds after "is showing you". */
   readonly agentBar: string | null;
   /** The test ids an agent may anchor a mark to. A part in angle brackets is filled with the record's own. */
@@ -349,6 +351,8 @@ export const screens = [
         type: 'enum',
         values: ['awaiting_reply', 'needs_reading', 'needs_answer', 'answer_waiting', 'handled', 'closed'],
       },
+      { name: 'is_complaint', in: 'query', type: 'boolean' },
+      { name: 'is_hostile', in: 'query', type: 'boolean' },
       { name: 'product', in: 'query', type: 'key' },
     ],
     role: 'viewer',
@@ -707,6 +711,7 @@ export const screens = [
     mockup: 'mockups/screens/start/Onboard4Plan.html',
     operations: [
       'plan.get',
+      'product.get',
       'budget.get',
       'decision.list',
       'plan.item_accept',
@@ -1109,6 +1114,7 @@ export const screens = [
       'source.page_list',
       'source.audit_get',
       'source.finding_list',
+      'metric.query',
       'source.pull_request_list',
       'plan.get',
       'metric.earned_link_list',
@@ -1178,6 +1184,7 @@ export const screens = [
       'sample.named_update',
       'sample.set_get',
       'sample.set_release',
+      'metric.annotation_list',
       'sample.schedule_get',
       'sample.round_get',
     ],
@@ -1218,6 +1225,7 @@ export const screens = [
       'sample.get',
       'sample.source_list',
       'sample.share',
+      'sample.verdict_set',
       'sample.prompt_list',
       'sample.set_get',
       'sample.run',
@@ -1271,6 +1279,7 @@ export const screens = [
       'sample.share',
       'source.audit_get',
       'source.finding_list',
+      'metric.query',
       'plan.get',
       'knowledge.get',
       'plan.item_accept',
@@ -1302,6 +1311,9 @@ export const screens = [
     operations: [
       'source.trial_list',
       'source.install_list',
+      'source.audit_get',
+      'source.finding_list',
+      'venue.listing_list',
       'source.pull_request_list',
       'source.trial_get',
       'metric.query',
@@ -1395,8 +1407,10 @@ export const screens = [
       'metric.query',
       'metric.annotation_list',
       'task.list',
+      'task.get',
       'source.audit_get',
       'source.finding_list',
+      'metric.query',
       'draft.list',
       'standing.list',
       'venue.listing_list',
@@ -2461,9 +2475,10 @@ export const screens = [
     powerMode: false,
     shell: 'desktop',
     frame: 'main',
-    agentMayShow: true,
-    agentBar: 'the session that waits for you',
-    marks: ['step-<n>', 'take-over', 'task', 'sites'],
+    agentMayShow: false,
+    registersView: false,
+    agentBar: null,
+    marks: [],
     mockup: 'mockups/screens/setup/BrowserSession.html',
     operations: [
       'browser.session_get',
@@ -2799,7 +2814,7 @@ export const screens = [
     agentBar: null,
     marks: [],
     mockup: 'mockups/screens/phone/PhoneApproval.html',
-    operations: ['approval.get', 'draft.get', 'approval.give', 'approval.send_back'],
+    operations: ['approval.list', 'approval.get', 'draft.get', 'approval.give', 'approval.send_back'],
     source: '18b §6.2',
     tab: 'approvals',
     mirrors: 'ApprovalDetail',
@@ -2812,8 +2827,8 @@ export const screens = [
     sentence:
       'Take over a held browser session for the one step only a person can do, such as a code sent by SMS, a CAPTCHA or a device approval, and hand it back.',
     params: [{ name: 'session', in: 'path', type: 'id', required: true }],
-    role: 'member',
-    actsAs: null,
+    role: 'viewer',
+    actsAs: 'member',
     powerMode: false,
     shell: 'phone',
     frame: 'phone',
@@ -2843,8 +2858,8 @@ export const screens = [
       { name: 'draft', in: 'path', type: 'id', required: true },
       { name: 'walk', in: 'query', type: 'enum', values: ['queue', 'approvals'] },
     ],
-    role: 'member',
-    actsAs: null,
+    role: 'viewer',
+    actsAs: 'member',
     powerMode: false,
     shell: 'phone',
     frame: 'phone',

@@ -3,12 +3,13 @@
  * text that would leave under a standing approval. It gives no approval. Its answer is one of the conditions
  * that the release step checks.
  */
+import { secondReader } from '@superseo/api-contract/manifest/model-tasks';
 import { type ModelAnswer, ModelError, type ModelPort } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import { reasonOf } from './checks/fact-sheet.ts';
-import { partNote, referenceBlocks, textBlocks } from './checks/reviewer.ts';
-import type { CheckInput } from './input.ts';
+import { partNote, referenceBlocks, textBlocks, withPlatformLayers } from './checks/reviewer.ts';
+import { type CheckInput, partsOf } from './input.ts';
 import { fenceWhole } from './outside/fence.ts';
 
 const secondAnswer = z.object({
@@ -90,6 +91,11 @@ export async function readAgain(
     readonly scope: string;
     /** The writer's own, or for a member's text the one that ran the Reviewer on it. */
     readonly notProvider: string | null;
+    /** Active platform instruction layers 1 and 2 loaded from the database. */
+    readonly platformLayers?: readonly { readonly text: string; readonly cache?: boolean }[];
+    /** Cumulative spend already charged before this call, and ceiling (defaults to $0.03). */
+    readonly spentMicros?: number;
+    readonly budgetMicros?: number;
   },
 ): Promise<SecondReading> {
   const { input, brief, scope, notProvider, orgId } = about;
@@ -101,6 +107,17 @@ export async function readAgain(
     const reason = 'It is not known which provider read or wrote this text';
     return { said: 'not_run', reason, words: [], cost_micros: 0 };
   }
+  const budgetMicros = about.budgetMicros ?? secondReader.budget_micros;
+  const spent = about.spentMicros ?? 0;
+  if (spent >= budgetMicros) {
+    return {
+      said: 'not_run',
+      because: 'budget',
+      reason: 'The second reader budget ceiling ($0.03) is spent',
+      words: [],
+      cost_micros: spent,
+    };
+  }
   const before = [
     ...mark('scope', 'the standing approval', scope, input.now),
     ...mark('brief', 'the task', brief.lines.join('\n'), input.now),
@@ -109,47 +126,44 @@ export async function readAgain(
     ),
     ...referenceBlocks(input),
   ];
-  let cost = 0;
-  let agreed: Pick<SecondReading, 'reason' | 'words' | 'call_id'> = {
-    reason: 'The text is empty',
-    words: [],
-  };
-  const parts = textBlocks(input);
-  for (const [at, part] of parts.entries()) {
-    let answer: ModelAnswer<z.infer<typeof secondAnswer>>;
-    try {
-      answer = await model.ask({
-        task: 'reviewer.second',
-        org_id: orgId,
-        product_id: input.product.id,
-        system: [{ text: instructions, cache: true }],
-        messages: [
-          {
-            role: 'user',
-            text: [
-              ...before,
-              part,
-              ...partNote(at, parts.length),
-              'Would a careful person let this out as written? Answer agree or disagree.',
-            ].join('\n\n'),
-          },
-        ],
-        output: secondAnswer,
-        not_providers: [notProvider],
-      });
-    } catch (error) {
-      if (!(error instanceof ModelError)) throw error;
-      // Also a refusal and an answer of no valid shape: it could not run, and that never counts as a yes.
-      const because = error.kind === 'budget' ? { because: error.kind } : {};
-      return { said: 'not_run', ...because, reason: reasonOf(error), words: [], cost_micros: cost };
-    }
-    const { call_id } = answer;
-    const { answer: said, reason, words } = answer.output;
-    if (answer.provider === notProvider) throw new Error('The second reader ran on the provider it may not');
-    cost += answer.cost_micros;
-    if (said !== 'agree') return { said: 'disagreed', reason, words, call_id, cost_micros: cost };
-    agreed = { reason, words, call_id };
+  const parts = partsOf(input).length === 0 ? [] : textBlocks(input);
+  if (parts.length === 0) {
+    return { said: 'not_run', reason: 'The text is empty', words: [], cost_micros: spent };
   }
-  // Every part was agreed to.
-  return { said: 'agreed', ...agreed, cost_micros: cost };
+  // Combine all text parts into one reviewer.second call (22 section 1.6 and section 10.1).
+  const combined =
+    parts.length === 1 ? parts : parts.flatMap((part, at) => [part, ...partNote(at, parts.length)]);
+  const system = withPlatformLayers(about.platformLayers, instructions);
+  let answer: ModelAnswer<z.infer<typeof secondAnswer>>;
+  try {
+    answer = await model.ask({
+      task: 'reviewer.second',
+      org_id: orgId,
+      product_id: input.product.id,
+      system,
+      messages: [
+        {
+          role: 'user',
+          text: [
+            ...before,
+            ...combined,
+            'Would a careful person let this out as written? Answer agree or disagree.',
+          ].join('\n\n'),
+        },
+      ],
+      output: secondAnswer,
+      not_providers: [notProvider],
+    });
+  } catch (error) {
+    if (!(error instanceof ModelError)) throw error;
+    // Also a refusal and an answer of no valid shape: it could not run, and that never counts as a yes.
+    const because = error.kind === 'budget' ? { because: error.kind } : {};
+    return { said: 'not_run', ...because, reason: reasonOf(error), words: [], cost_micros: spent };
+  }
+  const { call_id } = answer;
+  const { answer: said, reason, words } = answer.output;
+  if (answer.provider === notProvider) throw new Error('The second reader ran on the provider it may not');
+  const cost = spent + answer.cost_micros;
+  if (said !== 'agree') return { said: 'disagreed', reason, words, call_id, cost_micros: cost };
+  return { said: 'agreed', reason, words, call_id, cost_micros: cost };
 }

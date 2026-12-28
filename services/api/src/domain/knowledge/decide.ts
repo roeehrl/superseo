@@ -598,6 +598,7 @@ export async function rollBack(ctx: WriteContext, { proposal_id, reason }: Admin
   for (const back of edited) await restoreItem(ctx, back, row.id);
   for (const id of added) await retireItem(ctx, id, { reason: null, note: reason, replacedBy: null });
   const shown = await rowOf(ctx, row.id);
+  await tellLesson(ctx, row);
   const playbook_drafts = await openDrafts(ctx, {
     itemIds: [...edited.map(({ item }) => item.id), ...added],
     offered: retired,

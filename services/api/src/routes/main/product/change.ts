@@ -4,6 +4,7 @@ import type { ProductState } from '@superseo/api-contract/manifest/machines/prod
 import { refuse } from '@superseo/api-contract/ops';
 import contracts from '@superseo/api-contract/ops/main/product';
 import { mainPart } from '../../../declare.ts';
+import { withdrawItem } from '../../../domain/planning/index.ts';
 import {
   about,
   costOfLearning,
@@ -102,6 +103,21 @@ export const change = mainPart(contracts, {
           .where('id', '=', product.id)
           .execute();
         ctx.audit({ details: { changed } });
+        if (changed.includes('type')) {
+          const openItems = await ctx.trx
+            .selectFrom('plan_items')
+            .select('id')
+            .where('org_id', '=', ctx.orgId)
+            .where('product_id', '=', product.id)
+            .where('state', 'in', ['proposed', 'accepted', 'running', 'disputed'])
+            .execute();
+          for (const item of openItems) {
+            await withdrawItem(ctx, item.id, 'The product type changed');
+          }
+          if (!['registered', 'learning', 'profile_proposed'].includes(product.state)) {
+            await ctx.call('plan.replan', { product_id: product.id });
+          }
+        }
       }
       return showProduct(ctx, await findProduct(ctx, product.id));
     },

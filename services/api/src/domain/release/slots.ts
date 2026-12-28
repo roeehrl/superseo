@@ -7,9 +7,10 @@ import type { StandingKind } from '@superseo/api-contract/manifest/standing-kind
 import type { ReleasePayload } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { type Cap, halved } from '@superseo/guardrails/limits';
+import { sql } from 'kysely';
 import type { ItemFacts } from './facts.ts';
 import { type Load, loadOf } from './payload.ts';
-import type { Pacing } from './place.ts';
+import { isInOwnThread, type Pacing } from './place.ts';
 import { addDays, localTime, momentOf, weekdayOf, weekOf } from './zone.ts';
 
 const minute = 60_000;
@@ -159,7 +160,17 @@ interface Gone {
   readonly place: boolean;
   readonly browser: boolean;
   readonly promotes: boolean;
+  readonly hasLink: boolean;
 }
+
+const linkPattern = /(?:https?:\/\/|\bwww\.)\S/i;
+const hasLinkSql = sql<boolean>`(draft.link_id is not null
+  or coalesce(placement.live_text, version.body, '') ~* '(https?://|\\mwww\\.)\\S')`;
+
+const versionHasLink = (version: ItemFacts['version']): boolean =>
+  version !== null &&
+  (version.link_id !== null ||
+    linkPattern.test([version.body ?? '', JSON.stringify(version.fields ?? {})].join('\n')));
 
 async function whatWent(
   trx: Trx,
@@ -167,20 +178,59 @@ async function whatWent(
   where: { account_id: string; venue_id: string; since: Date; except: string | null },
 ): Promise<Gone[]> {
   const placed = await trx
-    .selectFrom('placements')
-    .select(['posted_at', 'account_id', 'venue_id', 'route', 'is_promotional', 'parent_placement_id'])
-    .where('org_id', '=', orgId)
-    .where('posted_at', '>', where.since)
-    .where((eb) => eb.or([eb('account_id', '=', where.account_id), eb('venue_id', '=', where.venue_id)]))
+    .selectFrom('placements as placement')
+    .leftJoin('draft_versions as version', (join) =>
+      join
+        .onRef('version.org_id', '=', 'placement.org_id')
+        .onRef('version.id', '=', 'placement.draft_version_id'),
+    )
+    .leftJoin('drafts as draft', (join) =>
+      join.onRef('draft.org_id', '=', 'version.org_id').onRef('draft.id', '=', 'version.draft_id'),
+    )
+    .select([
+      'placement.posted_at',
+      'placement.account_id',
+      'placement.venue_id',
+      'placement.route',
+      'placement.is_promotional',
+      'placement.parent_placement_id',
+      hasLinkSql.as('has_link'),
+    ])
+    .where('placement.org_id', '=', orgId)
+    .where('placement.posted_at', '>', where.since)
+    .where((eb) =>
+      eb.or([
+        eb('placement.account_id', '=', where.account_id),
+        eb('placement.venue_id', '=', where.venue_id),
+      ]),
+    )
     .execute();
   const leaving = await trx
-    .selectFrom('approvals')
-    .select(['leaves_at', 'decided_at', 'account_id', 'venue_id', 'route'])
-    .where('org_id', '=', orgId)
-    .where('state', '=', 'approved')
-    .where('standing_kind', 'in', posts)
-    .where((eb) => eb.or([eb('account_id', '=', where.account_id), eb('venue_id', '=', where.venue_id)]))
-    .$if(where.except !== null, (query) => query.where('id', '!=', where.except))
+    .selectFrom('approvals as approval')
+    .leftJoin('draft_versions as version', (join) =>
+      join
+        .onRef('version.org_id', '=', 'approval.org_id')
+        .onRef('version.id', '=', 'approval.draft_version_id'),
+    )
+    .leftJoin('drafts as draft', (join) =>
+      join.onRef('draft.org_id', '=', 'version.org_id').onRef('draft.id', '=', 'version.draft_id'),
+    )
+    .select([
+      'approval.leaves_at',
+      'approval.decided_at',
+      'approval.account_id',
+      'approval.venue_id',
+      'approval.route',
+      'version.body',
+      'draft.link_id',
+    ])
+    .where('approval.org_id', '=', orgId)
+    .where('approval.state', '=', 'approved')
+    .where('approval.standing_kind', 'in', posts)
+    .where((eb) =>
+      eb.or([eb('approval.account_id', '=', where.account_id), eb('approval.venue_id', '=', where.venue_id)]),
+    )
+    .$if(where.except !== null, (query) => query.where('approval.id', '!=', where.except))
     .execute();
   return [
     ...placed.map((row) => ({
@@ -189,6 +239,7 @@ async function whatWent(
       place: row.venue_id === where.venue_id,
       browser: row.route === 'browser',
       promotes: row.is_promotional && row.parent_placement_id === null,
+      hasLink: Boolean(row.has_link),
     })),
     ...leaving.flatMap((row) => {
       const at = row.leaves_at ?? row.decided_at;
@@ -201,6 +252,7 @@ async function whatWent(
               place: row.venue_id === where.venue_id,
               browser: row.route === 'browser',
               promotes: true,
+              hasLink: row.link_id !== null || linkPattern.test(row.body ?? ''),
             },
           ];
     }),
@@ -231,16 +283,10 @@ export async function promotes(trx: Trx, orgId: string, facts: ItemFacts): Promi
 }
 
 /** The answer in the thread under one's own placement: it is not counted, and the gap does not apply. */
-async function underOwnPost(trx: Trx, orgId: string, facts: ItemFacts): Promise<boolean> {
+async function underOwnPost(trx: Trx, orgId: string, facts: ItemFacts, accountId: string): Promise<boolean> {
   const url = facts.version?.answers_url ?? null;
   if (url === null) return false;
-  const own = await trx
-    .selectFrom('placements')
-    .select('id')
-    .where('org_id', '=', orgId)
-    .where('url', '=', url)
-    .executeTakeFirst();
-  return own !== undefined;
+  return isInOwnThread(trx, orgId, { url, account_id: accountId });
 }
 
 /** A cap of nothing lets no time be found: the Pacing check holds it, and not this. */
@@ -253,7 +299,7 @@ const windowOf = (times: readonly number[], { posts: most, days }: Cap): Window 
 function windowsFor(
   went: readonly Gone[],
   pacing: Pacing,
-  what: { promotes: boolean; ownThread: boolean; byBrowser: boolean },
+  what: { promotes: boolean; ownThread: boolean; byBrowser: boolean; hasLink: boolean },
 ): Window[] {
   const timesOf = (keep: (gone: Gone) => boolean) => went.filter(keep).map(({ at }) => at);
   const windows: Window[] = [];
@@ -264,7 +310,7 @@ function windowsFor(
       within: pacing.minutes_after_last_post * minute,
     });
   }
-  // One in 14 days cannot be halved: it becomes one in 28.
+  // `halved()` doubles the window when `posts === 1` (e.g. 1 in 14 days becomes 1 in 28).
   const paced = (cap: Cap): Cap => (what.byBrowser ? halved(cap) : cap);
   if (what.promotes && !what.ownThread) {
     const ofAccount = timesOf((gone) => gone.account && gone.promotes);
@@ -272,25 +318,41 @@ function windowsFor(
       {
         times: ofAccount,
         most: what.byBrowser
-          ? postPacing.posts_as_you.per_account_per_place_per_day_most
+          ? Math.min(pacing.account_per_day, postPacing.posts_as_you.per_account_per_place_per_day_most)
           : pacing.account_per_day,
         within: day,
       },
       windowOf(ofAccount, paced({ posts: pacing.account_per_week, days: 7 })),
     );
     if (pacing.community !== null) {
-      windows.push(
-        windowOf(
-          timesOf((gone) => gone.place && gone.promotes),
-          paced(pacing.community),
-        ),
-      );
+      const cap = paced(pacing.community);
+      const links = pacing.community.links;
+      if (links === null) {
+        windows.push(
+          windowOf(
+            timesOf((gone) => gone.place && gone.promotes),
+            cap,
+          ),
+        );
+      } else {
+        windows.push(
+          windowOf(
+            timesOf((gone) => gone.place && gone.promotes && gone.hasLink === what.hasLink),
+            { posts: what.hasLink ? links : cap.posts, days: cap.days },
+          ),
+          // "One mention or three links": while the other kind stands in the window, wait for it to leave.
+          windowOf(
+            timesOf((gone) => gone.place && gone.promotes && gone.hasLink !== what.hasLink),
+            { posts: 1, days: cap.days },
+          ),
+        );
+      }
     }
   }
   if (what.byBrowser) {
     windows.push({
       times: timesOf((gone) => gone.account && gone.place && gone.browser),
-      most: postPacing.posts_as_you.per_account_per_place_per_day_most,
+      most: Math.min(pacing.account_per_day, postPacing.posts_as_you.per_account_per_place_per_day_most),
       within: day,
     });
   }
@@ -324,8 +386,9 @@ export async function paceSlot(
   });
   const windows = windowsFor(went, pacing, {
     promotes: await promotes(trx, orgId, facts),
-    ownThread: await underOwnPost(trx, orgId, facts),
+    ownThread: await underOwnPost(trx, orgId, facts, account_id),
     byBrowser: post.route === 'browser',
+    hasLink: versionHasLink(facts.version),
   });
   return firstFree(from, windows);
 }

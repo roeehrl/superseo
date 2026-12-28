@@ -8,14 +8,14 @@
     "answer": "Nothing was decided about Kiln on review sites or a podcast: the person wants to sleep on it.\n\nReview sites: one is free and asks for a named contact, the other costs $300 a year. No studio was found that says it found Kiln there. Podcast: one on running shared studios takes guests, and gives no numbers."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["summaries"],

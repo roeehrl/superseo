@@ -543,6 +543,7 @@ export interface BrowserSessions {
   ends_as: string | null;
   goal: Generated<string>;
   id: Generated<string>;
+  is_false_completion: Generated<boolean>;
   kind: string;
   last_progress_at: Timestamp | null;
   needs_fresh_sign_in: Generated<boolean>;
@@ -735,6 +736,7 @@ export interface Connections {
   external_id: string | null;
   external_name: string | null;
   first_refused_at: Timestamp | null;
+  grant_ends_at: Timestamp | null;
   granted_resources: Generated<Json>;
   host: Generated<string>;
   id: Generated<string>;
@@ -1298,6 +1300,7 @@ export interface KnowledgeItems {
   mechanism: Generated<string>;
   mechanism_check: Generated<string>;
   needs: Generated<string[]>;
+  not_for: Generated<string[]>;
   phase: string | null;
   product_types: Generated<string[]>;
   retired_at: Timestamp | null;
@@ -2620,6 +2623,7 @@ export interface PromptSets {
   approval_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  created_by_agent: Generated<boolean>;
   created_via_login_id: string | null;
   default_action: Generated<string>;
   defaulted_at: Timestamp | null;
@@ -3039,7 +3043,7 @@ export interface SearchQueries {
 }
 
 export interface SearchRows {
-  clicks: Generated<number>;
+  clicks: number | null;
   collector_run_id: string | null;
   country: string | null;
   created_at: Generated<Timestamp>;
@@ -3134,6 +3138,7 @@ export interface Sequences {
   claims_left_out: Generated<Json>;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  created_by_agent: Generated<boolean>;
   created_run_id: string | null;
   created_via_login_id: string | null;
   facts_used: Generated<Json>;

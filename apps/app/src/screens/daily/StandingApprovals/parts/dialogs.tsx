@@ -2,11 +2,13 @@
  * What is asked before an act that needs a value: a reason, a date, stricter terms, or a scope. They stand on the
  * page and not in the card, because a card goes to another tab with its answer.
  */
-import { stateWord } from '@superseo/i18n';
+import { standingKinds } from '@superseo/api-contract/manifest/standing-kinds';
+import { standingKindWord, stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
-import { DateInput, Field, Input, Modal, Select, Stack, Text, Textarea } from '@superseo/ui';
+import { useProducts } from '@superseo/screens/shell';
+import { DateInput, Field, Input, Modal, Segments, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
 import { isLeftOut, notAllowed, refresh, type Standing, useNameOf } from './standing.ts';
 import { dayOf, endsBetween, momentOf, Terms, type TermWords } from './terms.tsx';
@@ -338,10 +340,299 @@ function ProposeFrom({ one, productId }: { one: Standing; productId: string }) {
   );
 }
 
+const csvList = (raw: string): string[] =>
+  raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+
+function ProposeNew({ product, existing }: { product: string | undefined; existing: readonly Standing[] }) {
+  const { t, format, locale } = useWords();
+  const { clock, words: engineWords } = useEngine();
+  const go = useGo();
+  const products = useProducts();
+  const between = endsBetween(clock.now().getTime());
+  const allProducts = products.state === 'ready' ? products.data.items : [];
+  const defaultProductId = allProducts.find((one) => one.key === product)?.id ?? allProducts[0]?.id ?? '';
+
+  const [kind, setKind] = useState<(typeof standingKinds)[number]['key']>('post_api');
+  const [productId, setProductId] = useState(defaultProductId);
+  const [venueId, setVenueId] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [mailboxId, setMailboxId] = useState('');
+  const [route, setRoute] = useState<'api' | 'browser' | null>('api');
+  const [textKinds, setTextKinds] = useState('');
+  const [campaignId, setCampaignId] = useState('');
+  const [starFrom, setStarFrom] = useState('4');
+  const [starTo, setStarTo] = useState('5');
+  const [reviewKinds, setReviewKinds] = useState('');
+  const [leadKind, setLeadKind] = useState('');
+  const [replyDetails, setReplyDetails] = useState('');
+  const [scopeLocale, setScopeLocale] = useState('');
+  const [fields, setFields] = useState('');
+  const [directoryKind, setDirectoryKind] = useState('');
+  const [listingText, setListingText] = useState('');
+
+  const spec = standingKinds.find((one) => one.key === kind) ?? standingKinds[0];
+  const effectiveProductId = productId !== '' ? productId : defaultProductId;
+  const knownVenues = [
+    ...new Map(
+      existing.flatMap((one) =>
+        one.venue_id === null ? [] : [[one.venue_id, one.place?.name ?? one.venue_id]],
+      ),
+    ).entries(),
+  ];
+  const knownAccounts = [
+    ...new Map(
+      existing.flatMap((one) => (one.account_id === null ? [] : [[one.account_id, one.account_id]])),
+    ).entries(),
+  ];
+  const knownMailboxes = [
+    ...new Map(
+      existing.flatMap((one) => (one.mailbox_id === null ? [] : [[one.mailbox_id, one.mailbox_id]])),
+    ).entries(),
+  ];
+
+  const scope = (() => {
+    const built: Record<string, unknown> = {};
+    if (kind === 'post_api' || kind === 'reply_api' || kind === 'browser_post') {
+      const list = csvList(textKinds);
+      if (list.length > 0) built.text_kinds = list;
+      if (campaignId.trim() !== '') built.campaign_id = campaignId.trim();
+    } else if (kind === 'review_reply') {
+      const from = Number.parseInt(starFrom, 10);
+      const to = Number.parseInt(starTo, 10);
+      if (Number.isInteger(from) && Number.isInteger(to)) built.star_range = { from, to };
+      const list = csvList(reviewKinds);
+      if (list.length > 0) built.review_kinds = list;
+    } else if (kind === 'email_first') {
+      if (leadKind.trim() !== '') built.lead_kind = leadKind.trim();
+    } else if (kind === 'email_answer') {
+      const list = csvList(replyDetails);
+      if (list.length > 0) built.reply_details = list;
+    } else if (kind === 'listing_change') {
+      if (scopeLocale.trim() !== '') built.locale = scopeLocale.trim();
+      const list = csvList(fields);
+      if (list.length > 0) built.fields = list;
+    } else if (kind === 'directory_form') {
+      const list = csvList(directoryKind);
+      if (list.length > 0) built.directory_kind = list;
+      if (listingText.trim() !== '') built.listing_text = listingText.trim();
+    }
+    return built;
+  })();
+
+  const form = useForm('standing.propose', {
+    initial: {
+      product_id: effectiveProductId,
+      kind,
+      venue_id: null,
+      account_id: null,
+      mailbox_id: null,
+      route: (spec.routes[0] ?? null) as 'api' | 'browser' | null,
+      scope: {},
+      caps: { per_day: 2, per_week: 10 },
+      budget_cents: 0,
+      ends_at: momentOf(between.usual),
+      hold_minutes: 0,
+      reason: '',
+    },
+    refresh,
+    thenGo: ({ standing_approval }) => go('StandingApprovalDetail', { standing: standing_approval.id }),
+  });
+
+  const reason = form.field('reason');
+  const words = useTermWords({
+    budget_hint: t('standingApprovals.terms.budget_hint'),
+    ends_hint: t('standingApprovals.terms.ends_hint'),
+  });
+  const submitInput = {
+    product_id: effectiveProductId,
+    kind,
+    venue_id: venueId.trim() === '' ? null : venueId.trim(),
+    account_id: spec.from === 'account' && accountId.trim() !== '' ? accountId.trim() : null,
+    mailbox_id: spec.from === 'mailbox' && mailboxId.trim() !== '' ? mailboxId.trim() : null,
+    route: spec.routes.length > 1 ? route : ((spec.routes[0] ?? null) as 'api' | 'browser' | null),
+    scope,
+    caps: form.field('caps').value ?? { per_day: 1 },
+    budget_cents: form.field('budget_cents').value ?? 0,
+    ends_at: form.field('ends_at').value ?? momentOf(between.usual),
+    hold_minutes: form.field('hold_minutes').value ?? 0,
+    reason: (reason.value ?? '').trim(),
+  };
+  const canSend =
+    effectiveProductId !== '' &&
+    submitInput.reason !== '' &&
+    (submitInput.caps.per_day != null || submitInput.caps.per_week != null);
+
+  return (
+    <Stack gap={12}>
+      <Field label={t('standingApprovals.propose.product')}>
+        <Select
+          value={effectiveProductId === '' ? null : effectiveProductId}
+          onChange={(next) => setProductId(next ?? '')}
+          empty={t('standingApprovals.propose.product_empty')}
+          closeLabel={engineWords('answer.close')}
+          anchor="propose-product"
+          options={allProducts.map((one) => ({ value: one.id, label: one.name }))}
+        />
+      </Field>
+      <Field label={t('standingApprovals.propose.kind')}>
+        <Select
+          value={kind}
+          onChange={(next) => {
+            if (next === null) return;
+            const nextKind = next as (typeof standingKinds)[number]['key'];
+            setKind(nextKind);
+            const nextSpec = standingKinds.find((one) => one.key === nextKind);
+            setRoute((nextSpec?.routes[0] ?? null) as 'api' | 'browser' | null);
+          }}
+          closeLabel={engineWords('answer.close')}
+          anchor="propose-kind"
+          options={standingKinds.map((one) => ({
+            value: one.key,
+            label: standingKindWord(locale, one.key),
+          }))}
+        />
+      </Field>
+      {spec.routes.length > 1 ? (
+        <Field label={t('standingApprovals.propose.route')} group>
+          <Segments
+            label={t('standingApprovals.propose.route')}
+            value={route ?? spec.routes[0] ?? 'api'}
+            onChange={(next) => setRoute(next as 'api' | 'browser')}
+            options={spec.routes.map((value) => ({ value, label: value }))}
+            anchor="propose-route"
+          />
+        </Field>
+      ) : null}
+      {spec.names_venue ? (
+        <Field label={t('standingApprovals.propose.venue_id')}>
+          <Input
+            value={venueId}
+            onChange={setVenueId}
+            placeholder={knownVenues[0]?.[1]}
+            mono
+            anchor="propose-venue-id"
+          />
+        </Field>
+      ) : null}
+      {spec.from === 'account' ? (
+        <Field label={t('standingApprovals.propose.account_id')}>
+          <Input
+            value={accountId}
+            onChange={setAccountId}
+            placeholder={knownAccounts[0]?.[0]}
+            mono
+            anchor="propose-account-id"
+          />
+        </Field>
+      ) : null}
+      {spec.from === 'mailbox' ? (
+        <Field label={t('standingApprovals.propose.mailbox_id')}>
+          <Input
+            value={mailboxId}
+            onChange={setMailboxId}
+            placeholder={knownMailboxes[0]?.[0]}
+            mono
+            anchor="propose-mailbox-id"
+          />
+        </Field>
+      ) : null}
+      {kind === 'post_api' || kind === 'reply_api' || kind === 'browser_post' ? (
+        <>
+          <Field label={t('standingApprovals.propose.scope_text_kinds')}>
+            <Input value={textKinds} onChange={setTextKinds} anchor="propose-text-kinds" />
+          </Field>
+          <Field label={t('standingApprovals.propose.scope_campaign_id')}>
+            <Input value={campaignId} onChange={setCampaignId} mono anchor="propose-campaign-id" />
+          </Field>
+        </>
+      ) : null}
+      {kind === 'review_reply' ? (
+        <>
+          <Field label={t('standingApprovals.propose.scope_star_from')}>
+            <Input type="number" value={starFrom} onChange={setStarFrom} anchor="propose-star-from" />
+          </Field>
+          <Field label={t('standingApprovals.propose.scope_star_to')}>
+            <Input type="number" value={starTo} onChange={setStarTo} anchor="propose-star-to" />
+          </Field>
+          <Field label={t('standingApprovals.propose.scope_review_kinds')}>
+            <Input value={reviewKinds} onChange={setReviewKinds} anchor="propose-review-kinds" />
+          </Field>
+        </>
+      ) : null}
+      {kind === 'email_first' ? (
+        <Field label={t('standingApprovals.propose.scope_lead_kind')}>
+          <Input value={leadKind} onChange={setLeadKind} anchor="propose-lead-kind" />
+        </Field>
+      ) : null}
+      {kind === 'email_answer' ? (
+        <Field label={t('standingApprovals.propose.scope_reply_details')}>
+          <Input value={replyDetails} onChange={setReplyDetails} anchor="propose-reply-details" />
+        </Field>
+      ) : null}
+      {kind === 'listing_change' ? (
+        <>
+          <Field label={t('standingApprovals.propose.scope_locale')}>
+            <Input value={scopeLocale} onChange={setScopeLocale} anchor="propose-locale" />
+          </Field>
+          <Field label={t('standingApprovals.propose.scope_fields')}>
+            <Input value={fields} onChange={setFields} anchor="propose-fields" />
+          </Field>
+        </>
+      ) : null}
+      {kind === 'directory_form' ? (
+        <>
+          <Field label={t('standingApprovals.propose.scope_directory_kind')}>
+            <Input value={directoryKind} onChange={setDirectoryKind} anchor="propose-directory-kind" />
+          </Field>
+          <Field label={t('standingApprovals.propose.scope_listing_text')}>
+            <Input value={listingText} onChange={setListingText} mono anchor="propose-listing-text" />
+          </Field>
+        </>
+      ) : null}
+      <Terms
+        words={{
+          ...words,
+          ends_hint: t('standingApprovals.terms.ends_hint'),
+          day_hint: format.number(submitInput.caps.per_day ?? 0),
+        }}
+        caps={form.field('caps')}
+        capErrors={form.errors}
+        budget={form.field('budget_cents')}
+        ends={form.field('ends_at')}
+        hold={form.field('hold_minutes')}
+        between={between}
+      />
+      <Field label={t('standingApprovals.propose.reason')} error={reason.error}>
+        <Textarea
+          value={reason.value ?? ''}
+          onChange={reason.onChange}
+          rows={3}
+          maxLength={1000}
+          anchor="propose-new-reason"
+        />
+      </Field>
+      <ActAnswer act={form.act} label={t('standingApprovals.propose.send')} />
+      <ActButton
+        act={form.act}
+        input={submitInput as Parameters<typeof form.act.act>[0]}
+        label={t('standingApprovals.propose.send')}
+        kind="ink"
+        anchor="propose-new-send"
+        disabled={!canSend}
+        elsewhere
+      />
+    </Stack>
+  );
+}
+
 export function Propose({ product, onClose }: { product: string | undefined; onClose: () => void }) {
   const { t, locale } = useWords();
   const nameOf = useNameOf();
   const [from, setFrom] = useState<string | null>(null);
+  const [mode, setMode] = useState<'new' | 'clone'>('new');
   const { words } = useEngine();
   const list = useRead(
     'standing.list',
@@ -359,28 +650,42 @@ export function Propose({ product, onClose }: { product: string | undefined; onC
       onClose={onClose}
       footer={null}
     >
-      {list.state === 'ready' && those.length === 0 ? (
-        <Text>{t('standingApprovals.propose.none')}</Text>
+      {those.length > 0 ? (
+        <Segments
+          label={t('standingApprovals.propose.title')}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'new', label: t('standingApprovals.propose.mode_new') },
+            { value: 'clone', label: t('standingApprovals.propose.mode_clone') },
+          ]}
+          anchor="propose-mode"
+        />
+      ) : null}
+      {mode === 'clone' && those.length > 0 ? (
+        <>
+          <Field label={t('standingApprovals.propose.from')}>
+            <Select
+              value={from}
+              onChange={setFrom}
+              empty={t('standingApprovals.propose.choose')}
+              closeLabel={words('answer.close')}
+              anchor="propose-from"
+              options={those.map((one) => ({
+                value: one.id,
+                label: t('standingApprovals.propose.state', {
+                  name: nameOf(one),
+                  state: stateWord(locale, 'standing_approvals', one.state),
+                }),
+              }))}
+            />
+          </Field>
+          {chosen === undefined || chosen.product_id === null ? null : (
+            <ProposeFrom key={chosen.id} one={chosen} productId={chosen.product_id} />
+          )}
+        </>
       ) : (
-        <Field label={t('standingApprovals.propose.from')}>
-          <Select
-            value={from}
-            onChange={setFrom}
-            empty={t('standingApprovals.propose.choose')}
-            closeLabel={words('answer.close')}
-            anchor="propose-from"
-            options={those.map((one) => ({
-              value: one.id,
-              label: t('standingApprovals.propose.state', {
-                name: nameOf(one),
-                state: stateWord(locale, 'standing_approvals', one.state),
-              }),
-            }))}
-          />
-        </Field>
-      )}
-      {chosen === undefined || chosen.product_id === null ? null : (
-        <ProposeFrom key={chosen.id} one={chosen} productId={chosen.product_id} />
+        <ProposeNew product={product} existing={those} />
       )}
     </Dialog>
   );

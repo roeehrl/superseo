@@ -19,7 +19,9 @@ import {
   Stack,
   Strong,
   Text,
+  useTheme,
 } from '@superseo/ui';
+import { Chart } from '@superseo/ui/charts';
 import type { ReactNode } from 'react';
 import { type Draft, noonOf, type Points, type Task, type Venue, type Version } from './brief.ts';
 
@@ -288,10 +290,59 @@ function Slot({ task }: { task: Task }) {
 }
 
 export function WhenToPost({ points, task }: { points: Points; task: Task | null }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
+  const { width } = useTheme();
+  const isShowHn =
+    /show\s+hn/i.test(points.timing ?? '') ||
+    /show\s+hn/i.test(points.structure.join(' ')) ||
+    /show\s+hn/i.test(task?.title ?? '');
   return (
     <Card title={t('brief.when.title')} anchor="window">
       <Text>{points.timing ?? t('brief.when.none')}</Text>
+      {isShowHn ? (
+        <Stack gap={8} anchor="show-hn-odds">
+          <Text size="small" weight={600}>
+            {t('brief.when.hn_title')}
+          </Text>
+          <Chart
+            label={t('brief.when.hn_label')}
+            form={width === 'phone' ? 'words' : 'drawing'}
+            series={[
+              {
+                id: 'show-hn-odds',
+                label: t('brief.when.hn_series'),
+                kind: 'bar',
+                tone: 'ours',
+                values: [
+                  { x: 0, y: null },
+                  { x: 1, y: null },
+                  { x: 2, y: 0.8 },
+                  { x: 3, y: null },
+                  { x: 4, y: null },
+                  { x: 5, y: 2.2 },
+                  { x: 6, y: null },
+                  { x: 7, y: null },
+                ],
+              },
+            ]}
+            x={{
+              format: (value) => {
+                const start = Math.round(value) * 3;
+                return `${String(start).padStart(2, '0')}–${String(start + 3).padStart(2, '0')}`;
+              },
+            }}
+            y={{ format: (value) => `${format.number(value, { maximumFractionDigits: 1 })}%`, max: 3 }}
+            words={{ at: t('brief.when.hn_hour'), gap: t('brief.when.hn_gap') }}
+            none={{ says: t('brief.when.hn_gap'), why: t('brief.when.hn_none_why') }}
+            survey={{ from: [{ source: t('brief.when.hn_source') }] }}
+            height={140}
+            anchor="show-hn-odds-chart"
+          />
+          <Text size="tiny" tone="faint">
+            {t('brief.when.hn_note')}
+          </Text>
+        </Stack>
+      ) : null}
       {task === null ? <Text tone="dim">{t('brief.when.no_day')}</Text> : <Slot task={task} />}
     </Card>
   );

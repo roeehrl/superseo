@@ -225,6 +225,8 @@ interface Ask<How> {
   readonly accept?: string;
   readonly repeat?: 'safe';
   readonly also_ok?: readonly number[];
+  /** True: consumes GitHub's content-creation rate limits. */
+  readonly writes_content?: true;
   /**
    * The answer has what no raw file may hold, so it is not kept: a person's mail address, or a credential that
    * GitHub makes for the reader, such as `temp_clone_token` of a repository and the address `download_url` of a
@@ -235,13 +237,16 @@ interface Ask<How> {
 
 export function send<How extends z.ZodType | 'nothing' | 'text' | 'bytes'>(
   context: ConnectorContext,
-  { url, answer, as = headers, accept, is_unkept, ...more }: Ask<How>,
+  { url, answer, as = headers, accept, is_unkept, writes_content, ...more }: Ask<How>,
 ) {
+  const isRestWrite =
+    writes_content === true || (more.method !== undefined && more.method !== 'GET' && url !== '/graphql');
   return context.http.send({
     ...more,
     url: url.startsWith('https:') ? url : `${api}${url}`,
     headers: accept === undefined ? as : { ...as, accept },
     answer,
+    ...(isRestWrite ? { writes_content: true } : {}),
     ...(is_unkept === undefined ? {} : { authorize: false }),
   });
 }
@@ -319,15 +324,18 @@ export async function graphql<Data>(
     readonly as?: Record<string, string>;
     /** Left out: it may be sent again. `once` for a change, and for a question inside of one. */
     readonly repeat?: 'once';
+    /** True: consumes GitHub's content-creation rate limits. */
+    readonly writes_content?: true;
   },
 ): Promise<Data> {
-  const { query, variables, as, repeat } = request;
+  const { query, variables, as, repeat, writes_content } = request;
   const { body, headers: given } = await send(context, {
     method: 'POST',
     url: '/graphql',
     json: { query, variables },
     ...(as === undefined ? {} : { as }),
     ...(repeat === undefined ? { repeat: 'safe' } : {}),
+    ...(writes_content === undefined ? {} : { writes_content }),
     answer: graphqlSchema,
   });
   const [error] = body.errors ?? [];

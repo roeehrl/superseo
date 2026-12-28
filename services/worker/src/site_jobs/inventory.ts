@@ -1,4 +1,5 @@
 /** The rows of `site_pages`, as a crawl finds and keeps them. Chapter 09 sections 3 and 5.5, chapter 21 section 25. */
+import { everFailedInSql } from '@superseo/api/domain/sources/audits';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
@@ -50,6 +51,7 @@ const hasOpenFinding = async ({ trx, orgId }: PortCall<Trx>, id: string): Promis
     .where('org_id', '=', orgId)
     .where('page_id', '=', id)
     .where('state', 'in', ['open', 'task_queued'])
+    .where(everFailedInSql('audit_findings'))
     .limit(1)
     .executeTakeFirst()) !== undefined;
 

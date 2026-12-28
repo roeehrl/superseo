@@ -88,6 +88,8 @@ export function PostIt({
   task,
   venue,
   submitUrl,
+  blockedReason,
+  onRecheckPacing,
   onPosted,
   onSkipped,
 }: {
@@ -96,6 +98,8 @@ export function PostIt({
   venue: string;
   /** Where no task gives the steps: the page of the place. */
   submitUrl: string | null;
+  blockedReason?: string | null;
+  onRecheckPacing?: () => void;
   onPosted: (placement: string) => void;
   onSkipped: () => void;
 }) {
@@ -161,7 +165,10 @@ export function PostIt({
                     label={t('brief.post.open')}
                     icon="open"
                     size="small"
-                    href={address}
+                    disabled={blockedReason !== null && blockedReason !== undefined}
+                    reason={blockedReason ?? undefined}
+                    onPress={onRecheckPacing}
+                    href={blockedReason ? undefined : address}
                     anchor="submit-page"
                   />
                 )

@@ -61,6 +61,7 @@ export function Rests({
   note,
   last,
   isOff,
+  isStale,
 }: {
   id: string;
   title: string;
@@ -69,6 +70,8 @@ export function Rests({
   last: boolean;
   /** It is retired, or the organization does not use it. */
   isOff: string | null;
+  /** Stale flag from `plan.get` before `knowledge.get` resolves. */
+  isStale?: boolean | undefined;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -76,19 +79,20 @@ export function Rests({
   const known = read.state === 'ready' ? read.data : null;
   const at = known?.last_verified_at ?? null;
   const verified = isHidden(at) ? null : at;
+  const stale = known?.stale === true || isStale === true;
   return (
     <ListRow
       title={title}
       top
       last={last}
       href={go.to('Knowledge', { item: id })}
-      lead={<Dot state={isOff !== null || known?.stale === true ? 'watch' : 'fair'} />}
+      lead={<Dot state={isOff !== null || stale ? 'watch' : 'fair'} />}
       meta={
-        <Text size="small" tone={isOff !== null || known?.stale === true ? 'watch' : 'dim'}>
+        <Text size="small" tone={isOff !== null || stale ? 'watch' : 'dim'}>
           {[
             ...(isOff === null ? [] : [isOff]),
             ...(verified === null ? [] : [t('productPlan.rests.verified', { day: format.date(verified) })]),
-            ...(known?.stale === true ? [t('productPlan.rests.stale')] : []),
+            ...(stale ? [t('productPlan.rests.stale')] : []),
           ].join(separator)}
         </Text>
       }
@@ -419,6 +423,14 @@ function Body({
       </Heading>
       <Row wrap gap={6}>
         <Tag>{t(surfaceWords[item.surface])}</Tag>
+        {item.playbook_key !== null && item.playbook_row_version !== null ? (
+          <Tag look="plain">
+            {t('productPlan.record.playbook', {
+              key: item.playbook_key,
+              version: item.playbook_row_version,
+            })}
+          </Tag>
+        ) : null}
         {item.route === null ? null : <RouteMark route={item.route} />}
         {item.text_tier === null ? null : <TierMark tier={item.text_tier} />}
       </Row>
@@ -519,6 +531,7 @@ function Body({
                 id={one.id}
                 title={one.title}
                 isOff={isOff(one)}
+                isStale={one.is_stale}
                 last={at === item.knowledge.length - 1 && item.lessons.length === 0}
               />
             ))}

@@ -133,6 +133,7 @@ export interface AnswerGiven {
   readonly at?: Date;
   readonly searched?: 'yes' | 'no';
   readonly country?: string;
+  readonly place?: string;
   readonly cost_micros?: number;
   /** Whether it counts in the figure of a window. False for an extra round and for a pilot. */
   readonly in_headline?: boolean;
@@ -149,7 +150,11 @@ export async function answer(app: TestApp, product_id: string, given: AnswerGive
     engine: given.engine ?? 'chatgpt',
     interface: given.by ?? 'consumer',
     in_headline: given.in_headline ?? true,
-    setting: JSON.stringify({ country: given.country ?? 'US', language: 'en' }),
+    setting: JSON.stringify({
+      country: given.country ?? 'US',
+      language: 'en',
+      ...(given.place === undefined ? {} : { place: given.place }),
+    }),
     state,
     sampled_at: at,
     cost_micros: given.cost_micros ?? 0,

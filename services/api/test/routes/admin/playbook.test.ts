@@ -727,6 +727,7 @@ describe('playbook.rollback', () => {
         .updateTable('learning_proposals')
         .set({
           state: 'approved',
+          shared_ref: '00000000-0000-4000-8000-000000000099',
           decided_at: app.clock.now(),
           decided_by_identity_id: staff.owner.identityId,
         })
@@ -743,6 +744,11 @@ describe('playbook.rollback', () => {
       rolled_back_proposal_ids: [proposal.id],
     });
     expect(await app.find('learning_proposals', proposal.id)).toMatchObject({ state: 'rolled_back' });
+    expect(
+      app.fakes.jobs
+        .of('knowledge.apply_change')
+        .some(({ payload }) => payload.learning_proposal_id === proposal.id),
+    ).toBe(true);
     expect((await app.events(null)).map((event) => event.name)).toContain('proposal.rolled_back');
     expect((await app.audit('playbook.rollback')).at(-1)).toMatchObject({ reason });
     // It served before, so it is read against what it served after.

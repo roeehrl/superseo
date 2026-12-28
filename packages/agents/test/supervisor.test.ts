@@ -820,18 +820,11 @@ describe('standing approvals', () => {
     byRule();
   });
 
-  it('keeps the reason of a no, asks again for what was cancelled, and ends one with its campaign', async () => {
+  it('keeps the reason of a no, asks again only for items cancelled by that pause, records refusals, and ends one with its campaign', async () => {
     const standing_approval_id = id();
-    const [version, thread_id, sequence_id] = [id(), id(), id()];
+    const [version, thread_id, sequence_id, old_version, manual_version] = [id(), id(), id(), id(), id()];
     types.answers({
       'standing.get': { kind: 'reply_api', decline_reason: 'I want to read them' },
-      'standing.release_list': {
-        items: [
-          { draft_version_id: version, route: 'api', record: null },
-          { draft_version_id: version, route: 'api', record: { kind: 'mail_thread', id: thread_id } },
-          { draft_version_id: null, route: 'api', record: { kind: 'sequence', id: sequence_id } },
-        ],
-      },
       'standing.list': {
         items: [
           { id: standing_approval_id, campaign_id, scope: { campaign_id } },
@@ -844,14 +837,60 @@ describe('standing approvals', () => {
     await types.on('campaign.finished', { kind: 'campaign', id: campaign_id });
     expect(types.inputs('standing.end')).toMatchObject([{ standing_approval_id }]);
     byRule();
+    const nowIso = types.world.clock.now().toISOString();
+    const oldIso = new Date(Date.parse(nowIso) - 3_600_000).toISOString();
+    types.answers({
+      'standing.release_list': {
+        items: [
+          {
+            id: id(),
+            draft_version_id: version,
+            route: 'api',
+            record: null,
+            cancelled: { at: nowIso, reason: 'Its standing approval was paused: A complaint came.' },
+          },
+          {
+            id: id(),
+            draft_version_id: version,
+            route: 'api',
+            record: { kind: 'mail_thread', id: thread_id },
+            cancelled: { at: nowIso, reason: 'Its standing approval was paused: A complaint came.' },
+          },
+          {
+            id: id(),
+            draft_version_id: null,
+            route: 'api',
+            record: { kind: 'sequence', id: sequence_id },
+            cancelled: { at: nowIso, reason: 'Its standing approval was paused: A complaint came.' },
+          },
+          {
+            id: id(),
+            draft_version_id: old_version,
+            route: 'api',
+            record: null,
+            cancelled: { at: oldIso, reason: 'Its standing approval was paused: An earlier pause.' },
+          },
+          {
+            id: id(),
+            draft_version_id: manual_version,
+            route: 'api',
+            record: null,
+            cancelled: { at: nowIso, reason: 'Cancelled by hand' },
+          },
+        ],
+      },
+      'approval.request': () => refused('No longer open'),
+    });
     await types.on(
       'standing.paused',
       { kind: 'standing_approval', id: standing_approval_id },
       { trip: 'complaint' },
     );
     expect(types.inputs('approval.request')).toMatchObject([{ draft_version_id: version }]);
+    expect(types.inputs('approval.request')).toHaveLength(1);
     expect(types.inputs('thread.reply_send')).toEqual([{ thread_id, draft_version_id: version }]);
     expect(types.inputs('outreach.sequence_start')).toEqual([{ sequence_id }]);
+    expect(types.inputs('agent.note_save').some((n) => String(n.body).includes('refusal'))).toBe(true);
     expect(types.shown('supervisor.step')).toContain('the scopes that still run');
   });
 
@@ -1007,6 +1046,220 @@ describe('the daily turn', () => {
       },
     ]);
     expect(types.inputs('standing.tighten')[0]?.caps).not.toHaveProperty('per_day');
+  });
+
+  it('forms, enrolls, previews, and starts the next email_first wave when the prior wave started its last person', async () => {
+    const [campaignId, audienceId, mailboxId, priorId, nextId, leadId] = [id(), id(), id(), id(), id(), id()];
+    types.answers({
+      'agent.list': { items: [{ kind: 'supervisor', directives: [] }] },
+      'standing.list': ({ input }: { input: unknown }) =>
+        (input as { states?: string[] }).states?.includes('active')
+          ? ok({
+              items: [
+                {
+                  id: id(),
+                  kind: 'email_first',
+                  state: 'active',
+                  mailbox_id: mailboxId,
+                  caps: { per_day: 2, per_week: 5 },
+                  scope: {
+                    campaign_id: campaignId,
+                    lead_kind: 'buyer',
+                    audience_rule: {
+                      audience_id: audienceId,
+                      traits: [],
+                      roles: [],
+                      disqualifiers: [],
+                    },
+                  },
+                },
+              ],
+            })
+          : ok({ items: [] }),
+      'outreach.sequence_list': {
+        items: [
+          {
+            id: priorId,
+            lead_kind: 'buyer',
+            mailbox: { id: mailboxId, address: 'hi@example.test', state: 'sending' },
+            state: 'running',
+            people: { all: 5, written_to: 5, by_state: {} },
+            created: { at: '2026-01-01T00:00:00.000Z' },
+          },
+        ],
+      },
+      'outreach.sequence_get': {
+        id: priorId,
+        opt_out_line: 'Reply no to stop.',
+        language: 'en',
+        facts_used: [],
+        claims_left_out: [],
+        step_texts: [{ position: 1, subject: 'Quick note', body: 'Hello there', wait_days: 0 }],
+      },
+      'lead.list': {
+        items: [
+          {
+            id: leadId,
+            kind: 'buyer',
+            stage: 'qualified',
+            audience: { id: audienceId },
+            snoozed_until: null,
+          },
+        ],
+      },
+      'outreach.sequence_create': { id: nextId },
+      'outreach.sequence_enroll': { sequence_id: nextId, people_in_it: 1, added: [], left_out: [] },
+      'outreach.sequence_preview': {
+        sequence_id: nextId,
+        may_start: true,
+        fingerprint: 'abcdef1234567890',
+      },
+      'outreach.sequence_start': { sequence_id: nextId, state: 'running', approval_id: id() },
+    });
+    await daily();
+    expect(types.inputs('outreach.sequence_create')).toMatchObject([
+      {
+        campaign_id: campaignId,
+        lead_kind: 'buyer',
+        mailbox_id: mailboxId,
+        opt_out_line: 'Reply no to stop.',
+      },
+    ]);
+    expect(types.inputs('outreach.sequence_enroll')).toMatchObject([
+      { sequence_id: nextId, people: [{ lead_id: leadId }] },
+    ]);
+    expect(types.inputs('outreach.sequence_start')).toMatchObject([
+      { sequence_id: nextId, fingerprint: 'abcdef1234567890' },
+    ]);
+  });
+
+  it('proposes starter standings for listing_change, directory_form, email_first, and email_answer and retries starter examples in daily', async () => {
+    const [
+      runId,
+      storeVenueId,
+      dirVenueId,
+      mailVenueId,
+      storeAccountId,
+      dirAccountId,
+      mailboxId,
+      sourceId,
+      campaignId,
+      audienceId,
+      approvedVersionId,
+      starterId,
+    ] = [id(), id(), id(), id(), id(), id(), id(), id(), id(), id(), id(), id()];
+    types.answers({
+      'run.get': { id: runId, agent_type: 'planner', state: 'done', result: { items: [] } },
+      'product.get': { id: types.world.productId, state: 'plan_proposed' },
+      'plan.get': {
+        plan: { version: 1 },
+        items: [
+          {
+            state: 'proposed',
+            route: 'api',
+            venue: { id: storeVenueId, network: 'app_store', name: 'App Store' },
+            runs: { standing_kind: 'listing_change' },
+          },
+          {
+            state: 'proposed',
+            route: 'browser',
+            venue: { id: dirVenueId, network: 'dir', name: 'Startup Dir' },
+            runs: { standing_kind: 'directory_form' },
+          },
+          {
+            state: 'proposed',
+            route: 'api',
+            campaign: { id: campaignId, name: 'Outreach', state: 'active' },
+            venue: { id: mailVenueId, network: 'email', name: 'Email' },
+            title: 'Buyer outreach',
+            runs: { standing_kind: 'email_first' },
+          },
+          {
+            state: 'proposed',
+            route: 'api',
+            campaign: { id: campaignId, name: 'Outreach', state: 'active' },
+            venue: { id: mailVenueId, network: 'email', name: 'Email' },
+            runs: { standing_kind: 'email_answer' },
+          },
+        ],
+      },
+      'standing.list': { items: [] },
+      'account.list': {
+        items: [
+          { id: storeAccountId, venue_id: storeVenueId, standing: 'good' },
+          { id: dirAccountId, venue_id: dirVenueId, standing: 'good' },
+        ],
+      },
+      'outreach.mailbox_list': { items: [{ id: mailboxId, state: 'sending' }] },
+      'source.list': { items: [{ id: sourceId, kind: 'store_listing', store: 'app_store' }] },
+      'store.listing_history': { items: [{ id: id(), locale: 'en-US' }] },
+      'venue.get': ({ input }: { input: unknown }) =>
+        (input as { venue_id: string }).venue_id === dirVenueId
+          ? ok({ id: dirVenueId, directory_kind: 'startup_directory' })
+          : ok({ id: storeVenueId, directory_kind: null }),
+      'approval.list': {
+        items: [
+          {
+            id: id(),
+            state: 'approved',
+            standing_kind: 'directory_form',
+            draft_version_id: approvedVersionId,
+          },
+        ],
+      },
+      'campaign.list': { items: [] },
+      'campaign.get': {
+        id: campaignId,
+        audience: { id: audienceId, traits: ['Offline'], roles: ['Owner'], disqualifiers: [] },
+      },
+      'audience.list': { items: [] },
+      'standing.preview': { same_scope: null, cap_ceiling: null, budget_cents: 0 },
+      'standing.propose': {
+        standing_approval: { id: starterId },
+        is_new: true,
+        examples_missing: 3,
+        examples_started: 0,
+      },
+    });
+    await types.on('run.done', { kind: 'run', id: runId });
+    expect(types.inputs('standing.propose').map((one) => one.kind)).toEqual([
+      'listing_change',
+      'directory_form',
+      'email_first',
+      'email_answer',
+    ]);
+
+    types.world.calls.length = 0;
+    types.answers({
+      'agent.list': { items: [{ kind: 'supervisor', directives: [] }] },
+      'standing.list': ({ input }: { input: unknown }) =>
+        (input as { states?: string[] }).states?.includes('proposed')
+          ? ok({
+              items: [
+                {
+                  id: starterId,
+                  state: 'proposed',
+                  kind: 'email_answer',
+                  venue_id: mailVenueId,
+                  account_id: null,
+                  mailbox_id: mailboxId,
+                  route: 'api',
+                  scope: { campaign_id: campaignId, reply_details: ['later'] },
+                  caps: { per_day: 1, per_week: 3 },
+                  budget_cents: 0,
+                  ends_at: '2026-02-01T00:00:00.000Z',
+                  proposed: { reason: 'Starter standing approval proposed alongside the first plan.' },
+                },
+              ],
+            })
+          : ok({ items: [] }),
+      'standing.preview': {
+        examples_missing: 3,
+        next: { items: [{ task_id: id(), title: 'Answer reply' }] },
+      },
+    });
+    await daily();
+    expect(types.inputs('standing.propose')).toMatchObject([{ kind: 'email_answer', mailbox_id: mailboxId }]);
   });
 });
 

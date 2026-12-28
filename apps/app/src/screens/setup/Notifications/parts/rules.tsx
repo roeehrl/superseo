@@ -54,6 +54,8 @@ const eventWords = {
   'insight.saved': 'notifications.rules.event.insight.saved',
   'experiment.read': 'notifications.rules.event.experiment.read',
   'budget.warned': 'notifications.rules.event.budget.warned',
+  'mailbox.health_warned': 'notifications.rules.event.mailbox.health_warned',
+  'linkedin.comments_check': 'notifications.rules.event.linkedin.comments_check',
 } as const satisfies Record<SwitchRow['event'], string>;
 
 const formatAfterMinutes = (

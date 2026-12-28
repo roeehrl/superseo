@@ -117,7 +117,8 @@ describe('PhoneHandoff', () => {
     expect(page.getByTestId('steps').textContent).toContain('Google sent a code by SMS');
     expect(page.getByTestId('live-view').textContent).toContain('accounts.google.com');
     expect(page.getByTestId('live-view').textContent).toContain('Origin checked');
-    expect(page.getByTestId('open-full-live').getAttribute('href')).toBe(`/sessions/${sessionId}`);
+    expect(page.queryByTestId('open-full-live')).toBeNull();
+    expect(page.getByTestId('live-view').textContent).toContain('computer');
     // Code field stays hidden until taken.
     expect(page.queryByTestId('code-input')).toBeNull();
   });

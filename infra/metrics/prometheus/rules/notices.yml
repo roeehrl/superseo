@@ -35,7 +35,7 @@ groups:
       - alert: PlatformMailBounces
         expr: |
           superseo_worker_platform_mail_day{outcome="bounced"}
-            / ignoring (outcome) superseo_worker_platform_mail_day{outcome="sent"} > 0.02
+            / ignoring (outcome) (superseo_worker_platform_mail_day{outcome="sent"} >= 10) > 0.02
         labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: Over 2% of a day's messages of the platform's own mail bounced }
       - alert: PlatformMailMarkedAsSpam
         expr: superseo_worker_platform_mail_day{outcome="complained"} > 0

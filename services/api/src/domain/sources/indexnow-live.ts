@@ -28,6 +28,35 @@ export async function tellOfLive(call: PortCall<Trx>, { table, to, row }: Change
   if (touched.length === 0) return;
   const { sites } = await sitesOf(at, placement.product_id, touched, true);
   const now = call.clock.now();
+  const today = now.toISOString().slice(0, 10);
+  const task =
+    placement.task_id === null
+      ? undefined
+      : await trx
+          .selectFrom('tasks')
+          .select('kind')
+          .where('org_id', '=', orgId)
+          .where('id', '=', placement.task_id)
+          .executeTakeFirst();
+  const annotationKind = task?.kind.includes('merge')
+    ? 'pages_merged'
+    : task?.kind.includes('refresh')
+      ? 'page_refreshed'
+      : 'page_live';
+  await trx
+    .insertInto('annotations')
+    .values({
+      org_id: orgId,
+      product_id: placement.product_id,
+      subject: touched[0] === undefined ? placement.url : String(touched[0]),
+      kind: annotationKind,
+      starts_on: today,
+      ends_on: today,
+      source: 'placement',
+      note: placement.url,
+      created_at: now,
+    })
+    .execute();
   const told = await toldLately(
     at,
     sites.flatMap(({ urls }) => urls),

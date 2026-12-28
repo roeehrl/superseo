@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"In a community, an answer with a store link that nobody asked for can be removed by a moderator, so the link stays out unless the thread asks for it.\"}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["summaries"],

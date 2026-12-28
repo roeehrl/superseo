@@ -4,8 +4,14 @@
  */
 import { answerSampling } from '@superseo/api-contract/manifest/metrics';
 import type { MainData } from '@superseo/api-contract/ops';
-import { type AnswerRow, type Share as SharePart, shareDifference, shareIn } from '../metrics/answers.ts';
-import { drawAgain, drawSeed, type Range, rateDifference, wilson } from '../metrics/chance.ts';
+import {
+  type AnswerRow,
+  promptDifference,
+  type Share as SharePart,
+  shareDifference,
+  shareIn,
+} from '../metrics/answers.ts';
+import { drawAgain, drawSeed, type Range, wilson } from '../metrics/chance.ts';
 import { groupBy } from '../metrics/groups.ts';
 import { type Interface, isAssistant } from './engines.ts';
 import type { Reading } from './readings.ts';
@@ -68,6 +74,7 @@ const rowOf = (reading: Reading, hits: number): AnswerRow => ({
   prompt: reading.prompt,
   need: reading.need,
   country: '',
+  place: reading.place,
   day: '',
   answers: reading.answers,
   named: hits,
@@ -104,8 +111,10 @@ export function figureOf(readings: readonly Reading[], hits: Hits, scope: Scope)
     '',
     { engine: scope.engine, prompt: scope.is_one_prompt ? 'one' : null },
   );
-  const inPart = new Set(part.cells.map(({ engine, prompt }) => `${engine} ${prompt}`));
-  const good = own.filter(({ engine, prompt }) => inPart.has(`${engine} ${prompt}`));
+  const inPart = new Set(
+    part.cells.map(({ engine, prompt, country, place }) => `${engine} ${prompt} ${country} ${place}`),
+  );
+  const good = own.filter(({ engine, prompt, place }) => inPart.has(`${engine} ${prompt}  ${place}`));
   const counts = { count: add(good, hits), base: add(good, answersOf) };
   const isIncomplete = scope.engine !== null && part.incomplete.includes(scope.engine);
   const shown =
@@ -155,23 +164,6 @@ export const notCompared: Compared = {
   change: null,
   not_compared_because: null,
 };
-
-/** One prompt, on the engines that both windows have. */
-function promptDifference(now: SharePart, before: SharePart) {
-  const shared = (one: SharePart, other: SharePart) => {
-    const cells = one.cells.filter(({ engine }) => other.cells.some((cell) => cell.engine === engine));
-    return {
-      hits: cells.reduce((all, cell) => all + cell.hits, 0),
-      answers: cells.reduce((all, cell) => all + cell.answers, 0),
-    };
-  };
-  const [after, earlier] = [shared(now, before), shared(before, now)];
-  if (after.answers === 0) return null;
-  return {
-    difference: after.hits / after.answers - earlier.hits / earlier.answers,
-    range: rateDifference(after.hits, after.answers, earlier.hits, earlier.answers),
-  };
-}
 
 /** This window against the one before. `broken` is the mark that keeps them apart. */
 export function compareFigures(now: Figure, before: Figure, broken: string | null, scope: Scope): Compared {

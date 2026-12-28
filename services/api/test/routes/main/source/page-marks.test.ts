@@ -5,6 +5,7 @@ import { buildPlacement } from '@superseo/testing/builders/draft';
 import { buildAnnotation, buildReading } from '@superseo/testing/builders/measurement';
 import { buildFact, buildProduct } from '@superseo/testing/builders/product';
 import {
+  buildPageSet,
   buildQueryGroup,
   buildSearchQuery,
   buildSearchRow,
@@ -292,5 +293,43 @@ describe('a weak page', () => {
     });
     await at.read(2);
     expect((await at.pageAt('/silent')).state).toBe('ok');
+  });
+
+  test('open-ended marks starting before the window explain a decline, and silent pilots auto-freeze', async () => {
+    const at = await world(['/declined', '/pilot-a']);
+    for (const [block, values] of [
+      [0, { impressions: 900, position: '5' }],
+      [1, { impressions: 700, position: '7' }],
+      [2, { impressions: 400, position: '9' }],
+    ] as const) {
+      await at.counted('/declined', block, values);
+    }
+    await buildAnnotation(app.build, {
+      org_id,
+      product_id: at.product_id,
+      subject: `${site}/declined`,
+      kind: 'page_refreshed',
+      starts_on: '2026-09-01',
+      ends_on: null,
+    });
+    const pilot = await buildPageSet(app.build, {
+      org_id,
+      product_id: at.product_id,
+      state: 'pilot',
+      pilot_started_at: new Date('2026-09-01T00:00:00Z'),
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('site_pages')
+        .set({ page_set_id: pilot.id })
+        .where('id', '=', at.pages['/pilot-a'] ?? '')
+        .execute(),
+    );
+    await at.read(2);
+    expect((await at.pageAt('/declined')).state).toBe('ok');
+    expect(await app.find('page_sets', pilot.id)).toMatchObject({
+      state: 'frozen',
+      frozen_at: app.clock.now(),
+    });
   });
 });

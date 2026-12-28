@@ -754,6 +754,21 @@ const files: Readonly<Record<string, object>> = {
             named: { site: 'Site', place: 'From', Value: 'Challenged' },
           },
           {
+            title: 'Session outcomes, by site and place',
+            about: 'Of the last day: succeeded and false completions',
+            kind: 'table',
+            targets: [
+              { expr: 'superseo_worker_browser_sessions_succeeded_day' },
+              { expr: 'superseo_worker_browser_sessions_false_completion_day' },
+            ],
+            named: {
+              site: 'Site',
+              place: 'From',
+              'Value #A': 'Succeeded',
+              'Value #B': 'False completions',
+            },
+          },
+          {
             title: 'Runners offline since',
             about: '0: online',
             kind: 'table',

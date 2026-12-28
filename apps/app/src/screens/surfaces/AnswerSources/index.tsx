@@ -209,6 +209,8 @@ function SourcesView({ product }: { product: Product }) {
     },
     { events: ['round.*'] },
   );
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('answerSources.archived.about') : undefined;
   const checkSource = useAct('sample.source_check', {
     refresh: ['sample.source_list'],
     onDone: () => tell(t('answerSources.sources.checked')),
@@ -307,6 +309,11 @@ function SourcesView({ product }: { product: Product }) {
       />
       <ActAnswer act={exporter} label={t('answerSources.export_csv')} />
       {told}
+      {isArchived ? (
+        <Note state="watch" title={t('answerSources.archived.title')} anchor="archived-readonly">
+          {t('answerSources.archived.about')}
+        </Note>
+      ) : null}
 
       <Row wrap gap={8} anchor="answers-subtabs">
         <Button
@@ -598,6 +605,8 @@ function SourcesView({ product }: { product: Product }) {
                           label={t('answerSources.sources.check')}
                           name={t('answerSources.sources.check_one', { host: row.host })}
                           size="small"
+                          disabled={isArchived}
+                          reason={archivedReason}
                           elsewhere
                           anchor={`source-check-${row.id}`}
                         />
@@ -619,6 +628,7 @@ function SourcesView({ product }: { product: Product }) {
         productKey={product.key}
         window={window}
         engine={engine}
+        isArchived={isArchived}
         onDone={tell}
       />
 

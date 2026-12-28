@@ -45,6 +45,7 @@ function letter(writing: Writing, words: Words, urgency: string, shape: Shape): 
     ...shape,
     locale: settings.locale,
     chip: words(urgency === 'stop' ? 'mail.chip.stop' : 'mail.chip.needs_you'),
+    chipKind: urgency === 'stop' ? 'stop' : 'needs_you',
     promise: words('mail.nothing_here'),
     footer: [
       ...shape.footer.filter((line) => line !== ''),
@@ -65,7 +66,7 @@ async function about(writing: Writing, words: Words, item: Item): Promise<Letter
   const { notice, thing } = item;
   const say = (part: 'subject' | 'line' | 'why' | 'if_nobody_acts' | 'action') =>
     noticeWords(words, notice.event, part, thing.values);
-  const own = await sectionsOf(trx, words, notice);
+  const own = await sectionsOf(trx, words, notice, writing.appOrigin);
   const text = (value: string): Part => ({ kind: 'text', text: value });
   const isStop = notice.urgency === 'stop';
   const also = isStop ? null : await proposedWith(trx, notice);
@@ -101,7 +102,7 @@ async function about(writing: Writing, words: Words, item: Item): Promise<Letter
         : [
             link(writing, words('mail.standing'), {
               name: 'StandingApprovalDetail',
-              params: { standing: also },
+              params: { standing: also, approval: notice.record_id },
             }),
           ]),
       link(writing, words('mail.leave'), { name: 'Notifications', params: { notice: notice.id } }),

@@ -7,7 +7,6 @@ import type { Transition } from '@superseo/api-contract/ports';
 import { type KeyPair, newIdentityKey, newSealingKey } from '@superseo/browser-protocol';
 import { buildBrowserProfile } from '@superseo/testing/builders/connections_browser';
 import { createFakeBroker, type FakeBroker } from '@superseo/testing/fakes/browser-broker';
-import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { createBrowserPort, type WholeBrowserPort } from '../../domain/browser/port.ts';
 import { codonic, createTestApp, type TestApp, type TestAppOptions } from '../../testing.ts';
@@ -59,12 +58,6 @@ export const noted = ({ app }: LiveApp, runnerId: string | null, kind: MachineEv
       runnerId === null ? events.where('org_id', 'is', null) : events.where('record_id', '=', runnerId)
     ).execute();
   });
-
-/** The closed list of the kinds is the database's. A test of what is noted does not wait for a new word there. */
-export const takeAnyKind = ({ app }: LiveApp) =>
-  app.owner.transaction(job, (trx) =>
-    sql`alter table security_events drop constraint if exists security_events_kind_check`.execute(trx),
-  );
 
 /** A machine that is enrolled and connected. */
 export async function runnerOf(live: LiveApp, label: string, by = live.app.as.admin) {

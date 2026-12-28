@@ -116,6 +116,18 @@ export default mainContracts('weekly', {
             answers: answeredSchema.nullable(),
             checks: z.strictObject({ passed: count, of: count }).nullable(),
             second_reader: secondReadingSchema.nullable(),
+            /** Mechanism checks recorded for this item. */
+            mechanism_checks: z
+              .array(
+                z.strictObject({
+                  kind: z.string(),
+                  state: z.string(),
+                  due_by: dateSchema.nullable(),
+                }),
+              )
+              .optional(),
+            /** Tagged-link visits attributable to this item. */
+            tagged_visits: count.optional(),
           }),
         ),
         /** One sentence where nothing went out by itself. */
@@ -125,6 +137,12 @@ export default mainContracts('weekly', {
         ...spentSchema,
         held_by_a_check: count,
         held_by_the_second_reader: count,
+        /** Held because a coding agent supplied the text. */
+        held_by_writer: count,
+        /** Median hours approvals waited for a person this week, if any. */
+        request_wait_hours: z.number().nonnegative().nullable(),
+        /** Number of approval requests included in `request_wait_hours`. */
+        request_wait_count: count.optional(),
         /** Complaints and hostile messages, and warnings of an account. */
         complaints: count,
         account_warnings: count,
@@ -132,6 +150,17 @@ export default mainContracts('weekly', {
         spent_micros: z.int().min(0),
         budget_cents: count,
         by_standing: z.array(z.strictObject({ standing_approval: standingRefSchema, ...spentSchema })),
+        /** Lessons applied in the week, with evidence, instruction item changed, and prediction checks. */
+        lessons_applied: z.array(
+          z.strictObject({
+            id: idSchema,
+            statement: z.string(),
+            applied_at: timestampSchema,
+            evidence: z.string().nullable(),
+            instruction_item: z.string().nullable(),
+            prediction_check: z.string().nullable(),
+          }),
+        ),
         days: z.array(
           z.strictObject({
             date: dateSchema,
@@ -162,8 +191,19 @@ export default mainContracts('weekly', {
         ending: z.array(idSchema),
         proposed: z.array(standingApprovalSchema),
       }),
-      /** The open questions of the products. */
+      /** The open questions of the products, waiting outside-text lessons, and lesson rollback tasks. */
       questions: z.array(queueOtherSchema),
+      /** Outside-text lessons waiting for a person (with source named). */
+      outside_lessons: z.array(
+        z.strictObject({
+          id: idSchema,
+          statement: z.string(),
+          source: z.string().nullable(),
+          answer_by: timestampSchema.nullable(),
+        }),
+      ),
+      /** Open knowledge.lesson_rollback tasks. */
+      rollback_tasks: z.array(queueTaskSchema),
       /** Optional: posts by hand with their briefs, and what only a person can finish. */
       only_you: z.strictObject({ tasks: z.array(queueTaskSchema), others: z.array(queueOtherSchema) }),
       runs_alone: runsAloneSchema,

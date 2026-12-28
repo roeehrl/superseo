@@ -6,7 +6,6 @@ import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/account';
 import type { MachinePort } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
-import { browserRuleShape } from '@superseo/guardrails/shapes';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { failSession, lockSession } from '../browser/session-ends.ts';
 import { some } from '../products/find.ts';
@@ -17,6 +16,7 @@ import { readAgainAfter } from '../venues/requests.ts';
 import { findAccount, mustBeKept } from './accounts.ts';
 import { asideOf } from './aside.ts';
 import { askForReading, recorded } from './change-account.ts';
+import { codeMailboxesForOwner, codeSenderForVenue } from './code-source.ts';
 import { type AccountRow, pacesOf } from './pace.ts';
 import { activityOf } from './stopped.ts';
 import { askForLook, endLooks, heldTasks, holdTasks, releaseTasks } from './waiting.ts';
@@ -56,14 +56,17 @@ export async function reportStanding(ctx: WriteContext, { account_id, saw, note 
   };
   recorded(ctx, account);
   if (standing === account.standing) await update(ctx, account.id, set);
-  else
+  else {
     await ctx.transition({
       table: 'accounts',
       id: account.id,
       from: [account.standing],
       to: standing,
+      event: 'account.standing_changed',
+      params: { from: account.standing, to: standing, reason: set.standing_reason },
       set,
     });
+  }
   // The next reading says whether the network sees it the same way.
   await askForReading(ctx, account.id);
   ctx.audit({ ...(note === undefined ? {} : { reason: note }), details: { saw, standing } });
@@ -255,11 +258,7 @@ export async function resumeAccount(ctx: WriteContext, id: string): Promise<{ ta
 async function codeSource(ctx: ReadContext, { account_id, code_source }: CodeInput, lock: boolean) {
   const account = await findAccount(ctx, account_id, lock);
   mustBeKept(account);
-  const network = await ctx.trx
-    .selectFrom('venues')
-    .select(['name', 'browser_rule'])
-    .where('id', '=', account.venue_id)
-    .executeTakeFirstOrThrow();
+  const network = await codeSenderForVenue(ctx.trx, account.venue_id);
   if (code_source === 'authenticator' || code_source === 'both') {
     const seed = await ctx.trx
       .selectFrom('vault_entries')
@@ -277,22 +276,14 @@ async function codeSource(ctx: ReadContext, { account_id, code_source }: CodeInp
   }
   let sender: string | null = null;
   if (code_source === 'mailbox_rule' || code_source === 'both') {
-    const rule = browserRuleShape.safeParse(network.browser_rule);
-    sender = rule.success ? rule.data.code_sender : null;
+    sender = network.sender;
     if (sender === null)
       throw refuse.invalid(
         'code_source',
         `The rulebook does not name the address that ${network.name} sends its codes from, so no rule can find them.`,
       );
-    const mailbox = await ctx.trx
-      .selectFrom('connections')
-      .select('id')
-      .where('org_id', '=', ctx.orgId)
-      .where('provider', '=', 'gmail')
-      .where('state', 'in', ['healthy', 'degraded'])
-      .limit(1)
-      .executeTakeFirst();
-    if (mailbox === undefined)
+    const mailboxes = await codeMailboxesForOwner(ctx.trx, ctx.orgId, account.owner_id);
+    if (mailboxes.length === 0)
       throw refuse.invalid('code_source', 'Connect the mailbox that the codes arrive in first.');
   }
   return { account, network, sender };

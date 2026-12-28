@@ -422,7 +422,7 @@ describe('the queue', () => {
     expect(said(`handoff-${handoff}`)).toContain('Hand-off');
     expect(hrefOf(`handoff-${handoff}`)).toBe(`/sessions/${session}`);
     expect(said('question-price')).toContain('1 text went on without the claim.');
-    expect(hrefOf('question-price')).toBe('/chats');
+    expect(hrefOf('question-price')).toBe('/chats?q=Is+the+price+per+seat+public%3F');
     expect(said(`decision-${decision.id}`)).toContain('Keep notes short');
     expect(said(`decision-${decision.id}`)).toContain('Applied');
   });

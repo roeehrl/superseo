@@ -115,6 +115,12 @@ export async function mayWriteTo(ctx: ReadContext, person: Contact, about: Reach
   if (person.email_check === 'bad') {
     throw refuse.invalid('person_id', `The address of ${who} did not pass its check.`);
   }
+  if (person.email_check === 'risky') {
+    throw refuse.invalid(
+      'person_id',
+      `The address of ${who} is flagged as risky and needs a person's check.`,
+    );
+  }
   const [entry] = await entriesFor(trx, orgId, { kind: 'address', value: email.toLowerCase() });
   if (entry !== undefined) {
     throw refuse.guardrail('do_not_contact', `${who} is on the do-not-contact list.`, {

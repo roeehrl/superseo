@@ -5,6 +5,7 @@
  * `fetch` follows no redirect, and connects only to an address of the public internet that it looked up
  * itself, so a name that points elsewhere a moment after the check still reaches nothing of ours.
  */
+import { isIP } from 'node:net';
 import { refuse } from '@superseo/api-contract/ops';
 import type { RatePort } from '@superseo/api-contract/ports';
 import type { Clock } from '@superseo/api-contract/primitives';
@@ -23,9 +24,20 @@ export interface FetchedPage {
 
 export type PageFetcher = (asked: { readonly org_id: string; readonly url: string }) => Promise<FetchedPage>;
 
+export interface PinnedAddress {
+  readonly host: string;
+  readonly address: string;
+  readonly family: 4 | 6;
+}
+
+export type PinnedFetch = (
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1] & { readonly pinned?: PinnedAddress },
+) => ReturnType<typeof fetch>;
+
 export interface PageFetcherParts {
   /** `createOutsideFetch()` of @superseo/connectors. */
-  readonly fetch: typeof fetch;
+  readonly fetch: PinnedFetch;
   /** Every address that a name has now. */
   readonly resolve: (host: string) => Promise<readonly string[]>;
   readonly clock: Clock;
@@ -98,14 +110,21 @@ export function createPageFetcher(parts: PageFetcherParts): PageFetcher {
       const byName = mayFetch(address, { ...rules, resolved: ['1.1.1.1'] });
       if (!byName.ok) throw notAllowed(byName.reason);
       const url = new URL(address);
-      const resolved = await parts.resolve(url.hostname);
+      const host = url.hostname.replace(/^\[|\]$/g, '');
+      const resolved = await parts.resolve(host);
       const byAddress = mayFetch(address, { ...rules, resolved });
       if (!byAddress.ok) throw notAllowed(byAddress.reason);
-      await turnAt(url.hostname, signal);
+      const firstAddress = resolved[0];
+      const family = firstAddress === undefined ? 0 : isIP(firstAddress);
+      if (firstAddress === undefined || (family !== 4 && family !== 6)) {
+        throw notAllowed('The name did not resolve to a valid public address');
+      }
+      await turnAt(host, signal);
       const response = await parts.fetch(address, {
         redirect: 'manual',
         signal,
         headers: { 'user-agent': agentName, accept: 'text/html,application/xhtml+xml,text/*,application/*' },
+        pinned: { host, address: firstAddress, family },
       });
       const next = response.headers.get('location');
       if (redirects.has(response.status) && next !== null) {

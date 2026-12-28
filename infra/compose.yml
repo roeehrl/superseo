@@ -231,8 +231,9 @@ services:
     tmpfs: ['/tmp:mode=1777,size=128m', '/work:mode=0700,uid=10001,gid=10001,size=1024m']
     depends_on:
       api: { condition: service_healthy }
-    mem_limit: 2g
-    memswap_limit: 2g
+    # Sized to cover tmpfs (/tmp 128m + /work 1024m) plus Node and two Chromium sessions.
+    mem_limit: 3200m
+    memswap_limit: 3200m
     pids_limit: 2000
     # Sessions have five minutes to end by themselves, and then their profile is written back.
     stop_grace_period: 6m
@@ -377,21 +378,22 @@ services:
       R2_KEY_FILE: /run/secrets/r2_key
       HEARTBEAT_URL_FILE: /run/secrets/backup_heartbeat_url
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      TMPDIR: /var/tmp/backup
     secrets: [database_url_backup, r2_key, backup_heartbeat_url]
-    # The dump lies here, encrypted, until it is sent.
-    volumes: ['/tmp']
+    # Stage compressed, age-encrypted dumps on disk rather than tmpfs so large dumps cannot hit ENOSPC.
+    volumes: ['backup-scratch:/var/tmp/backup']
+    tmpfs: ['/tmp:mode=1777,size=64m']
     depends_on:
       postgres: { condition: service_healthy }
 
-  # Section 5: an operation of the admin registry, as the platform owner. A file for --file lies beside this one.
+  # Section 5: an operation of the admin registry, as the platform owner. Mount an input file when passing --file.
   ops:
     <<: *once
     entrypoint: [/app/infra/images/app/entry.sh, ops]
     tmpfs: ['/tmp:mode=1777,size=64m']
-    networks: [edge, data]
+    networks: [data]
     environment: *admin
     secrets: *admin_secrets
-    volumes: ['.:/here:ro']
     working_dir: /here
     depends_on: *stores
 
@@ -417,6 +419,7 @@ volumes:
     driver: local
     driver_opts: { type: none, o: bind, device: '${VOLUME_DIR:?}/profiles' }
   scratch:
+  backup-scratch:
   # Certificates, and the platform's own authority for the admin names.
   certificates:
 

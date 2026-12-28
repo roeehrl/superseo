@@ -1,5 +1,5 @@
 /** KPIs with the 3-rung confidence ladder and the products-against-surfaces matrix. Chapter 18a section 12.1. */
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
@@ -229,13 +229,15 @@ export function HeadlineKpis({
   window: NumbersWindow;
 }) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
+  const nowMs = clock.now().getTime();
   const defs: readonly { key: string; label: string; metrics: readonly string[] }[] = [
     { key: 'search', label: t('numbers.kpi.search'), metrics: ['search.clicks'] },
     { key: 'answers', label: t('numbers.kpi.answers'), metrics: ['answers.named'] },
     {
       key: 'stores',
       label: t('numbers.kpi.stores'),
-      metrics: ['appstore.first_downloads', 'play.installs'],
+      metrics: ['appstore.first_downloads', 'play.installs', 'cws.installs'],
     },
     { key: 'outcomes', label: t('numbers.kpi.outcomes'), metrics: ['outcome.customer'] },
   ];
@@ -291,8 +293,12 @@ export function HeadlineKpis({
       item.product_id === null ? undefined : products.find((one) => one.id === item.product_id);
     const lineage: Readonly<Record<string, string>> =
       ownerProduct === undefined
-        ? { metric: item.metric, window: narrowWindow(window) }
-        : { metric: item.metric, product: ownerProduct.key, window: narrowWindow(window) };
+        ? { metric: item.metric, window: narrowWindow(window, item.window, nowMs) }
+        : {
+            metric: item.metric,
+            product: ownerProduct.key,
+            window: narrowWindow(window, item.window, nowMs),
+          };
     const totalWindowDays = daysInWindow(item.window);
     const isPartial = totalWindowDays > 0 && item.days_covered < totalWindowDays;
     return {
@@ -358,8 +364,10 @@ function surfacePageFor(
   surface: MatrixSurface,
   productKey: string,
   window: NumbersWindow,
+  range: { readonly from: string; readonly to: string } | null,
+  nowMs: number,
 ): string | null {
-  const w = narrowWindow(window);
+  const w = narrowWindow(window, range, nowMs);
   switch (surface) {
     case 'search':
       return go.to('ProductSearch', { product: productKey, window: w });
@@ -372,7 +380,7 @@ function surfacePageFor(
     case 'communities':
       return go.to('ProductCommunities', { product: productKey });
     case 'outreach':
-      return null;
+      return go.to('Sequences', { product: productKey });
     default:
       return go.to('ProductNumbers', { product: productKey, window: w });
   }
@@ -390,6 +398,8 @@ export function MatrixCard({
   floorByMetric: ReadonlyMap<string, number>;
 }) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
+  const nowMs = clock.now().getTime();
   const go = useGo();
   const firstProduct = products[0];
 
@@ -442,13 +452,13 @@ export function MatrixCard({
     const isRate = cell.unit === 'share' || cell.unit === 'rate';
     const smallRate = isSmallRate(cell);
     const delta = deltaFor(cell, format, t);
-    const w = narrowWindow(window);
+    const w = narrowWindow(window, cell.window, nowMs);
     const lineageHref = go.to('NumberLineage', {
       metric: cell.metric,
       product: product.key,
       window: w,
     });
-    const surfaceHref = surfacePageFor(go, surface, product.key, window);
+    const surfaceHref = surfacePageFor(go, surface, product.key, window, cell.window, nowMs);
     const formattedValue = formatMetricValue(cell, cell.value, cell.count, cell.base, format, t);
     const totalWindowDays = daysInWindow(cell.window);
     const isPartial = totalWindowDays > 0 && cell.days_covered < totalWindowDays;
@@ -525,7 +535,10 @@ export function MatrixCard({
           <Grow />
           {firstProduct === undefined ? null : (
             <Link
-              href={go.to('ProductNumbers', { product: firstProduct.key, window: narrowWindow(window) })}
+              href={go.to('ProductNumbers', {
+                product: firstProduct.key,
+                window: narrowWindow(window, items[0]?.window ?? null, nowMs),
+              })}
               size="small"
               anchor="open-product-numbers"
             >

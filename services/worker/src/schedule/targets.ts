@@ -56,9 +56,9 @@ export const products = list(
 export const auditSurfaces = list(
   ({ now }) => sql<{ id: string; product_id: string; engine: string }>`
     select * from (
-      select p.id || ':' || e.engine as id, p.id as product_id, e.engine
-      from products p cross join (values ('search', 'site'), ('answers', 'site'), ('stores', 'store_listing'),
-        ('oss', 'repository')) e (engine, needs)
+      select distinct p.id || ':' || e.engine as id, p.id as product_id, e.engine
+      from products p cross join (values ('search', 'site'), ('answers', 'site'), ('answers', 'repository'),
+        ('stores', 'store_listing'), ('oss', 'repository')) e (engine, needs)
       where ${activeProduct} and exists (select from product_sources s where s.org_id = p.org_id
         and s.product_id = p.id and s.kind = e.needs and s.removed_at is null)
     ) a where ${itsDay('a.id', 28, now)} order by id`,

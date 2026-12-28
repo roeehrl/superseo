@@ -1455,7 +1455,7 @@
     "/v1/revision/propose": {
       "post": {
         "operationId": "revision.propose",
-        "summary": "Proposes a revision to a campaign as a diff. It is accepted when nobody answers by its `answer_by`, unless it discards a campaign: that one keeps waiting (D61).",
+        "summary": "Proposes a revision to a campaign as a diff. A platform-proposed revision is accepted when nobody answers by its `answer_by`, unless it discards a campaign; a revision proposed by a person or a coding agent keeps waiting and is never accepted by default (D61).",
         "tags": ["revision"],
         "x-effect": "WRITE",
         "x-release": "none",

@@ -1,10 +1,11 @@
 /** Proposes plan items. Chapter 22 section 7. */
 import { standingKindSchema } from '@superseo/api-contract/manifest/standing-kinds';
-import { leftOutTacticSchema } from '@superseo/api-contract/ops/main/plan';
+import { itemEvidenceSchema, leftOutTacticSchema } from '@superseo/api-contract/ops/main/plan';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
+import { normalizePageKey } from '../auditor/checks.ts';
 import {
   isRow,
   numberOf,
@@ -53,11 +54,18 @@ const itemSchema = z.strictObject({
   after: z.array(z.string()),
   /** The open question that it rests on, where it rests on one. */
   open_question: z.string().nullable(),
+  /** Page URLs or records this item changes, for 28-day spacing on one page or listing (08 §2 step 5). */
+  evidence: z.array(itemEvidenceSchema).default([]),
+  /** Whether the item is recurring weekly effort (set by code from the cited tactic phase). */
+  is_weekly: z.boolean().optional(),
 });
 type Item = z.infer<typeof itemSchema>;
 
+const activeItemsLimit = 15;
+
 const planSchema = z.strictObject({
-  items: z.array(itemSchema).max(15),
+  /** Future-gated rows are listed alongside active rows and do not count against the 15-item active cap. */
+  items: z.array(itemSchema).max(50),
   withdrawn: z.array(z.strictObject({ item_id: idSchema, reason: z.string().min(1) })),
   /** Tactics that were considered and not proposed. An item that code turned down twice is added here. */
   left_out: z.array(leftOutTacticSchema).max(100),
@@ -70,7 +78,54 @@ interface Known {
   readonly audiences: ReadonlySet<string>;
   readonly retired: ReadonlySet<string>;
   readonly vetoed: ReadonlySet<string>;
+  readonly tactics: ReadonlyMap<string, Row>;
+  readonly satisfiedTactics: ReadonlySet<string>;
   readonly disputed: { readonly id: string; readonly row: Row | null } | null;
+}
+
+/** Playbook keys unambiguously satisfied when all listed Auditor checks passed. */
+export const auditorChecksForPlaybook: Readonly<Record<string, readonly string[]>> = {
+  'base.site': ['robots', 'sitemap', 'indexable', 'canonical', 'titles', 'server_rendered'],
+  'base.crawlers': [
+    'robots:googlebot',
+    'robots:bingbot',
+    'robots:oai-searchbot',
+    'robots:perplexitybot',
+    'robots:claude-searchbot',
+    'robots:chatgpt-user',
+  ],
+  'oss.face': [
+    'readme_first_screen',
+    'readme_demo',
+    'topics',
+    'description',
+    'social_preview',
+    'licence',
+    'community_files',
+    'changelog',
+  ],
+  'oss.releases': ['release_cadence'],
+  'oss.issues': ['first_issues'],
+  'oss.packages': ['install_paths'],
+  'oss.agent_ready': [
+    'docs_no_script',
+    'docs_markdown',
+    'llms_txt',
+    'readme_first_screen',
+    'install_no_prompt',
+    'cli_for_agents',
+    'package_metadata',
+    'changelog',
+    'facts_in_text',
+  ],
+  'oss.agent_dirs': ['listed_registries', 'listed_curated'],
+};
+
+/** Whether a playbook tactic is already satisfied directly or via mapped Auditor check keys. */
+export function isPlaybookSatisfied(playbookKey: string, passedChecks: ReadonlySet<string>): boolean {
+  if (passedChecks.has(playbookKey)) return true;
+  const required = auditorChecksForPlaybook[playbookKey];
+  return required !== undefined && required.length > 0 && required.every((check) => passedChecks.has(check));
 }
 
 const words = (text: string | null) => (text ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -79,14 +134,127 @@ const words = (text: string | null) => (text ?? '').toLowerCase().replace(/\s+/g
 const saysWhich: Readonly<Record<string, readonly string[]>> = {
   communities: ['post_api', 'reply_api'],
   stores: ['listing_change', 'review_reply'],
+  outreach: ['email_first', 'email_answer'],
+};
+
+/** Playbook tactics excluded from standing approval coverage even when their route is `api`. */
+const noStandingTactics = new Set([
+  'store.test',
+  'store.pages',
+  'store.nomination',
+  'store.editors',
+  'desk.editors',
+  'oss.newsletters',
+  'oss.article',
+  'b2b.security_package',
+]);
+
+/** Surface priority order per product type from 08-playbooks.md (lower index = kept longer). */
+const surfaceOrderByType: Readonly<Record<string, readonly string[]>> = {
+  store_app: ['stores', 'communities', 'search', 'outreach', 'answers'],
+  browser_extension: ['stores', 'communities', 'search', 'answers', 'outreach'],
+  desktop_plugin: ['search', 'stores', 'communities', 'outreach', 'answers'],
+  open_source: ['oss', 'communities', 'answers', 'search', 'outreach'],
+  appliance: ['outreach', 'search', 'communities', 'answers'],
+  business_platform: ['search', 'answers', 'outreach', 'communities'],
+};
+
+/** Evidence strength priority for overflow dropping (lower rank = dropped first). */
+const evidenceRank: Readonly<Record<string, number>> = {
+  practice: 0,
+  practitioner: 0,
+  vendor_published: 1,
+  own_results: 2,
+  measured: 3,
+  documented: 4,
 };
 
 /** Rows that need the person's own time, rather than running alone or under a standing approval (08 §2 step 6). */
 const isPersonEffort = (item: Item): boolean =>
-  item.route === 'by_hand' ||
-  item.text_tier === 'brief_only' ||
-  item.text_tier === 'assisted_draft' ||
-  (item.route !== 'pull_request' && item.standing_kind === null && item.effort_minutes > 0);
+  item.route !== null &&
+  (item.route === 'by_hand' ||
+    item.text_tier === 'brief_only' ||
+    item.text_tier === 'assisted_draft' ||
+    (item.route !== 'pull_request' && item.standing_kind === null && item.effort_minutes > 0));
+
+const citedTacticsOf = (item: Item, known: Known): Row[] =>
+  item.knowledge_item_ids.map((id) => known.tactics.get(id)).filter((row): row is Row => row !== undefined);
+
+const isExcludedFromStanding = (item: Item, known: Known): boolean =>
+  citedTacticsOf(item, known).some((row) => {
+    const key = textOf(rowOf(row, 'playbook'), 'key');
+    return key !== null && noStandingTactics.has(key);
+  });
+
+/**
+ * Only `weekly` tactics consume `weekly_minutes`; `before_launch` and `launch` items are one-time effort.
+ * Items that cite no tactic with a known phase default to weekly so uncited manual work stays budgeted.
+ */
+const isWeeklyItem = (item: Item, known: Known): boolean => {
+  const phases = citedTacticsOf(item, known)
+    .map((row) => textOf(rowOf(row, 'playbook'), 'phase'))
+    .filter((phase): phase is string => phase !== null);
+  return phases.length === 0 ? true : phases.includes('weekly');
+};
+
+const evidenceRankOf = (item: Item, known: Known): number => {
+  const ranks = citedTacticsOf(item, known)
+    .map((row) => evidenceRank[textOf(row, 'evidence_strength') ?? ''])
+    .filter((rank): rank is number => rank !== undefined);
+  return ranks.length === 0 ? 1 : Math.max(...ranks);
+};
+
+const surfaceRankOf = (item: Item, productType: string | null): number => {
+  if (item.surface === 'measure' || item.surface === 'knowledge') return -1;
+  const order = productType === null ? undefined : surfaceOrderByType[productType];
+  if (order === undefined) return 0;
+  const index = order.indexOf(item.surface);
+  return index === -1 ? order.length : index;
+};
+
+const spacedRecordKinds = new Set(['site_page', 'store_listing', 'venue_listing']);
+
+/** Stable subject identifiers of the page or listing an item changes, matching propose-item.ts. */
+function subjectKeysOf(item: Item): Set<string> {
+  const keys = new Set<string>();
+  for (const entry of item.evidence ?? []) {
+    if (entry.record !== null && spacedRecordKinds.has(entry.record.kind)) {
+      keys.add(`${entry.record.kind}:${entry.record.id}`);
+    }
+    if (
+      typeof entry.url === 'string' &&
+      (item.surface === 'search' || item.surface === 'answers' || item.surface === 'stores')
+    ) {
+      keys.add(`url:${normalizePageKey(entry.url)}`);
+    }
+  }
+  if (item.surface === 'stores' && item.standing_kind === 'listing_change' && item.venue_id !== null) {
+    keys.add(`store_venue:${item.venue_id}`);
+  }
+  return keys;
+}
+
+/** True when a row is gated to a date strictly after `today` and should not count against the 15-item active cap. */
+const isFutureGated = (item: Item, today: string | null): boolean => {
+  if (today === null) return false;
+  return item.gates.some(({ opens }) => {
+    const match = /^(\d{4}-\d{2}-\d{2})/.exec(opens.trim());
+    const gateDate = match?.[1];
+    return gateDate !== undefined && z.iso.date().safeParse(gateDate).success && gateDate > today;
+  });
+};
+
+const isCollectionOrTagging = (row: Row): boolean => {
+  const playbook = rowOf(row, 'playbook');
+  const key = textOf(playbook, 'key') ?? '';
+  const surface = textOf(row, 'surface') ?? '';
+  return (
+    surface === 'measure' ||
+    key.endsWith('.collect') ||
+    key === 'base.collect' ||
+    /\b(?:collect|tag|tagging|attribution|tracking)\b/i.test(textOf(row, 'title') ?? '')
+  );
+};
 
 const defaultWeeklyMinutes = 40;
 
@@ -113,7 +281,9 @@ function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): stri
   }
   if (item.route === 'by_hand' && !item.is_optional)
     problems.push('work by hand is optional, and it is not marked so');
-  const kinds = item.route === 'api' ? saysWhich[item.surface] : undefined;
+  const requiresStandingKind =
+    item.route === 'api' && item.text_tier === 'draft_ok' && !isExcludedFromStanding(item, known);
+  const kinds = requiresStandingKind ? saysWhich[item.surface] : undefined;
   if (kinds !== undefined && !kinds.includes(item.standing_kind ?? ''))
     problems.push(`its standing_kind is ${kinds.join(' or ')}`);
   const waits = item.after.filter((title) => byHand.has(words(title)));
@@ -122,6 +292,13 @@ function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): stri
   if (retired.length > 0) problems.push(`it rests on retired knowledge: ${retired.join(', ')}`);
   const vetoed = item.knowledge_item_ids.filter((id) => known.vetoed.has(id));
   if (vetoed.length > 0) problems.push(`it rests on vetoed knowledge: ${vetoed.join(', ')}`);
+  if (
+    item.item_id === null &&
+    item.knowledge_item_ids.length > 0 &&
+    item.knowledge_item_ids.every((id) => known.satisfiedTactics.has(id))
+  ) {
+    problems.push('it already exists (passed in audit)');
+  }
   if (item.knowledge_item_ids.length + item.lesson_ids.length === 0 && item.confidence !== 'low') {
     problems.push('it rests on no item of knowledge, so its confidence is low');
   }
@@ -168,18 +345,45 @@ function traitsOfProduct(product: Row | null, profile: Row | null): ReadonlySet<
   return Array.isArray(product?.traits) ? new Set(stringsOf(product, 'traits')) : null;
 }
 
-/** Whether a live tactic applies to this product by live playbook catalog, product types, `also_for`, and `needs`. */
+/** Whether the product appears to have a site source when its profile is not yet confirmed (08 §2). */
+function hasSiteSource(product: Row | null, profile: Row | null): boolean {
+  const profileRow = rowOf(profile, 'profile');
+  const traits = new Set([...stringsOf(product, 'traits'), ...stringsOf(profileRow, 'traits')]);
+  if (traits.has('has_site')) return true;
+  const surfaces = new Set([...stringsOf(product, 'surfaces'), ...stringsOf(profileRow, 'surfaces')]);
+  return surfaces.has('site') || surfaces.has('search');
+}
+
+/** Whether a live tactic applies to this product by live playbook catalog, product types, `also_for`, `needs`, and `not_for`. */
 function tacticApplies(
   item: Row,
   listedFits: unknown,
   type: string | null,
   traits: ReadonlySet<string> | null,
+  options: { readonly profileConfirmed: boolean; readonly hasSite: boolean } = {
+    profileConfirmed: true,
+    hasSite: false,
+  },
 ): boolean {
   const playbook = rowOf(item, 'playbook');
+  const key = textOf(playbook, 'key') ?? '';
   const productTypes = stringsOf(item, 'product_types');
   const alsoFor = stringsOf(playbook, 'also_for');
   const needs = stringsOf(playbook, 'needs');
+  const notFor = [...stringsOf(playbook, 'not_for'), ...stringsOf(item, 'not_for')];
   const heldBy = rowsOf(playbook, 'held_by');
+  // Unconfirmed profiles select only base.* rows (when the product has a site), never type-specific rows (08 §2).
+  if (!options.profileConfirmed) {
+    if (!key.startsWith('base.')) return false;
+    if (needs.includes('has_site') && !options.hasSite) return false;
+    const otherNeeds = needs.filter((trait) => trait !== 'has_site');
+    return (
+      otherNeeds.every((trait) => traits?.has(trait) === true) &&
+      notFor.every((trait) => traits?.has(trait) !== true)
+    );
+  }
+  const notExcluded = traits === null || notFor.every((trait) => !traits.has(trait));
+  if (!notExcluded) return false;
   if (type === null) return productTypes.length === 0 && needs.length === 0;
   if (traits === null && listedFits === true) return true;
   const inCatalog = heldBy.some((entry) => textOf(entry, 'product_type') === type);
@@ -189,8 +393,53 @@ function tacticApplies(
   return (byType || byAlsoFor) && needsMet;
 }
 
+/** Evaluates numeric age gates, ISO date gates, and trait/audit gates from structured inputs (08 §2 steps 2-3). */
+function evaluateTacticGates(
+  item: Row,
+  context: {
+    readonly today: string | null;
+    readonly productAgeDays: number | null;
+    readonly passedChecks: ReadonlySet<string>;
+    readonly traits: ReadonlySet<string> | null;
+    readonly accountCount: number;
+  },
+): string[] {
+  const notes: string[] = [];
+  const playbook = rowOf(item, 'playbook');
+  const needs = stringsOf(playbook, 'needs');
+  if (needs.length > 0 && context.traits !== null) {
+    const met = needs.filter((trait) => context.traits?.has(trait));
+    notes.push(`traits verified: ${met.join(', ') || 'none'}`);
+  }
+  const key = textOf(playbook, 'key');
+  if (key !== null && isPlaybookSatisfied(key, context.passedChecks)) {
+    notes.push('already passed in audit');
+  }
+  for (const gate of stringsOf(item, 'gates')) {
+    const dateMatch = /\b(\d{4}-\d{2}-\d{2})\b/.exec(gate);
+    if (dateMatch?.[1] !== undefined && z.iso.date().safeParse(dateMatch[1]).success) {
+      if (context.today === null) notes.push(`date gate ${dateMatch[1]} (today unknown)`);
+      else if (dateMatch[1] > context.today) notes.push(`blocked until ${dateMatch[1]}`);
+      else notes.push(`date gate ${dateMatch[1]} open`);
+    }
+    const ageMatch = /\b(\d+)\s+days?\s+(?:of\s+)?age\b/i.exec(gate);
+    if (ageMatch?.[1] !== undefined && context.productAgeDays !== null) {
+      const needed = Number(ageMatch[1]);
+      notes.push(
+        context.productAgeDays >= needed
+          ? `age gate met (${context.productAgeDays} >= ${needed} days)`
+          : `blocked by age (${context.productAgeDays} < ${needed} days)`,
+      );
+    }
+    if (/\baccount\b/i.test(gate) && context.accountCount === 0) {
+      notes.push('no connected account yet');
+    }
+  }
+  return notes;
+}
+
 /** Formats one applicable live tactic with the playbook fields the Planner needs (08 §2 step 1). */
-function formatTactic(item: Row): string {
+function formatTactic(item: Row, gateNotes: readonly string[] = []): string {
   const playbook = rowOf(item, 'playbook');
   const key = textOf(playbook, 'key');
   const phase = textOf(playbook, 'phase');
@@ -206,6 +455,11 @@ function formatTactic(item: Row): string {
   const worksWhen = textOf(item, 'works_when');
   const failsWhen = textOf(item, 'fails_when');
   const confidence = textOf(item, 'confidence');
+  const evidenceStrength = textOf(item, 'evidence_strength');
+  const lastVerifiedAt = textOf(item, 'last_verified_at');
+  const sourceDates = rowsOf(item, 'sources')
+    .map((source) => textOf(source, 'source_date') ?? textOf(source, 'read_on'))
+    .filter((date): date is string => date !== null);
   return [
     `## ${textOf(item, 'title') ?? ''}`,
     `Id: ${textOf(item, 'id') ?? ''}`,
@@ -214,6 +468,7 @@ function formatTactic(item: Row): string {
     `Phase: ${phase ?? 'none'}`,
     `Needs: ${needs.length === 0 ? 'none' : needs.join(', ')}`,
     `Gates: ${gates.length === 0 ? 'none' : gates.join('; ')}`,
+    ...(gateNotes.length === 0 ? [] : [`Gate evaluation: ${gateNotes.join('; ')}`]),
     `Lead time: ${leadTime === null ? 'none' : `${leadTime} days`}`,
     `Route: ${route ?? 'none'}. Text tier: ${textTier ?? 'none'}`,
     `Effort: ${effort === null ? 'none' : `${effort} minutes`}`,
@@ -222,8 +477,15 @@ function formatTactic(item: Row): string {
     ...(statement === null ? [] : [statement]),
     ...(worksWhen === null ? [] : [`Works when: ${worksWhen}`]),
     ...(failsWhen === null ? [] : [`Fails when: ${failsWhen}`]),
+    ...(evidenceStrength === null ? [] : [`Evidence strength: ${evidenceStrength}`]),
+    ...(lastVerifiedAt === null ? [] : [`Last verified: ${lastVerifiedAt}`]),
+    ...(sourceDates.length === 0 ? [] : [`Source dates: ${sourceDates.join(', ')}`]),
     ...(confidence === null ? [] : [`Confidence: ${confidence}`]),
-    ...(item.stale === true ? ['Not verified lately: say so where you rest on it.'] : []),
+    ...(item.stale === true
+      ? [
+          `Not verified lately (last verified: ${lastVerifiedAt ?? 'unknown'}): say so with the date where you rest on it.`,
+        ]
+      : []),
   ].join('\n');
 }
 
@@ -234,7 +496,7 @@ export default defineAgentType({
       'Propose 5 to 15 items for a first plan. For a disputed item or a revision propose only what changes.',
       'Each item says what to do, for which audience, where, by which route and text tier, why, on which knowledge, what you turned down, how long it takes, what it costs, and how we will know that it worked.',
       'Take the route and the text tier from the rulebook. Never plan prose for a place that is brief_only.',
-      'For work in communities by the API say in standing_kind whether it is a post (post_api) or a reply (reply_api), and for work in stores by the API whether it is a change of the listing (listing_change) or an answer to a review (review_reply). Otherwise leave it null.',
+      'For work in communities by the API with text_tier draft_ok say in standing_kind whether it is a post (post_api) or a reply (reply_api), for work in stores by the API whether it is a change of the listing (listing_change) or an answer to a review (review_reply), and for outreach by the API with text_tier draft_ok whether it is a first email (email_first) or an answer (email_answer). Leave standing_kind null for assisted_draft, brief_only, or tactics excluded from standing approvals (such as store.test, store.pages, store.nomination, editor or newsletter outreach, and oss.article).',
       'Every gate counts: a list that asks for 30 days of age is no work for a project of 10 days. Give the date it opens and the lead time before it.',
       'Choose what fits the type of the product. A tactic for stores is nothing for a project without a listing.',
       'Work by hand is optional. Mark it so, and let no other item wait for it. The plan has to stand when none of it is done.',
@@ -252,6 +514,10 @@ export default defineAgentType({
     findings: z
       .array(z.strictObject({ what: z.string(), source: z.string(), weight: z.string() }))
       .default([]),
+    /** Audit check keys that already passed so existing work is marked done in code (08 §2 step 2). */
+    passed_checks: z.array(z.string()).default([]),
+    /** Organization today (YYYY-MM-DD) for deterministic date-gate checks (08 §2 step 3). */
+    today: z.iso.date().optional(),
     /** An item that a person disputed. */
     disputed: z.strictObject({ item_id: idSchema, reason: z.string() }).optional(),
     /** A revision that a person accepted and that changes the plan. */
@@ -264,7 +530,7 @@ export default defineAgentType({
     if (revision !== undefined) return `Change the plan as this accepted revision asks: ${revision}`;
     return "Propose the product's plan.";
   },
-  async gather({ findings, disputed }, { productId }, kit) {
+  async gather({ findings, passed_checks, today, disputed }, { productId }, kit) {
     const of = { product_id: productId };
     const product = await read(kit, 'product.get', of);
     const profile = await read(kit, 'product.profile_get', of);
@@ -276,8 +542,9 @@ export default defineAgentType({
     const lessons = await readWhole(kit, 'lesson.list', { ...of, state: 'applied' });
     const changes = await read(kit, 'knowledge.search', {
       ...of,
-      query: 'Dated changes ahead',
       kind: 'dated_change',
+      effective_within_days: 30,
+      limit: 50,
     });
     // `knowledge.search` never returns retired or vetoed items, so read both from `knowledge.list`.
     const retired = await readAll(kit, 'knowledge.list', { ...of, states: ['retired'] });
@@ -292,6 +559,8 @@ export default defineAgentType({
       audiences: new Set(audiences.data.items.map(({ id }) => String(id))),
       retired: new Set(retired.map(({ id }) => String(id))),
       vetoed: new Set(mine.filter(hasVeto).map(({ id }) => String(id))),
+      tactics: new Map(),
+      satisfiedTactics: new Set(),
       disputed:
         disputed === undefined
           ? null
@@ -300,11 +569,27 @@ export default defineAgentType({
               row: rowsOf(plan?.data).find(({ id }) => id === disputed.item_id) ?? null,
             },
     };
+    const tacticMap = new Map<string, Row>();
     const type = textOf(product?.data, 'type');
     const weeklyMinutes = numberOf(product?.data, 'weekly_minutes') ?? defaultWeeklyMinutes;
+    const todayDate = today ?? null;
+    const createdAt = textOf(product?.data, 'created_at');
+    const productAgeDays =
+      todayDate !== null && createdAt !== null && Number.isFinite(Date.parse(createdAt))
+        ? Math.max(
+            0,
+            Math.floor((Date.parse(`${todayDate}T00:00:00.000Z`) - Date.parse(createdAt)) / 86_400_000),
+          )
+        : null;
+    const passedChecks = new Set(passed_checks);
+    const profileRow = rowOf(profile?.data, 'profile');
+    const profileConfirmed = type !== null && (profileRow === null || profileRow.state === 'confirmed');
+    const hasSite = hasSiteSource(product?.data ?? null, profile?.data ?? null);
     const traits = traitsOfProduct(product?.data ?? null, profile?.data ?? null);
     // Select every live applicable tactic by code with no nearness limit; fetch full playbook fields from `knowledge.get`.
     const tactics: Row[] = [];
+    const satisfiedTactics = new Set<string>();
+    const alreadyDone: { readonly key: string; readonly title: string }[] = [];
     for (const row of liveTactics) {
       const id = textOf(row, 'id');
       if (
@@ -313,16 +598,47 @@ export default defineAgentType({
         known.retired.has(id) ||
         known.vetoed.has(id) ||
         hasVeto(row) ||
-        row.fits_your_products === false
+        (profileConfirmed && row.fits_your_products === false)
       ) {
         continue;
       }
       const detail = await read(kit, 'knowledge.get', { knowledge_item_id: id });
       if (detail === null || detail.data.state === 'retired' || hasVeto(detail.data)) continue;
-      if (!tacticApplies(detail.data, row.fits_your_products, type, traits)) continue;
+      if (
+        !tacticApplies(detail.data, row.fits_your_products, type, traits, {
+          profileConfirmed,
+          hasSite,
+        })
+      ) {
+        continue;
+      }
+      tacticMap.set(id, detail.data);
+      const playbookKey = textOf(rowOf(detail.data, 'playbook'), 'key');
+      if (playbookKey !== null && isPlaybookSatisfied(playbookKey, passedChecks)) {
+        satisfiedTactics.add(id);
+        alreadyDone.push({ key: playbookKey, title: textOf(detail.data, 'title') ?? playbookKey });
+        continue;
+      }
       tactics.push(detail.data);
     }
+    const knownWithTactics: Known = { ...known, tactics: tacticMap, satisfiedTactics };
+    const gateContext = {
+      today: todayDate,
+      productAgeDays,
+      passedChecks,
+      traits,
+      accountCount: accounts.data.items.length,
+    };
     tactics.sort((a, b) => {
+      // 08 §2 step 4: collection/tagging first, then longest lead_time_days descending, then weekly rows last.
+      const byCollect = Number(isCollectionOrTagging(b)) - Number(isCollectionOrTagging(a));
+      if (byCollect !== 0) return byCollect;
+      const isWeekly = (row: Row) => (textOf(rowOf(row, 'playbook'), 'phase') === 'weekly' ? 1 : 0);
+      const byWeekly = isWeekly(a) - isWeekly(b);
+      if (byWeekly !== 0) return byWeekly;
+      const lead = (row: Row) => numberOf(row, 'lead_time_days') ?? -1;
+      const byLead = lead(b) - lead(a);
+      if (byLead !== 0) return byLead;
       const orderOf = (row: Row) => phaseOrder[textOf(rowOf(row, 'playbook'), 'phase') ?? ''] ?? 3;
       const byPhase = orderOf(a) - orderOf(b);
       if (byPhase !== 0) return byPhase;
@@ -360,12 +676,25 @@ export default defineAgentType({
         ...referenceOf('The campaigns', campaigns),
         ...referenceOf("The organization's lessons", lessons),
         ...referenceOf('Dated changes', changes),
+        ...(passed_checks.length === 0 && alreadyDone.length === 0
+          ? []
+          : [
+              {
+                title: 'Checks already passed in audits',
+                text: [
+                  ...passed_checks.map((check) => `- ${check}`),
+                  ...alreadyDone.map(({ key, title }) => `- Done in audit: ${key} (${title})`),
+                ].join('\n'),
+              },
+            ]),
         ...(tactics.length === 0
           ? []
           : [
               {
                 title: 'Live tactics that apply to this product',
-                text: tactics.map(formatTactic).join('\n\n'),
+                text: tactics
+                  .map((row) => formatTactic(row, evaluateTacticGates(row, gateContext)))
+                  .join('\n\n'),
                 isKnowledge: true,
               },
             ]),
@@ -377,29 +706,81 @@ export default defineAgentType({
       ],
       check(_name, value) {
         const planned = planSchema.parse(value);
-        const byHand = new Set(
-          planned.items.filter(({ route }) => route === 'by_hand').map(({ title }) => words(title)),
-        );
-        const judged = planned.items.map((item) => ({ item, problems: problemsOf(item, byHand, known) }));
+        // Include both existing by_hand items from plan.get and newly proposed by_hand items (22 §7).
+        const byHand = new Set([
+          ...rowsOf(plan?.data)
+            .filter((row) => row.route === 'by_hand' || rowOf(row, 'runs')?.how === 'by_hand')
+            .map((row) => words(textOf(row, 'title'))),
+          ...planned.items.filter(({ route }) => route === 'by_hand').map(({ title }) => words(title)),
+        ]);
+        const seenSubjects = new Map<string, string>();
+        const duplicateProblems = new Map<number, string>();
+        for (const [index, item] of planned.items.entries()) {
+          const subjects = subjectKeysOf(item);
+          const conflict = [...subjects].find((subject) => seenSubjects.has(subject));
+          if (conflict !== undefined) {
+            duplicateProblems.set(
+              index,
+              `it targets the same page or listing (${conflict}) as "${seenSubjects.get(conflict)}" in this batch`,
+            );
+            continue;
+          }
+          for (const subject of subjects) seenSubjects.set(subject, item.title);
+        }
+        const judged = planned.items.map((item, index) => {
+          const dup = duplicateProblems.get(index);
+          const problems = problemsOf(item, byHand, knownWithTactics);
+          return { item, problems: dup === undefined ? problems : [...problems, dup] };
+        });
         const valid = judged.filter(({ problems }) => problems.length === 0).map(({ item }) => item);
         const wrong = judged.filter(({ problems }) => problems.length > 0);
-        const kept: Item[] = [];
         const overflow: { item: Item; reason: string }[] = [];
-        let usedMinutes = 0;
-        for (const item of valid) {
-          if (!isPersonEffort(item)) {
-            kept.push(item);
-            continue;
+        const droppedSet = new Set<number>();
+        const weeklyPersonIndices: number[] = [];
+        let weeklyMinutesUsed = 0;
+        for (const [index, item] of valid.entries()) {
+          if (isPersonEffort(item) && isWeeklyItem(item, knownWithTactics)) {
+            weeklyPersonIndices.push(index);
+            weeklyMinutesUsed += item.effort_minutes;
           }
-          if (usedMinutes + item.effort_minutes <= weeklyMinutes) {
-            usedMinutes += item.effort_minutes;
-            kept.push(item);
-            continue;
-          }
+        }
+        // 08 §11: drop weekly person-effort items bottom-up by surface order, with practice evidence before documented.
+        const dropOrder = [...weeklyPersonIndices].sort((a, b) => {
+          const itemA = valid[a];
+          const itemB = valid[b];
+          if (itemA === undefined || itemB === undefined) return 0;
+          const bySurface = surfaceRankOf(itemB, type) - surfaceRankOf(itemA, type);
+          if (bySurface !== 0) return bySurface;
+          const byEvidence =
+            evidenceRankOf(itemA, knownWithTactics) - evidenceRankOf(itemB, knownWithTactics);
+          if (byEvidence !== 0) return byEvidence;
+          return b - a;
+        });
+        for (const index of dropOrder) {
+          if (weeklyMinutesUsed <= weeklyMinutes) break;
+          const item = valid[index];
+          if (item === undefined) continue;
+          droppedSet.add(index);
+          weeklyMinutesUsed -= item.effort_minutes;
           overflow.push({
             item,
-            reason: `it exceeds the weekly person-effort budget of ${weeklyMinutes} minutes (${usedMinutes} already used; this takes ${item.effort_minutes})`,
+            reason: `it exceeds the weekly person-effort budget of ${weeklyMinutes} minutes (this takes ${item.effort_minutes})`,
           });
+        }
+        const kept: Item[] = [];
+        let activeCount = 0;
+        for (const [index, item] of valid.entries()) {
+          if (droppedSet.has(index)) continue;
+          const countsTowardActiveCap = !isFutureGated(item, todayDate) && item.route !== null;
+          if (countsTowardActiveCap && activeCount >= activeItemsLimit) {
+            overflow.push({
+              item,
+              reason: `it exceeds the ${activeItemsLimit}-item cap for active plan items`,
+            });
+            continue;
+          }
+          kept.push(item);
+          if (countsTowardActiveCap) activeCount += 1;
         }
         return {
           problems: [
@@ -408,9 +789,16 @@ export default defineAgentType({
           ],
           value: {
             ...planned,
-            items: kept,
+            items: kept.map((item) => ({
+              ...item,
+              is_weekly: item.is_weekly ?? isWeeklyItem(item, knownWithTactics),
+            })),
             left_out: [
               ...planned.left_out,
+              ...alreadyDone.map(({ key, title }) => ({
+                what: title.slice(0, 300),
+                why: `Already passed in audit (${key}); marked done.`.slice(0, 1000),
+              })),
               ...wrong.map(({ item, problems }) => ({
                 what: item.title.slice(0, 300),
                 why: `It did not pass the checks: ${problems.join('; ')}.`.slice(0, 1000),
@@ -425,7 +813,7 @@ export default defineAgentType({
       },
     };
   },
-  phases: () => [{ task: 'planner.plan', result: 'plan' }],
+  phases: () => [{ task: 'planner.plan', result: 'plan', mayShadow: true }],
   results: {
     plan: resultOf({
       schema: planSchema,
@@ -438,7 +826,11 @@ export default defineAgentType({
             ...item,
             run_id: runId,
             facts_needed: open_question === null ? [] : [{ question: open_question }],
-            runs_how: is_optional ? 'by_hand' : null,
+            runs_how: is_optional
+              ? 'by_hand'
+              : standing_kind === null && item.route !== null && item.route !== 'pull_request'
+                ? 'yes_each'
+                : null,
             after,
             // Left out it is read from the route, the surface and the place.
             ...(standing_kind === null ? {} : { standing_kind }),
@@ -454,6 +846,26 @@ export default defineAgentType({
     }),
   },
 });
+
+/** Audit checks that already passed, excluding any check that also failed or warned in the same round. */
+export function passedChecksOf(results: readonly unknown[]): string[] {
+  const passed = new Set<string>();
+  const failed = new Set<string>();
+  for (const result of results.filter(isRow)) {
+    for (const row of rowsOf(result, 'findings')) {
+      const check = textOf(row, 'check');
+      if (check === null) continue;
+      const template = textOf(row, 'template');
+      const keys = template?.startsWith('robots:') ? [check, template] : [check];
+      if (row.result === 'pass') {
+        for (const key of keys) passed.add(key);
+      } else if (row.result === 'fail' || row.result === 'warn') {
+        for (const key of keys) failed.add(key);
+      }
+    }
+  }
+  return [...passed].filter((check) => !failed.has(check));
+}
 
 /** What a Planner is told of finished audits and research: findings in the agents' words, never a quote. */
 export function findingsOf(results: readonly unknown[]): { what: string; source: string; weight: string }[] {

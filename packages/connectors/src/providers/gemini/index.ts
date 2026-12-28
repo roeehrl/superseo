@@ -105,8 +105,48 @@ const responseSchema = z
           .loose(),
       )
       .min(1),
+    usageMetadata: z
+      .object({
+        promptTokenCount: z.number().nonnegative().optional(),
+        candidatesTokenCount: z.number().nonnegative().optional(),
+        thoughtsTokenCount: z.number().nonnegative().optional(),
+        cachedContentTokenCount: z.number().nonnegative().optional(),
+      })
+      .loose()
+      .optional(),
   })
   .loose();
+
+/** Dollars per 1M tokens, plus $35 per 1,000 grounded prompts using Google Search. */
+const tokenRates: readonly (readonly [prefix: string, input: number, cachedInput: number, output: number])[] =
+  [
+    ['gemini-2.5-flash-lite', 0.1, 0.025, 0.4],
+    ['gemini-2.5-flash', 0.3, 0.075, 2.5],
+    ['gemini-2.5-pro', 1.25, 0.3125, 10],
+  ];
+const defaultRate = tokenRates[1] as (typeof tokenRates)[number];
+const searchGroundingMicros = 35_000;
+
+function recordCost(context: ConnectorContext, body: z.infer<typeof responseSchema>): void {
+  const hasSearch = body.candidates.some(
+    (candidate) => (candidate.groundingMetadata?.webSearchQueries?.length ?? 0) > 0,
+  );
+  const usage = body.usageMetadata;
+  if (usage === undefined && !hasSearch) return;
+  const [, inputRate, cachedRate, outputRate] =
+    tokenRates.find(
+      ([prefix]) => body.modelVersion === prefix || body.modelVersion.startsWith(`${prefix}-`),
+    ) ?? defaultRate;
+  const promptTokens = usage?.promptTokenCount ?? 0;
+  const cachedTokens = Math.min(promptTokens, usage?.cachedContentTokenCount ?? 0);
+  const outputTokens = (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0);
+  const micros =
+    (promptTokens - cachedTokens) * inputRate +
+    cachedTokens * cachedRate +
+    outputTokens * outputRate +
+    (hasSearch ? searchGroundingMicros : 0);
+  if (Number.isFinite(micros) && micros >= 0) context.cost(Math.round(micros));
+}
 
 const keyFingerprint = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 16);
 
@@ -188,6 +228,7 @@ async function ask(context: ConnectorContext, args: z.infer<typeof askArgs>) {
     timeout_ms: askTimeoutMs,
     answer: responseSchema,
   });
+  recordCost(context, body);
   return body;
 }
 

@@ -128,11 +128,15 @@ describe('source.install_save', () => {
     });
     expect((await save({ install_path_id: id, install_line: 'cargo install pad' })).last_test).not.toBeNull();
     const changed = await save({ install_path_id: id, install_line: 'cargo install pad --locked' });
-    expect(changed).toMatchObject({ install_line: 'cargo install pad --locked', last_test: null });
+    expect(changed).toMatchObject({
+      install_line: 'cargo install pad --locked',
+      state: 'planned',
+      last_test: null,
+    });
     expect((await app.find('install_paths', id))?.tested_systems).toEqual([]);
   });
 
-  test('only an agent of the platform adds one that works already', async () => {
+  test('refuses creating an untested live path even for a platform agent', async () => {
     const works = {
       product_id: pad,
       kind: 'npm',
@@ -142,17 +146,20 @@ describe('source.install_save', () => {
     } as const;
     expect(await refused(works)).toMatchObject({ reason: 'state' });
     const agent = app.platformAgent('supervisor', { productId: pad });
-    expect(await agent.refused('source.install_save', { ...works, install_line: '' })).toMatchObject({
+    expect(await agent.refused('source.install_save', works)).toMatchObject({ reason: 'state' });
+    const { id } = await buildInstallPath(app.build, {
+      org_id,
+      product_id: pad,
+      state: 'live',
+      kind: 'npm',
+      name: 'pad',
+      install_line: 'npm i -g pad',
+    });
+    expect(await refused({ install_path_id: id, install_line: '' })).toMatchObject({
       reason: 'invalid',
       field: 'install_line',
     });
-    const path = await agent.ok('source.install_save', works);
-    expect(path).toMatchObject({ state: 'live' });
-    expect(await refused({ install_path_id: path.id, install_line: '' })).toMatchObject({
-      reason: 'invalid',
-      field: 'install_line',
-    });
-    expect(await refused({ install_path_id: path.id, state: 'planned' })).toMatchObject({ reason: 'state' });
+    expect(await refused({ install_path_id: id, state: 'planned' })).toMatchObject({ reason: 'state' });
     const foreign = await buildInstallPath(app.build, { org_id, product_id: other });
     expect(
       await agent.refused('source.install_save', { install_path_id: foreign.id, name: 'x' }),
@@ -203,10 +210,10 @@ describe('the bar of a registry', () => {
     expect(await bar(core.id)).toEqual({
       rule: expect.stringContaining('225 stars'),
       gate: {
-        says: '225 stars or 90 forks, and a repository of 30 days',
+        says: '225 stars or 90 forks or 90 watchers, and a repository of 30 days',
         state: 'blocked_on',
         opens_on: null,
-        needs: 'It has 23 stars and 0 forks.',
+        needs: 'It has 23 stars, 0 forks, and 0 watchers.',
       },
     });
     expect((await bar(scoop.id)).gate).toMatchObject({
@@ -221,5 +228,32 @@ describe('the bar of a registry', () => {
     expect((await bar(core.id)).gate).toMatchObject({ state: 'blocked_until', opens_on: '2027-02-01' });
     await read('github.forks', '2026-12-01', 3);
     expect((await bar(core.id)).gate).toBeNull();
+
+    // Reads watchers and created_at from product_sources.learned when snapshots lack them.
+    const fromLearned = (await buildProduct(app.build, { org_id })).id;
+    const learnedCore = await buildInstallPath(app.build, {
+      org_id,
+      product_id: fromLearned,
+      kind: 'homebrew_core',
+      state: 'gate_not_met',
+      name: 'learned-core',
+    });
+    await buildMetricSnapshot(app.build, {
+      org_id,
+      product_id: fromLearned,
+      metric_key: 'github.stars',
+      source: 'github',
+      day: '2027-01-10',
+      value: 10,
+    });
+    await app.build.row('product_sources', {
+      org_id,
+      product_id: fromLearned,
+      kind: 'repository',
+      repository: 'codonic/learned-core',
+      learned: JSON.stringify({ watchers: 95, created_at: '2026-11-01T00:00:00Z' }),
+    });
+    const learnedItems = await app.as.viewer.ok('source.install_list', { product_id: fromLearned });
+    expect(learnedItems.items.find((one) => one.id === learnedCore.id)?.gate).toBeNull();
   });
 });

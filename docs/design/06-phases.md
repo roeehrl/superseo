@@ -1,7 +1,7 @@
 # 06 — Phases, first tests and open decisions
 
-Everything is **Proposed**, except the decisions listed in §3. The questions that wait for
-the owner are at the end of §3. The owner is the only user until the lawyer's audit (D29), so
+Everything is **Proposed**, except the decisions listed in §3. No owner questions remain open
+in §3. The owner is the only user until the lawyer's audit (D29), so
 the first phases are built for one organization with the tenancy already in place.
 
 ## 1. Test before building on them
@@ -52,7 +52,7 @@ browser in phase 5. Posting through the browser waits for phase 5.
 The guidelines advise starting the page work with the app people look at more. That is the
 main app, so phase 6 comes before the admin app gets its bar.
 
-## 3. What the owner decided, and what is still open
+## 3. What the owner decided
 
 Decided on 2026-12-25, after the first version of this design was read:
 
@@ -108,22 +108,16 @@ operates the platform when a hand or an approval is needed. The design that foll
 | D60 | Reddit, Hacker News, X replies and Product Hunt stay by hand by default. For each site an admin may switch on posting through the browser signed in as the user, under a standing approval with strict pacing. The screen shows what the account risks. Builds on D30 |
 | D61 | When a decision waits and nobody answers, after a wait the person sets, 24 hours by default, the platform takes its own recommended option if the decision can be undone, records that it did, and works around a missing fact. What cannot be undone, or costs money beyond the budget, keeps waiting |
 | D62 | The platform may enter a sign-in code itself: from an authenticator secret in the vault, typed by the browser broker, and by a fixed rule with no model that reads a code from the connected mailbox. No agent sees a code. Codes by SMS, CAPTCHAs and device approvals still go to the person. Replaces the last sentence of D48 |
-| D63 | An agent may pause a mailbox and add a do-not-contact entry, and may never resume a mailbox or lift an entry. Both `outreach.mailbox_resume` and `suppression.remove` stay `agents: never`, as two rows added to the named exceptions of D34. A mailbox that paused itself is resumed only by its owner or an organization owner, and an entry is lifted only by an admin |
+| D63 | An agent may pause a mailbox and add a do-not-contact entry, and may never resume a mailbox or lift an entry. Both `outreach.mailbox_resume` and `suppression.remove` stay `agents: never`, as two rows added to the named exceptions of D34 (confirmed by the owner). A mailbox that paused itself is resumed only by its owner or an organization owner, and an entry is lifted only by an admin |
 | D64 | Saving a newer version of a draft does not cancel an open approval request. The request stays bound to its exact version and fingerprint, and says that a newer version exists. Asking for approval of the newer version withdraws the older request |
 
-These four closed no question of the list below. Everything else in chapter 28 is
-**Proposed**: the fields and the limits of a standing approval, the eight trips, the second
-reader, which decisions are taken after the wait, the three urgencies of a notice with their
-timing, and the weekly review.
+D59 to D62 closed no question of the list below; D63 and D64 closed questions 2 and 3.
+Everything else in chapter 28 is **Proposed**: the fields and the limits of a standing
+approval, the eight trips, the second reader, which decisions are taken after the wait, the
+three urgencies of a notice with their timing, and the weekly review.
 
-Questions 2 and 3 below were confirmed by the owner as D63 and D64, matching the chapters as
-written. They keep their numbers, 2 and 3: question 1 was decided by D58 and is no longer in
-the list.
-
-| # | Question | Recommended | Where it shows |
-|---|---|---|---|
-| 2 | May an agent ever resume a mailbox, or lift a do-not-contact entry? | Never. A mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an admin. An agent may pause a mailbox and add an entry. Both lines are `agents: never`, as two rows added to the named exceptions of D34. Chapter 28 keeps to this: a mailbox that paused itself is never resumed by default either, and a standing approval that sends from it stays paused until a person resumes both | [20-operation-catalog.md](20-operation-catalog.md) §6, [14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7 |
-| 3 | Should saving a newer version of a draft cancel an open approval request? | No. The request stays bound to its exact version and fingerprint, and says that a newer version exists. Asking for approval of the newer version withdraws it. An unfinished edit that fails a check then does not destroy a valid request, and the approver still sees the exact text that would leave | [21-state-machines.md](21-state-machines.md) §6 |
+All three questions from the original list are now closed (question 1 by D58, questions 2 and 3
+by D63 and D64), so no open questions remain.
 
 The companion file on marks and overlays has not been supplied. InAction's implementation is
 the reference meanwhile.

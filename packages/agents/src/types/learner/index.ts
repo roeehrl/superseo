@@ -24,6 +24,32 @@ const writtenFromSchema = z
   )
   .max(20);
 
+/** Trait vocabulary from docs/design/08-playbooks.md section 1. */
+export const productTraitSchema = z.enum([
+  'free',
+  'freemium',
+  'paid',
+  'ios',
+  'android',
+  'mac',
+  'windows',
+  'web',
+  'store',
+  'direct_download',
+  'package_manager',
+  'self_hosted',
+  'open_licence',
+  'source_available',
+  'closed',
+  'has_site',
+  'audio_plugin',
+  'agent_tool',
+  'one_profession',
+  'hr_buyer',
+  'via_partners',
+  'launched',
+]);
+
 const profileSchema = z.strictObject({
   proposed_type: productTypeSchema,
   type_reasons: z.string(),
@@ -39,6 +65,8 @@ const profileSchema = z.strictObject({
   /** Empty where no source says it. It is then a gap and a question, never a guess. */
   pricing: z.string(),
   surfaces: z.array(surfaceSchema),
+  /** Traits supported by the sources, using the section 1 playbook vocabulary. */
+  traits: z.array(productTraitSchema).default([]),
   claims: z.array(
     z.strictObject({
       claim: z.string(),
@@ -74,6 +102,7 @@ export default defineAgentType({
       'The field note_for_learner is what the person told you about the product. Take it as their word, and follow it where a source leaves something open. It is no source: never cite it, and rest no claim on it.',
       'Quote at most one short line of code. Never copy code into the profile.',
       'Never guess a price, a number of users or an audience. What the sources leave out is a gap, and the ones that matter most become questions.',
+      'Populate traits using only traits clearly supported by the sources: pricing (free, freemium, paid), platforms (ios, android, mac, windows, web), distribution (store, direct_download, package_manager, self_hosted), licence (open_licence, source_available, closed), and applicability flags (has_site, audio_plugin, agent_tool, one_profession, hr_buyer, via_partners, launched).',
       'Ask at most 7 questions, and never one that a source answers. Each names the claim it would settle.',
       'Where two sources disagree, quote both in their claims and ask which holds.',
       'Where the type is not clear, name the likeliest and the second likeliest, and ask.',
@@ -159,6 +188,7 @@ export default defineAgentType({
       task: 'learner.profile',
       tools: 'none',
       result: 'profile',
+      mayShadow: true,
       start: 'Bring what you read together in one profile.',
     },
   ],

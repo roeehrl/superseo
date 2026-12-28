@@ -26,8 +26,6 @@ const score = ({ opportunity_id }: Candidate, more = {}) => ({
   fact_ids: [fact.id],
   missing_fact: null,
   says_no_vendors: false,
-  route: 'by_hand',
-  text_tier: 'brief_only',
   ...more,
 });
 const scored = (...opportunities: unknown[]) => ({ output: { opportunities } });
@@ -39,10 +37,12 @@ const listen = async (one: Candidate, more = {}, place = venue) => {
 const queued = () => types.inputs('venue.opportunity_queue');
 
 describe('the Listener', () => {
-  it('queues what fits, with its reasons quoted', async () => {
+  it('queues what fits, with its reasons quoted, without overriding route or text_tier', async () => {
     const one = candidate();
     await listen(one);
-    expect(queued()).toMatchObject([{ opportunity_id: one.opportunity_id, fit: 0.9, route: 'by_hand' }]);
+    expect(queued()).toMatchObject([{ opportunity_id: one.opportunity_id, fit: 0.9 }]);
+    expect(queued()[0]).not.toHaveProperty('route');
+    expect(queued()[0]).not.toHaveProperty('text_tier');
     expect(types.world.asked('decide.judge')).toHaveLength(0);
   });
 
@@ -136,5 +136,29 @@ describe('the Listener', () => {
         replies: [{ quote: 'Does it run on Windows?', source: url, author: 'ann' }],
       },
     ]);
+  });
+
+  it('closes open tasks when a watched thread is no longer live and strips raw quotes from decide.judge', async () => {
+    const placement = { placement_id: id(), url, session_id: id() };
+    const openTaskId = id();
+    types.answers({
+      'browser.read': () => ok({ url }),
+      'task.list': {
+        items: [{ id: openTaskId, record: { kind: 'placement', id: placement.placement_id } }],
+      },
+      'task.cancel': { id: openTaskId },
+    });
+    types.world.script('listener.score', {
+      output: { placement_id: placement.placement_id, is_live: false, evidence: null, replies: [] },
+    });
+    await types.run('listener', { placement });
+    expect(types.inputs('task.cancel')).toMatchObject([{ task_id: openTaskId }]);
+
+    types.world.script('decide.judge', { output: { choice: 'skip', confidence: 0.9, reason: 'No' } });
+    await listen(candidate({ text: 'Need offline tool. SECRET_QUOTE_XYZ' }), {
+      fit: 0.6,
+      reasons: [{ reason: 'Partial match', evidence: quote(url, 'SECRET_QUOTE_XYZ', 'thread') }],
+    });
+    expect(types.shown('decide.judge')).not.toContain('SECRET_QUOTE_XYZ');
   });
 });

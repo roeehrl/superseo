@@ -111,9 +111,12 @@ const baseAnswers: Answers<'main'> = {
         gap_minutes: 60,
         last_post_at: null,
         is_halved: false,
+        young_until: null,
         next_free_at: null,
         held_by: [],
       },
+      has_mailbox: true,
+      has_code_sender: true,
     }),
   ),
   'fact.list': ok(

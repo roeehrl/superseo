@@ -1197,7 +1197,7 @@ export const judgeQuestions = [
     choices: ['yes', 'no', 'unsure'],
     below_floor: 'unsure',
     source: '16 §9.4',
-    note: 'Not in the table of 22 §16.5. On yes or unsure the record does not leave',
+    note: 'On yes or unsure the record does not leave',
   },
 ] as const satisfies readonly JudgeQuestionEntry[];
 export type JudgeQuestionKey = (typeof judgeQuestions)[number]['key'];

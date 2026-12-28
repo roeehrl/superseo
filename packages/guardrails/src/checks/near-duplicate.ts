@@ -35,6 +35,7 @@ export function comparable(input: CheckInput, text: string): string {
   const drop = [
     ...(input.mail?.opt_out_line ? [input.mail.opt_out_line] : []),
     ...input.facts
+      .filter(({ state }) => state === 'confirmed')
       .map(({ statement }) => statement.replace(/[.!]$/, ''))
       .filter((one) => plainWords(one).length >= 3),
     ...ownNames(input),

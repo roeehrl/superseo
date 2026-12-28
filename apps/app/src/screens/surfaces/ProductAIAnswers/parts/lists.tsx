@@ -97,15 +97,18 @@ export function AnswersLists({
   productKey,
   window,
   engine,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   window: string;
   engine: string | null;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productAIAnswers.archived.about') : undefined;
   const go = useGo();
   const [merging, setMerging] = useState<NamedItem | null>(null);
 
@@ -265,6 +268,8 @@ export function AnswersLists({
                             label={t('productAIAnswers.named.confirm')}
                             name={t('productAIAnswers.named.confirm_one', { name: row.name })}
                             size="small"
+                            disabled={isArchived}
+                            reason={archivedReason}
                             elsewhere
                             anchor={`named-confirm-${row.id}`}
                           />
@@ -274,6 +279,8 @@ export function AnswersLists({
                             label={t('productAIAnswers.named.merge')}
                             name={t('productAIAnswers.named.merge_one', { name: row.name })}
                             size="small"
+                            disabled={isArchived}
+                            reason={archivedReason}
                             onPress={() => setMerging(row)}
                             anchor={`named-merge-${row.id}`}
                           />
@@ -525,6 +532,8 @@ export function AnswersLists({
                     label={t('productAIAnswers.plan.accept')}
                     name={t('productAIAnswers.plan.accept_one', { title: item.title })}
                     size="small"
+                    disabled={isArchived}
+                    reason={archivedReason}
                     elsewhere
                     anchor={`plan-accept-${item.id}`}
                   />

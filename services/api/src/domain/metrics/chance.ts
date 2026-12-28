@@ -18,12 +18,21 @@ export function wilson(count: number, base: number): Range {
   return { low: Math.max(0, (middle - spread) / scale), high: Math.min(1, (middle + spread) / scale) };
 }
 
-/** The range of the difference between two rates that were counted apart. */
+/**
+ * The Newcombe (Wilson-score) range of the difference between two independent rates, which avoids variance
+ * collapse at 0/n or n/n and stays inside [-1, 1].
+ */
 export function rateDifference(count: number, base: number, before: number, beforeBase: number): Range {
   const now = count / base;
   const then = before / beforeBase;
-  const spread = z * Math.sqrt((now * (1 - now)) / base + (then * (1 - then)) / beforeBase);
-  return { low: now - then - spread, high: now - then + spread };
+  const nowRange = wilson(count, base);
+  const thenRange = wilson(before, beforeBase);
+  const lowSpread = Math.sqrt((now - nowRange.low) ** 2 + (thenRange.high - then) ** 2);
+  const highSpread = Math.sqrt((nowRange.high - now) ** 2 + (then - thenRange.low) ** 2);
+  return {
+    low: Math.max(-1, now - then - lowSpread),
+    high: Math.min(1, now - then + highSpread),
+  };
 }
 
 /** One day of an average: what it was, and how much it weighs. */

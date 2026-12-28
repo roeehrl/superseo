@@ -242,8 +242,6 @@ export async function createWorld(
           fact_ids: [fact.id],
           missing_fact: null,
           says_no_vendors: false,
-          route: null,
-          text_tier: null,
         })),
       };
       let asks = 0;

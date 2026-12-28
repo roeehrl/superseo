@@ -31,7 +31,7 @@ const newsletter = limits(3, [0, 150], [7, 7], 'Under 150 words each.');
 const byKind: Partial<Record<LeadKind, Limits>> = {
   buyer: cold,
   partner: cold,
-  creator: limits(2, [0, 100], [5, 7], 'About three sentences and the terms.'),
+  creator: limits(2, [0, 80], [5, 7], 'Under 80 words, about three sentences and the terms.'),
   reviewer: limits(2, [0, 150], [3, 7], 'Under 150 words each.'),
 };
 

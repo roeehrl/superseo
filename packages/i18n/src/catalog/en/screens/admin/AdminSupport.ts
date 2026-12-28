@@ -29,13 +29,6 @@ export default screenWords('AdminSupport', {
 
   // Open session
   'open.title': 'Open now',
-  'open.banner_title': 'Support view',
-  'open.banner_body':
-    'An admin view of {org} through admin routes, reading as {role}. Not a sign-in as a member. Every screen opened is written to the customer’s access log.',
-  'open.banner_read_only': 'Read-only',
-  'open.banner_writes': 'Writes allowed',
-  'open.banner_note':
-    'This banner sits above every viewed screen inside the admin app and cannot be dismissed. Closing the tab does not end the session; the clock does.',
   'open.ends_at': 'Ends at {at}',
   'open.ends_in_minutes': 'Ends in {minutes} m {seconds} s',
   'open.ends_in_seconds': 'Ends in {seconds} s',

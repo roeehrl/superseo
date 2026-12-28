@@ -345,21 +345,21 @@ describe('without a trial', () => {
     machine.ends(good);
     const before = machine.ran.length;
     await worker.add(kind, { org_id, product_id });
-    // This job, and the three that it asked for.
-    expect(await work()).toEqual(['done', 'done', 'done', 'done']);
+    // This job, and the two enabled agents that it asked for (Cursor is disabled by default).
+    expect(await work()).toEqual(['done', 'done', 'done']);
     const { items } = await trials();
-    expect(items.map(({ agent }) => agent).sort()).toEqual(['claude-code', 'codex', 'cursor']);
-    expect(items.map(({ result }) => result)).toEqual(['succeeded', 'succeeded', 'succeeded']);
+    expect(items.map(({ agent }) => agent).sort()).toEqual(['claude-code', 'codex']);
+    expect(items.map(({ result }) => result)).toEqual(['succeeded', 'succeeded']);
     const ran = machine.ran.slice(before).map(({ trial_id }) => trial_id);
     expect(ran.sort()).toEqual(items.map(({ id }) => id).sort());
     // The same job comes again.
     await worker.add(kind, { org_id, product_id });
     expect(await work()).toEqual(['done']);
-    expect((await trials()).items).toHaveLength(3);
+    expect((await trials()).items).toHaveLength(2);
 
     await worker.add(kind, { org_id, product_id, release_tag: 'v2.0.0' });
-    expect(await work()).toHaveLength(4);
-    expect((await trials()).items.filter(({ release_tag }) => release_tag === 'v2.0.0')).toHaveLength(3);
+    expect(await work()).toHaveLength(3);
+    expect((await trials()).items.filter(({ release_tag }) => release_tag === 'v2.0.0')).toHaveLength(2);
   });
 
   test('asks for none where nothing could be checked', async () => {
@@ -420,5 +420,5 @@ test('comes on the first of the month by itself', async () => {
   const { rows } = await asPlatform(app, (trx) =>
     sql`select id from agent_trials where product_id = ${product_id}`.execute(trx),
   );
-  expect(rows).toHaveLength(3);
+  expect(rows).toHaveLength(2);
 });

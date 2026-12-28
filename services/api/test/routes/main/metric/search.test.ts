@@ -354,6 +354,14 @@ describe('metric.search_report', () => {
     expect(await report({ scope: 'generative_ai' })).toMatchObject({
       totals: { clicks: 1, impressions: 120, position: null },
     });
+    const nullProduct = (await oldProduct(app)).id;
+    await row(
+      { scope: 'generative_ai', page: guideUrl, clicks: null, impressions: 150, position: null },
+      nullProduct,
+    );
+    expect(await report({ product_id: nullProduct, scope: 'generative_ai' })).toMatchObject({
+      totals: { impressions: 150, click_rate: null, position: null },
+    });
     expect(await report({ window: 'prev' })).toMatchObject({
       window: { from: '2026-11-15', to: '2026-12-12' },
       items: [{ key: '2026-12-12' }],

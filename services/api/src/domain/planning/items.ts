@@ -355,6 +355,8 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
         };
       }),
       knowledge_item_ids: row.knowledge_item_ids,
+      playbook_key: row.playbook_key,
+      playbook_row_version: row.playbook_row_version,
       lesson_ids: row.lesson_ids,
       tasks: counts.get(row.id) ?? { total: 0, open: 0, done: 0 },
       proposed: {
@@ -395,12 +397,14 @@ export async function showKnowledge(
       'k.title',
       'k.surface',
       'k.state',
+      'k.verify_due_at',
       sql<boolean>`exists (select from org_knowledge_prefs p where p.org_id = ${ctx.orgId} and p.item_id = k.id
         and p.kind = 'veto' and (p.product_id is null or p.product_id = ${productId}))`.as('is_vetoed'),
     ])
     .where('k.id', 'in', [...uses.keys()])
     .orderBy('k.title')
     .execute();
+  const today = ctx.now.toISOString().slice(0, 10);
   return rows
     .map((row) => ({
       id: row.id,
@@ -408,6 +412,12 @@ export async function showKnowledge(
       surface: row.surface as KnowledgeSurface,
       is_retired: row.state === 'retired',
       is_vetoed: row.is_vetoed,
+      is_stale:
+        row.state === 'due' ||
+        (row.verify_due_at !== null &&
+          (row.verify_due_at instanceof Date
+            ? row.verify_due_at.toISOString().slice(0, 10)
+            : String(row.verify_due_at)) <= today),
       items: uses.get(row.id) ?? 0,
     }))
     .sort((a, b) => b.items - a.items);

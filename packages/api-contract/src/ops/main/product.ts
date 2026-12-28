@@ -77,6 +77,9 @@ export const productRowSchema = z.strictObject({
   onboarding: onboardingStepSchema.nullable(),
   /** Its own pause. A pause is no state. An archived product is paused too, so that nothing is decided for it. */
   paused: z.boolean(),
+  /** Who paused it (name or label) and when, when paused. */
+  paused_by: z.string().nullable(),
+  paused_at: timestampSchema.nullable(),
   /** What waits for a person. A thing that waits in two ways is counted once. */
   waits: z.strictObject({
     tasks: z.int(),

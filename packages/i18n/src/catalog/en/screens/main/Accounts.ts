@@ -159,6 +159,7 @@ export default screenWords('Accounts', {
     'Choose where the broker may read a sign-in code. A code by SMS, a CAPTCHA, a device approval and a passkey still open a hand-off to you.',
   'account.code_source_authenticator_missing': 'Add an authenticator secret in the vault first.',
   'account.code_source_mailbox_missing': 'Connect a mailbox on Connections first.',
+  'account.code_source_sender_missing': 'Configure browser_rule.code_sender for this place first.',
   'account.code_source_save': 'Save code source',
   'account.code_source_saved': 'Sign-in code source updated.',
   'account.code_source_auth_help':

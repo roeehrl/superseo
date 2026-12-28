@@ -19,7 +19,7 @@ export default screenWords('AdminRulebook', {
   'kpi.verified_unit': 'of {total}',
   'kpi.verified_src': 'verification state',
   'kpi.due': 'Due now',
-  'kpi.due_note': '{overdue} overdue or unverified',
+  'kpi.due_note': '{overdue} due for re-check or unverified',
   'kpi.changes': 'Changes in review',
   'kpi.changes_note': {
     one: '{count} provisional tightening',
@@ -38,7 +38,7 @@ export default screenWords('AdminRulebook', {
   'state.verified': 'Verified',
   'state.due': 'Due',
   'state.unverified': 'Unverified',
-  'state.overdue': 'Overdue',
+  'state.overdue': 'Due for re-check',
   'state.provisional': 'Provisional',
 
   'route.none': 'None',
@@ -129,11 +129,11 @@ export default screenWords('AdminRulebook', {
   'due.title': 'What is due',
   'due.empty': 'No rulebook entries are currently due or unverified.',
   'due.footer':
-    'While overdue, the last verified rules still hold. After 14 days overdue, an entry falls back to By hand and Assisted draft.',
+    'While due for re-check, the last verified rules still hold. After 14 days past due, an entry falls back to By hand and Assisted draft.',
   'due.verify': 'Verify now',
   'due.verify_one': 'Verify {name}',
   'due.verify_done': 'Verification check queued (at most {cost}).',
-  'due.overdue_tag': 'Overdue 14d+',
+  'due.overdue_tag': 'Due 14d+',
 
   'requests.title': 'Places customers asked for',
   'requests.kind_label': 'Request kind',

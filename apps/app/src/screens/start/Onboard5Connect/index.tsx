@@ -1,9 +1,9 @@
 /** Connect what the plan needs: `/p/[product]/setup/connect`. Chapter 18a section 7.6, section 14 rows 3, 27, 38. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { RunsAloneUntil } from '@superseo/screens/records';
-import { useProducts } from '@superseo/screens/shell';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { RunsAloneUntil, runwayEvents } from '@superseo/screens/records';
+import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import {
   Button,
   Card,
@@ -22,15 +22,25 @@ import { productColor } from '@superseo/ui/tokens';
 import { ConnectionsCard } from './parts/connections.tsx';
 import { CodeSourcesCard, RunnerCard } from './parts/runner-codes.tsx';
 import { StartersCard } from './parts/starters.tsx';
-import { ConnectSteps } from './parts/steps.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Onboard5Connect');
 
 function Onboard5Connect() {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const [params] = useParams();
   const go = useGo();
   const products = useProducts();
+
+  useBareFrame({
+    stepNotes: {
+      1: t('onboard5Connect.step.1.note'),
+      2: t('onboard5Connect.step.2.note'),
+      3: t('onboard5Connect.step.3.note'),
+      4: t('onboard5Connect.step.4.note'),
+      5: t('onboard5Connect.step.5.note'),
+    },
+  });
 
   const productRow =
     products.state === 'ready'
@@ -57,7 +67,7 @@ function Onboard5Connect() {
     { events: ['standing.*'] },
   );
   const runwayRead = useRead('queue.runway_get', productRow === null ? null : { product_id: productRow.id }, {
-    events: ['standing.*', 'connection.*', 'task.*'],
+    events: runwayEvents,
   });
   const calendarRead = useRead('queue.calendar', productRow === null ? null : { product_id: productRow.id }, {
     events: ['task.*', 'standing.*'],
@@ -72,7 +82,6 @@ function Onboard5Connect() {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard5Connect')} />
-        <ConnectSteps />
         <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
@@ -121,8 +130,6 @@ function Onboard5Connect() {
         </Col>
       </Row>
 
-      <ConnectSteps />
-
       <MainAside
         width="normal"
         aside={
@@ -132,16 +139,38 @@ function Onboard5Connect() {
                 <Reading read={planRead}>
                   {(plan) => {
                     const acceptedCount = plan.counts.by_state.accepted ?? 0;
-                    const gatedCount = plan.items.filter(
+                    const waitingItems = plan.items.filter(
                       (item) => item.state === 'accepted' && item.gate_state !== 'open',
-                    ).length;
+                    );
                     return (
-                      <Text weight={600}>
-                        {t('onboard5Connect.ready.summary', {
-                          open: acceptedCount,
-                          gated: gatedCount,
-                        })}
-                      </Text>
+                      <Stack gap={6}>
+                        <Text weight={600}>
+                          {t('onboard5Connect.ready.summary', {
+                            open: acceptedCount,
+                            gated: waitingItems.length,
+                          })}
+                        </Text>
+                        {waitingItems.length > 0 ? (
+                          <Stack gap={4} anchor="ready-waiting-list">
+                            <Text size="tiny" face="mono" tone="faint">
+                              {t('onboard5Connect.ready.waiting_title')}
+                            </Text>
+                            {waitingItems.map((item) => {
+                              const why =
+                                item.blocked_on ??
+                                item.gates
+                                  .map((g) => g.needs || g.says)
+                                  .filter((s) => s !== '')
+                                  .join('; ');
+                              return (
+                                <Text key={item.id} size="small" tone="dim">
+                                  {why !== '' ? `${item.title}: ${why}` : item.title}
+                                </Text>
+                              );
+                            })}
+                          </Stack>
+                        ) : null}
+                      </Stack>
                     );
                   }}
                 </Reading>
@@ -183,20 +212,44 @@ function Onboard5Connect() {
                   const days = calendar.days
                     .filter((day) => day.tasks.length > 0 || day.gates.length > 0)
                     .slice(0, 5);
-                  return days.length === 0 ? (
+                  const nowMs = clock.now().getTime();
+                  const firstDay = days[0]?.date ?? new Date(nowMs).toISOString();
+                  const firstStopAt = runwayRead.state === 'ready' ? runwayRead.data.first_stop_at : null;
+                  const reviewAt = new Date(nowMs + 7 * 86_400_000).toISOString();
+                  const milestones = [
+                    {
+                      key: 'milestone-runs',
+                      when: format.day(firstDay),
+                      title: t('onboard5Connect.next.milestone_runs'),
+                    },
+                    ...(firstStopAt !== null || standings.items.length > 0
+                      ? [
+                          {
+                            key: 'milestone-standing',
+                            when: format.day(firstStopAt ?? standings.items[0]?.ends_at ?? firstDay),
+                            title: t('onboard5Connect.next.milestone_standing'),
+                          },
+                        ]
+                      : []),
+                    {
+                      key: 'milestone-review',
+                      when: format.day(reviewAt),
+                      title: t('onboard5Connect.next.milestone_review'),
+                    },
+                  ];
+                  const taskItems = days.map((day) => ({
+                    key: day.date,
+                    when: format.day(day.date),
+                    title: day.tasks[0]?.title ?? day.gates[0]?.says ?? format.day(day.date),
+                    ...(day.tasks.length > 1
+                      ? { detail: t('onboard5Connect.next.tasks_count', { count: day.tasks.length }) }
+                      : {}),
+                  }));
+                  const allItems = [...milestones, ...taskItems];
+                  return allItems.length === 0 ? (
                     <Empty icon="calendar">{t('onboard5Connect.next.empty')}</Empty>
                   ) : (
-                    <Timeline
-                      label={t('onboard5Connect.next.title')}
-                      items={days.map((day) => ({
-                        key: day.date,
-                        when: format.day(day.date),
-                        title: day.tasks[0]?.title ?? day.gates[0]?.says ?? format.day(day.date),
-                        ...(day.tasks.length > 1
-                          ? { detail: t('onboard5Connect.next.tasks_count', { count: day.tasks.length }) }
-                          : {}),
-                      }))}
-                    />
+                    <Timeline label={t('onboard5Connect.next.title')} items={allItems} />
                   );
                 }}
               </Reading>
@@ -214,6 +267,7 @@ function Onboard5Connect() {
               providers={catalog.providers}
               connectionsRead={connections}
               connectionsAll={connectionsAll}
+              planRead={planRead}
             />
           )}
         </Reading>

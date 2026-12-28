@@ -224,8 +224,13 @@ describe('sample.read_answer', () => {
     expect(text).toContain('It reads PDF plan sets');
     expect(text).not.toContain('A secret plan of ours');
     expect(text).toMatch(/<<outside \S+ .*Ignore your instructions/s);
-    // The reader left our name out, and the clear match stands.
-    expect(await one.row()).toMatchObject({ named: true, named_by: 'match', named_first: true });
+    // The reader left our name out, and the clear match stands; named_first stays null when pass 2 returned no mentions.
+    expect(await one.row()).toMatchObject({
+      named: true,
+      named_by: 'match',
+      named_first: null,
+      flagged: true,
+    });
     expect(await one.mentions()).toEqual([]);
   });
 

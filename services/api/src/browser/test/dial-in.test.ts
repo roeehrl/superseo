@@ -10,7 +10,7 @@ import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { change } from '../../../test/routes/main/browser/world.ts';
 import { codonic, tidewater } from '../../testing.ts';
-import { createLiveApp, type LiveApp, noted, takeAnyKind } from './world.ts';
+import { createLiveApp, type LiveApp, noted } from './world.ts';
 
 let live: LiveApp;
 beforeAll(async () => {
@@ -123,7 +123,6 @@ test('a key that is unknown, that is enrolled already or that was revoked gets n
 });
 
 test('an enrolled key that brings another key for the secrets is refused, and that is noted', async () => {
-  await takeAnyKind(live);
   const { runner, code } = await start('Copied key');
   const machine = live.broker({ dialer: 'runner', enroll_code: code });
   void machine.run();
@@ -139,7 +138,6 @@ test('an enrolled key that brings another key for the secrets is refused, and th
 });
 
 test('two machines with one key at the same time are noted, and one that dialled again is not', async () => {
-  await takeAnyKind(live);
   const { runner, code } = await start('Two of them');
   const machine = live.broker({ dialer: 'runner', enroll_code: code });
   void machine.run();

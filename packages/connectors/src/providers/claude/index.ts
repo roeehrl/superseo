@@ -84,8 +84,57 @@ const responseSchema = z
         ]),
       )
       .min(1),
+    usage: z
+      .object({
+        input_tokens: z.number().nonnegative().optional(),
+        output_tokens: z.number().nonnegative().optional(),
+        cache_read_input_tokens: z.number().nonnegative().optional(),
+        cache_creation_input_tokens: z.number().nonnegative().optional(),
+        server_tool_use: z
+          .object({ web_search_requests: z.number().nonnegative().optional() })
+          .loose()
+          .optional(),
+      })
+      .loose()
+      .optional(),
   })
   .loose();
+
+/** Dollars per 1M tokens (matches packages/llm/src/catalogue.ts), plus $10 per 1,000 web searches. */
+const tokenRates: readonly (readonly [
+  prefix: string,
+  input: number,
+  output: number,
+  cacheRead: number,
+  cacheWrite: number,
+])[] = [
+  ['claude-opus-5-6', 4, 20, 0.2, 5],
+  ['claude-sonnet-5-6', 2, 10, 0.1, 2.5],
+  ['claude-haiku-5-5', 0.1, 0.5, 0.01, 0.125],
+  ['claude-opus-4', 15, 75, 1.5, 18.75],
+  ['claude-sonnet-4', 3, 15, 0.3, 3.75],
+  ['claude-haiku-4', 1, 5, 0.1, 1.25],
+];
+const defaultRate = tokenRates[1] as (typeof tokenRates)[number];
+const webSearchMicros = 10_000;
+
+function recordCost(context: ConnectorContext, body: z.infer<typeof responseSchema>): void {
+  const searches =
+    body.usage?.server_tool_use?.web_search_requests ??
+    body.content.filter((item) => item.type === 'server_tool_use' && item.name === 'web_search').length;
+  const usage = body.usage;
+  if (usage === undefined && searches === 0) return;
+  const [, inputRate, outputRate, cacheReadRate, cacheWriteRate] =
+    tokenRates.find(([prefix]) => body.model === prefix || body.model.startsWith(`${prefix}-`)) ??
+    defaultRate;
+  const micros =
+    (usage?.input_tokens ?? 0) * inputRate +
+    (usage?.output_tokens ?? 0) * outputRate +
+    (usage?.cache_read_input_tokens ?? 0) * cacheReadRate +
+    (usage?.cache_creation_input_tokens ?? 0) * cacheWriteRate +
+    searches * webSearchMicros;
+  if (Number.isFinite(micros) && micros >= 0) context.cost(Math.round(micros));
+}
 
 const keyFingerprint = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 16);
 
@@ -161,6 +210,7 @@ async function ask(context: ConnectorContext, args: z.infer<typeof askArgs>) {
     timeout_ms: askTimeoutMs,
     answer: responseSchema,
   });
+  recordCost(context, body);
   return body;
 }
 

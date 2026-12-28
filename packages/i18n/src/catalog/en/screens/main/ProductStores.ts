@@ -40,6 +40,8 @@ export default screenWords('ProductStores', {
   'kpi.rate': 'Page to install',
   'kpi.search': 'From store search',
   'kpi.impressions': 'Shown in the store',
+  'kpi.impressions_store': 'Shown · {store}',
+  'kpi.count_of_base': '{count} of {base}',
   'kpi.rating': 'Rating',
   'kpi.as_of': 'to {day}',
   'kpi.as_of_reviews': '{reviews} reviews · to {day}',
@@ -60,6 +62,7 @@ export default screenWords('ProductStores', {
   'listings.history_changed': '{count} fields changed',
   'listings.not_connected': 'Console not connected — public page only.',
   'listings.hidden': 'Hidden on public page',
+  'listings.pending_approvals_title': 'Pending listing-change approvals',
 
   'terms.title': 'What people search',
   'terms.empty': 'No tracked store search terms yet.',
@@ -127,6 +130,11 @@ export default screenWords('ProductStores', {
   'exp.waiting_approval': 'Waits for approval on Approvals',
 
   'reviews.title': 'Reviews and replies',
+  'reviews.never_rewarded': 'Reviews are never rewarded.',
+  'reviews.standing_group_title': 'Released under standing approval',
+  'reviews.waiting_group_title': 'Waiting for a reply decision',
+  'reviews.answered_group_title': 'Approved, sent or answered',
+  'reviews.held_under_standing': 'Held under standing approval',
   'reviews.empty': 'No store reviews found in this window.',
   'reviews.stars': '{stars} of 5',
   'reviews.standing_title': 'Replies standing approval',
@@ -209,6 +217,7 @@ export default screenWords('ProductStores', {
   'trip.rule_changed': 'rule changed',
   'trip.budget': 'budget reached',
   'trip.paused': 'paused',
+  'trip.removed': 'post removed',
   'source_state.ok': 'Healthy',
   'source_state.late': 'Late',
   'source_state.at_risk': 'At risk',
@@ -220,4 +229,11 @@ export default screenWords('ProductStores', {
   'collectors.col_source': 'Source',
   'collectors.col_state': 'State',
   'collectors.col_last': 'Last day',
+  'collectors.col_keeps': 'Retention',
+  'collectors.keeps_forever': 'Does not expire',
+  'collectors.expires_in': 'Expires after {days} days',
+  'collectors.lost_from': 'Days lost from {day}',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'Store listings are read-only while archived. Restore the product on Products to make changes.',
 });

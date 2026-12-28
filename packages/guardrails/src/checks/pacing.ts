@@ -67,8 +67,18 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
           : account_gates.age_days,
     posts_as_you: null,
   };
-  if (!input.override.autopost) return limits;
+  if (!input.override.autopost || input.draft.route === 'by_hand') return limits;
   const { account_day, account_week, community } = limits;
+  const nextCommunity = community === null ? null : halved(community);
+  const nextLinks =
+    community === null || community.links === null || nextCommunity === null
+      ? null
+      : nextCommunity.days === community.days
+        ? Math.max(
+            Math.min(community.links, 1),
+            Math.floor(community.links * postPacing.posts_as_you.pace_factor),
+          )
+        : community.links;
   return {
     ...limits,
     // Never more than one a day, so the day's cap is not spread over two days as well.
@@ -77,8 +87,8 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
       days: 1,
     },
     account_week: halved(account_week),
-    // How many links make up for one mention stays as the place has it.
-    community: community === null ? null : { ...halved(community), links: community.links },
+    // Halve links whenever posts are halved; when days are doubled the link rate is already halved.
+    community: nextCommunity === null ? null : { ...nextCommunity, links: nextLinks },
     posts_as_you: { posts: postPacing.posts_as_you.per_account_per_place_per_day_most, days: 1 },
   };
 }
@@ -283,10 +293,9 @@ function postPace(input: CheckInput): Slots {
       );
     const age = account.created_on === null ? null : daysSince(account.created_on, now);
     if (age === null) {
-      // No age that can be read is no proof of age. A stated gate is held by the Rulebook check as well.
+      // No age that can be read is no proof of age: fail closed on promotional posts.
       slots.evidence.age = 'unknown';
-      if (account.standing === 'new')
-        slots.hold('account_too_young', `${who} is new there, and its age cannot be read.`, null);
+      slots.hold('account_too_young', `The age of ${who} cannot be read.`, null);
     } else if (age < limits.age_days)
       slots.hold(
         'account_too_young',

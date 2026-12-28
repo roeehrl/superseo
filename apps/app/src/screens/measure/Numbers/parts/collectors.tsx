@@ -1,4 +1,5 @@
 /** Collectors table, source toggles, free collection, and paid keyword collection (DANGER confirm). */
+import { routeWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
@@ -46,12 +47,15 @@ export function PaidCollectModal({
   sources: readonly MetricSource[];
   onDone: (says: string) => void;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   useHold('dialog', open);
   const paidSources = sources.filter((one) => one.is_paid && one.connection !== null);
   const [queriesText, setQueriesText] = useState('');
   const defaultProduct = products[0]?.id ?? '';
   const defaultConn = paidSources[0]?.connection?.id ?? '';
+  const [selectedConnId, setSelectedConnId] = useState(defaultConn);
+  const selectedSource =
+    paidSources.find((one) => one.connection?.id === selectedConnId) ?? paidSources[0] ?? null;
 
   const form = useForm('metric.collect_paid', {
     initial: {
@@ -94,6 +98,19 @@ export function PaidCollectModal({
         <Text size="small" tone="dim">
           {t('numbers.paid.about')}
         </Text>
+        {selectedSource !== null ? (
+          <Note
+            state="watch"
+            title={
+              selectedSource.estimated_cost_micros !== null
+                ? t('numbers.paid.estimated_cost', {
+                    cost: format.money(selectedSource.estimated_cost_micros),
+                  })
+                : t('numbers.paid.estimated_cost_unknown')
+            }
+            anchor="paid-cost-estimate"
+          />
+        ) : null}
         {paidSources.length === 0 ? (
           <Note state="watch" title={t('numbers.paid.no_connection')} anchor="paid-no-connection" />
         ) : (
@@ -110,7 +127,10 @@ export function PaidCollectModal({
             <Field label={t('numbers.paid.connection')} error={form.field('connection_id').error}>
               <Select
                 value={String(form.field('connection_id').value ?? '')}
-                onChange={(val) => form.field('connection_id').onChange(val)}
+                onChange={(val) => {
+                  setSelectedConnId(val);
+                  form.field('connection_id').onChange(val);
+                }}
                 closeLabel={t('answer.close')}
                 options={paidSources.map((one) => ({
                   value: one.connection?.id ?? '',
@@ -175,42 +195,20 @@ export function PaidCollectModal({
   );
 }
 
-const standingPriority = {
-  at_risk: 0,
-  late: 1,
-  waits: 2,
-  off: 3,
-  healthy: 4,
-} as const;
-
-function dedupeSources(items: readonly MetricSource[]) {
-  const bySource = new Map<string, { primary: MetricSource; count: number; ids: string[] }>();
-  for (const item of items) {
-    const existing = bySource.get(item.source);
-    if (existing === undefined) {
-      bySource.set(item.source, { primary: item, count: 1, ids: [item.id] });
-    } else {
-      existing.count += 1;
-      existing.ids.push(item.id);
-      if (standingPriority[item.standing] < standingPriority[existing.primary.standing]) {
-        existing.primary = item;
-      }
-    }
-  }
-  return Array.from(bySource.values());
-}
-
 export function CollectorsCard({
   sourcesRead,
+  products,
   onOpenPaid,
   onDone,
 }: {
   sourcesRead: ReadPages<DataOf<'main', 'metric.source_list'>>;
+  products: readonly Product[];
   onOpenPaid: () => void;
   onDone: (says: string) => void;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
+  const productById = new Map(products.map((product) => [product.id, product]));
   const collect = useAct('metric.collect', {
     refresh: ['metric.source_list', 'metric.runs', 'metric.query'],
     onDone: () => onDone(t('numbers.collect_started')),
@@ -284,12 +282,14 @@ export function CollectorsCard({
           }
         >
           {(items) => {
-            const grouped = dedupeSources(items);
-            const productCountById = new Map(grouped.map((entry) => [entry.primary.id, entry.count]));
+            const countsBySource = new Map<string, number>();
+            for (const item of items) {
+              countsBySource.set(item.source, (countsBySource.get(item.source) ?? 0) + 1);
+            }
             return (
               <Table
                 label={t('numbers.collectors.title')}
-                rows={grouped.map((entry) => entry.primary)}
+                rows={items}
                 keyOf={({ id }) => id}
                 anchorOf={({ id }) => `collector-${id}`}
                 minWidth={760}
@@ -299,15 +299,14 @@ export function CollectorsCard({
                     head: t('numbers.collectors.col_source'),
                     share: 2.0,
                     cell: (one) => {
-                      const sharedCount = productCountById.get(one.id) ?? 1;
+                      const product = productById.get(one.product_id);
+                      const shared = (countsBySource.get(one.source) ?? 1) > 1;
                       return (
                         <Stack gap={2}>
                           <Row wrap gap={6}>
                             <Text weight={600}>{one.source_name}</Text>
-                            {sharedCount > 1 ? (
-                              <Chip state="plain">
-                                {t('numbers.collectors.products_count', { count: sharedCount })}
-                              </Chip>
+                            {product !== undefined && (products.length > 1 || shared) ? (
+                              <Chip state="plain">{product.name}</Chip>
                             ) : null}
                           </Row>
                           <Text size="tiny" tone="faint">
@@ -342,7 +341,14 @@ export function CollectorsCard({
                     share: 1.0,
                     cell: (one) => (
                       <Stack gap={2}>
-                        <RouteChip route={one.route}>{one.route}</RouteChip>
+                        <RouteChip route={one.route}>
+                          {one.route === 'api' ||
+                          one.route === 'browser' ||
+                          one.route === 'by_hand' ||
+                          one.route === 'pull_request'
+                            ? routeWord(locale, one.route)
+                            : one.route}
+                        </RouteChip>
                         <Text size="tiny" tone="faint">
                           {one.schedule_text}
                         </Text>
@@ -377,7 +383,15 @@ export function CollectorsCard({
                         <Chip state={standingChipState[one.standing]}>
                           {t(collectorStateKeys[one.standing])}
                         </Chip>
-                        {one.needs === null ? null : (
+                        {one.handoff_session_id !== null ? (
+                          <Button
+                            label={t('numbers.collectors.open_session')}
+                            size="small"
+                            kind="ghost"
+                            href={go.to('BrowserSession', { session: one.handoff_session_id })}
+                            anchor={`collector-session-${one.id}`}
+                          />
+                        ) : one.needs === null ? null : (
                           <Button
                             label={t(collectorNeedsKeys[one.needs])}
                             size="small"

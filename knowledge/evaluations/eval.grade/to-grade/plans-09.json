@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"disagree\",\"campaign_id\":null,\"surface\":\"search\",\"kind\":\"no_change\",\"sentence\":\"The search console shows fewer clicks and the site analytics more visits from search, so no change is called real.\",\"slots\":[],\"rows\":[\"m1\",\"m2\",\"c1\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"Two sources point in opposite directions.\",\"other_explanations\":[\"The consent banner changed in the window, which may change what the site counts.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["plans"],

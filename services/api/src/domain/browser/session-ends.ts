@@ -113,7 +113,7 @@ async function loseRecording(call: PortCall<Trx>, sessionId: string): Promise<vo
  * queue, wherever it stood: with the person who was asked, in preparation, or being sent. Like one whose hand-off
  * lapsed it is tried 3 times at most, and then it waits for a person.
  */
-async function tryTaskAgain(call: PortCall<Trx>, session: SessionRow): Promise<void> {
+async function tryTaskAgain(call: PortCall<Trx>, session: SessionRow, isNoProgress = false): Promise<void> {
   if (session.task_id === null) return;
   const task = await call.trx
     .selectFrom('tasks as task')
@@ -122,7 +122,8 @@ async function tryTaskAgain(call: PortCall<Trx>, session: SessionRow): Promise<v
     .where('task.org_id', '=', call.orgId ?? '')
     .where('task.id', '=', session.task_id)
     .executeTakeFirst();
-  const most = timer('task_retry_after_handoff').tries ?? 3;
+  const most =
+    isNoProgress || session.end_reason === 'no_progress' ? 1 : (timer('task_retry_after_handoff').tries ?? 3);
   // An approved item that did not leave stays approved, and the session of the next try carries it out.
   if (task === undefined) return;
   const isWorking = task.state === 'preparing' || task.state === 'sending';
@@ -181,7 +182,7 @@ export async function failSession(
       set: { end_reason: reason, end_detail: detail.slice(0, 1000), needs_fresh_sign_in: isStale },
       params: { reason },
     });
-    await tryTaskAgain(call, session);
+    await tryTaskAgain(call, session, detail === 'no_progress' || session.end_reason === 'no_progress');
     outcome = 'failed';
   } else if (isStale && session.state === 'failed') {
     // The place was lost first, and the machine says only now what became of the sign-in.
@@ -300,6 +301,14 @@ export async function beginClosing(
     return true;
   }
   if (session.state === 'starting') {
+    if (reason === 'no_progress') {
+      await call.trx
+        .updateTable('browser_sessions')
+        .set({ end_reason: 'no_progress' })
+        .where('org_id', '=', call.orgId ?? '')
+        .where('id', '=', sessionId)
+        .execute();
+    }
     // From there it can only fail, and it has done nothing yet.
     await failSession(ending, sessionId, {
       reason: reason === 'switch' ? 'switch' : 'browser_not_started',

@@ -162,19 +162,21 @@ async function hits(context: ConnectorContext, args: z.infer<typeof hitsArgs>): 
   function add(date: string, { count, avg, dimensions }: Group): void {
     const who = agentOf(dimensions.userAgent);
     if (who === null) return;
+    const factor = Math.max(1, Math.round(avg.sampleInterval ?? 1));
     if (avg.sampleInterval > 1) sampled = true;
+    const scaled = count * factor;
     const verified = (lists.get(who.addresses) as AddressList).has(dimensions.clientIp);
     const path = paths ? (dimensions.clientRequestPath ?? null) : null;
     const key = JSON.stringify([date, who.agent, verified, path]);
     const held = found.get(key);
-    const stopped = stoppedBy.includes(dimensions.edgeResponseStatus) ? count : 0;
+    const stopped = stoppedBy.includes(dimensions.edgeResponseStatus) ? scaled : 0;
     found.set(key, {
       date,
       engine: who.engine,
       agent: who.agent,
       kind: who.kind,
       verified,
-      requests: (held?.requests ?? 0) + count,
+      requests: (held?.requests ?? 0) + scaled,
       stopped: (held?.stopped ?? 0) + stopped,
       path,
     });

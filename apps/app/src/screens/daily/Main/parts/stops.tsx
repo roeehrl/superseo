@@ -3,14 +3,14 @@ import { designPhrases } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { NoticeRow, useLeftWords } from '@superseo/screens/records';
+import { NoticeRow, UrgencyMark, useLeftWords } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
-import { Button, Card, Chip, Link, List, ListRow, Note, Row, Stack, Text } from '@superseo/ui';
+import { Button, Card, Link, List, ListRow, Note, Row, Stack, Text } from '@superseo/ui';
+import { isNear } from '@superseo/ui/charts';
 import { type Runway, separator, useMovePage } from './today.ts';
 
 const { useRead, useGo } = screenHooks('Main');
 
-const soon = 2 * 86_400_000;
 type StandingRead = ReadPages<DataOf<'main', 'standing.list'>>;
 
 /** The first stop with why, and the one thing that a person can do now to move it. */
@@ -26,7 +26,7 @@ export function FirstStop({ runway, products }: { runway: Runway; products: read
       </Note>
     );
   const page = pageOf(stop, products);
-  const isSoon = new Date(stop.at).getTime() - clock.now().getTime() < soon;
+  const isSoon = isNear(new Date(stop.at).getTime(), clock.now().getTime());
   return (
     <Note
       state={isSoon ? 'magenta' : 'watch'}
@@ -107,7 +107,7 @@ export function Stopped({
               title={sentence}
               href={go.to('StandingApprovalDetail', { standing: id })}
               meta={product?.name}
-              trail={<Chip state="watch">{t('main.stopped.paused')}</Chip>}
+              trail={<UrgencyMark urgency="stop" />}
               last={index === paused.length - 1}
             >
               <Stack gap={2}>

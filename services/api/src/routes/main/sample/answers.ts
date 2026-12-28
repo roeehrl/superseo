@@ -1,5 +1,6 @@
 /** The answers, what they name and what they cite. Chapter 10 sections 5 and 7. */
 import { answerEngines } from '@superseo/api-contract/manifest/metrics';
+import { refuse } from '@superseo/api-contract/ops';
 import contracts from '@superseo/api-contract/ops/main/sample';
 import { mainPart } from '../../../declare.ts';
 import { mostRowsInFile, rowsAsFile } from '../../../domain/org_data/rows-file.ts';
@@ -58,4 +59,40 @@ export const answers = mainPart(contracts, {
 
   'sample.named_list': { run: listNamed },
   'sample.named_update': { run: updateNamed },
+
+  'sample.verdict_set': {
+    async run(ctx, { sample_id, named, named_first, note }) {
+      if (!named && named_first) {
+        throw refuse.invalid('named_first', 'An answer cannot name the product first without naming it.');
+      }
+      const sample = await ctx.trx
+        .selectFrom('samples')
+        .select(['id', 'product_id', 'kind', 'named', 'named_first', 'named_by'])
+        .where('org_id', '=', ctx.orgId)
+        .where('id', '=', sample_id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (sample === undefined) throw refuse.notFound('sample');
+      ctx.inScope(sample.product_id);
+      if (sample.kind !== 'ai_answer') {
+        throw refuse.invalid('sample_id', 'Only an AI answer has a named verdict.');
+      }
+      ctx.record({ kind: 'sample', id: sample.id, product_id: sample.product_id });
+      if (sample.named === named && sample.named_first === named_first && sample.named_by === 'person') {
+        ctx.unchanged();
+      } else {
+        await ctx.trx
+          .updateTable('samples')
+          .set({ named, named_first, named_by: 'person' })
+          .where('org_id', '=', ctx.orgId)
+          .where('id', '=', sample.id)
+          .execute();
+        ctx.audit({
+          ...(note === undefined ? {} : { reason: note }),
+          details: { named, named_first, named_by: 'person' },
+        });
+      }
+      return { sample_id: sample.id, named, named_first, named_by: 'person' as const };
+    },
+  },
 });

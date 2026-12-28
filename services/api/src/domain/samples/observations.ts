@@ -34,6 +34,7 @@ const settingShape = z.object({
   signed_in: z.boolean().nullish(),
   plan: z.string().nullish(),
   model: z.string().nullish(),
+  place: z.string().nullish(),
 });
 
 async function readRows(

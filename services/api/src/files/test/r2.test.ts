@@ -1,6 +1,10 @@
 /** What is sent to R2, and what the signed addresses say. The S3 client's own requests are read, not sent. */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createTestClock } from '@superseo/testing';
 import { describe, expect, test } from 'vitest';
+import { createLocalFileStore } from '../local.ts';
 import { callerParameter, createR2Store, parseR2Key, type R2Options } from '../r2.ts';
 import { contentDisposition, organizationPrefix } from '../store.ts';
 
@@ -147,5 +151,113 @@ describe('R2', () => {
       secretAccessKey: 'b',
     });
     expect(() => parseR2Key('very-secret')).toThrow(/^R2_KEY_FILE holds no JSON object/);
+  });
+});
+
+describe('local development file store', () => {
+  const withStore = async (run: (files: ReturnType<typeof createLocalFileStore>) => Promise<void>) => {
+    const dir = mkdtempSync(join(tmpdir(), 'superseo-local-files-'));
+    try {
+      const files = createLocalFileStore({
+        root: dir,
+        account: 'development',
+        bucket: 'files',
+        clock: createTestClock(),
+      });
+      await run(files);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  test('puts, reads, heads and removes bytes and streams without prefix collisions', async () => {
+    await withStore(async (files) => {
+      const leaf = `org/${org}/a`;
+      const nested = `org/${org}/a/b`;
+      expect(await files.head(leaf)).toBeNull();
+      expect(await files.get(leaf)).toBeNull();
+
+      expect(await files.put({ key: leaf, body: Buffer.from('leaf'), content_type: 'text/plain' })).toEqual({
+        key: leaf,
+        content_type: 'text/plain',
+        size_bytes: 4,
+      });
+      async function* stream() {
+        yield Buffer.from('hel');
+        yield Buffer.from('lo');
+      }
+      expect(await files.put({ key: nested, body: stream(), content_type: 'text/plain' })).toEqual({
+        key: nested,
+        content_type: 'text/plain',
+        size_bytes: 5,
+      });
+
+      const read = async (key: string) => {
+        const found = await files.get(key);
+        const chunks: Uint8Array[] = [];
+        for await (const chunk of found?.body ?? []) chunks.push(chunk);
+        return Buffer.concat(chunks).toString('utf8');
+      };
+      expect(await read(leaf)).toBe('leaf');
+      expect(await read(nested)).toBe('hello');
+      expect(await files.head(leaf)).toEqual({ key: leaf, content_type: 'text/plain', size_bytes: 4 });
+
+      await files.remove(leaf);
+      await files.remove(leaf);
+      expect(await files.head(leaf)).toBeNull();
+      expect(await read(nested)).toBe('hello');
+    });
+  });
+
+  test('removes by area and by organization, refusing invalid organization ids', async () => {
+    await withStore(async (files) => {
+      const otherOrg = '22222222-2222-4222-8222-222222222222';
+      await files.put({ key: `org/${org}/read/one`, body: Buffer.from('1'), content_type: 'text/plain' });
+      await files.put({ key: `org/${org}/export/two`, body: Buffer.from('2'), content_type: 'text/plain' });
+      await files.put({
+        key: `org/${otherOrg}/read/three`,
+        body: Buffer.from('3'),
+        content_type: 'text/plain',
+      });
+
+      await expect(files.removeOrganization('not-a-uuid')).rejects.toThrow('Not an organization');
+      expect(await files.removeArea(org, 'read', new Date('2027-01-13T00:00:00Z'))).toBe(1);
+      expect(await files.head(`org/${org}/read/one`)).toBeNull();
+      expect(await files.head(`org/${org}/export/two`)).not.toBeNull();
+      expect(await files.removeOrganization(org)).toBe(1);
+      expect(await files.head(`org/${org}/export/two`)).toBeNull();
+      expect(await files.head(`org/${otherOrg}/read/three`)).not.toBeNull();
+    });
+  });
+
+  test('builds signed download and upload links matching the R2 shape', async () => {
+    await withStore(async (files) => {
+      const download = new URL(
+        await files.downloadLink(`org/${org}/export/a`, {
+          name: 'leads "Q1".csv',
+          lasts_seconds: 300,
+          caller: 'login:abc',
+        }),
+      );
+      expect(download.origin).toBe('https://development.r2.cloudflarestorage.com');
+      expect(download.searchParams.get('X-Amz-Expires')).toBe('300');
+      expect(download.searchParams.get('X-Amz-Date')).toBe('20270112T090000Z');
+      expect(download.searchParams.get(callerParameter)).toBe('login:abc');
+      expect(download.searchParams.get('response-content-disposition')).toBe(
+        contentDisposition('leads "Q1".csv'),
+      );
+      expect(download.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/);
+
+      const upload = new URL(
+        await files.uploadLink(`org/${org}/upload/a`, {
+          content_type: 'image/png',
+          size_bytes: 12,
+          lasts_seconds: 300,
+        }),
+      );
+      expect(upload.searchParams.get('content-type')).toBe('image/png');
+      expect(upload.searchParams.get('content-length')).toBe('12');
+      expect(upload.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/);
+    });
   });
 });

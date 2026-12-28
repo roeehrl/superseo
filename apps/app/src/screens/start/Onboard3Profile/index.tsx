@@ -2,7 +2,7 @@
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import {
   Button,
   Card,
@@ -25,7 +25,6 @@ import { ProfileAside } from './parts/aside.tsx';
 import { FactsCard } from './parts/facts.tsx';
 import { ProfileCard } from './parts/profile-form.tsx';
 import { QuestionsCard } from './parts/questions.tsx';
-import { ProfileSteps } from './parts/steps.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Onboard3Profile');
 
@@ -82,6 +81,17 @@ function Onboard3Profile() {
     onDone: () => go('Onboard4Plan', { product: params.product }),
   });
 
+  const isConfirmedNow = profileRead.state === 'ready' && profileRead.data.profile?.state === 'confirmed';
+  useBareFrame({
+    stepNotes: {
+      1: t('onboard3Profile.step.1.note'),
+      2: t('onboard3Profile.step.2.note'),
+      3: isConfirmedNow ? t('onboard3Profile.profile.confirmed') : t('onboard3Profile.step.3.note'),
+      4: t('onboard3Profile.step.4.note'),
+      5: t('onboard3Profile.step.5.note'),
+    },
+  });
+
   const productsWay = go.way('Products');
   const learnWay = go.way('Onboard2Learning', { product: params.product });
 
@@ -98,7 +108,6 @@ function Onboard3Profile() {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard3Profile')} />
-        <ProfileSteps isConfirmed={false} />
         <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
@@ -162,8 +171,6 @@ function Onboard3Profile() {
           />
         </Col>
       </Row>
-
-      <ProfileSteps isConfirmed={isConfirmed} />
 
       {productRow.state === 'planned' ? (
         <Note state="sea" title={t('onboard3Profile.profile.already_planned')} />

@@ -142,9 +142,12 @@ export async function readCommsNumbers(
   const delivery = deliveryResult.rows[0] ?? { sent: 0, bounced: 0, complained: 0 };
   const notice = noticeResult.rows[0] ?? { bounced: 0, complained: 0 };
   const live = tracker.snapshot(now);
+  // Keep bounce numerator and denominator on the same population (`notification_deliveries`) so an unmatched
+  // sign-in/invitation bounce cannot produce `1 / 0 = +Inf` or distort the notice bounce ratio. Complaints remain
+  // combined because `PlatformMailMarkedAsSpam` checks an absolute count (`> 0`), not a ratio.
   return {
     mail_sent_day: delivery.sent,
-    mail_bounced_day: delivery.bounced + notice.bounced,
+    mail_bounced_day: delivery.bounced,
     mail_complained_day: delivery.complained + notice.complained,
     ...live,
   };

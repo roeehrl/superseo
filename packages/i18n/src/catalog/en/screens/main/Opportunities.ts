@@ -174,6 +174,8 @@ export default screenWords('Opportunities', {
   'networks.col_sources': 'Source',
   'networks.col_state': 'State',
   'networks.col_queries': 'Active terms',
+  'networks.col_paid': 'Paid reads (month)',
+  'networks.free': 'Free',
   'networks.col_last': 'Last read',
   'networks.none': 'Not read yet',
   'detail.found_by_run': 'Listener run · {at} · {cost}',

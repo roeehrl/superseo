@@ -40,6 +40,16 @@ export default defineConnector({
     { name: 'hour', scope: 'connection', amount: 5_000, per_ms: 3_600_000, burst: 500 },
     // 900 points in a minute, where a read is one of them and a change is five.
     { name: 'minute', scope: 'connection', amount: 180, per_ms: 60_000 },
+    // Content creation caps are 80/min and 500/hr; stay well below both without throttling reads.
+    { name: 'content_minute', scope: 'connection', amount: 40, per_ms: 60_000, burst: 10, writes_only: true },
+    {
+      name: 'content_hour',
+      scope: 'connection',
+      amount: 250,
+      per_ms: 3_600_000,
+      burst: 25,
+      writes_only: true,
+    },
     // The 30 searches of a minute are GitHub's own count, which `search_issues` asks for before each of them.
   ],
   authorize,

@@ -12,6 +12,9 @@ export interface BrowserSiteNumbers {
   readonly site: string;
   readonly place: string;
   readonly total: number;
+  readonly succeeded: number;
+  readonly failed: number;
+  readonly false_completions: number;
   readonly challenged: number;
 }
 
@@ -106,7 +109,18 @@ export async function readBrowserNumbers(
   const dayAgo = new Date(now.getTime() - dayMs);
   let oldestWaitMs = 0;
   let withoutProgress = 0;
-  const siteCounts = new Map<string, { site: string; place: string; total: number; challenged: number }>();
+  const siteCounts = new Map<
+    string,
+    {
+      site: string;
+      place: string;
+      total: number;
+      succeeded: number;
+      failed: number;
+      false_completions: number;
+      challenged: number;
+    }
+  >();
 
   for (const orgId of orgIds) {
     const found = await app.transaction(
@@ -121,8 +135,14 @@ export async function readBrowserNumbers(
               )::integer as no_progress
             from browser_sessions
             where org_id = ${orgId}`.execute(trx),
-          sql<{ allow_list: string[]; place: string; challenge_count: number }>`
-            select allow_list, place, challenge_count
+          sql<{
+            allow_list: string[];
+            place: string;
+            state: string;
+            is_false_completion: boolean;
+            challenge_count: number;
+          }>`
+            select allow_list, place, state, is_false_completion, challenge_count
             from browser_sessions
             where org_id = ${orgId}
               and place is not null
@@ -142,8 +162,19 @@ export async function readBrowserNumbers(
     for (const row of found.ended) {
       const site = siteOfAllowList(row.allow_list);
       const key = `${site}\0${row.place}`;
-      const existing = siteCounts.get(key) ?? { site, place: row.place, total: 0, challenged: 0 };
+      const existing = siteCounts.get(key) ?? {
+        site,
+        place: row.place,
+        total: 0,
+        succeeded: 0,
+        failed: 0,
+        false_completions: 0,
+        challenged: 0,
+      };
       existing.total += 1;
+      if (row.is_false_completion) existing.false_completions += 1;
+      else if (row.state === 'finished') existing.succeeded += 1;
+      else if (row.state === 'stopped' || row.state === 'failed') existing.failed += 1;
       if (row.challenge_count > 0) existing.challenged += 1;
       siteCounts.set(key, existing);
     }
@@ -205,6 +236,24 @@ export function renderBrowser(gauge: Gauge, browser: BrowserNumbers): void {
     'browser_sessions_day',
     'Browser sessions that ended in the last 24 hours by site and place.',
     browser.sessions_day.map((row) => [formatLabels({ site: row.site, place: row.place }), row.total]),
+  );
+  gauge(
+    'browser_sessions_succeeded_day',
+    'Browser sessions that finished cleanly in the last 24 hours by site and place.',
+    browser.sessions_day.map((row) => [formatLabels({ site: row.site, place: row.place }), row.succeeded]),
+  );
+  gauge(
+    'browser_sessions_failed_day',
+    'Browser sessions that stopped or failed in the last 24 hours by site and place.',
+    browser.sessions_day.map((row) => [formatLabels({ site: row.site, place: row.place }), row.failed]),
+  );
+  gauge(
+    'browser_sessions_false_completion_day',
+    'Browser sessions in the last 24 hours later marked as false completions by site and place.',
+    browser.sessions_day.map((row) => [
+      formatLabels({ site: row.site, place: row.place }),
+      row.false_completions,
+    ]),
   );
   gauge(
     'browser_sessions_challenged_day',

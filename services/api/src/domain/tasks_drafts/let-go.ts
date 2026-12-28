@@ -62,6 +62,7 @@ interface Stands {
   readonly account_paused: boolean;
   readonly connection: string | null;
   readonly launch: string | null;
+  readonly launch_route: string | null;
   readonly unread: boolean | null;
 }
 
@@ -72,6 +73,7 @@ async function stillHeldBy(desk: Act, taskId: string, ended: ReadonlySet<string>
       t.account_id, a.paused_at is not null as account_paused,
       case when t.route = 'api' then n.state end as connection,
       case when l.kind = ${launchKind} then l.state end as launch,
+      case when l.kind = ${launchKind} then l.route end as launch_route,
       ${isLaunchUnread(desk.now)} as unread
     from tasks t join products p on p.org_id = t.org_id and p.id = t.product_id
       left join plan_items i on i.org_id = t.org_id and i.id = t.plan_item_id
@@ -89,7 +91,9 @@ async function stillHeldBy(desk: Act, taskId: string, ended: ReadonlySet<string>
       : (await stopsOf(desk.trx, desk.orgId, [row.account_id])).get(row.account_id);
   const reasons = [
     row.item === 'disputed' ? itemDisputed : null,
-    ['skipped', 'cancelled', 'not_posted'].includes(row.launch ?? '') ? launchNotMade : null,
+    row.launch_route !== 'by_hand' && ['skipped', 'cancelled', 'not_posted'].includes(row.launch ?? '')
+      ? launchNotMade
+      : null,
     stop === undefined ? null : accountWaits[stop.why === 'removal' ? 'removal' : 'warned'],
     row.account_paused ? accountWaits.paused : null,
     connectionWaits[row.connection as ConnectionWait] ?? null,
@@ -191,10 +195,11 @@ const followersOf = (desk: Act, launchIds: readonly string[]) =>
     .orderBy('t.due_date')
     .orderBy('t.id');
 
-/** Of tasks that are no launch post nothing waits. Answers how many were held. */
+/** Of tasks that are no launch post nothing waits. Optional by-hand launches block nothing (19 §16). Answers how many were held. */
 export async function holdFollowers(desk: Act, launchIds: readonly string[]): Promise<number> {
   if (launchIds.length === 0) return 0;
   const followers = await followersOf(desk, launchIds)
+    .where((eb) => eb.or([eb('l.route', 'is', null), eb('l.route', '!=', 'by_hand')]))
     .where('t.state', 'in', ['scheduled', 'preparing'])
     .execute();
   for (const { id } of followers)

@@ -291,6 +291,7 @@ const playbookList: PlaybookList = {
     {
       product_type: 'open_source',
       products: 1,
+      is_untried: false,
       live_version: 4,
       waiting: [5],
       versions: [

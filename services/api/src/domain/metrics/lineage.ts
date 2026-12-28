@@ -1,5 +1,5 @@
 /** What stands behind one value, down to the rows that the source sent. Chapter 15 section 6. */
-import { answerSampling } from '@superseo/api-contract/manifest/metrics';
+import { answerEngines, answerSampling } from '@superseo/api-contract/manifest/metrics';
 import { refuse } from '@superseo/api-contract/ops';
 import type { FileStore } from '@superseo/api-contract/ports';
 import { type Exchange, readRaw } from '@superseo/connectors';
@@ -7,7 +7,10 @@ import { sql } from 'kysely';
 import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { managed, organizationPrefix } from '../../files/store.ts';
+import { callerKey } from '../../pipeline/who.ts';
 import { citesOwnPage } from '../samples/own-pages.ts';
+import { namesAreRead } from '../samples/window.ts';
 import { isOfAnswers, itemDimension } from './answers.ts';
 import { definitionKey, definitionsOf, showDefinition, sourceName, sourcesOf } from './catalog.ts';
 import { drawSeed } from './chance.ts';
@@ -23,7 +26,7 @@ import { readOne } from './values.ts';
 import { daysBefore, timeZoneOf, windowOf } from './window.ts';
 
 const most = { runs: 50, corrections: 100, records: 100, days: 400, rawRuns: 2, rawRows: 5, files: 10 };
-const linkSeconds = 900;
+const linkSeconds = 300;
 
 /** The first rows that a source sent, exactly as it sent them. */
 export function firstRows(exchanges: readonly Exchange[], limit: number): string[] {
@@ -80,11 +83,20 @@ async function rawOf(ctx: ReadContext, runs: readonly RunRow[]) {
         });
       }
       const parts = exchanges === null ? [] : await partsOf(ctx.files, key);
+      const prefix = organizationPrefix(ctx.orgId);
+      const filesStore = managed(ctx.files);
+      const caller = callerKey(ctx.caller);
       const files = await Promise.all(
-        parts.slice(0, most.files).map(async (part, n) => {
-          const name = `${run.source}-${run.id}-${n + 1}.json`;
-          return { name, link: await ctx.files.downloadLink(part, { name, lasts_seconds: linkSeconds }) };
-        }),
+        parts
+          .filter((part) => part.startsWith(prefix))
+          .slice(0, most.files)
+          .map(async (part, n) => {
+            const name = `${run.source}-${run.id}-${n + 1}.json`;
+            return {
+              name,
+              link: await filesStore.downloadLink(part, { name, lasts_seconds: linkSeconds, caller }),
+            };
+          }),
       );
       return {
         run_id: run.id,
@@ -146,11 +158,16 @@ interface SampleRecord {
   readonly dimensions: unknown;
 }
 
+const pooledEngines = answerEngines
+  .filter(({ in_pooled_figure }) => in_pooled_figure)
+  .map(({ key }) => key as string);
+
 /** The answers behind a share, the newest first: 1 where the answer counts. */
 async function samplesOf(ctx: ReadContext, { metric, product_id, dimensions }: Reference, read: Read) {
   const timeZone = await timeZoneOf(ctx);
   const item = itemDimension[metric];
-  const { engine = null, prompt = null, need = null, country = null } = dimensions;
+  const usesNames = metric === 'answers.named_first' || metric === 'answers.others';
+  const { engine = null, prompt = null, need = null, country = null, place = null } = dimensions;
   const counted = {
     'answers.named': sql`coalesce(s.named, false)`,
     'answers.named_first': sql`coalesce(s.named_first, false)`,
@@ -163,19 +180,47 @@ async function samplesOf(ctx: ReadContext, { metric, product_id, dimensions }: R
       and m.sampled_at = s.sampled_at and n.name = ${dimensions.product ?? ''})`,
   }[metric];
   const { rows } = await sql<SampleRecord>`
-    select s.id, s.sampled_at as at, ${counted === undefined ? sql`null` : sql`(${counted})::integer`} as value,
-      jsonb_strip_nulls(jsonb_build_object('engine', s.engine, 'prompt', s.prompt_id, 'need', p.need,
-        'country', s.setting ->> 'country')) as dimensions
-    from samples s join prompts p on p.org_id = s.org_id and p.id = s.prompt_id
-    where s.org_id = ${ctx.orgId} and s.product_id = ${product_id}::uuid and s.kind = 'ai_answer'
-      and s.state = 'ok' and s.in_headline and s.interface = 'consumer' and p.kind <> 'brand'
-      and (s.sampled_at at time zone ${timeZone})::date
-        between ${read.value.window.from}::date and ${read.value.window.to}::date
-      and (${engine}::text is null or s.engine = ${engine})
-      and (${prompt}::text is null or s.prompt_id::text = ${prompt})
-      and (${need}::text is null or p.need = ${need})
-      and (${country}::text is null or coalesce(s.setting ->> 'country', '') = ${country})
-    order by s.sampled_at desc, s.id desc limit ${most.records}`.execute(ctx.trx);
+    with eligible as (
+      select s.id, s.sampled_at, s.engine, s.prompt_id, p.need,
+        coalesce(s.setting ->> 'country', '') as country, coalesce(s.setting ->> 'place', '') as place,
+        ${counted === undefined ? sql`null` : sql`(${counted})::integer`} as value
+      from samples s join prompts p on p.org_id = s.org_id and p.id = s.prompt_id
+      left join lateral (
+        select max(a.starts_on) as since from annotations a
+        where a.kind = ${answerSampling.new_model_annotation} and (a.org_id is null or a.org_id = s.org_id)
+          and (a.product_id is null or a.product_id = s.product_id) and a.subject in ('', s.engine)
+          and a.starts_on between ${read.value.window.from}::date and ${read.value.window.to}::date
+      ) mark on true
+      where s.org_id = ${ctx.orgId} and s.product_id = ${product_id}::uuid and s.kind = 'ai_answer'
+        and s.state = 'ok' and s.in_headline and s.interface = 'consumer' and p.kind <> 'brand'
+        and s.named is not null${usesNames ? sql` and ${namesAreRead}` : sql``}
+        and (s.sampled_at at time zone ${timeZone})::date
+          between ${read.value.window.from}::date and ${read.value.window.to}::date
+        and (mark.since is null or (s.sampled_at at time zone ${timeZone})::date >= mark.since)
+        and (${engine}::text is null and s.engine = any(${pooledEngines}::text[])
+          or ${engine}::text is not null and s.engine = ${engine})
+        and (${prompt}::text is null or s.prompt_id::text = ${prompt})
+        and (${need}::text is null or p.need = ${need})
+        and (${country}::text is null or coalesce(s.setting ->> 'country', '') = ${country})
+        and (${place}::text is null or coalesce(s.setting ->> 'place', '') = ${place})
+    ), cells as (
+      select engine, prompt_id, country, place, count(*)::integer as answers
+      from eligible group by engine, prompt_id, country, place
+    ), good_engines as (
+      select engine from cells
+      group by engine
+      having (count(*) filter (where answers < ${answerSampling.cell_thin_below_good_runs}))::double precision
+        / count(*) <= ${answerSampling.engine_incomplete_over_thin_cell_share}
+    )
+    select e.id, e.sampled_at as at, e.value,
+      jsonb_strip_nulls(jsonb_build_object('engine', e.engine, 'prompt', e.prompt_id, 'need', e.need,
+        'country', nullif(e.country, ''), 'place', nullif(e.place, ''))) as dimensions
+    from eligible e join cells c
+      on c.engine = e.engine and c.prompt_id = e.prompt_id and c.country = e.country and c.place = e.place
+    where c.answers >= ${answerSampling.cell_thin_below_good_runs}
+      and (${engine}::text is not null or ${prompt}::text is not null
+        or e.engine in (select engine from good_engines))
+    order by e.sampled_at desc, e.id desc limit ${most.records}`.execute(ctx.trx);
   return rows.map((row) => ({
     kind: 'sample',
     id: row.id,

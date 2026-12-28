@@ -3104,7 +3104,11 @@
                     "type": "object",
                     "properties": {
                       "approval_id": { "type": "string", "format": "uuid" },
-                      "fingerprint": { "type": "string", "minLength": 12, "maxLength": 80 }
+                      "fingerprint": { "type": "string", "minLength": 12, "maxLength": 80 },
+                      "selected_person_ids": {
+                        "type": "array",
+                        "items": { "type": "string", "format": "uuid" }
+                      }
                     },
                     "required": ["approval_id", "fingerprint"],
                     "additionalProperties": false

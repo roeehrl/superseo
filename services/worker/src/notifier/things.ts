@@ -50,7 +50,7 @@ export const waitingStates: Readonly<Partial<Record<HandledNoticeEvent, readonly
   'mailbox.access_lost': ['reconnect_needed'],
   'sequence.paused_itself': ['paused_itself'],
   'handoff.opened': ['open'],
-  // The notice of the third lapse is about the task, which waits after the session is gone.
+  // The notice of the fourth lapse (once all 3 retries are used) is about the task, which waits after the session is gone.
   'handoff.lapsed': ['needs_person'],
   'connection.lost': ['lost'],
   'webhook.paused_itself': ['paused'],
@@ -220,8 +220,10 @@ async function ownerOf(
 const mailbox: Read = async (trx, about): Promise<Thing | null> => {
   const row = await find(trx, 'mailboxes', about.record_id);
   if (row === undefined) return null;
+  const isWarning = about.event === 'mailbox.health_warned';
+  const paramReason = isRecord(about.params) ? textOf(about.params.reason) : null;
   return {
-    waits: waitsIn(about.event, row.state),
+    waits: isWarning ? row.state !== 'removed' : waitsIn(about.event, row.state),
     owner: row.owner_member_id,
     needs: null,
     ends_at: null,
@@ -229,7 +231,7 @@ const mailbox: Read = async (trx, about): Promise<Thing | null> => {
       address: row.address,
       name: row.address,
       since: row.state_changed_at,
-      cause: cause(row.state_reason),
+      cause: cause(paramReason ?? row.state_reason),
     },
     page: { name: 'Mailboxes', params: { mailbox: row.id } },
   };
@@ -759,7 +761,21 @@ const readers: Readonly<Record<HandledNoticeEvent, Read>> = {
   'approval.requested': approval,
   'approval.void': approvalVoid,
   'mailbox.paused_itself': mailbox,
+  'mailbox.health_warned': mailbox,
   'mailbox.access_lost': mailbox,
+  'linkedin.comments_check': async (trx, about) => {
+    const row = await find(trx, 'placements', about.record_id);
+    if (row === undefined) return null;
+    const { place } = await placeName(trx, { ...row, mailbox_id: null });
+    return {
+      waits: row.state === 'recorded' || row.state === 'live',
+      owner: (await ownerOf(trx, { account_id: row.account_id, mailbox_id: null })) ?? row.posted_by,
+      needs: null,
+      ends_at: null,
+      values: { title: place ?? 'LinkedIn', name: place ?? 'LinkedIn' },
+      page: { name: 'Placements', params: { placement: row.id } },
+    };
+  },
   'sequence.paused_itself': sequence,
   'handoff.opened': handoff,
   'handoff.lapsed': task,

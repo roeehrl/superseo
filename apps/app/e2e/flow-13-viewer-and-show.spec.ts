@@ -334,18 +334,33 @@ function trackInFlightReads(page: Page): Set<Request> {
 async function waitForReadsToSettle(
   page: Page,
   inFlight: Set<Request>,
-  { quietMs = 100, timeoutMs = 5_000 } = {},
+  { timeoutMs = 5_000 } = {},
 ): Promise<void> {
   const deadline = performance.now() + timeoutMs;
-  let idleSince: number | null = null;
-  while (performance.now() < deadline) {
-    if (inFlight.size === 0) {
-      idleSince ??= performance.now();
-      if (performance.now() - idleSince >= quietMs) return;
-    } else {
-      idleSince = null;
+  while (performance.now() < deadline && !page.isClosed()) {
+    if (inFlight.size > 0) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          if (inFlight.size === 0 || page.isClosed()) {
+            page.off('requestfinished', done);
+            page.off('requestfailed', done);
+            page.off('close', done);
+            resolve();
+          }
+        };
+        page.on('requestfinished', done);
+        page.on('requestfailed', done);
+        page.on('close', done);
+      });
+      continue;
     }
-    await page.waitForTimeout(25);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    if (inFlight.size === 0) return;
   }
 }
 

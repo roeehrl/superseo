@@ -32,6 +32,21 @@ const windowWords = {
   '6w': 'productAIAnswers.window.6w',
 } as const;
 
+const normalizeEngine = (raw: string | null): string | null =>
+  raw === 'google_ai_overviews' ? 'ai_overviews' : raw;
+
+const canShowSharePercent = (item: {
+  readonly value: number | null;
+  readonly state: string;
+  readonly needs: number;
+  readonly base: number;
+}): boolean =>
+  item.value !== null &&
+  item.state !== 'thin' &&
+  item.state !== 'few_needs' &&
+  item.needs >= 10 &&
+  item.base >= 100;
+
 function AnswersView({ product }: { product: Product }) {
   const { t, format } = useWords();
   const [params, setParams] = useParams();
@@ -39,7 +54,7 @@ function AnswersView({ product }: { product: Product }) {
   const [told, tell] = useTold();
 
   const window = params.window;
-  const engine = params.engine;
+  const engine = normalizeEngine(params.engine);
 
   const allShares = useRead(
     'sample.share',
@@ -78,6 +93,13 @@ function AnswersView({ product }: { product: Product }) {
     { product_id: product.id, limit: 12 },
     { events: ['round.*'] },
   );
+  const annotations = useRead(
+    'metric.annotation_list',
+    { product_id: product.id, kinds: ['engine_release'], limit: 50 },
+    { events: ['round.*', 'product.*'] },
+  );
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productAIAnswers.archived.about') : undefined;
   const runSample = useAct('sample.run', {
     refresh: ['sample.round_list', 'sample.share', 'sample.estimate'],
     onDone: () => tell(t('productAIAnswers.sample_started')),
@@ -92,7 +114,7 @@ function AnswersView({ product }: { product: Product }) {
   const isFirstReading =
     rounds.state === 'ready' && !hasClosedRound && nextRoundAt !== null && headline?.value == null;
   const title =
-    headline !== undefined && headline.value !== null
+    headline !== undefined && canShowSharePercent(headline) && headline.value !== null
       ? t('productAIAnswers.title.share', {
           product: product.name,
           share: format.percent(headline.value),
@@ -114,7 +136,11 @@ function AnswersView({ product }: { product: Product }) {
     allShares.state === 'ready'
       ? allShares.data.items
           .filter((item) => item.engine !== null)
-          .map((item) => ({ value: item.engine ?? '', label: item.engine_name ?? item.engine ?? '' }))
+          .map((item) => {
+            const value = normalizeEngine(item.engine) ?? '';
+            return { value, label: item.engine_name ?? value };
+          })
+          .filter((opt, idx, arr) => arr.findIndex((o) => o.value === opt.value) === idx)
       : [];
 
   return (
@@ -141,12 +167,19 @@ function AnswersView({ product }: { product: Product }) {
               label={sampleLabel}
               icon="refresh"
               kind="ink"
+              disabled={isArchived}
+              reason={archivedReason}
               anchor="sample-now"
               elsewhere
             />
           </>
         }
       />
+      {isArchived ? (
+        <Note state="watch" title={t('productAIAnswers.archived.title')} anchor="archived-readonly">
+          {t('productAIAnswers.archived.about')}
+        </Note>
+      ) : null}
       <ActAnswer act={runSample} label={t('productAIAnswers.sample_now')} />
       {told}
 
@@ -223,20 +256,27 @@ function AnswersView({ product }: { product: Product }) {
               );
             }
             const pooled = data.items.find((item) => item.engine === null) ?? data.items[0];
-            const pooledShare =
+            const pooledHasPercent = pooled !== undefined && canShowSharePercent(pooled);
+            const pooledCountText =
+              pooled !== undefined
+                ? t('productAIAnswers.share.count_of_base', {
+                    count: pooled.count,
+                    base: format.number(pooled.base),
+                  })
+                : '';
+            const pooledBarShare =
               pooled === undefined
-                ? null
+                ? 0
                 : pooled.value !== null
                   ? pooled.value
                   : pooled.base > 0
                     ? pooled.count / pooled.base
-                    : null;
+                    : 0;
             const hasAiOverviews =
               allShares.state === 'ready' &&
               allShares.data.items.some(
                 (item) =>
-                  item.engine === 'ai_overviews' ||
-                  item.engine === 'google_ai_overviews' ||
+                  normalizeEngine(item.engine) === 'ai_overviews' ||
                   (item.engine_name ?? '').toLowerCase().includes('overview'),
               );
             const rawSource = data.items[0]?.source;
@@ -246,9 +286,13 @@ function AnswersView({ product }: { product: Product }) {
                 : rawSource;
             return (
               <Stack gap={16}>
-                {pooled === undefined || pooledShare === null ? null : (
+                {pooled === undefined || pooled.base === 0 ? null : (
                   <Row wrap gap={16} align="end">
-                    <Display>{format.percent(pooledShare)}</Display>
+                    <Display>
+                      {pooledHasPercent && pooled.value !== null
+                        ? format.percent(pooled.value)
+                        : pooledCountText}
+                    </Display>
                     <Stack gap={4}>
                       <Text size="small" tone="dim">
                         {t('productAIAnswers.share.headline_sub', {
@@ -258,17 +302,25 @@ function AnswersView({ product }: { product: Product }) {
                       </Text>
                       <Progress
                         label={t('productAIAnswers.share.title')}
-                        share={Math.max(0, Math.min(1, pooledShare))}
-                        value={format.percent(pooledShare)}
-                        state={pooled.value === null ? 'plain' : 'sea'}
+                        share={Math.max(0, Math.min(1, pooledBarShare))}
+                        value={
+                          pooledHasPercent && pooled.value !== null
+                            ? format.percent(pooled.value)
+                            : pooledCountText
+                        }
+                        state={pooledHasPercent ? 'sea' : 'plain'}
                       />
                     </Stack>
                   </Row>
                 )}
                 {data.items.map((item) => {
-                  const key = item.engine ?? 'pooled';
-                  const isThin = item.state === 'thin' || item.value === null;
+                  const key = normalizeEngine(item.engine) ?? 'pooled';
+                  const showPercent = canShowSharePercent(item);
                   const ratio = item.base > 0 ? Math.max(0, Math.min(1, item.count / item.base)) : 0;
+                  const countText = t('productAIAnswers.share.count_of_base', {
+                    count: item.count,
+                    base: format.number(item.base),
+                  });
                   return (
                     <Stack key={key} gap={6}>
                       <Row wrap gap={8} align="center">
@@ -279,8 +331,8 @@ function AnswersView({ product }: { product: Product }) {
                           <Chip state="sea">{t('productAIAnswers.share.pooled_note')}</Chip>
                         ) : null}
                       </Row>
-                      {isThin ? (
-                        <Stack gap={4}>
+                      {!showPercent ? (
+                        <Stack gap={4} anchor={`share-${key}`}>
                           <Progress
                             label={t('productAIAnswers.share.label', {
                               engine: item.engine_name ?? item.name,
@@ -288,14 +340,24 @@ function AnswersView({ product }: { product: Product }) {
                               base: format.number(item.base),
                             })}
                             share={ratio}
-                            value={item.base > 0 ? format.percent(ratio) : '—'}
+                            value={item.base > 0 ? countText : '—'}
                             state="plain"
                           />
                           <Text size="small" tone="dim">
-                            {t('productAIAnswers.share.thin_detail', {
-                              count: item.count,
-                              base: format.number(item.base),
-                            })}
+                            {item.state === 'few_needs' || item.needs < 10
+                              ? t('productAIAnswers.share.few_needs_detail', {
+                                  count: item.count,
+                                  base: format.number(item.base),
+                                })
+                              : item.base < 100 && item.state !== 'thin'
+                                ? t('productAIAnswers.share.small_base_detail', {
+                                    count: item.count,
+                                    base: format.number(item.base),
+                                  })
+                                : t('productAIAnswers.share.thin_detail', {
+                                    count: item.count,
+                                    base: format.number(item.base),
+                                  })}
                           </Text>
                         </Stack>
                       ) : (
@@ -353,7 +415,7 @@ function AnswersView({ product }: { product: Product }) {
               low: item.low ?? undefined,
               high: item.high ?? undefined,
             }));
-            const marks: Mark[] = ordered.flatMap((item, idx) => {
+            const setMarks: Mark[] = ordered.flatMap((item, idx) => {
               const prev = idx > 0 ? ordered[idx - 1] : undefined;
               const prevVersions = prev?.set_versions.join(',') ?? '';
               const curVersions = item.set_versions.join(',');
@@ -368,6 +430,27 @@ function AnswersView({ product }: { product: Product }) {
                 },
               ];
             });
+            const earliest = ordered[0]?.window.from ?? ordered[0]?.window.to ?? null;
+            const latest = ordered.at(-1)?.window.to ?? null;
+            const minMs = earliest !== null ? toMillis(earliest) : Number.NEGATIVE_INFINITY;
+            const maxMs = latest !== null ? toMillis(latest) : Number.POSITIVE_INFINITY;
+            const releaseMarks: Mark[] =
+              annotations.state === 'ready' && ordered.length > 0
+                ? annotations.data.items.flatMap((ann) => {
+                    if (ann.kind !== 'engine_release') return [];
+                    const at = toMillis(ann.starts_on);
+                    if (at < minMs || at > maxMs) return [];
+                    return [
+                      {
+                        id: `engine-release-${ann.id}`,
+                        at,
+                        label: ann.note || t('productAIAnswers.windows.engine_release'),
+                        tone: 'ink' as const,
+                      },
+                    ];
+                  })
+                : [];
+            const marks: Mark[] = [...setMarks, ...releaseMarks];
             return (
               <Chart
                 label={t('productAIAnswers.windows.label')}
@@ -407,6 +490,7 @@ function AnswersView({ product }: { product: Product }) {
         productKey={product.key}
         window={window}
         engine={engine}
+        isArchived={isArchived}
         onDone={tell}
       />
 
@@ -416,6 +500,7 @@ function AnswersView({ product }: { product: Product }) {
         schedule={schedule}
         setInfo={setInfo}
         rounds={rounds}
+        isArchived={isArchived}
         onDone={tell}
       />
     </Stack>

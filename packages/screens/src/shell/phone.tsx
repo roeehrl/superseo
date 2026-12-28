@@ -47,6 +47,8 @@ export interface PhoneShellProps {
   counts: MenuCounts;
   /** The product that is open. */
   product: { readonly id: string; readonly name: string } | null;
+  /** The linked agent bar, kept visible when a linked desktop viewport narrows to phone width. */
+  bar?: ReactNode;
   children: ReactNode;
 }
 
@@ -56,7 +58,7 @@ function hasBell(node: ReactNode): boolean {
   return Children.toArray(node.props.children).some(hasBell);
 }
 
-export function PhoneShell({ screen, pattern, counts, product, children }: PhoneShellProps) {
+export function PhoneShell({ screen, pattern, counts, product, bar, children }: PhoneShellProps) {
   const engine = useEngine();
   const { app } = engine;
   const { colors } = useTheme();
@@ -85,6 +87,7 @@ export function PhoneShell({ screen, pattern, counts, product, children }: Phone
     )?.key ?? '';
   return (
     <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
+      {bar}
       {isOfPhone ? (
         <PhoneHead
           title={given?.title ?? (title === '' ? named : title)}

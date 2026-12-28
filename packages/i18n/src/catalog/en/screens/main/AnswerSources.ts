@@ -126,6 +126,12 @@ export default screenWords('AnswerSources', {
   'crawlers.not_checked': 'Not checked yet',
   'crawlers.allowed': 'Allowed',
   'crawlers.blocked': 'Blocked',
+  'crawlers.training_tag': 'Training',
+  'crawlers.visits_gap': 'Logs not connected (site.ai_fetches)',
+  'crawlers.training_note':
+    'The choice about training crawlers (GPTBot, ClaudeBot, Google-Extended) stays yours. Disallowing Google-Extended also ends grounding in the Gemini app.',
+  'notes.no_model_text': 'No text addressed to models is written on the site.',
+  'notes.llms_txt_dev_only': 'llms.txt helps developer tools only.',
   'crawlers.operator_google': 'Google',
   'crawlers.operator_microsoft': 'Microsoft',
   'crawlers.operator_openai': 'OpenAI',
@@ -165,4 +171,7 @@ export default screenWords('AnswerSources', {
   close: 'Close',
   actions: 'Actions',
   show_more: 'Show more',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'Answer sources are read-only while archived. Restore the product on Products to make changes.',
 });

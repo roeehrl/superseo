@@ -248,8 +248,37 @@ export const page = mainPart(contracts, {
         // The same write was asked for before: its session is closed, and the answer is the same request.
         if (session.state !== 'running' && open !== undefined) return item;
         mustRun(session);
-        // No session is held open for the days of a yes. Only what is released now is done in this one.
-        if (open?.kind !== 'standing' || open.state !== 'approved') {
+        // No session is held open for the days of a yes. Keep it open when approved now, or when awaiting
+        // an async second reading under an active standing approval with hold_minutes = 0.
+        const keepOpen =
+          (open?.kind === 'standing' && open.state === 'approved') ||
+          (open?.state === 'pending' &&
+            open.second_reader === 'not_run' &&
+            open.held_under_id !== null &&
+            (await ctx.trx
+              .selectFrom('standing_approvals')
+              .select('id')
+              .where('org_id', '=', ctx.orgId)
+              .where('id', '=', open.held_under_id)
+              .where('state', '=', 'active')
+              .where('hold_minutes', '=', 0)
+              .where('ends_at', '>', ctx.now)
+              .executeTakeFirst()) !== undefined) ||
+          (open === undefined &&
+            item.standing_kind !== null &&
+            (await ctx.trx
+              .selectFrom('standing_approvals')
+              .select('id')
+              .where('org_id', '=', ctx.orgId)
+              .where('state', '=', 'active')
+              .where('kind', '=', item.standing_kind)
+              .where('product_id', '=', item.product_id)
+              .where('venue_id', '=', item.venue_id ?? null)
+              .where('account_id', '=', payload.account_id)
+              .where('hold_minutes', '=', 0)
+              .where('ends_at', '>', ctx.now)
+              .executeTakeFirst()) !== undefined);
+        if (!keepOpen) {
           await ctx.transition({
             table: 'browser_sessions',
             id: session.id,

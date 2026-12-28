@@ -83,8 +83,6 @@ export async function putRows(
   { isPart = false }: { readonly isPart?: boolean } = {},
 ): Promise<number> {
   const now = clock.now();
-  // `search_rows.clicks` takes no null. Where it does, the clicks are to be written as they are.
-  const clicks = sql`coalesce(r.clicks, 0)`;
   const startsAt = `${of.date}T00:00:00Z`;
   const kept = oneOfEach(rows);
   for (let at = 0; at < kept.length; at += batch) {
@@ -92,7 +90,7 @@ export async function putRows(
       insert into search_rows (org_id, product_id, source, date, day_starts_at, search_type, scope, query, page,
         country, device, clicks, impressions, position, data_state, collector_run_id, raw_row, fetched_at)
       select ${orgId}, ${of.product_id}, ${of.source}, ${of.date}::date, ${startsAt}::timestamptz,
-        ${of.search_type}, ${of.scope}, r.query, r.page, r.country, r.device, ${clicks}, r.impressions, r.position,
+        ${of.search_type}, ${of.scope}, r.query, r.page, r.country, r.device, r.clicks, r.impressions, r.position,
         ${of.data_state}, ${of.run_id}::uuid, r.raw_row, ${now}
       from jsonb_to_recordset(${JSON.stringify(kept.slice(at, at + batch))}::jsonb) as r(query text, page text,
         country text, device text, clicks bigint, impressions bigint, position numeric, raw_row integer)

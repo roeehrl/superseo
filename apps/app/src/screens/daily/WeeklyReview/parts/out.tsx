@@ -362,6 +362,16 @@ function Whole({
             ...(item.place === null ? [] : [item.place.name]),
             t('weeklyReview.out.left', { at: format.dateTime(item.left_at) }),
             ...(item.answered === 0 ? [] : [t('weeklyReview.out.answered', { count: item.answered })]),
+            ...(item.tagged_visits !== undefined && item.tagged_visits > 0
+              ? [t('weeklyReview.out.tagged_visits', { count: item.tagged_visits })]
+              : []),
+            ...(item.mechanism_checks !== undefined && item.mechanism_checks.length > 0
+              ? [
+                  t('weeklyReview.out.mechanism_checks', {
+                    checks: item.mechanism_checks.map((check) => `${check.kind}: ${check.state}`).join(', '),
+                  }),
+                ]
+              : []),
           ].join(slash)}
         </Text>
         <Row wrap>

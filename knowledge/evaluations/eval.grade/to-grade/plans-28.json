@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"installs_down\",\"campaign_id\":null,\"surface\":\"stores\",\"kind\":\"change\",\"sentence\":\"Installs fell from {before} to {now}. The summary and the images were changed in the same block, so neither can be named as the reason.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m1\",\"value\":\"before\"}],\"rows\":[\"m1\",\"m2\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"One source, and two changes to the listing.\",\"other_explanations\":[\"The new summary.\",\"The new images.\",\"The holidays.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["plans"],

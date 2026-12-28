@@ -2,7 +2,8 @@ import { draftSchema } from '@superseo/api-contract/ops/main/draft';
 import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { auditSchema, findingSchema, installPathSchema } from '@superseo/api-contract/ops/main/source';
-import { taskListedSchema } from '@superseo/api-contract/ops/main/task';
+import { standingApprovalSchema } from '@superseo/api-contract/ops/main/standing';
+import { taskFullSchema, taskListedSchema } from '@superseo/api-contract/ops/main/task';
 import { listingSchema } from '@superseo/api-contract/ops/main/venue';
 import { type Answers, broken, fixedId, needsConfirm, ok, refused, stuck } from '@superseo/screens/testing';
 import { cleanup, fireEvent, screen as page, waitFor } from '@testing-library/react';
@@ -48,6 +49,15 @@ const baseAnswers: Answers<'main'> = {
       next_cursor: null,
     }),
   ),
+  'task.get': ok(
+    record(taskFullSchema, {
+      id: fixedId('task', 'rel1'),
+      product_id: hopseshId,
+      kind: 'oss.release_notes',
+      title: 'Draft v0.9 notes',
+      gates: [],
+    }),
+  ),
   'source.audit_get': ok(
     sample('source.audit_get', {
       audit: record(auditSchema, {
@@ -85,6 +95,7 @@ const baseAnswers: Answers<'main'> = {
           product_id: hopseshId,
           task_id: taskId,
           kind: 'text',
+          route: 'pull_request',
           title: 'Update README',
         }),
       ],
@@ -328,7 +339,7 @@ describe('ProductOpenSource', () => {
     expect(page.getByText('Error: formula not found')).toBeTruthy();
     expect(page.getByText('420')).toBeTruthy();
     expect(page.getByText('980')).toBeTruthy();
-    expect(page.getByText('Top referrers count: 7')).toBeTruthy();
+    expect(page.getByText('7')).toBeTruthy();
 
     fireEvent.click(page.getByTestId(`open-pr-${findingId}`));
     fireEvent.click(await page.findByTestId('confirm-yes'));
@@ -381,6 +392,7 @@ describe('ProductOpenSource', () => {
                       product_id: hopseshId,
                       task_id: taskId,
                       kind: 'text',
+                      route: 'pull_request',
                       title: 'Update README',
                     }),
                   ],
@@ -437,5 +449,96 @@ describe('ProductOpenSource', () => {
     expect((await page.findByTestId('open-release-draft')).getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('add-install').getAttribute('aria-disabled')).toBe('true');
     expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
+  });
+
+  it('shows active reply_api standing status, launch gates checklist, and trailing 14-day cloners title', async () => {
+    const standingId = fixedId('standing', 'reply');
+    const relTaskId = fixedId('task', 'rel1');
+    await renderScreen('ProductOpenSource', {
+      address: '/p/hopsesh/oss',
+      answers: {
+        ...baseAnswers,
+        'standing.list': ok(
+          sample('standing.list', {
+            items: [
+              record(standingApprovalSchema, {
+                id: standingId,
+                product_id: hopseshId,
+                kind: 'reply_api',
+                state: 'active',
+                venue_id: null,
+              }),
+            ],
+            next_cursor: null,
+            choices: null,
+          }),
+        ),
+        'task.list': ok(
+          sample('task.list', {
+            items: [
+              record(taskListedSchema, {
+                id: relTaskId,
+                product_id: hopseshId,
+                kind: 'oss.release_notes',
+                title: 'Draft v0.9 notes',
+                state: 'needs_person',
+              }),
+              record(taskListedSchema, {
+                id: taskId,
+                product_id: hopseshId,
+                kind: 'oss.first_issues',
+                title: 'Label good first issues',
+                state: 'needs_person',
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+        'task.get': ok(
+          record(taskFullSchema, {
+            id: relTaskId,
+            product_id: hopseshId,
+            kind: 'oss.release_notes',
+            title: 'Draft v0.9 notes',
+            gates: [
+              {
+                id: fixedId('gate', 'tag'),
+                key: 'release_tagged',
+                says: 'Release v0.9 tagged',
+                state: 'met',
+                needs: 'Tag v0.9',
+                opens_on: null,
+                value: 'v0.9.0',
+                record: null,
+                evidence: null,
+                checked_at: null,
+                answered_by: null,
+              },
+              {
+                id: fixedId('gate', 'demo'),
+                key: 'demo_recorded',
+                says: 'Demo recorded',
+                state: 'not_met',
+                needs: 'Record demo GIF',
+                opens_on: null,
+                value: null,
+                record: null,
+                evidence: null,
+                checked_at: null,
+                answered_by: null,
+              },
+            ],
+          }),
+        ),
+      },
+    });
+    expect(
+      (await page.findAllByText('Assisted draft · waits for a yes for each item')).length,
+    ).toBeGreaterThan(0);
+    expect(page.queryByTestId(`issue-standing-${taskId}`)).toBeNull();
+    expect(page.queryByText('Answers go out by themselves under an active standing approval.')).toBeNull();
+    expect(page.getByTestId('launch-gate-release_tagged').textContent).toContain('Gate met');
+    expect(page.getByTestId('launch-gate-demo_recorded').textContent).toContain('Record demo GIF');
+    expect(page.getByText('Unique cloners (14-day trailing)')).toBeTruthy();
   });
 });

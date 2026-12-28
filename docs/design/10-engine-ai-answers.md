@@ -513,7 +513,7 @@ command, each page fetched, the place it stopped, the time and the cost are stor
 
 - **Which agents.** An adapter says how one coding agent is started with no person, and which
   key it uses. The adapters are data in the admin app. The starting three are the ones the
-  research studied: Claude Code, Codex and Cursor (G5).
+  research studied: Claude Code, Codex and Cursor (G5; Cursor starts disabled with `is_enabled: false` until its headless CLI exposes a verified gateway base-URL override).
 - **When.** After each release, which the GitHub App sees as a tag. Once a month. On request,
   with `source.trial_start`, which is a `confirm` release because it spends money.
 - **How it is read.** As counts: "two of three succeeded", which is the metric
@@ -611,7 +611,7 @@ a person's yes for each note. A task that waits for the person holds back only i
 | `oss.registry_listing` | A manifest or a `server.json` as a pull request. The person publishes it | PR, then By hand · Draft ok | The pull request is opened. Publishing is the person's | The registry's own | The registry's entry rules | 15 min | `listed` |
 | `oss.list_submission` | A brief for a pull request to a curated list, which the person writes | By hand · Brief only | Optional work in the person's own words. Not done: `not_posted` | The list's review | The project's age, and the list's rule against machine-written requests (report findings 5 and 15) | 20 min | Merged |
 | `answers.agent_directory_submission` | The entry's fields, the test cases and a check of the tools. The person submits | By hand · Draft ok | The entry is prepared. Submitting is the person's, under their own sign-in, and nothing waits on it | Not published (P4) | The product has a remote MCP server | 1 hour | `listed`, then use |
-| `oss.repo_fix` | A fix at the place where a trial stopped | PR · Draft ok | Opened. The merge waits | Days | A stored trial | 10 min | The next trial passes that step |
+| `oss.repo_fix` (also used for trial-stop fixes) | A fix at the place where a trial stopped | PR · Draft ok | Opened. The merge waits | Days | A stored trial | 10 min | The next trial passes that step |
 
 ## 7. The numbers
 
@@ -646,7 +646,7 @@ The method is the one in [15-measurement.md](15-measurement.md) §8.1. It is set
 step by step, because this engine's screens show every part of it.
 
 1. **Which answers.** The scheduled answers of the window with the state `ok`, for prompts
-   that are `active` and not of the kind `brand`. A failed run is not an answer. It is left
+   that were `active` when asked and not of the kind `brand`. A failed run is not an answer. It is left
    out of the count and shown beside it.
 2. **A cell.** One prompt on one engine in one window, 8 answers. A cell with fewer than 6 is
    "thin". It is shown as a count and is left out of the steps below.
@@ -669,7 +669,7 @@ step by step, because this engine's screens show every part of it.
    is what the range has to show.
 7. **A single prompt, or a single cell.** A Wilson score interval at 90%. It behaves at 0 of
    8 and at 8 of 8.
-8. **Fewer than 10 needs.** No pooled range. Counts for each prompt only.
+8. **Fewer than 10 needs.** No pooled range. Counts for each prompt only. (For display formatting of percentage vs `count of base` when `base < 100`, see [15-measurement.md](15-measurement.md) §11.1.)
 9. **A change between two windows.** Only the prompts that were active in both are used. The
    same draw is made on the difference. The change is called a change only when its range
    leaves out zero. Otherwise the screen shows the difference and the words "within the
@@ -711,7 +711,7 @@ step by step, because this engine's screens show every part of it.
 | WeeklyReview | A version that was released without a person, under "Decided without you", with Undo | `decision.list` |
 | Accounts, BrowserSession | The sampling accounts with their standing and where a sign-in code comes from, and the recording of a round's session | `accounts`, `browser_sessions` |
 | Runs | A round while it runs. This is where `sample.run` shows its work | `runs` |
-| FlowSampling | The path as a diagram: prompt set, round, reading, share, gap, task | |
+| `Diagrams` (sampling flow) | The path as a diagram: prompt set, round, reading, share, gap, task (consolidated into `Diagrams`) | |
 | AdminConnectors, AdminRulebook | The health of each engine's adapter with its canary, and each engine's pacing | Platform tables |
 
 An answer's text is always drawn as an outside voice, in a box marked as data. A share is

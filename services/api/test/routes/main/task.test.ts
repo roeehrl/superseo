@@ -842,8 +842,24 @@ describe('task.gate_check', () => {
       [null, 'not_met'],
       [path(all, 'v1.0.0'), 'not_met'],
       [path(all.slice(1)), 'not_met'],
-      [path([...all.slice(1), ['macos', 'failed']]), 'failed'],
       [path(all), 'met'],
+      [path([...all.slice(1), ['macos', 'failed']]), 'failed'],
+    ]);
+    await reads({ key: 'install_tested', value: 'v2.0.0' }, [
+      [path(all), 'met'],
+      [
+        async (product_id) => {
+          await buildInstallPath(app.build, {
+            org_id,
+            product_id,
+            name: 'broken-path',
+            state: 'broken',
+            install_line: 'brew install pad-broken',
+            tested_systems: JSON.stringify([{ system: 'linux', result: 'failed', tag: 'v2.0.0' }]),
+          });
+        },
+        'failed',
+      ],
     ]);
   });
 

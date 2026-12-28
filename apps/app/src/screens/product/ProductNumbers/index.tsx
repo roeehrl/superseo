@@ -91,6 +91,7 @@ function OneProductNumbers({ product }: { product: Product }) {
   const { width } = useTheme();
   const [{ window }, setParams] = useParams();
   const go = useGo();
+  const isArchived = product.state === 'archived';
   const [markOpen, setMarkOpen] = useState(false);
   const [paidOpen, setPaidOpen] = useState(false);
   const [told, setTold] = useState<string | null>(null);
@@ -389,6 +390,12 @@ function OneProductNumbers({ product }: { product: Product }) {
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
 
+      {isArchived ? (
+        <Note state="watch" title={t('productNumbers.archived.title')} anchor="archived-readonly">
+          {t('productNumbers.archived.about')}
+        </Note>
+      ) : null}
+
       <Reading read={query}>
         {(loaded) => (
           <Stack gap={24}>
@@ -402,6 +409,7 @@ function OneProductNumbers({ product }: { product: Product }) {
                   <CollectorsCard
                     sourcesRead={sourcesRead}
                     runsRead={runsRead}
+                    isArchived={isArchived}
                     onOpenPaid={() => setPaidOpen(true)}
                     onDone={(msg) => setTold(msg)}
                   />
@@ -417,6 +425,8 @@ function OneProductNumbers({ product }: { product: Product }) {
                     <Button
                       label={t('productNumbers.add_mark')}
                       size="small"
+                      disabled={isArchived}
+                      reason={isArchived ? t('productNumbers.archived.about') : undefined}
                       onPress={() => setMarkOpen(true)}
                       anchor="open-add-mark"
                     />

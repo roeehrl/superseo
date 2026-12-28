@@ -402,18 +402,38 @@ describe('a one-time code', () => {
     expect(world.platform.log().map(({ what }) => what)).toContain('code_from_authenticator');
   });
 
-  it('that was refused is tried once more with the next one', async () => {
+  it('that was refused is not tried a second time from the same source and opens a hand-off', async () => {
     second = 'authenticator';
     codeIsRefused = 1;
     const { world } = await signingIn('both');
     world.platform.answers.code_source = () => ({ from: 'authenticator', vault_entry_id: seedId });
-    await until(() => world.platform.of('code_source').length === 2);
+    await until(() => world.platform.of('hand_off').length > 0);
+    expect(world.platform.of('code_source')).toHaveLength(2);
     expect(world.platform.of('code_source')[1]).toMatchObject({ tries: 1 });
-    await until(() => world.clock.waiting > 1);
+    expect(world.platform.of('hand_off')[0]).toMatchObject({ reason: 'code_refused', origin });
     expect(codes).toHaveLength(1);
-    await world.clock.advance(30_000);
+  });
+
+  it('that was refused from one source still allows a single try from the other source when both exist', async () => {
+    second = 'authenticator';
+    codeIsRefused = 1;
+    const { world, keys } = await signingIn('both');
+    let asked = 0;
+    world.platform.answers.code_source = () => {
+      asked += 1;
+      if (asked === 1) return { from: 'authenticator', vault_entry_id: seedId };
+      const what = { purpose: 'mailed_code', id: ids.session } as const;
+      return {
+        from: 'mailbox',
+        origin,
+        sealed_code: sealBox(keys.sealing.public_key, Buffer.from('802461'), what),
+      };
+    };
     await world.isUp();
-    expect(new Set(codes).size).toBe(2);
+    expect(world.platform.of('code_source')).toHaveLength(2);
+    expect(world.platform.of('code_entered')).toMatchObject([{ source: 'mailbox_rule', origin }]);
+    expect(codes).toHaveLength(2);
+    expect(codes[1]).toBe('802461');
   });
 
   it('comes from the mailbox when the mail is there', async () => {

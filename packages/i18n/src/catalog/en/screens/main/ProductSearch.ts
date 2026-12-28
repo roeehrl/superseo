@@ -143,6 +143,13 @@ export default screenWords('ProductSearch', {
   'pages.indexed': 'Indexed',
   'pages.not_indexed': 'Not indexed',
   'pages.index_unknown': 'Not asked',
+  'pages.rung': 'Rung',
+  'pages.rung_step': '{step}/6 · {label}',
+  'pages.rung_indexed': 'Indexed',
+  'pages.rung_impressions': 'Impressions',
+  'pages.rung_top20': 'Top 20',
+  'pages.rung_clicks': 'Clicks',
+  'pages.rung_none': 'Not indexed yet',
   'pages.left_alone': 'Left alone',
   'pages.findings': 'Findings',
   'pages.clicks': 'Clicks',
@@ -297,6 +304,7 @@ export default screenWords('ProductSearch', {
   'plan.accepted': 'Added to the plan.',
   // Earned links
   'links.title': 'Links earned',
+  'links.rule': 'No link is bought, swapped, or made by a machine.',
   'links.empty': 'No earned links or mentions recorded yet.',
   'links.counts': '{sites} sites ({newSites} new) · {links} links · {mentions} mentions',
   'links.from': 'From',
@@ -314,4 +322,7 @@ export default screenWords('ProductSearch', {
   cancel: 'Cancel',
   show_more: 'Show more',
   actions: 'Actions',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'Search settings are read-only while archived. Restore the product on Products to make changes.',
 });

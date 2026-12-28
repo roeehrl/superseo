@@ -2678,3 +2678,84 @@ describe('a notice of GitHub', () => {
     expect(broken).toMatchObject({ ok: false, reason: 'unreadable' });
   });
 });
+
+describe('content-creation rate limits', () => {
+  test('declares separate write-only caps well below GitHub 80/min and 500/hr limits and consumes them on writes only', async () => {
+    const minute = connector.limits.find((limit) => limit.name === 'content_minute');
+    const hour = connector.limits.find((limit) => limit.name === 'content_hour');
+    expect(minute).toMatchObject({ scope: 'connection', per_ms: 60_000, writes_only: true });
+    expect(hour).toMatchObject({ scope: 'connection', per_ms: 3_600_000, writes_only: true });
+    expect(minute?.amount ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(40);
+    expect(hour?.amount ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(250);
+
+    const taken: string[] = [];
+    const clock = createTestClock('2027-01-12T09:00:00Z');
+    const readRec = replay(recorded('read repo', token, got(at, given.facts)));
+    const readCtx = createContext(
+      {
+        fetch: readRec.fetch,
+        rates: {
+          take: async (limit) => {
+            taken.push(limit.name);
+            return { ok: true };
+          },
+        },
+        clock,
+        ids: createTestIds(),
+        mints: createMintCache(),
+      },
+      connector,
+      {
+        orgId: 'a0000000-0000-4000-8000-000000000000',
+        credential: { ...installed, ...member },
+        app,
+        connection: { id: 'conn-1', host: '', can_write: true, ...connection },
+      },
+    );
+    await drive(
+      clock,
+      readCtx.context.http.send({ url: `${api}${at}`, answer: 'nothing' }).catch(() => undefined),
+    );
+    expect(taken).not.toContain('github.content_minute');
+    expect(taken).not.toContain('github.content_hour');
+
+    taken.length = 0;
+    const writeRec = replay(
+      recorded(
+        'reply to issue',
+        call('POST', `${at}/issues/12/comments`, { body: thanks }, comment(101), 201),
+      ),
+    );
+    const writeCtx = createContext(
+      {
+        fetch: writeRec.fetch,
+        rates: {
+          take: async (limit) => {
+            taken.push(limit.name);
+            return { ok: true };
+          },
+        },
+        clock,
+        ids: createTestIds(),
+        mints: createMintCache(),
+      },
+      connector,
+      {
+        orgId: 'a0000000-0000-4000-8000-000000000000',
+        credential: { ...installed, ...member },
+        app,
+        connection: { id: 'conn-1', host: '', can_write: true, ...connection },
+      },
+    );
+    await drive(
+      clock,
+      connector.writes.reply_to_issue?.run(
+        writeCtx.context,
+        { repository: pad, number: 12, body: thanks },
+        { key: 'reply-1' },
+      ) ?? Promise.reject(new Error('missing reply_to_issue')),
+    );
+    expect(taken).toContain('github.content_minute');
+    expect(taken).toContain('github.content_hour');
+  });
+});

@@ -177,4 +177,14 @@ export default screenWords('Brief', {
   'why.by': 'Prepared by',
   'why.verified': 'Last verified {day}',
   'why.work': 'Show work',
+  'when.hn_title': 'Measured Show HN odds by UTC hour',
+  'when.hn_label':
+    'Measured share of Show HN posts reaching 100 points: 0.8% between 06:00 and 09:00 UTC and 2.2% between 15:00 and 18:00 UTC. Other studies disagree; your two free hours come first.',
+  'when.hn_series': 'Reached 100 points (%)',
+  'when.hn_hour': 'UTC window',
+  'when.hn_gap': 'Not reported in that study',
+  'when.hn_none_why': 'Only two UTC windows were published in that one-year sample.',
+  'when.hn_source': 'One-year Show HN sample (13 §5.11)',
+  'when.hn_note':
+    'Differences are small and a second study names other best hours. Put your two free hours after posting first.',
 });

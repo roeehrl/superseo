@@ -250,8 +250,14 @@ async function readVenue(
       post_route: entry.post_route as PostingRoute,
       reply_route: entry.reply_route as PostingRoute,
       self_promotion: entry.self_promotion as VenueInput['self_promotion'],
-      disclosure_maker: disclosure(entry.disclosure_maker, "The place's rule on disclosure"),
-      disclosure_ai: disclosure(entry.disclosure_ai, "The place's rule on help by AI"),
+      disclosure_maker: disclosure(
+        entry.disclosure_maker ?? network?.disclosure_maker ?? null,
+        "The place's rule on disclosure",
+      ),
+      disclosure_ai: disclosure(
+        entry.disclosure_ai ?? network?.disclosure_ai ?? null,
+        "The place's rule on help by AI",
+      ),
       pacing: notes.read(pacingShape, entry.pacing, 'The pacing of this place', ['pacing'], {}),
       account_gates: notes.read(
         accountGatesShape,
@@ -262,7 +268,7 @@ async function readVenue(
       ),
       rules: rules.map((rule) => (typeof rule === 'string' ? rule : rule.text)),
       fields: notes.read(venueFieldsShape, entry.fields, 'The fields of this place', ['mechanical'], {}),
-      tags: entry.tags,
+      tags: entry.tags.length > 0 ? entry.tags : (network?.tags ?? []),
       title_form: entry.title_form,
       links_max: entry.links_max,
       language: entry.language,
@@ -279,6 +285,7 @@ async function readOverride(
     network_id: string | null;
     account_id: string | null;
     is_reply: boolean;
+    route?: string | null;
   },
   notes: Notes,
 ): Promise<OverrideInput> {
@@ -308,9 +315,9 @@ async function readOverride(
   const names = (value: object | undefined) =>
     account_id !== null && value !== undefined && Object.hasOwn(value, account_id);
   // The switch of a whole site holds in each community of it that has none of its own for the account, and on X
-  // it is for replies alone (13 section 5.13).
+  // it is for replies alone (13 section 5.13). Posting by hand stays open without autopost restrictions.
   const isOn = names(ownOn) || (names(networkOn) && !names(ownOff));
-  const autopost = isOn && (given.is_reply || given.network !== 'x');
+  const autopost = isOn && (given.is_reply || given.network !== 'x') && given.route !== 'by_hand';
   const route = given.is_reply
     ? (own?.reply_route ?? network?.reply_route ?? null)
     : (own?.post_route ?? network?.post_route ?? null);
@@ -692,33 +699,86 @@ export async function nearTexts(
 
 /* ------------------------------------------------------------------------------- store, site, mail */
 
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 async function readStore(
   trx: Trx,
-  given: { store: string; venue_id: string; product_id: string; draft_id: string | null; now: Date },
+  given: {
+    store: string;
+    venue_id: string;
+    product_id: string;
+    draft_id: string | null;
+    locale?: string | null;
+    product_source_id?: string | null;
+    now: Date;
+  },
 ): Promise<StoreInput> {
-  const listing = await trx
-    .selectFrom('store_listings')
-    .where('product_id', '=', given.product_id)
-    .where('store', '=', given.store)
-    .orderBy('read_at', 'desc')
-    .select('fields')
-    .executeTakeFirst();
-  const category = z.object({ category: z.string() }).safeParse(listing?.fields);
   const review =
     given.draft_id === null
       ? undefined
       : await trx
           .selectFrom('store_reviews')
           .where('draft_id', '=', given.draft_id)
-          .select(['id', 'written_at', 'changed_at', 'body'])
+          .select(['id', 'written_at', 'changed_at', 'body', 'product_source_id', 'language'])
           .executeTakeFirst();
+  const locale = given.locale ?? review?.language ?? null;
+  const productSourceId = given.product_source_id ?? review?.product_source_id ?? null;
+  const listing = await trx
+    .selectFrom('store_listings')
+    .where('product_id', '=', given.product_id)
+    .where('store', '=', given.store)
+    .$if(locale !== null, (query) => query.where('locale', '=', locale ?? ''))
+    .$if(productSourceId !== null, (query) => query.where('product_source_id', '=', productSourceId ?? ''))
+    .orderBy('read_at', 'desc')
+    .select('fields')
+    .executeTakeFirst();
+  const category = z.object({ category: z.string() }).safeParse(listing?.fields);
   const changes = await trx
     .selectFrom('placements as p')
+    .leftJoin('draft_versions as dv', (join) =>
+      join.onRef('dv.org_id', '=', 'p.org_id').onRef('dv.id', '=', 'p.draft_version_id'),
+    )
+    .leftJoin('drafts as d', (join) =>
+      join.onRef('d.org_id', '=', 'dv.org_id').onRef('d.id', '=', 'dv.draft_id'),
+    )
+    .leftJoin('tasks as t', (join) => join.onRef('t.org_id', '=', 'p.org_id').onRef('t.id', '=', 'p.task_id'))
+    .leftJoin('store_listings as sl', (join) =>
+      join
+        .onRef('sl.org_id', '=', 'p.org_id')
+        .on('t.record_kind', '=', 'store_listing')
+        .onRef('sl.id', '=', 't.record_id'),
+    )
     .where('p.venue_id', '=', given.venue_id)
     .where('p.product_id', '=', given.product_id)
+    .where('p.state', 'not in', ['removed', 'not_found'])
     .where('p.posted_at', '>', new Date(given.now.getTime() - 366 * day))
     .where(({ not, exists, selectFrom }) =>
       not(exists(selectFrom('store_reviews as r').whereRef('r.placement_id', '=', 'p.id').select('r.id'))),
+    )
+    .where((eb) =>
+      eb.or([
+        eb('d.text_kind', '=', 'listing_change'),
+        eb('t.kind', 'in', ['stores.listing_change', 'stores.listing_locale']),
+      ]),
+    )
+    .$if(locale !== null, (query) =>
+      query.where((eb) =>
+        eb.or([
+          eb('sl.locale', '=', locale ?? ''),
+          eb(sql<string>`d.fields ->> 'locale'`, '=', locale ?? ''),
+          eb('d.language', '=', locale ?? ''),
+          eb('dv.language', '=', locale ?? ''),
+        ]),
+      ),
+    )
+    .$if(productSourceId !== null, (query) =>
+      query.where((eb) =>
+        eb.or([
+          eb('sl.product_source_id', '=', productSourceId ?? ''),
+          eb(sql<string>`d.fields ->> 'product_source_id'`, '=', productSourceId ?? ''),
+          eb(sql<string>`d.fields ->> 'source_id'`, '=', productSourceId ?? ''),
+        ]),
+      ),
     )
     .select('p.posted_at')
     .execute();
@@ -733,9 +793,37 @@ async function readStore(
   };
 }
 
+async function countOpenPullRequestsOn(trx: Trx, repo: string, draftId: string | null): Promise<number> {
+  const anchored = `^https?://(?:www\\.)?github\\.com/${escapeRegex(repo.toLowerCase())}/pull/`;
+  const open = await trx
+    .selectFrom('placements as p')
+    .where('p.route', '=', 'pull_request')
+    .where('p.pr_state', '=', 'open')
+    .where(sql<boolean>`lower(p.url) ~ ${anchored}`)
+    .select(({ fn }) => fn.countAll<string>().as('open'))
+    .executeTakeFirstOrThrow();
+  const queued = await trx
+    .selectFrom('drafts as d')
+    .innerJoin('product_sources as s', (join) =>
+      join.onRef('s.org_id', '=', 'd.org_id').onRef('s.id', '=', 'd.repository_source_id'),
+    )
+    .where('d.route', '=', 'pull_request')
+    .where('d.repository_state', '=', 'queued')
+    .$if(draftId !== null, (query) => query.where('d.id', '<>', draftId ?? ''))
+    .where((eb) => eb(eb.fn('lower', ['s.repository']), '=', repo.toLowerCase()))
+    .select(({ fn }) => fn.countAll<string>().as('queued'))
+    .executeTakeFirstOrThrow();
+  return Number(open.open) + Number(queued.queued);
+}
+
 async function readSite(
   trx: Trx,
-  given: { product_id: string; draft_fields: unknown; files: readonly ChangedFile[] },
+  given: {
+    product_id: string;
+    draft_id: string | null;
+    draft_fields: unknown;
+    files: readonly ChangedFile[];
+  },
 ): Promise<SiteInput> {
   const repositories = await trx
     .selectFrom('product_sources')
@@ -755,16 +843,14 @@ async function readSite(
     rest.every(({ pr_paths }) => pr_paths.includes(path)),
   );
   const repository = rest.length === 0 ? (first?.repository ?? null) : null;
-  const open = await trx
-    .selectFrom('placements')
-    .where('product_id', '=', given.product_id)
-    .where('route', '=', 'pull_request')
-    .where('pr_state', '=', 'open')
-    .$if(repository !== null, (query) =>
-      query.where(sql<boolean>`position(lower(${`/${repository}/`}) in lower(url)) > 0`),
-    )
-    .select(({ fn }) => fn.countAll<string>().as('open'))
-    .executeTakeFirstOrThrow();
+  const reposToCount =
+    repository !== null
+      ? [repository]
+      : candidates.map(({ repository: repo }) => repo).filter((repo): repo is string => repo !== null);
+  let openPullRequests = 0;
+  for (const repo of reposToCount) {
+    openPullRequests = Math.max(openPullRequests, await countOpenPullRequestsOn(trx, repo, given.draft_id));
+  }
   const setIds = [...new Set(given.files.map(({ page_set_id }) => page_set_id).filter((id) => id != null))];
   const sets =
     setIds.length === 0
@@ -790,7 +876,7 @@ async function readSite(
   return {
     pr_paths: paths,
     repository,
-    open_pull_requests: Number(open.open),
+    open_pull_requests: openPullRequests,
     page_sets: sets,
     // The newest finding for a page stands.
     tool_results: Object.fromEntries(
@@ -1073,7 +1159,7 @@ export async function loadInput(
           .selectFrom('tasks as t')
           .leftJoin('opportunities as o', 'o.id', 't.opportunity_id')
           .where('t.id', '=', subject.task_id)
-          .select(['t.kind', 'o.origin'])
+          .select(['t.kind', 't.record_kind', 't.record_id', 'o.origin'])
           .executeTakeFirst();
   const campaign =
     subject.campaign_id === null
@@ -1125,6 +1211,7 @@ export async function loadInput(
       network_id,
       account_id: subject.account_id,
       is_reply: isReply,
+      route: subject.route,
     },
     notes,
   );
@@ -1136,6 +1223,33 @@ export async function loadInput(
     ...(files ?? []).map(({ after }) => after ?? ''),
   ].join('\n');
   const mail = surface === 'mail' ? await readMail(trx, subject, orgId, now) : null;
+  const storeMeta = z
+    .object({
+      locale: z.string().min(1).optional(),
+      product_source_id: z.string().min(1).optional(),
+      source_id: z.string().min(1).optional(),
+    })
+    .safeParse(subject.draft_fields ?? {});
+  const taskListing =
+    (surface === 'store' || surface === 'store_reply') &&
+    task?.record_kind === 'store_listing' &&
+    task.record_id !== null
+      ? await trx
+          .selectFrom('store_listings')
+          .where('id', '=', task.record_id)
+          .select(['locale', 'product_source_id'])
+          .executeTakeFirst()
+      : undefined;
+  const storeLocale =
+    (storeMeta.success ? storeMeta.data.locale : undefined) ??
+    taskListing?.locale ??
+    subject.draft_language ??
+    subject.language ??
+    null;
+  const storeSourceId =
+    (storeMeta.success ? (storeMeta.data.product_source_id ?? storeMeta.data.source_id) : undefined) ??
+    taskListing?.product_source_id ??
+    null;
   const store =
     surface === 'store' || surface === 'store_reply'
       ? await readStore(trx, {
@@ -1143,6 +1257,8 @@ export async function loadInput(
           venue_id: venue.id,
           product_id: product.id,
           draft_id: subject.draft_id,
+          locale: storeLocale,
+          product_source_id: storeSourceId,
           now,
         })
       : null;
@@ -1150,6 +1266,7 @@ export async function loadInput(
     surface === 'site'
       ? await readSite(trx, {
           product_id: product.id,
+          draft_id: subject.draft_id,
           draft_fields: subject.draft_fields,
           files: files ?? [],
         })
@@ -1552,7 +1669,7 @@ export async function loadSequence(
   }
   const byLead = new Map<string, Set<string>>();
   for (const row of rows)
-    byLead.set(row.lead_name, (byLead.get(row.lead_name) ?? new Set()).add(row.lead_person_id));
+    byLead.set(row.lead_id, (byLead.get(row.lead_id) ?? new Set()).add(row.lead_person_id));
   return {
     sequence: {
       id: sequence.id,

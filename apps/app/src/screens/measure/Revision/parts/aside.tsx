@@ -71,7 +71,7 @@ export function AnswerCard({
     refresh: ['revision.get', 'chat.thread_get'],
     onDone: (updated) => {
       onDone(t('revision.answer.discuss_done'));
-      if (updated.thread_id !== null) go.to('Chats', { thread: updated.thread_id });
+      if (updated.thread_id !== null) go('Chats', { thread: updated.thread_id });
     },
   });
   const undo = useAct('decision.undo', {

@@ -39,6 +39,7 @@ function OneProductAssets({ product }: { product: Product }) {
   const { t, format } = useWords();
   const [{ state }, setParams] = useParams();
   const go = useGo();
+  const isArchived = product.state === 'archived';
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [told, setTold] = useState<string | null>(null);
@@ -112,6 +113,8 @@ function OneProductAssets({ product }: { product: Product }) {
             <Button
               label={t('productAssets.upload')}
               icon="upload"
+              disabled={isArchived}
+              reason={isArchived ? t('productAssets.archived.about') : undefined}
               onPress={() => setUploadOpen(true)}
               anchor="open-upload"
             />
@@ -122,6 +125,12 @@ function OneProductAssets({ product }: { product: Product }) {
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
+
+      {isArchived ? (
+        <Note state="watch" title={t('productAssets.archived.title')} anchor="archived-readonly">
+          {t('productAssets.archived.about')}
+        </Note>
+      ) : null}
 
       <Row wrap gap={12}>
         <Segments
@@ -182,7 +191,12 @@ function OneProductAssets({ product }: { product: Product }) {
       <MainAside
         aside={
           <Stack gap={16}>
-            <CapturePlanCard product={product} captureRead={captureRead} onDone={(msg) => setTold(msg)} />
+            <CapturePlanCard
+              product={product}
+              captureRead={captureRead}
+              isArchived={isArchived}
+              onDone={(msg) => setTold(msg)}
+            />
             <WhereUsedCard assets={allAssetsRead.items} complete={allAssetsLoaded} />
             <NeedsWorkCard
               product={product}
@@ -199,7 +213,13 @@ function OneProductAssets({ product }: { product: Product }) {
             <Empty
               icon="image"
               action={
-                <Button label={t('productAssets.upload')} icon="upload" onPress={() => setUploadOpen(true)} />
+                <Button
+                  label={t('productAssets.upload')}
+                  icon="upload"
+                  disabled={isArchived}
+                  reason={isArchived ? t('productAssets.archived.about') : undefined}
+                  onPress={() => setUploadOpen(true)}
+                />
               }
             >
               {state === null
@@ -313,6 +333,7 @@ function OneProductAssets({ product }: { product: Product }) {
       {selectedAssetId === null ? null : (
         <AssetDetailModal
           assetId={selectedAssetId}
+          isArchived={isArchived}
           onClose={() => setSelectedAssetId(null)}
           onDone={(msg) => setTold(msg)}
         />

@@ -34,6 +34,7 @@ export interface DigestFacts {
   readonly products: readonly DigestProduct[];
   readonly waiting: readonly WaitingLine[];
   readonly went_out: readonly { readonly count: number; readonly place: string }[];
+  readonly went_out_items?: readonly DigestLine[];
   readonly held: { readonly by_check: number; readonly by_reader: number };
   readonly decided: readonly DigestLine[];
   readonly info: readonly DigestLine[];
@@ -94,7 +95,7 @@ export function digestLetter(options: {
           ? said('digest.needs_you.none')
           : rows(facts.waiting.map((one) => ({ ...line(one), ...sideOf(words, one) }))),
     },
-    wentOut(words, facts),
+    wentOut(words, facts, rows, line),
     {
       heading: words('digest.decided'),
       side: String(facts.decided.length),
@@ -115,10 +116,16 @@ export function digestLetter(options: {
   ];
   const sections = all.filter((section) => section.parts.length > 0);
 
+  const chipKind = facts.waiting.some(({ urgency }) => urgency === 'stop')
+    ? 'stop'
+    : facts.waiting.length > 0
+      ? 'needs_you'
+      : 'plain';
   return {
     locale: settings.locale,
     subject: subject(words, facts),
     chip: words(isReview ? 'digest.eyebrow.review' : 'digest.eyebrow', { at }),
+    chipKind,
     top: null,
     about: words('digest.products', { organization, count: facts.products.length }),
     title:
@@ -208,7 +215,12 @@ function sideOf(words: Words, one: WaitingLine): Pick<Line, 'side' | 'detail'> {
   return { side: words('mail.by', { ends_at: one.ends_at }) };
 }
 
-function wentOut(words: Words, { went_out, held }: DigestFacts): Section {
+function wentOut(
+  words: Words,
+  { went_out, went_out_items = [], held }: DigestFacts,
+  rows: (lines: readonly Line[]) => readonly Part[],
+  line: (item: DigestLine) => Line,
+): Section {
   const total = went_out.reduce((sum, { count }) => sum + count, 0);
   const { by_check: checks, by_reader: readers } = held;
   const both = checks > 0 && readers > 0 ? 'yes' : 'no';
@@ -220,6 +232,7 @@ function wentOut(words: Words, { went_out, held }: DigestFacts): Section {
       went_out.length === 0
         ? { kind: 'text', text: words('digest.went_out.none') }
         : { kind: 'rows', rows: went_out.map((one) => ({ title: words('digest.went_out.at', one) })) },
+      ...rows(went_out_items.map(line)),
       ...(checks + readers === 0 ? [] : [{ kind: 'text', text: heldLine } as const]),
     ],
   };

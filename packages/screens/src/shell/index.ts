@@ -9,4 +9,4 @@ export {
   usePhoneHead,
 } from './page-frame.tsx';
 export { PhonePage, type PhonePageProps } from './phone-page.tsx';
-export { type Product, productKeyOf, useProducts } from './products.ts';
+export { type Product, productKeyOf, useAllProducts, useProducts } from './products.ts';

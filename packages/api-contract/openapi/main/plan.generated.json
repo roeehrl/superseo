@@ -500,6 +500,17 @@
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
                                   },
+                                  "playbook_key": { "type": ["string", "null"] },
+                                  "playbook_row_version": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "lesson_ids": {
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
@@ -695,6 +706,8 @@
                                   "after",
                                   "facts_needed",
                                   "knowledge_item_ids",
+                                  "playbook_key",
+                                  "playbook_row_version",
                                   "lesson_ids",
                                   "tasks",
                                   "proposed",
@@ -1001,6 +1014,17 @@
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
                                   },
+                                  "playbook_key": { "type": ["string", "null"] },
+                                  "playbook_row_version": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "lesson_ids": {
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
@@ -1196,6 +1220,8 @@
                                   "after",
                                   "facts_needed",
                                   "knowledge_item_ids",
+                                  "playbook_key",
+                                  "playbook_row_version",
                                   "lesson_ids",
                                   "tasks",
                                   "proposed",
@@ -1331,9 +1357,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             }
@@ -1822,6 +1857,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -2095,9 +2137,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -2500,6 +2551,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -3138,6 +3191,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -3411,9 +3471,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -3816,6 +3885,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -4454,6 +4525,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -4727,9 +4805,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -5132,6 +5219,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -5500,6 +5589,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -5773,9 +5869,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -6178,6 +6283,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -6547,6 +6654,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -6820,9 +6934,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -7225,6 +7348,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -7594,6 +7719,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -7867,9 +7999,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -8272,6 +8413,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",
@@ -8641,6 +8784,13 @@
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
                             },
+                            "playbook_key": { "type": ["string", "null"] },
+                            "playbook_row_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
                             "lesson_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -8914,9 +9064,18 @@
                                   },
                                   "is_retired": { "type": "boolean" },
                                   "is_vetoed": { "type": "boolean" },
+                                  "is_stale": { "type": "boolean" },
                                   "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                                 },
-                                "required": ["id", "title", "surface", "is_retired", "is_vetoed", "items"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "surface",
+                                  "is_retired",
+                                  "is_vetoed",
+                                  "is_stale",
+                                  "items"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -9319,6 +9478,8 @@
                             "after",
                             "facts_needed",
                             "knowledge_item_ids",
+                            "playbook_key",
+                            "playbook_row_version",
                             "lesson_ids",
                             "tasks",
                             "proposed",

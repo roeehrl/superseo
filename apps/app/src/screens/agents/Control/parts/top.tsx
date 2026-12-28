@@ -141,7 +141,12 @@ export function SwitchesCard({
                 meta={
                   org.pauses.agents.changed_at ? (
                     <Text size="small" tone="dim">
-                      {format.dateTime(org.pauses.agents.changed_at)}
+                      {org.pauses.agents.changed_by?.name
+                        ? t('control.switches.changed_by_at', {
+                            by: org.pauses.agents.changed_by.name,
+                            at: format.dateTime(org.pauses.agents.changed_at),
+                          })
+                        : format.dateTime(org.pauses.agents.changed_at)}
                     </Text>
                   ) : null
                 }
@@ -180,7 +185,12 @@ export function SwitchesCard({
                 meta={
                   org.pauses.outbound.changed_at ? (
                     <Text size="small" tone="dim">
-                      {format.dateTime(org.pauses.outbound.changed_at)}
+                      {org.pauses.outbound.changed_by?.name
+                        ? t('control.switches.changed_by_at', {
+                            by: org.pauses.outbound.changed_by.name,
+                            at: format.dateTime(org.pauses.outbound.changed_at),
+                          })
+                        : format.dateTime(org.pauses.outbound.changed_at)}
                     </Text>
                   ) : null
                 }
@@ -218,6 +228,18 @@ export function SwitchesCard({
                   key={prod.id}
                   title={prod.name}
                   anchor={`switch-${prod.key}`}
+                  meta={
+                    prod.paused && prod.paused_at ? (
+                      <Text size="small" tone="dim">
+                        {prod.paused_by
+                          ? t('control.switches.changed_by_at', {
+                              by: prod.paused_by,
+                              at: format.dateTime(prod.paused_at),
+                            })
+                          : format.dateTime(prod.paused_at)}
+                      </Text>
+                    ) : null
+                  }
                   trail={
                     <Row wrap gap={8}>
                       <Chip state={prod.paused ? 'foul' : 'sea'}>

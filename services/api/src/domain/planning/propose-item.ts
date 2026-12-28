@@ -75,6 +75,7 @@ async function assertSubjectSpacing(
     readonly venue_id: string | null;
     readonly evidence: unknown;
   },
+  excludeItemId?: string,
 ): Promise<void> {
   const mine = pageOrListingSubjects(content);
   if (mine.keys.size === 0) return;
@@ -84,8 +85,9 @@ async function assertSubjectSpacing(
     .select(['id', 'title', 'surface', 'standing_kind', 'venue_id', 'evidence'])
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', productId)
-    .where('state', 'in', ['accepted', 'running'])
-    .where(sql<boolean>`coalesce(accepted_at, updated_at, created_at) > ${cutoff}`)
+    .where('state', 'in', ['proposed', 'accepted', 'running', 'done'])
+    .$if(excludeItemId !== undefined, (query) => query.where('id', '!=', excludeItemId ?? ''))
+    .where(sql<boolean>`coalesce(done_at, accepted_at, updated_at, created_at) > ${cutoff}`)
     .execute();
   for (const other of active) {
     const theirs = pageOrListingSubjects(other);
@@ -93,7 +95,7 @@ async function assertSubjectSpacing(
     if (shared !== undefined) {
       throw refuse.state(
         'accepted',
-        `The same page or listing already has an active plan item ("${other.title}") inside the ${judgedDays}-day window.`,
+        `The same page or listing already has a plan item ("${other.title}") inside the ${judgedDays}-day window.`,
         'plan.item_get',
       );
     }
@@ -155,6 +157,109 @@ async function assertSubjectSpacing(
   }
 }
 
+const comparisonPlaybooks = new Set(['search.comparison_page', 'search.comparison']);
+const refreshOrMergePlaybooks = new Set([
+  'search.page_refresh',
+  'search.refresh',
+  'search.pages_merge',
+  'search.merge',
+  'search.consolidate',
+]);
+const isNewPagePlaybook = (key: string | null | undefined): boolean =>
+  key !== null &&
+  key !== undefined &&
+  !refreshOrMergePlaybooks.has(key) &&
+  (key.endsWith('_new') || comparisonPlaybooks.has(key));
+const comparisonCap = 5;
+const newPagesPerWindowCap = 4;
+
+/** Enforces the 5-comparison-page product cap and 4-new-pages-per-window cap (09 §5.2). */
+async function assertPageCaps(
+  ctx: WriteContext,
+  productId: string,
+  content: {
+    readonly title: string;
+    readonly surface: string;
+    readonly playbook_key?: string | null;
+    readonly evidence?: unknown;
+  },
+  excludeItemId?: string,
+): Promise<void> {
+  if (content.surface !== 'search') return;
+  const playbookKey = content.playbook_key ?? null;
+  if (playbookKey !== null && refreshOrMergePlaybooks.has(playbookKey)) return;
+  const referencedPageIds = evidenceOf(content.evidence).flatMap(({ record }) =>
+    record?.kind === 'site_page' ? [record.id] : [],
+  );
+  const referencedComparison =
+    playbookKey === null &&
+    referencedPageIds.length > 0 &&
+    (await ctx.trx
+      .selectFrom('site_pages')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .where('id', 'in', referencedPageIds)
+      .where('kind', '=', 'comparison')
+      .where('state', '!=', 'retired')
+      .executeTakeFirst()) !== undefined;
+  const isComparison = comparisonPlaybooks.has(playbookKey ?? '') || referencedComparison;
+  const isNewPage = isNewPagePlaybook(playbookKey);
+  if (!isComparison && !isNewPage) return;
+  const cutoff = new Date(ctx.now.getTime() - judgedDays * dayMs);
+  const existing = await ctx.trx
+    .selectFrom('plan_items')
+    .select(['id', 'playbook_key', 'evidence', 'created_at', 'accepted_at', 'done_at'])
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', productId)
+    .where('surface', '=', 'search')
+    .where('state', 'in', ['proposed', 'accepted', 'running', 'done'])
+    .$if(excludeItemId !== undefined, (query) => query.where('id', '!=', excludeItemId ?? ''))
+    .execute();
+  if (isComparison) {
+    const existingPages = await ctx.trx
+      .selectFrom('site_pages')
+      .select(['id', 'url'])
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .where('kind', '=', 'comparison')
+      .where('state', '!=', 'retired')
+      .execute();
+    const countedPageIds = new Set(existingPages.map(({ id }) => id));
+    const countedUrls = new Set(
+      existingPages.flatMap(({ url }) => {
+        const key = pageUrlKey(url);
+        return key === null ? [] : [key];
+      }),
+    );
+    let comparisons = existingPages.length;
+    for (const one of existing) {
+      if (!comparisonPlaybooks.has(one.playbook_key ?? '')) continue;
+      const entries = evidenceOf(one.evidence);
+      const alreadyCounted = entries.some(({ record, url }) => {
+        if (record?.kind === 'site_page' && countedPageIds.has(record.id)) return true;
+        const normalized = typeof url === 'string' ? pageUrlKey(url) : null;
+        return normalized !== null && countedUrls.has(normalized);
+      });
+      if (!alreadyCounted) comparisons += 1;
+    }
+    if (comparisons >= comparisonCap) {
+      throw refuse.limit(`At most ${comparisonCap} comparison or alternatives pages per product.`);
+    }
+  }
+  if (isNewPage) {
+    const inWindow = existing.filter(
+      (one) =>
+        isNewPagePlaybook(one.playbook_key) && (one.done_at ?? one.accepted_at ?? one.created_at) > cutoff,
+    ).length;
+    if (inWindow >= newPagesPerWindowCap) {
+      throw refuse.limit(
+        `At most ${newPagesPerWindowCap} new pages per product in one ${judgedDays}-day window.`,
+      );
+    }
+  }
+}
+
 /** The Planner returned. An item of a person's own is no plan, and leaves the product where it is. */
 async function plannerReturned(ctx: WriteContext, product: Pick<Product, 'id' | 'state'>): Promise<boolean> {
   if (product.state !== 'planning' || ctx.caller.kind !== 'platform_agent') return false;
@@ -199,6 +304,7 @@ export async function proposeItem(ctx: WriteContext, input: ProposeInput): Promi
   }
   const content = await contentOf(ctx, product.id, given, null);
   await assertSubjectSpacing(ctx, product.id, content);
+  await assertPageCaps(ctx, product.id, content);
   const id = ctx.ids.next();
   await ctx.trx
     .insertInto('plan_items')
@@ -250,6 +356,8 @@ export async function reviseItem(ctx: WriteContext, input: ReviseInput): Promise
   if (changed.length === 0) {
     throw refuse.state(held.state, 'Nothing about the item would change. Say what is different.');
   }
+  await assertSubjectSpacing(ctx, product.id, content, held.id);
+  await assertPageCaps(ctx, product.id, content, held.id);
 
   // An agent does not go back to words that a person said no to.
   if (

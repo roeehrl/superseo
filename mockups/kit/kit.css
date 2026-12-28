@@ -13,7 +13,7 @@
   --ok:#14734A; --ok-wash:#DBF0E5;
   --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
   --danger:#B0221A; --danger-wash:#FAE3E0;
-  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --buff:#F2E8C6; --shallow:#D9E9F2; --scrim:rgba(12,26,29,.42);
   --r1:3px; --r2:6px; --r3:10px;
   --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
   --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
@@ -30,7 +30,7 @@
   --ok:#55CF92; --ok-wash:#0F2E20;
   --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
   --danger:#FF8073; --danger-wash:#3B1512;
-  --buff:#2B2713; --shallow:#132833;
+  --buff:#2B2713; --shallow:#132833; --scrim:rgba(3,8,10,.62);
 }
 .sx *,.sx *::before,.sx *::after{box-sizing:border-box}
 .sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
@@ -133,7 +133,7 @@
 /* product header and tabs */
 .sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
 .sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
-.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .prodmark.mrfix{background:#C7641A;color:#060B0D}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
 .sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
 .sx .tabs.flat{padding:0;background:transparent}
 .sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
@@ -364,7 +364,8 @@
 .sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
 .sx.theme-night .mark-note{color:#08122E}
 .sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
-.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx.theme-night .mark-step{color:#08122E}
+.sx .scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
 .sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
 .sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
 .sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}

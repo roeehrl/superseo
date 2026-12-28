@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"One project before paying\",\"fact_id\":\"fac70000-0001-4000-8000-000000000007\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Per,\\n\\nI understand why you ask, but I do not give out the names or the addresses of the studios we talk to. Yours would stay with me as well.\\n\\nWhat I can offer: try MrFix on one project of your own before you pay anything. Then you judge it by your own sheets. Shall we do that?\\n\\nDana\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["writing"],

@@ -76,16 +76,17 @@ export const postsAsInForce = (account: RawBuilder<string>): RawBuilder<boolean>
 export const switchCovers = ({ network }: Pick<Entry, 'network'>, what: 'post' | 'reply'): boolean =>
   what === 'reply' || network !== 'x';
 
-/** The two routes and the tier of a place for one account. */
-export function heldFor(held: Held, accountId: string | null) {
-  const isOn = accountId !== null && held.posts_as.has(accountId);
+/** The two routes and the tier of a place for one account. Unverified entries always fall back (13 §5.13, 16 §12). */
+export function heldFor(held: Held, accountId: string | null, what: 'post' | 'reply' = 'reply') {
+  const isOn = held.entry.verify_state !== 'unverified' && accountId !== null && held.posts_as.has(accountId);
   const { post_route, reply_route } = held.routes;
-  const route = (what: 'post' | 'reply', without: Routes['post_route']) =>
-    isOn && switchCovers(held.entry, what) ? ('browser' as const) : without;
+  const route = (kind: 'post' | 'reply', without: Routes['post_route']) =>
+    isOn && switchCovers(held.entry, kind) ? ('browser' as const) : without;
   return {
     post_route: route('post', post_route),
     reply_route: route('reply', reply_route),
-    text_tier: isOn ? (textTier('draft_ok').key as TextTier) : held.text_tier,
+    text_tier:
+      isOn && switchCovers(held.entry, what) ? (textTier('draft_ok').key as TextTier) : held.text_tier,
   };
 }
 

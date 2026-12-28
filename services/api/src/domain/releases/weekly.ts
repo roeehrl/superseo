@@ -15,7 +15,10 @@ import type { ReadContext } from '../../context.ts';
 import { hashOf } from '../../pipeline/canonical.ts';
 import { readReader, startingTimes } from '../connected_events/reader.ts';
 import { type Weekday, weekdays } from '../connected_events/schedule.ts';
+import { evidenceKey, readEvidence, refsOf } from '../instructions/evidence.ts';
+import { changeOf } from '../instructions/lessons.ts';
 import { listDecisions } from '../machines/list-decisions.ts';
+import { isCurrent } from '../metrics/rows.ts';
 import { countsOf } from '../placements/index.ts';
 import { pauseOn, type StandingRow } from '../release/index.ts';
 import { zoneOf } from '../release/slots.ts';
@@ -445,6 +448,127 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
     ]),
   );
   const { complaints, warnings } = await complaintsIn(ctx, week, productId);
+  const openedPlacementIds = idsIn(opened.map(({ row }) => row.placement_id));
+  const mechByPlacement = new Map<string, { kind: string; state: string; due_by: string | null }[]>();
+  if (openedPlacementIds.length > 0) {
+    const mechRows = await ctx.trx
+      .selectFrom('mechanism_checks')
+      .select(['placement_id', 'check_key', 'result', sql<string>`due_by::text`.as('due_by')])
+      .where('org_id', '=', ctx.orgId)
+      .where('placement_id', 'in', openedPlacementIds)
+      .execute();
+    for (const mech of mechRows) {
+      if (mech.placement_id === null) continue;
+      const list = mechByPlacement.get(mech.placement_id) ?? [];
+      list.push({ kind: mech.check_key, state: mech.result, due_by: mech.due_by });
+      mechByPlacement.set(mech.placement_id, list);
+    }
+  }
+  const openedVersionIds = idsIn(opened.map(({ row }) => row.draft_version_id));
+  const visitsByVersion = new Map<string, number>();
+  if (openedVersionIds.length > 0) {
+    const { rows: clickRows } = await sql<{ version_id: string; visits: string }>`
+      with target as (
+        select v.id as version_id, d.link_id, l.tag,
+          coalesce(l.placement_id, p.id) as placement_id
+        from draft_versions v
+          join drafts d on d.org_id = v.org_id and d.id = v.draft_id
+          left join links l on l.org_id = d.org_id and l.id = d.link_id
+          left join lateral (
+            select pl.id from placements pl
+            where pl.org_id = v.org_id and pl.draft_version_id = v.id
+            order by pl.posted_at, pl.id limit 1
+          ) p on true
+        where v.org_id = ${ctx.orgId} and v.id = any(${openedVersionIds}::uuid[])
+      ), short_clicks as (
+        select t.version_id, coalesce(sum(greatest(lc.clicks - lc.clicks_automatic, 0)), 0)::bigint as clicks
+        from target t
+          left join link_clicks lc on lc.org_id = ${ctx.orgId} and lc.link_id = t.link_id
+        group by t.version_id
+      ), analytics_visits as (
+        select t.version_id, count(s.id)::int as rows, coalesce(sum(s.value), 0)::float8 as visits
+        from target t
+          left join metric_snapshots s on s.org_id = ${ctx.orgId}
+            and s.metric_key = 'placement.visits'
+            and s.source = 'analytics'
+            and ${isCurrent}
+            and (
+              (t.tag is not null and s.dimensions ->> 'tag' = t.tag)
+              or (t.placement_id is not null and s.dimensions ->> 'placement' = t.placement_id::text)
+            )
+        group by t.version_id
+      )
+      select sc.version_id,
+        case when av.rows > 0 then av.visits else sc.clicks::float8 end::text as visits
+      from short_clicks sc
+        join analytics_visits av on av.version_id = sc.version_id`.execute(ctx.trx);
+    for (const one of clickRows) visitsByVersion.set(one.version_id, Math.round(Number(one.visits)));
+  }
+  const { rows: waitRows } = await sql<{ hours: number }>`
+    select (extract(epoch from (decided_at - created_at)) / 3600.0)::float8 as hours
+    from approvals
+    where org_id = ${ctx.orgId}
+      and kind <> 'standing'
+      and decided_at >= ${week.from} and decided_at < ${week.until}
+      and (${productId}::uuid is null or product_id = ${productId}::uuid)
+    order by hours`.execute(ctx.trx);
+  const request_wait_hours =
+    waitRows.length === 0
+      ? null
+      : waitRows.length % 2 === 1
+        ? Number(waitRows[(waitRows.length - 1) / 2]?.hours ?? 0)
+        : (Number(waitRows[waitRows.length / 2 - 1]?.hours ?? 0) +
+            Number(waitRows[waitRows.length / 2]?.hours ?? 0)) /
+          2;
+  const appliedLessonRows = await ctx.trx
+    .selectFrom('org_lessons as l')
+    .leftJoin('instruction_versions as iv', (join) =>
+      join.onRef('iv.org_id', '=', 'l.org_id').onRef('iv.id', '=', 'l.instruction_version_id'),
+    )
+    .select([
+      'l.id',
+      'l.statement',
+      'l.applied_at',
+      'l.change',
+      'l.evidence',
+      'l.prediction_held',
+      'l.prediction_checked_at',
+      'iv.version as instruction_version',
+    ])
+    .where('l.org_id', '=', ctx.orgId)
+    .where('l.applied_at', 'is not', null)
+    .where((eb) =>
+      eb.or([
+        eb.and([eb('l.applied_at', '>=', week.from), eb('l.applied_at', '<', week.until)]),
+        eb.and([
+          eb('l.prediction_checked_at', '>=', week.from),
+          eb('l.prediction_checked_at', '<', week.until),
+        ]),
+      ]),
+    )
+    .$if(productId !== null, (query) =>
+      query.where((eb) => eb.or([eb('l.product_id', '=', productId), eb('l.product_id', 'is', null)])),
+    )
+    .orderBy(sql`greatest(l.applied_at, coalesce(l.prediction_checked_at, l.applied_at))`, 'desc')
+    .execute();
+  const lessonEvidenceByKey = await readEvidence(
+    ctx,
+    appliedLessonRows.flatMap((lesson) => refsOf(lesson.evidence)),
+  );
+  const outsideLessonRows = await ctx.trx
+    .selectFrom('org_lessons')
+    .select(['id', 'statement', 'outside_source', 'answer_by'])
+    .where('org_id', '=', ctx.orgId)
+    .where('rests_on_outside_text', '=', true)
+    .where('state', '=', 'proposed')
+    .$if(productId !== null, (query) =>
+      query.where((eb) => eb.or([eb('product_id', '=', productId), eb('product_id', 'is', null)])),
+    )
+    .orderBy('created_at', 'desc')
+    .execute();
+  const rollback_tasks = queue.groups
+    .flatMap((group) => group.tasks)
+    .filter(({ kind }) => kind === 'knowledge.lesson_rollback');
   const sum = (items: readonly Gone[]) => ({
     went_out: items.length,
     still_up: items.filter(({ item }) => item.placement !== null && item.placement.removed === null).length,
@@ -480,6 +604,8 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
         answers: about(row.draft_version_id).answers,
         checks: readings.get(row.id)?.checks ?? null,
         second_reader: readings.get(row.id)?.second_reader ?? null,
+        mechanism_checks: row.placement_id === null ? [] : (mechByPlacement.get(row.placement_id) ?? []),
+        tagged_visits: row.draft_version_id === null ? 0 : (visitsByVersion.get(row.draft_version_id) ?? 0),
       })),
       why_none: gone.length > 0 ? null : await whyNone(ctx, productId, worked.length > 0),
     },
@@ -489,6 +615,9 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
       held_by_a_check: heldRows.filter(({ waits_because }) => waits_because === 'check').length,
       held_by_the_second_reader: heldRows.filter(({ waits_because }) => waits_because === 'second_reader')
         .length,
+      held_by_writer: heldRows.filter(({ waits_because }) => waits_because === 'agent_text').length,
+      request_wait_hours,
+      request_wait_count: waitRows.length,
       complaints,
       account_warnings: warnings,
       spent_micros: await spentIn(ctx, week, productId),
@@ -498,6 +627,39 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
         ...sum(gone.filter(({ row }) => row.standing_approval_id === ref.id)),
         held: heldRows.filter(({ held_under_id }) => held_under_id === ref.id).length,
       })),
+      lessons_applied: appliedLessonRows.flatMap((lesson) => {
+        if (lesson.applied_at === null) return [];
+        const evidenceTexts = refsOf(lesson.evidence).flatMap((ref) => {
+          const found = lessonEvidenceByKey.get(evidenceKey(ref));
+          return found === undefined ? [] : [found.text];
+        });
+        const change = changeOf(lesson);
+        const instruction_item =
+          change !== null && change.do === 'add' && change.text
+            ? `Added: ${change.text}`
+            : change !== null && change.do === 'rewrite' && change.text
+              ? `Rewrote: ${change.text}`
+              : change !== null && change.do === 'retire'
+                ? change.before
+                  ? `Retired: ${change.before}`
+                  : lesson.instruction_version === null
+                    ? 'Retired instruction item'
+                    : `Retired instruction item (v${lesson.instruction_version})`
+                : lesson.instruction_version === null
+                  ? null
+                  : `v${lesson.instruction_version}`;
+        return [
+          {
+            id: lesson.id,
+            statement: lesson.statement,
+            applied_at: lesson.applied_at,
+            evidence: evidenceTexts.length > 0 ? evidenceTexts.join('; ') : null,
+            instruction_item,
+            prediction_check:
+              lesson.prediction_held === null ? null : lesson.prediction_held ? 'held' : 'did_not_hold',
+          },
+        ];
+      }),
       days: Array.from({ length: 7 }, (_, index) => addDays(week.monday, index)).map((date) => ({
         date,
         went_out: gone.filter(({ item }) => dateOf(new Date(item.left_at)) === date).length,
@@ -525,6 +687,13 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
       proposed,
     },
     questions,
+    outside_lessons: outsideLessonRows.map((lesson) => ({
+      id: lesson.id,
+      statement: lesson.statement,
+      source: lesson.outside_source,
+      answer_by: lesson.answer_by,
+    })),
+    rollback_tasks,
     only_you: {
       tasks: byHand.flatMap(({ tasks }) => tasks),
       others: byHand.flatMap((group) => group.others).filter(({ what }) => what !== 'question'),

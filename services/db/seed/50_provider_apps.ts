@@ -9,10 +9,19 @@ const rows = providers
   .filter(({ platform_credential }) => platform_credential !== null)
   .map(({ key, name }) => ({ provider: key, name }));
 
+const disabledWithoutCredential = [{ provider: 'lobsters', name: 'Lobsters', is_enabled: false }];
+
 const seed: Seed = async (trx) => {
   await trx
     .insertInto('provider_apps')
     .values(rows)
+    .onConflict((conflict) =>
+      conflict.columns(['provider', 'host']).doUpdateSet((row) => ({ name: row.ref('excluded.name') })),
+    )
+    .execute();
+  await trx
+    .insertInto('provider_apps')
+    .values(disabledWithoutCredential)
     .onConflict((conflict) =>
       conflict.columns(['provider', 'host']).doUpdateSet((row) => ({ name: row.ref('excluded.name') })),
     )

@@ -414,14 +414,28 @@ export function stepForChallenge(
     code_source: 'none' | 'authenticator' | 'mailbox_rule' | 'both';
     tries: number;
     platform_sign_in: boolean;
+    tried?: readonly ('authenticator' | 'mailbox_rule')[];
   },
 ): 'authenticator' | 'mailbox_rule' | 'hand_off' {
-  // A refused or late code is tried once more with a fresh one.
-  if (!account.platform_sign_in || account.tries >= 2) return 'hand_off';
-  const { code_source: source } = account;
-  if (challenge === 'authenticator_code' && (source === 'authenticator' || source === 'both'))
-    return 'authenticator';
-  if (challenge === 'mail_code' && (source === 'mailbox_rule' || source === 'both')) return 'mailbox_rule';
+  // Nothing is tried a second time from the same source.
+  if (!account.platform_sign_in) return 'hand_off';
+  const { code_source: source, tries, tried } = account;
+  if (source === 'both') {
+    if (tries >= 2) return 'hand_off';
+    const candidate =
+      challenge === 'authenticator_code'
+        ? 'authenticator'
+        : challenge === 'mail_code'
+          ? 'mailbox_rule'
+          : null;
+    if (candidate === null) return 'hand_off';
+    // Fail closed when the caller does not tell us which source was already tried.
+    if (tried === undefined) return tries >= 1 ? 'hand_off' : candidate;
+    return tried.includes(candidate) ? 'hand_off' : candidate;
+  }
+  if (tries >= 1) return 'hand_off';
+  if (challenge === 'authenticator_code' && source === 'authenticator') return 'authenticator';
+  if (challenge === 'mail_code' && source === 'mailbox_rule') return 'mailbox_rule';
   return 'hand_off';
 }
 

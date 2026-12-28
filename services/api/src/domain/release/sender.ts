@@ -131,9 +131,16 @@ async function standingHolds(desk: Desk, row: ApprovalRow): Promise<Leave | null
     await pauseItself(desk, standing.id, { trip: null, record: null, reason: gone });
     return never(gone);
   }
-  if (row.standing_kind === 'browser_post' && row.venue_id !== null && row.account_id !== null) {
+  if (row.venue_id !== null) {
     const place = await readPlace(desk.trx, desk.orgId, row.venue_id);
-    if (place?.posts_as.has(row.account_id) !== true) {
+    if (place?.verify_state === 'unverified') {
+      return held('Its place is unverified while its rules are checked');
+    }
+    if (
+      row.standing_kind === 'browser_post' &&
+      row.account_id !== null &&
+      place?.posts_as.has(row.account_id) !== true
+    ) {
       const reason = '"Let the platform post here as me" was switched off';
       await cancelRow(desk, row, { reason });
       return never(reason);
@@ -233,24 +240,76 @@ async function rowHolds(desk: Desk, row: ApprovalRow): Promise<Leave | null> {
   if (paused !== null) return held(paused);
   if (row.account_id !== null) {
     const account = await desk.trx
-      .selectFrom('accounts')
-      .select(['paused_at', 'removed_at'])
-      .where('org_id', '=', desk.orgId)
-      .where('id', '=', row.account_id)
+      .selectFrom('accounts as a')
+      .leftJoin('connections as c', (join) =>
+        join.onRef('c.org_id', '=', 'a.org_id').onRef('c.id', '=', 'a.connection_id'),
+      )
+      .select(['a.paused_at', 'a.removed_at', 'c.state as connection_state'])
+      .where('a.org_id', '=', desk.orgId)
+      .where('a.id', '=', row.account_id)
       .executeTakeFirst();
     if (account === undefined || account.removed_at !== null) return never('Its account was removed');
+    if (account.connection_state === 'lost') return held('The connection of its account was lost');
     if (account.paused_at !== null) return held('Its account is paused');
     if ((await stopsOf(desk.trx, desk.orgId, [row.account_id])).size > 0) return held(accountWaits.warned);
   }
   if (row.mailbox_id !== null) {
     const mailbox = await desk.trx
-      .selectFrom('mailboxes')
-      .select('state')
-      .where('org_id', '=', desk.orgId)
-      .where('id', '=', row.mailbox_id)
+      .selectFrom('mailboxes as m')
+      .leftJoin('connections as c', (join) =>
+        join.onRef('c.org_id', '=', 'm.org_id').onRef('c.id', '=', 'm.connection_id'),
+      )
+      .select(['m.state', 'c.state as connection_state'])
+      .where('m.org_id', '=', desk.orgId)
+      .where('m.id', '=', row.mailbox_id)
       .executeTakeFirst();
     if (mailbox === undefined) return never('Its mailbox was removed');
+    if (mailbox.connection_state === 'lost') return held('The connection of its mailbox was lost');
     if (!sendingStates.includes(mailbox.state)) return held('Its mailbox is not sending');
+  }
+  if (
+    row.record_id !== null &&
+    (row.record_kind === 'product_source' ||
+      row.record_kind === 'store_review' ||
+      row.record_kind === 'store_listing')
+  ) {
+    const sourceConnection =
+      row.record_kind === 'product_source'
+        ? await desk.trx
+            .selectFrom('product_sources as ps')
+            .innerJoin('connections as c', (join) =>
+              join.onRef('c.org_id', '=', 'ps.org_id').onRef('c.id', '=', 'ps.connection_id'),
+            )
+            .select('c.state')
+            .where('ps.org_id', '=', desk.orgId)
+            .where('ps.id', '=', row.record_id)
+            .executeTakeFirst()
+        : row.record_kind === 'store_review'
+          ? await desk.trx
+              .selectFrom('store_reviews as sr')
+              .innerJoin('product_sources as ps', (join) =>
+                join.onRef('ps.org_id', '=', 'sr.org_id').onRef('ps.id', '=', 'sr.product_source_id'),
+              )
+              .innerJoin('connections as c', (join) =>
+                join.onRef('c.org_id', '=', 'ps.org_id').onRef('c.id', '=', 'ps.connection_id'),
+              )
+              .select('c.state')
+              .where('sr.org_id', '=', desk.orgId)
+              .where('sr.id', '=', row.record_id)
+              .executeTakeFirst()
+          : await desk.trx
+              .selectFrom('store_listings as sl')
+              .innerJoin('product_sources as ps', (join) =>
+                join.onRef('ps.org_id', '=', 'sl.org_id').onRef('ps.id', '=', 'sl.product_source_id'),
+              )
+              .innerJoin('connections as c', (join) =>
+                join.onRef('c.org_id', '=', 'ps.org_id').onRef('c.id', '=', 'ps.connection_id'),
+              )
+              .select('c.state')
+              .where('sl.org_id', '=', desk.orgId)
+              .where('sl.id', '=', row.record_id)
+              .executeTakeFirst();
+    if (sourceConnection?.state === 'lost') return held('The connection of its source was lost');
   }
   return null;
 }

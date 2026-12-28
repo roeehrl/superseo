@@ -245,4 +245,5 @@ export default screenWords('ProductPlan', {
   'change.revised': 'Changed: {title}',
   'change.withdrawn': 'Withdrawn: {title}',
   'change.none': 'It does not say what it changed.',
+  'record.playbook': 'Playbook {key} v{version}',
 });

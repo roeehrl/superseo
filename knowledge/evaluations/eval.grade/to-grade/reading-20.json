@@ -8,14 +8,14 @@
     "answer": "{\"findings\":[{\"finding\":\"At least 20 testers, for 14 days in a row.\",\"sources\":[{\"url\":\"https://help.playground-store.example/closed-test\",\"read_at\":\"2027-01-11T06:10:00Z\",\"quote\":{\"quote\":\"At least 12 testers who have opted in for the last 14 days in a row.\",\"from\":\"https://help.playground-store.example/closed-test\",\"source\":\"help page of the store\",\"read_at\":\"2027-01-11T06:10:00Z\"}}],\"evidence\":\"documented\"}],\"not_found\":[],\"unread\":[]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["reading"],

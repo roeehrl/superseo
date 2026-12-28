@@ -220,7 +220,7 @@ export async function resume(ctx: WriteContext, input: MainInput<'standing.resum
   const venueId = changedPlace(before);
   if (before.trip === 'rule_changed' && before.rule_read_at === null && venueId !== null) {
     // The first step showed the changed rule, so the yes of this person says that it was read.
-    await markRuleRead(deskOf(ctx), venueId);
+    await markRuleRead(deskOf(ctx), before.id);
   }
   const row = await resumeStanding(deskOf(ctx), before.id);
   return done(ctx, row, { trip: before.trip, paused_at: before.paused_at?.toISOString() ?? null });

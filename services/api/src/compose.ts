@@ -87,7 +87,11 @@ export async function compose(config: Config): Promise<Program> {
   const log: Log = createLog({
     level: config.values.LOG_LEVEL,
     clock,
-    fields: { server },
+    fields: {
+      server,
+      service: config.values.OTEL_SERVICE_NAME ?? (server === 'main' ? 'superseo-api' : 'superseo-admin-api'),
+      release: config.values.RELEASE,
+    },
     onSecret: () => void notes.note('secret_in_log'),
   });
   if (server === 'main') {

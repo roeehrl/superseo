@@ -5,19 +5,7 @@ import type { DataOf } from '@superseo/screens/define';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { UrgencyMark, useLeftWords } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
-import {
-  Card,
-  Chip,
-  Col,
-  Link,
-  List,
-  ListRow,
-  Note,
-  ProductDot,
-  productColor,
-  Row,
-  Text,
-} from '@superseo/ui';
+import { Card, Col, Link, List, ListRow, Note, ProductDot, productColor, Row, Text } from '@superseo/ui';
 import { AloneLine, hasNoEnd, isSoon } from './horizon.tsx';
 import { LeaveUntil } from './leave.tsx';
 import { stoppedStreams, type Why } from './stopped.ts';
@@ -143,7 +131,7 @@ export function Stopped({
             last={told.length + index === count - 1}
             meta={
               <Row wrap gap={8}>
-                <Chip state="magenta">{t('phoneToday.stopped.stop')}</Chip>
+                <UrgencyMark urgency="stop" />
                 {product === null ? null : <Text size="small">{product.name}</Text>}
               </Row>
             }
@@ -173,7 +161,7 @@ export function Stopped({
               {...(page === null ? {} : { href: page })}
               meta={
                 <Row>
-                  <Chip state="magenta">{t('phoneToday.stopped.stop')}</Chip>
+                  <UrgencyMark urgency="stop" />
                 </Row>
               }
             >
@@ -235,7 +223,7 @@ export function RunsAlone({
                   {t('phoneToday.alone.stops', { what: stop.name })}
                 </Link>
               )}
-              {near ? <Chip state="magenta">{t('phoneToday.alone.near')}</Chip> : null}
+              {near ? <UrgencyMark urgency="stop" /> : null}
             </Row>
             <Text size="small">{t(whys[stop.why])}</Text>
             <Text size="small" tone="dim">

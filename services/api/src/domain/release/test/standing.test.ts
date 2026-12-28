@@ -238,7 +238,7 @@ describe('pausing, resuming and ending', () => {
     expect(['never', 'level']).toContain(
       (await world.agent.refused('venue.report', { id: world.place.id })).reason,
     );
-    await world.owner.ok('venue.report', { id: world.place.id });
+    await world.owner.ok('venue.report', { id: other.id });
     await world.owner.ok('standing.resume', { id: other.id });
   });
 
@@ -255,12 +255,12 @@ describe('pausing, resuming and ending', () => {
       pause_reason: expect.stringContaining('Wrong week'),
     });
     expect((await world.owner.refused('standing.resume', { id })).reason).toBe('state');
-    await world.owner.ok('venue.report', { id: world.place.id });
+    await world.owner.ok('venue.report', { id });
     // A second change after the first was read.
     await change();
     expect(await world.standingRow(id)).toMatchObject({ rule_read_at: null, rule_read_by: null });
     expect((await world.owner.refused('standing.resume', { id })).reason).toBe('state');
-    await world.owner.ok('venue.report', { id: world.place.id });
+    await world.owner.ok('venue.report', { id });
     await world.owner.ok('standing.resume', { id });
     expect(await world.events('standing.paused')).toHaveLength(1);
   });
@@ -280,7 +280,49 @@ describe('pausing, resuming and ending', () => {
     });
     await world.asWorker((desk) => tripStanding(desk, 'removed', { kind: 'placement', id: placement.id }));
     await world.asWorker((desk) => tripStanding(desk, 'rule_changed', { kind: 'venue', id: world.place.id }));
+    expect(await world.standingRow(id)).toMatchObject({
+      state: 'paused',
+      trip: 'removed',
+      trip_record_kind: 'placement',
+      trip_record_id: placement.id,
+      rule_read_at: null,
+    });
     expect((await world.owner.refused('standing.resume', { id })).reason).toBe('state');
+    await world.owner.ok('venue.report', { id });
+    await world.owner.ok('standing.resume', { id });
+  });
+
+  it('allows review_reply standing approvals with per_day: 5 on google_play', async () => {
+    const play = await world.build.row('venues', {
+      network: 'google_play',
+      name: 'Google Play',
+      text_tier: 'draft_ok',
+      post_route: 'api',
+      reply_route: 'api',
+      verify_state: 'verified',
+      last_verified_at: world.build.at(),
+    });
+    const playAccount = await world.build.row('accounts', {
+      org_id: world.org_id,
+      venue_id: play.id,
+      handle: 'play-dev',
+      first_used_at: world.build.at(-86_400_000),
+    });
+    const proposed = await world.owner.ok('standing.propose', {
+      product_id: world.product.id,
+      kind: 'review_reply',
+      venue_id: play.id,
+      account_id: playAccount.id,
+      scope: {
+        listing: { store: 'google_play', product_source_id: null },
+        star_range: { from: 4, to: 5 },
+        review_kinds: ['praise'],
+      },
+      caps: { per_day: 5 },
+      budget_cents: 1000,
+      reason: 'Reply quickly to positive Play reviews',
+    });
+    expect(proposed.caps).toMatchObject({ per_day: 5 });
   });
 
   it('ends for good', async () => {

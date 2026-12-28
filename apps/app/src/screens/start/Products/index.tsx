@@ -2,6 +2,7 @@
 import { ActAnswer, ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { runwayEvents } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Col, Cols, Empty, PageHead, Row, Stack, Text, Way } from '@superseo/ui';
 import { useCallback, useState } from 'react';
@@ -34,7 +35,7 @@ function Products() {
     { events: ['product.*', 'pause.*'] },
   );
   const allLoaded = useEveryPage(list);
-  const runwayRead = useRead('queue.runway_get', {}, { events: ['standing.*', 'connection.*', 'task.*'] });
+  const runwayRead = useRead('queue.runway_get', {}, { events: runwayEvents });
   const agentsRead = useRead('agent.list', {}, { events: ['run.*'] });
 
   const archive = useAct('product.archive', { refresh: ['product.list'] });
@@ -109,7 +110,7 @@ function Products() {
             icon="box"
             action={
               showingArchived ? undefined : (
-                <Button label={t('products.register')} kind="primary" icon="plus" {...registerWay} />
+                <Button label={t('products.register')} icon="plus" {...registerWay} />
               )
             }
           >
@@ -123,7 +124,7 @@ function Products() {
               icon="box"
               action={
                 showingArchived ? undefined : (
-                  <Button label={t('products.register')} kind="primary" icon="plus" {...registerWay} />
+                  <Button label={t('products.register')} icon="plus" {...registerWay} />
                 )
               }
             >

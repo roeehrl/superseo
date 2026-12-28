@@ -53,11 +53,25 @@ function OneValue({ value, product }: { value: Value; product: Product | undefin
       <ProductName product={product} />
       {value.value === null ? (
         <MissingNumber
-          gone={{
-            gap: value.state === 'not_connected' ? 'not_connected' : 'not_in_yet',
-            ...(value.state_text === null ? {} : { why: value.state_text }),
-            connection: value.state === 'not_connected',
-          }}
+          gone={
+            value.state === 'withheld'
+              ? { under: 5 }
+              : value.state === 'under_floor'
+                ? {
+                    gap: 'not_reported',
+                    ...(value.state_text === null ? {} : { why: value.state_text }),
+                  }
+                : value.state === 'not_connected' || value.state === 'turned_off'
+                  ? {
+                      gap: 'not_connected',
+                      connection: true,
+                      ...(value.state_text === null ? {} : { why: value.state_text }),
+                    }
+                  : {
+                      gap: 'not_in_yet',
+                      ...(value.state_text === null ? {} : { why: value.state_text }),
+                    }
+          }
         />
       ) : (
         <Row wrap gap={8} align="end" justify="spread">

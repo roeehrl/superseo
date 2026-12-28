@@ -6,6 +6,8 @@ import {
   buildPlacement,
   buildStandingApproval,
 } from '@superseo/testing/builders/draft';
+import { buildOrgLesson } from '@superseo/testing/builders/knowledge_agents';
+import { buildMetricSnapshot } from '@superseo/testing/builders/measurement';
 import { buildPlan, buildPlanItem } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductProfile } from '@superseo/testing/builders/product';
 import { buildStoreReview } from '@superseo/testing/builders/stores_oss';
@@ -488,5 +490,127 @@ describe('weekly.get after a second reading', () => {
     expect(week.how_it_did).toMatchObject({ held: 0, held_by_the_second_reader: 0 });
     expect(week.how_it_did.by_standing).toMatchObject([{ standing_approval: { id }, held: 0 }]);
     expect(week.how_it_did.days.every(({ held }) => held === 0)).toBe(true);
+  });
+
+  test('computes tagged_visits without bots, excludes standing waits, and includes null-product/checked lessons', async () => {
+    const own = await start();
+    const { approval, placement } = await own.left(wednesday);
+    const version = await app.find('draft_versions', approval.draft_version_id ?? '');
+    const link = await app.build.row('links', {
+      org_id,
+      product_id: own.product_id,
+      placement_id: placement?.id ?? null,
+      destination: 'https://pad.dev',
+      url: 'https://s.example/ab',
+      short_host: 's.example',
+      tag: 'wk-tag',
+      form: 'short',
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('drafts')
+        .set({ link_id: link.id })
+        .where('id', '=', version?.draft_id ?? '')
+        .execute(),
+    );
+    await app.build.row('link_clicks', {
+      org_id,
+      product_id: own.product_id,
+      link_id: link.id,
+      day: '2027-01-06',
+      clicks: 12,
+      clicks_automatic: 5,
+    });
+    // Regular item request wait (4h) gives the median; standing approvals are excluded.
+    const itemWait = await buildApproval(app.build, {
+      org_id,
+      product_id: own.product_id,
+      kind: 'item',
+      state: 'pending',
+      created_at: new Date(wednesday.getTime() - 4 * hour),
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+      const session = await trx.selectFrom('sessions').select('id').limit(1).executeTakeFirstOrThrow();
+      await trx
+        .updateTable('approvals')
+        .set({
+          state: 'approved',
+          decided_at: wednesday,
+          use_by: new Date(wednesday.getTime() + 7 * day),
+          decided_by: people.dana.membershipId,
+          decided_channel: 'app',
+          decided_session_id: session.id,
+        })
+        .where('id', '=', itemWait.id)
+        .execute();
+    });
+    const inst = await app.build.row('instructions', {
+      org_id,
+      layer: 'organization',
+      product_id: null,
+      product_type: null,
+    });
+    const iv = await app.build.row('instruction_versions', {
+      org_id,
+      instruction_id: inst.id,
+      version: 2,
+      items: json([]) as never,
+      author_kind: 'lesson',
+    });
+    const lesson = await buildOrgLesson(app.build, {
+      org_id,
+      product_id: null,
+      scope: 'organization',
+      state: 'applied',
+      statement: 'Org-wide checked lesson',
+      applied_at: new Date(wednesday.getTime() - 20 * day),
+      prediction_checked_at: wednesday,
+      prediction_held: true,
+      change: json({
+        layer: 'organization',
+        product_id: null,
+        campaign_id: null,
+        agent_type: null,
+        do: 'add',
+        item_id: null,
+        text: 'Keep opening sentences brief.',
+        before: null,
+      }) as never,
+      instruction_version_id: iv.id,
+      evidence: json([]) as never,
+    });
+    const outsideLesson = await buildOrgLesson(app.build, {
+      org_id,
+      product_id: null,
+      scope: 'organization',
+      state: 'proposed',
+      rests_on_outside_text: true,
+      outside_source: 'forum post',
+      statement: 'Org-wide outside lesson',
+    });
+    const week = await own.get();
+    expect(week.went_out.opened[0]?.tagged_visits).toBe(7);
+    expect(week.how_it_did.request_wait_hours).toBeCloseTo(4, 3);
+    expect(week.how_it_did.lessons_applied).toContainEqual(
+      expect.objectContaining({
+        id: lesson.id,
+        instruction_item: 'Added: Keep opening sentences brief.',
+        prediction_check: 'held',
+        evidence: null,
+      }),
+    );
+    expect(week.outside_lessons.map(({ id }) => id)).toContain(outsideLesson.id);
+
+    // Analytics placement.visits snapshot takes precedence over short-link human clicks when present.
+    await buildMetricSnapshot(app.build, {
+      org_id,
+      product_id: own.product_id,
+      metric_key: 'placement.visits',
+      source: 'analytics',
+      day: '2027-01-06',
+      value: 19,
+      dimensions: json({ tag: 'wk-tag' }) as never,
+    });
+    expect((await own.get()).went_out.opened[0]?.tagged_visits).toBe(19);
   });
 });

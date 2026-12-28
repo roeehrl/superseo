@@ -550,6 +550,8 @@
                                     "enum": [
                                       "standing.paused",
                                       "mailbox.paused_itself",
+                                      "mailbox.health_warned",
+                                      "linkedin.comments_check",
                                       "sequence.paused_itself",
                                       "handoff.opened",
                                       "handoff.lapsed",
@@ -750,6 +752,8 @@
                         "enum": [
                           "standing.paused",
                           "mailbox.paused_itself",
+                          "mailbox.health_warned",
+                          "linkedin.comments_check",
                           "sequence.paused_itself",
                           "handoff.opened",
                           "handoff.lapsed",
@@ -813,6 +817,8 @@
                               "enum": [
                                 "standing.paused",
                                 "mailbox.paused_itself",
+                                "mailbox.health_warned",
+                                "linkedin.comments_check",
                                 "sequence.paused_itself",
                                 "handoff.opened",
                                 "handoff.lapsed",
@@ -1010,6 +1016,8 @@
                                     "enum": [
                                       "standing.paused",
                                       "mailbox.paused_itself",
+                                      "mailbox.health_warned",
+                                      "linkedin.comments_check",
                                       "sequence.paused_itself",
                                       "handoff.opened",
                                       "handoff.lapsed",
@@ -2002,6 +2010,8 @@
                                     "enum": [
                                       "standing.paused",
                                       "mailbox.paused_itself",
+                                      "mailbox.health_warned",
+                                      "linkedin.comments_check",
                                       "sequence.paused_itself",
                                       "handoff.opened",
                                       "handoff.lapsed",

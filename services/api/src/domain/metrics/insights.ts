@@ -58,7 +58,22 @@ export const numberIn = (value: Value, which: SlotValue): number | null =>
 const isShare = (unit: string): boolean => unit === 'rate' || unit === 'share';
 
 /** A number as it stands in a sentence. A difference has its sign, and that of two shares is in points. */
-export function inWords(number: number | null, which: SlotValue, unit: string): string {
+export function inWords(
+  number: number | null,
+  which: SlotValue,
+  unit: string,
+  counts?: { readonly count: number | null; readonly base: number | null },
+): string {
+  if (
+    isShare(unit) &&
+    which !== 'difference' &&
+    counts?.base !== null &&
+    counts?.base !== undefined &&
+    counts.base < 100 &&
+    counts.count !== null
+  ) {
+    return `${counts.count} of ${counts.base}`;
+  }
   if (number === null) return 'no value';
   const sign = which === 'difference' && number > 0 ? '+' : '';
   const shown = isShare(unit) ? number * 100 : number;
@@ -93,7 +108,16 @@ export async function showInsights(ctx: ReadContext, rows: readonly InsightRow[]
         lineage,
         value,
         number,
-        text: inWords(number, value, found?.unit ?? 'count'),
+        text: inWords(
+          number,
+          value,
+          found?.unit ?? 'count',
+          found === undefined
+            ? undefined
+            : value === 'before'
+              ? { count: found.previous_count, base: found.previous_base }
+              : { count: found.count, base: found.base },
+        ),
         was_revised: !isSameNumber(number, saved),
       };
     });

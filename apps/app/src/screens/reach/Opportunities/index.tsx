@@ -504,6 +504,11 @@ function ListeningNetworkRow({
       <Text size="small" face="mono" tone="dim">
         {format.number(activeCount)}
       </Text>
+      <Text size="small" face="mono" tone={listen.data.paid_reads?.is_spent ? 'foul' : 'dim'}>
+        {listen.data.paid_reads !== null
+          ? format.money(listen.data.paid_reads.cost_micros)
+          : t('opportunities.networks.free')}
+      </Text>
       <Text size="small" face="mono" tone="faint">
         {firstSource?.last_ok_at ? format.dateTime(firstSource.last_ok_at) : t('opportunities.networks.none')}
       </Text>
@@ -534,6 +539,9 @@ function ListeningNetworksCard({
           </Text>
           <Text size="label" face="mono" tone="faint">
             {t('opportunities.networks.col_queries')}
+          </Text>
+          <Text size="label" face="mono" tone="faint">
+            {t('opportunities.networks.col_paid')}
           </Text>
           <Text size="label" face="mono" tone="faint">
             {t('opportunities.networks.col_last')}

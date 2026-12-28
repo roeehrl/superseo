@@ -19,8 +19,8 @@ export default screenWords('Knowledge', {
     '{strong} documented or measured · {moderate} vendor or practitioner · {own} own results',
   'kpi.checked': 'Checked in the last 90 days',
   'kpi.checked_sub': {
-    one: '{count} overdue until a Researcher reads its sources again.',
-    other: '{count} overdue until a Researcher reads its sources again.',
+    one: '{count} due for re-check until a Researcher reads its sources again.',
+    other: '{count} due for re-check until a Researcher reads its sources again.',
   },
   'kpi.say': 'Your own say',
   'kpi.say_value': '{pinned} pinned · {vetoed} vetoed',
@@ -65,7 +65,7 @@ export default screenWords('Knowledge', {
 
   // Item states
   'state.live': 'Live',
-  'state.due': 'Check overdue',
+  'state.due': 'Due for re-check',
   'state.retired': 'Retired',
 
   // Table
@@ -76,7 +76,7 @@ export default screenWords('Knowledge', {
   'table.col_plans': 'In plans',
   'table.col_say': 'Your say',
   'table.sources_count': { one: '{count} source', other: '{count} sources' },
-  'table.overdue': 'overdue',
+  'table.overdue': 'due for re-check',
   'table.none': '—',
   'table.say_pin': 'Pinned',
   'table.say_veto': 'Vetoed',

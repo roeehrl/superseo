@@ -8,14 +8,14 @@
     "answer": "{\"revisions\":[{\"discards_campaign\":false,\"campaign_id\":\"ca300000-0001-4000-8000-000000000001\",\"subject\":\"The list of new articles\",\"diff\":{\"added\":[{\"what\":\"Ask the software review directory for a listing\",\"from\":null,\"to\":\"one request\"}],\"removed\":[{\"what\":\"Two articles that answer how-to questions\",\"from\":\"planned for January\",\"to\":null}],\"changed\":[]},\"reasoning\":\"How-to answers name MrFix already. Best-of answers follow the pages that they cite, and the directory cited in most of them does not list MrFix.\",\"insights\":[\"howto_up\",\"bestof_flat\"],\"expected_effect\":\"MrFix will be named first in best-of answers by March.\",\"risk\":\"The directory may refuse, or take weeks.\",\"how_undone\":\"The two articles go back into the plan, and the listing is taken down on request.\"}],\"lessons\":[]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

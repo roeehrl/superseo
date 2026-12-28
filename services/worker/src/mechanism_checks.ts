@@ -9,7 +9,7 @@
 import type { PortCall } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
-import { localTime } from './api.ts';
+import { addDays, localTime } from './api.ts';
 
 type Call = PortCall<Trx>;
 
@@ -30,7 +30,64 @@ const mark = async (
   return Number(updated.numUpdatedRows);
 };
 
-/** `search.indexed`: settle open checks whose task or placement points at an inspected indexed page. */
+/** Creates or resets `search.indexed` to `live_verified_at + 14 days` when a PR placement becomes live (09 §5.3). */
+export async function ensureSearchIndexedDue(
+  call: Call,
+  {
+    product_id,
+    task_id,
+    placement_id,
+    live_verified_at,
+  }: {
+    readonly product_id: string;
+    readonly task_id: string | null;
+    readonly placement_id: string;
+    readonly live_verified_at: Date;
+  },
+): Promise<void> {
+  if (call.orgId === null) return;
+  const org = await call.trx
+    .selectFrom('organizations')
+    .select('time_zone')
+    .where('id', '=', call.orgId)
+    .executeTakeFirst();
+  const dueBy = addDays(localTime(live_verified_at, org?.time_zone ?? 'UTC').date, 14);
+  const updated = await sql<{ id: string }>`
+    update mechanism_checks
+    set due_by = ${dueBy}::date,
+        placement_id = coalesce(placement_id, ${placement_id}::uuid)
+    where org_id = ${call.orgId}::uuid
+      and check_key = 'search.indexed'
+      and result = 'unknown'
+      and (
+        placement_id = ${placement_id}::uuid
+        or (${task_id}::uuid is not null and task_id = ${task_id}::uuid)
+      )
+    returning id
+  `.execute(call.trx);
+  if (updated.rows.length > 0) return;
+  const already = await sql<{ id: string }>`
+    select id from mechanism_checks
+    where org_id = ${call.orgId}::uuid
+      and check_key = 'search.indexed'
+      and (
+        placement_id = ${placement_id}::uuid
+        or (${task_id}::uuid is not null and task_id = ${task_id}::uuid)
+      )
+    limit 1
+  `.execute(call.trx);
+  if (already.rows.length > 0) return;
+  await sql`
+    insert into mechanism_checks (org_id, product_id, task_id, placement_id, check_key, description, due_by)
+    values (${call.orgId}::uuid, ${product_id}::uuid, ${task_id}::uuid, ${placement_id}::uuid, 'search.indexed', 'It is indexed', ${dueBy}::date)
+    on conflict (org_id, placement_id, check_key) where placement_id is not null do nothing
+  `.execute(call.trx);
+}
+
+/**
+ * `search.indexed`: settle open checks whose placement URL or pull request changed site page URLs
+ * (`draft_versions.change_set` / `site_pages.repo_path`, or linked `audit_findings.page_id`) were inspected indexed.
+ */
 export async function settleSearchIndexed(
   call: Call,
   productId: string,
@@ -39,15 +96,60 @@ export async function settleSearchIndexed(
   const indexedUrls = pages.filter((page) => page.indexed).map((page) => page.url.replace(/\/$/, ''));
   if (indexedUrls.length === 0) return 0;
   const { rows } = await sql<{ id: string; url: string }>`
-    select distinct mc.id, p.url
+    select distinct mc.id,
+      coalesce(
+        (
+          select sp.url from draft_versions dv
+          cross join lateral jsonb_array_elements(
+            case when jsonb_typeof(dv.change_set) = 'array' then dv.change_set else '[]'::jsonb end
+          ) as ch
+          left join site_pages sp on sp.org_id = mc.org_id and sp.product_id = mc.product_id
+            and sp.repo_path = ch ->> 'path'
+          where dv.org_id = p.org_id and dv.id = p.draft_version_id
+            and (
+              (ch ->> 'url' is not null and rtrim(ch ->> 'url', '/') = any(${indexedUrls}::text[]))
+              or (sp.url is not null and rtrim(sp.url, '/') = any(${indexedUrls}::text[]))
+            )
+          limit 1
+        ),
+        (
+          select sp.url from audit_findings af
+          join site_pages sp on sp.org_id = af.org_id and sp.id = af.page_id
+          where af.org_id = mc.org_id and mc.task_id is not null and af.task_id = mc.task_id
+            and rtrim(sp.url, '/') = any(${indexedUrls}::text[])
+          limit 1
+        ),
+        p.url
+      ) as url
     from mechanism_checks mc
-    left join placements p on p.org_id = mc.org_id and (p.id = mc.placement_id or (mc.task_id is not null and p.task_id = mc.task_id))
+    left join placements p on p.org_id = mc.org_id
+      and (p.id = mc.placement_id or (mc.task_id is not null and p.task_id = mc.task_id))
     where mc.org_id = ${call.orgId}::uuid
       and mc.product_id = ${productId}::uuid
       and mc.check_key = 'search.indexed'
       and mc.result = 'unknown'
-      and p.url is not null
-      and rtrim(p.url, '/') = any(${indexedUrls}::text[])
+      and (
+        (p.url is not null and rtrim(p.url, '/') = any(${indexedUrls}::text[]))
+        or exists (
+          select 1 from draft_versions dv
+          cross join lateral jsonb_array_elements(
+            case when jsonb_typeof(dv.change_set) = 'array' then dv.change_set else '[]'::jsonb end
+          ) as ch
+          left join site_pages sp on sp.org_id = mc.org_id and sp.product_id = mc.product_id
+            and sp.repo_path = ch ->> 'path'
+          where dv.org_id = p.org_id and dv.id = p.draft_version_id
+            and (
+              (ch ->> 'url' is not null and rtrim(ch ->> 'url', '/') = any(${indexedUrls}::text[]))
+              or (sp.url is not null and rtrim(sp.url, '/') = any(${indexedUrls}::text[]))
+            )
+        )
+        or exists (
+          select 1 from audit_findings af
+          join site_pages sp on sp.org_id = af.org_id and sp.id = af.page_id
+          where af.org_id = mc.org_id and mc.task_id is not null and af.task_id = mc.task_id
+            and rtrim(sp.url, '/') = any(${indexedUrls}::text[])
+        )
+      )
   `.execute(call.trx);
   let settled = 0;
   for (const row of rows) {

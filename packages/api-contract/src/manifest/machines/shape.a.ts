@@ -20,6 +20,7 @@ export const machineActorKinds = {
   owner: ['person', 'agent'],
   person_only: ['person'],
   supervisor: ['agent'],
+  operator: ['agent'],
   job: ['platform_code', 'timer'],
   sender: ['platform_code'],
   broker: ['platform_code'],

@@ -121,6 +121,9 @@ jobs:
           nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
+      - name: ffmpeg, for the guardrail of video frames
+        if: matrix.job.part == 'api'
+        run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet --no-install-recommends ffmpeg
       - name: Test
         env:
           PART: ${{ matrix.job.part }}
@@ -186,7 +189,7 @@ jobs:
       (github.event_name == 'pull_request' || github.event_name == 'merge_group')
       && needs.plan.outputs.tasks != '[]'
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
-    timeout-minutes: 25
+    timeout-minutes: 60
     # The keys of the providers, which are the platform's own and have a budget of their own.
     environment: evaluations
     permissions:
@@ -218,6 +221,7 @@ jobs:
           TASKS: ${{ needs.plan.outputs.tasks }}
           KEY: ${{ needs.plan.outputs.key }}
           EVALUATION_BUDGET_USD: ${{ vars.EVALUATION_BUDGET_USD || '5' }}
+          EVALUATION_MINUTES: '50'
           # It installs the packages of the commit that the change starts from.
           NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

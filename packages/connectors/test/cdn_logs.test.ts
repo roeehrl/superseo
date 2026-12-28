@@ -219,7 +219,7 @@ describeConnector(connector, {
           hit('openai', 'ChatGPT-User', 'user_fetch', true, 5, { stopped: 2 }),
           hit('openai', 'ChatGPT-User', 'user_fetch', false, 7),
           hit('anthropic', 'ClaudeBot', 'training', true, 5),
-          hit('google', 'Googlebot', 'search_index', true, 40),
+          hit('google', 'Googlebot', 'search_index', true, 400),
         ],
         days: ['2027-01-11'],
         days_missing: [],

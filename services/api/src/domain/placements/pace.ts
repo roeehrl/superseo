@@ -162,7 +162,8 @@ function pacingOf(
     elsewhere === undefined ? 0 : Date.parse(elsewhere),
   );
   const age = ageOf(row.created_on, now);
-  const isYoung = age === null ? row.standing === 'new' : age < limits.age_days;
+  // Fail closed when account age cannot be read (23 §8 and §21).
+  const isYoung = age === null ? true : age < limits.age_days;
   const held_by: HeldBy[] = [];
   if (row.removed_at !== null) held_by.push('removed');
   if (row.paused_at !== null) held_by.push('paused');
@@ -186,6 +187,7 @@ function pacingOf(
     gap_minutes: limits.gap_minutes,
     last_post_at: last === 0 ? null : new Date(last),
     is_halved: isHalved,
+    young_until: isYoung && oldEnough !== null ? oldEnough.toISOString().slice(0, 10) : null,
     next_free_at:
       waitsForPerson || hasNoRoom
         ? null
@@ -244,9 +246,10 @@ export async function pacesOf(ctx: ReadContext, rows: readonly AccountRow[]): Pr
   const entries = await entriesOf(ctx, [...new Set(rows.map(({ venue_id }) => venue_id))]);
   const stops = await stopsOf(trx, orgId, ids);
   const switches = await switchesOf(ctx);
-  const { rows: placed } = await sql<Posted>`
-    select p.account_id, p.posted_at, p.is_promotional, p.parent_placement_id is not null as in_own_thread,
-      p.route = 'browser' and p.venue_id = a.venue_id as as_you
+  const { rows: placed } = await sql<Omit<Posted, 'as_you'> & { venue_id: string; is_browser: boolean }>`
+    select p.account_id, p.venue_id, p.posted_at, p.is_promotional,
+      p.parent_placement_id is not null as in_own_thread,
+      p.route = 'browser' as is_browser
     from placements p join accounts a on a.org_id = p.org_id and a.id = p.account_id
     where p.org_id = ${orgId} and p.account_id = any(${ids}::uuid[]) and p.posted_at <= ${now}
       and p.posted_at > least(${new Date(now.getTime() - (7 / postPacing.posts_as_you.pace_factor) * day)}::timestamptz, a.activity_read_at)`.execute(
@@ -257,10 +260,21 @@ export async function pacesOf(ctx: ReadContext, rows: readonly AccountRow[]): Pr
       const found = entries.get(row.venue_id);
       if (found === undefined) throw new Error('An account stands at an entry of the rulebook');
       const { id, name, network, community } = found.row;
-      const posted = placed.filter(({ account_id }) => account_id === row.id);
+      const switchesHere = switches.filter(({ accounts }) => accounts.has(row.id));
+      const venueSwitches = new Set(
+        switchesHere.filter(({ place }) => place.network === network).map(({ place }) => place.id),
+      );
+      const posted: Posted[] = placed
+        .filter(({ account_id }) => account_id === row.id)
+        .map(({ venue_id, is_browser, ...rest }) => ({
+          ...rest,
+          as_you:
+            is_browser &&
+            (found.posts_as.has(row.id) || venueSwitches.has(venue_id) || venueSwitches.has(row.venue_id)),
+        }));
       const share = shareOf(row, posted);
-      const posts_as_you = switches.flatMap(({ place, accounts }) => (accounts.has(row.id) ? [place] : []));
-      const isHalved = found.posts_as.has(row.id);
+      const posts_as_you = switchesHere.map(({ place }) => place);
+      const isHalved = found.posts_as.has(row.id) || venueSwitches.size > 0;
       const limits = limitsFor(found.entry, {
         isBrand: row.is_brand_account,
         shareIsUnknown: share === null,

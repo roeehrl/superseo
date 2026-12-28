@@ -425,7 +425,7 @@ export const collectors = [
     ),
     source_keeps: '14 days only',
     expires_after_days: 14,
-    at_risk_after_days: 3,
+    at_risk_after_days: 1,
     chapter: '12',
     source: '04 §5, 12 §4.2, 15 §4 and §7.5',
   },
@@ -448,11 +448,17 @@ export const collectors = [
     schedule: 'As the App’s events come, and a daily sweep',
     stores: numbers(
       ['opportunities', 'metric_snapshots'],
-      ['github.outside_issues', 'github.outside_prs', 'github.new_contributors'],
+      [
+        'github.outside_issues',
+        'github.outside_prs',
+        'github.new_contributors',
+        'github.first_response_hours',
+        'github.returning_people_28d',
+        'github.returning_people_90d',
+      ],
     ),
     chapter: '12',
     source: '12 §3 and §4.2, 15 §7.5',
-    note: 'When no `github_repository` source is active, falls back to writing `github.release_downloads` under `kind: collect.github_repository`. `github_jobs/people.ts` also keeps uncataloged hooks for `github.first_response_hours`, `github.returning_people_28d`, and `github.returning_people_90d` guarded by `metricOfKey`.',
   },
   {
     ...plain,

@@ -161,7 +161,7 @@ async function missingMetrics(
 ): Promise<string[]> {
   const { rows } = await sql<{ source: string }>`
     select distinct s.source from metric_sources s
-    where s.org_id = ${orgId} and s.product_id = ${product_id} and s.is_on and s.state <> 'ok'
+    where s.org_id = ${orgId} and s.product_id = ${product_id} and s.is_on
       and (s.last_ok_at is null or s.last_ok_at < ${addDays(block_end, 1)}::date)`.execute(trx);
   const metrics = rows.flatMap(({ source }) => {
     const key = collectorOf(source);
@@ -261,8 +261,55 @@ async function make(ctx: JobContext, payload: Payload, reading: Reading): Promis
   return null;
 }
 
+/** Starts the Planner after a 28-day reading closes so the plan responds to fresh numbers (08 §2). */
+async function startPlannerAfterReading(
+  ctx: JobContext,
+  { org_id, product_id, reading_id }: Payload,
+  reading: Reading,
+): Promise<void> {
+  if (['registered', 'archived'].includes(reading.product_state)) return;
+  const key = `${kind}:${reading_id}:planner`;
+  try {
+    await ctx.inOrg(org_id, async (call) => {
+      if ((await runOf(call, key)) !== null) return;
+      const open = await call.trx
+        .selectFrom('runs')
+        .select('id')
+        .where('org_id', '=', org_id)
+        .where('product_id', '=', product_id)
+        .where('agent_type', '=', 'planner')
+        .where('state', 'in', ['queued', 'running', 'waiting'])
+        .limit(1)
+        .executeTakeFirst();
+      if (open !== undefined) return;
+      await startInCall(call, ctx.agents, {
+        agent_type: 'planner',
+        brief: {
+          reading_id,
+          window: { from: reading.block_start, to: reading.block_end },
+          reason: 'A 28-day reading closed.',
+        },
+        product_id,
+        trigger: 'schedule',
+        key,
+      });
+    });
+  } catch (error) {
+    if (error instanceof RefusedError) {
+      ctx.log.info(
+        { reading_id, product_id, because: error.message },
+        'The Planner was not started after closing the reading',
+      );
+      return;
+    }
+    throw error;
+  }
+}
+
 /** Its run has ended: what the Analyst said is saved by then, and the reading says that it was read. */
-async function close(ctx: JobContext, { org_id, product_id, reading_id }: Payload): Promise<void> {
+async function close(ctx: JobContext, payload: Payload): Promise<void> {
+  const { org_id, product_id, reading_id } = payload;
+  let closedFirst: Reading | null = null;
   await ctx.inOrg(org_id, async (call) => {
     const reading = await readingOf(call, { id: reading_id });
     if (reading === undefined) return;
@@ -286,13 +333,17 @@ async function close(ctx: JobContext, { org_id, product_id, reading_id }: Payloa
         from: [reading.state],
         to: isFirst ? 'read' : 'read_again',
       });
-      if (isFirst) await closeTasks(call, { kind: 'reading', id: reading_id }, [askKind]);
+      if (isFirst) {
+        await closeTasks(call, { kind: 'reading', id: reading_id }, [askKind]);
+        closedFirst = reading;
+      }
     } else if (failedStates.has(run.state)) {
       ctx.log.warn({ reading_id, run_id, run: run.state }, 'A block could not be read');
       if (isFirst) await makeLater(call, product_id, reading);
       else await setReading(call, reading_id, { read_again_run_id: null });
     }
   });
+  if (closedFirst !== null) await startPlannerAfterReading(ctx, payload, closedFirst);
 }
 
 export default defineJob({

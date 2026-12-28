@@ -37,6 +37,8 @@ const hopsesh: ProductRow = {
   state_changed_at: at,
   onboarding: null,
   paused: false,
+  paused_by: null,
+  paused_at: null,
   waits: { tasks: 0, approvals: 0, handoffs: 0, questions: 0, decisions: 0, total: 0 },
   created_at: at,
 };
@@ -126,6 +128,7 @@ const account: Account = {
     gap_minutes: 60,
     last_post_at: null,
     is_halved: false,
+    young_until: null,
     next_free_at: at,
     held_by: [],
   },

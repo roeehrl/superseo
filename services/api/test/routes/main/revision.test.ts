@@ -453,6 +453,41 @@ describe('revision.propose', () => {
     await app.as.member.ok('revision.propose', input({ campaign_id: (await make()).id }));
     await revision({ subject: 'The goal', state: 'accepted', decided_at: app.build.at(-28 * day) });
     await app.as.member.ok('revision.propose', input({ subject: 'The goal' }));
+
+    // A differently worded subject targeting the same URL or place in the diff is still blocked.
+    await revision({
+      subject: 'Update pricing copy',
+      diff: json(
+        diffOf({ changed: [line({ what: 'Edit headline on https://pad.example/plans' })] }),
+      ) as never,
+      state: 'accepted',
+      campaign_id: other.id,
+    });
+    expect(
+      await app.as.member.refused(
+        'revision.propose',
+        input({
+          subject: 'Adjust plans CTA',
+          diff: diffOf({ changed: [line({ what: 'Change button on https://pad.example/plans/' })] }),
+        }),
+      ),
+    ).toMatchObject(applied);
+    // Two changes on the same page/place in a single diff are refused.
+    const venue = await buildVenue(app.build);
+    expect(
+      await app.as.member.refused(
+        'revision.propose',
+        input({
+          subject: 'Double edit',
+          diff: diffOf({
+            changed: [
+              line({ what: 'Edit one', part: 'place', venue_id: venue.id }),
+              line({ what: 'Edit two', part: 'place', venue_id: venue.id }),
+            ],
+          }),
+        }),
+      ),
+    ).toMatchObject({ reason: 'invalid', field: 'diff' });
   });
 
   test('refuses what it cannot rest on or change', async () => {

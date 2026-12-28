@@ -183,6 +183,9 @@ export default screenWords('LeadDetail', {
   'dnc.reason_placeholder': 'They asked not to be contacted',
   'dnc.add': 'Add to do-not-contact',
   'dnc.added': 'Added to the do-not-contact list.',
+  'dnc.matched_title': 'Matched do-not-contact entry: {value}',
+  'dnc.matched_detail': 'Reason: {reason} · Source: {source} · Added: {date}',
+  'dnc.no_reason': 'Rule-based entry',
   'dnc.footer': 'Only an Admin can lift an entry on Mailboxes, never an agent.',
 
   // Stage, Outcome, Merge, Delete card

@@ -428,8 +428,33 @@ describe('a prompt set', () => {
     ['has other engines', { engines: ['chatgpt', 'gemini'] }],
     ['has more runs', { runs_per_round: 3 }],
     ['was written by a coding agent', { created_via_login_id: idOf('login') }],
+    ['was written by a script token', { created_via_login_id: null, created_by_agent: true }],
   ])('that %s waits', async (_name, values) => {
     expect((await promptSets(values)).wait.default_action).toBe('wait');
+  });
+
+  it('defaults a platform version even when the previous human-approved version came from a coding agent', async () => {
+    await month(10_000 * cents);
+    const { first } = await promptSets();
+    await world.query('update prompt_sets set created_via_login_id = $2 where id = $1', [
+      first,
+      idOf('prior-login'),
+    ]);
+    const id = await world.insert('prompt_sets', {
+      ...setFields,
+      version: 3,
+      state: 'waiting_release',
+      release_requested_at: start,
+      created_via_login_id: null,
+      created_by_agent: false,
+    });
+    const row = await world.row('prompt_sets', id);
+    expect((await asked((call) => waits.promptSet(call, row as never))).default_action).toBe('release');
+  });
+
+  it('that costs more than the 4-round window budget waits even if 1 round fits', async () => {
+    await month(150 * cents);
+    expect((await promptSets()).wait.default_action).toBe('wait');
   });
 
   it('that costs more than the budget has left waits', async () => {

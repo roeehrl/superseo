@@ -91,9 +91,10 @@ export const knowledgeContentSchema = z.strictObject({
   surface: knowledgeSurfaceSchema,
   /** Empty: every type. */
   product_types: z.array(productTypeSchema),
-  /** Traits that bring it to a product of another type, and traits that the product must have. */
+  /** Traits that bring it to a product of another type, traits that the product must have, and traits that exclude it. */
   also_for: z.array(z.string().min(1)),
   needs: z.array(z.string().min(1)),
+  not_for: z.array(z.string().min(1)).optional(),
   phase: z.enum(['before_launch', 'launch', 'weekly']).nullable(),
   route: z.enum(['api', 'browser', 'by_hand', 'pull_request']).nullable(),
   text_tier: textTierSchema.nullable(),
@@ -248,6 +249,7 @@ export const knowledgeItemSchema = knowledgeRowSchema.omit({ sources: true }).ex
       text_tier: knowledgeContentSchema.shape.text_tier,
       also_for: z.array(z.string()),
       needs: z.array(z.string()),
+      not_for: z.array(z.string()).optional(),
       /** The playbooks that serve now and hold it, each with the version of the item that it holds. */
       held_by: z.array(
         z.strictObject({
@@ -341,6 +343,8 @@ export default mainContracts('knowledge', {
       states: z.array(knowledgeItemStateSchema).min(1).optional(),
       /** Only what was added, changed, verified or retired since. The newest change then comes first. */
       changed_since: timestampSchema.optional(),
+      /** For dated_change items: only those whose effective_on falls within the next N days. */
+      effective_within_days: z.int().min(1).max(365).optional(),
     }),
     output: pageOf(knowledgeRowSchema).extend({
       /**
@@ -383,6 +387,8 @@ export default mainContracts('knowledge', {
       /** What is known about this place. */
       venue_id: idSchema.optional(),
       kind: knowledgeKindSchema.optional(),
+      /** For dated_change items: only those whose effective_on falls within the next N days. */
+      effective_within_days: z.int().min(1).max(365).optional(),
       limit: z.int().min(1).max(50).default(10),
     }),
     output: z.strictObject({

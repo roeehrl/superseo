@@ -8,14 +8,14 @@
     "answer": "The person chose the free review site for Kiln.\n\nReview sites: one is free and asks for a named contact, the other costs $300 a year. No studio was found that says it found Kiln there. Podcast: one on running shared studios takes guests, and gives no numbers."
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["summaries"],

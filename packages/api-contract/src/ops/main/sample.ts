@@ -1175,4 +1175,20 @@ export default mainContracts('sample', {
     input: z.strictObject({ tracked_query_id: idSchema }),
     output: trackedQuerySchema,
   }),
+
+  'sample.verdict_set': operation({
+    input: z.strictObject({
+      sample_id: idSchema,
+      named: z.boolean(),
+      named_first: z.boolean(),
+      note: z.string().trim().max(500).optional(),
+    }),
+    output: z.strictObject({
+      sample_id: idSchema,
+      named: z.boolean(),
+      named_first: z.boolean(),
+      named_by: z.literal('person'),
+    }),
+    show: { result: { screen: 'AnswerPrompt', params: {} } },
+  }),
 });

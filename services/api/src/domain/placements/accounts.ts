@@ -7,6 +7,7 @@ import type { ReadContext } from '../../context.ts';
 import { showProfiles } from '../browser/profiles.ts';
 import { showSessions } from '../browser/records.ts';
 import { groupBy } from '../metrics/groups.ts';
+import { codeMailboxesForOwner, codeSenderForVenue } from './code-source.ts';
 import { type AccountRow, pacesOf } from './pace.ts';
 import { newestPlacements } from './placements.ts';
 
@@ -214,7 +215,9 @@ export async function wholeAccount(ctx: ReadContext, row: AccountRow): Promise<F
     .orderBy('number', 'desc')
     .limit(mostHistory)
     .execute();
-  const reports = events.some(({ name }) => name === reportOperation) ? await reportsOf(ctx, row.id) : [];
+  const reports = events.some(({ name }) => name === reportOperation || name === 'account.standing_changed')
+    ? await reportsOf(ctx, row.id)
+    : [];
   const refOf = (event: (typeof events)[number]): ActorRef => ({
     by: event.membership_id,
     via: event.login_id,
@@ -222,8 +225,12 @@ export async function wholeAccount(ctx: ReadContext, row: AccountRow): Promise<F
   });
   const { codes } = refsOf(row);
   const named = await actorsOf(ctx, [codes, ...events.map(refOf)]);
+  const mailboxes = await codeMailboxesForOwner(trx, orgId, row.owner_id);
+  const { sender } = await codeSenderForVenue(trx, row.venue_id);
   return {
     ...shown,
+    has_mailbox: mailboxes.length > 0,
+    has_code_sender: sender !== null,
     code_source_set:
       row.code_source_set_at === null ? null : { by: named(codes), at: row.code_source_set_at },
     codes_28_days: await codesOf(ctx, row.id),
@@ -234,7 +241,7 @@ export async function wholeAccount(ctx: ReadContext, row: AccountRow): Promise<F
       what: event.name,
       by: named(refOf(event)),
       reported:
-        event.name === reportOperation
+        event.name === reportOperation || event.name === 'account.standing_changed'
           ? (reports.find(({ at }) => at.getTime() === event.at.getTime())?.reported ?? null)
           : null,
     })),

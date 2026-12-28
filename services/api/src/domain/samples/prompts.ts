@@ -256,7 +256,7 @@ async function namesOf(
   const found = new Map<string, NamedCount[]>();
   if (rounds.ids.length === 0) return found;
   const { rows } = await sql<NamedCount & { prompt_id: string }>`
-    with counted as (${counted(ctx.orgId, productId, rounds, setting?.country ?? null)})
+    with counted as (${counted(ctx.orgId, productId, rounds, setting?.country ?? null, setting?.place ?? null)})
     select c.prompt_id, p.id as named_product_id, p.name, p.is_ours, count(*)::integer as named,
       count(*) filter (where m."order" = 1)::integer as named_first
     from counted c join answer_mentions m on m.org_id = c.org_id and m.sample_id = c.id
@@ -297,7 +297,7 @@ async function squaresOf(
   const found = new Map<string, ListedPrompt['runs']>();
   if (rounds.ids.length === 0 || promptIds.length === 0) return found;
   const { rows } = await sql<RunRow>`
-    with counted as (${counted(ctx.orgId, productId, rounds, setting?.country ?? null)})
+    with counted as (${counted(ctx.orgId, productId, rounds, setting?.country ?? null, setting?.place ?? null)})
     select c.id, c.prompt_id, c.engine, c.interface, c.state, c.named, c.named_first from counted c
     join sample_rounds r on r.org_id = c.org_id and r.id = c.round_id
     where c.state in ('ok', 'failed') and c.prompt_id = any(${[...promptIds]}::uuid[])
@@ -574,7 +574,7 @@ async function countedRuns(
 ) {
   if (rounds.ids.length === 0) return [];
   const { rows } = await sql<{ id: string; searched: string | null; names_are_read: boolean }>`
-    with counted as (${counted(ctx.orgId, prompt.product_id, rounds, setting?.country ?? null)})
+    with counted as (${counted(ctx.orgId, prompt.product_id, rounds, setting?.country ?? null, setting?.place ?? null)})
     select s.id, s.searched, ${namesAreRead} as names_are_read from counted s where s.prompt_id = ${prompt.id} and s.state = 'ok'
       and s.named is not null and s.interface = 'consumer' and s.engine = any(${pooledEngines}::text[])`.execute(
     ctx.trx,

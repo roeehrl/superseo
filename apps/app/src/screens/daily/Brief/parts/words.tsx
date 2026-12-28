@@ -22,7 +22,7 @@ import {
   Textarea,
   TierTag,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { countWords, type Venue } from './brief.ts';
 
 const { useRead } = screenHooks('Brief');
@@ -103,12 +103,14 @@ export function YourWords({
   venue,
   written,
   onWrite,
+  onBlockedChange,
   tier,
 }: {
   draftId: string;
   venue: Venue | null;
   written: Written;
   onWrite: (written: Written) => void;
+  onBlockedChange?: (reason: string | null) => void;
   tier: string;
 }) {
   const { t, format } = useWords();
@@ -121,6 +123,18 @@ export function YourWords({
       : { draft_id: draftId, body: asked.body, ...(asked.title === '' ? {} : { title: asked.title }) },
     { events: [] },
   );
+  useEffect(() => {
+    if (onBlockedChange === undefined) return;
+    if (read.state !== 'ready') {
+      onBlockedChange(null);
+      return;
+    }
+    const blocking = read.data.problems.find(
+      (problem) =>
+        (problem.check === 'fact_sheet' || problem.check === 'never_say') && problem.level === 'fail',
+    );
+    onBlockedChange(blocking !== undefined ? blocking.reason : null);
+  }, [onBlockedChange, read.state, read.data]);
   const { title, body } = written;
   const most = venue?.fields.title?.characters_most;
   const titleHints = [

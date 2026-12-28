@@ -56,7 +56,7 @@ function ProposeRevisionModalBody({
       onDone(t('revision.propose.done'));
       onClose();
     },
-    thenGo: (created) => go.to('Revision', { revision: created.id }),
+    thenGo: (created) => go('Revision', { revision: created.id }),
   });
 
   const handleClose = () => {

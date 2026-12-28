@@ -43,6 +43,8 @@ export const accountPacingSchema = z.strictObject({
   last_post_at: timestampSchema.nullable(),
   /** "Let the platform post here as me" is on for the whole network, so its pace is half. */
   is_halved: z.boolean(),
+  /** Date until which the account is treated as young for promotional pacing. Null: not young or unknown. */
+  young_until: dateSchema.nullable(),
   /** When it may promote again. Now, where there is room. Null: `held_by` says what comes first. */
   next_free_at: timestampSchema.nullable(),
   held_by: z.array(z.enum(['paused', 'removed', 'stopped', 'restricted', 'too_young', 'share'])),
@@ -127,6 +129,10 @@ const accountFields = {
 export const accountSchema = z.strictObject(accountFields);
 
 export const accountFullSchema = accountSchema.extend({
+  /** Whether the organization has at least one connected mailbox usable for mailbox_rule / both. */
+  has_mailbox: z.boolean(),
+  /** Whether browser_rule.code_sender is configured for mailbox code reading. */
+  has_code_sender: z.boolean(),
   /** Who set where its sign-in codes come from. Null: nobody has. */
   code_source_set: z.strictObject({ by: actorSchema.nullable(), at: timestampSchema }).nullable(),
   /** The sign-in codes of the last 28 days: those that the broker entered, and those a person was asked for. */

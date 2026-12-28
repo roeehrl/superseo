@@ -95,6 +95,15 @@ interface Crawling {
 }
 
 const inMs = (ctx: JobContext, ms: number) => new Date(ctx.clock.now().getTime() + ms);
+const bareHost = (host: string): string => host.toLowerCase().replace(/^www\./, '');
+const isOwnHost = (hosts: readonly string[], address: string): boolean => {
+  const host = new URL(address).host.toLowerCase();
+  const bare = bareHost(host);
+  return hosts.some((known) => {
+    const knownBare = bareHost(known);
+    return bare === knownBare || host.endsWith(`.${knownBare}`) || known.toLowerCase().endsWith(`.${bare}`);
+  });
+};
 
 /** The robots.txt of an address's origin, read once in a crawl. Null: the site closes everything (RFC 9309). */
 async function robotsOf(at: Crawling, address: string): Promise<string | null | Later> {
@@ -106,10 +115,8 @@ async function robotsOf(at: Crawling, address: string): Promise<string | null | 
   if (isLater(page)) return page;
   const text =
     'fault' in page
-      ? page.fault === 'not_allowed'
-        ? ''
-        : null
-      : page.status >= 500
+      ? null
+      : page.status >= 500 || page.status === 429
         ? null
         : page.status < 300
           ? page.text
@@ -273,10 +280,7 @@ async function begin(
     if (answer.status >= 400) throw new SiteDownError(`The site answered ${answer.status}.`);
     const landed = new URL(answer.url).host;
     const own = new URL(home).host;
-    const bare = (host: string) => host.replace(/^www\./, '');
-    const isOwn =
-      bare(landed) === bare(own) || landed.endsWith(`.${bare(own)}`) || own.endsWith(`.${bare(landed)}`);
-    if (!isOwn) throw closed(`The site leads to another one, ${landed}.`);
+    if (!isOwnHost([own], answer.url)) throw closed(`The site leads to another one, ${landed}.`);
     running.site = siteOf(home, answer.url);
     const page = pageOf(waiting, ctx.clock.now(), answer);
     if (page.fault === 'blocked') throw closed('The site asks whether a person is there.');
@@ -352,8 +356,11 @@ async function readOneSitemap(at: Crawling, pages: CrawledPage[]): Promise<Later
   running.sitemaps.push({ url, pages: listed.length, error });
   const known = new Set([...running.sitemaps.map((one) => one.url), ...running.sitemaps_left]);
   for (const more of sitemaps) {
-    const address = URL.parse(more, url)?.href;
-    if (address === undefined || known.has(address)) continue;
+    const parsed = URL.parse(more, url);
+    if (parsed === null || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) continue;
+    if (!isOwnHost(running.site.hosts, parsed.href)) continue;
+    const address = parsed.href;
+    if (known.has(address)) continue;
     if (known.size >= sitemapsMost) {
       running.is_cut = true;
       break;

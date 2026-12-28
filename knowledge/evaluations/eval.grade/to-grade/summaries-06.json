@@ -8,14 +8,14 @@
     "answer": "The panel for Hallgate is wanted, with a limit of $6.00 in 28 days: 24 prompts on 4 engines, 2 runs a week, about $1.30 a round and $5.20 in 28 days.\n\nThe first round can run on Monday 18 January if the person releases the prompts by Sunday.\n\nPrompts 7 and 19 are dropped. The person rewrites prompt 12."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["summaries"],

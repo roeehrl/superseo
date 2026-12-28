@@ -2,7 +2,7 @@
 import { ActAnswer, ListReading, Reading } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { RunsAloneUntil } from '@superseo/screens/records';
+import { RunsAloneUntil, runwayEvents } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import {
   Announce,
@@ -24,7 +24,6 @@ import { useState } from 'react';
 import { type CardActs, StandingCard } from './parts/card.tsx';
 import { type Asked, AskFor, Propose } from './parts/dialogs.tsx';
 import { Kinds, Never, Trips, When, WhoMayGive } from './parts/fixed.tsx';
-import { RunsAloneSummary } from './parts/horizon-text.tsx';
 import { WentOut } from './parts/out.tsx';
 import { refresh, type Standing } from './parts/standing.ts';
 
@@ -61,11 +60,7 @@ function StandingApprovals() {
   const go = useGo();
   const [{ state, product }, setParams] = useParams();
   const tab: Tab = state === 'declined' ? 'ended' : state;
-  const horizon = useRead(
-    'queue.runway_get',
-    {},
-    { events: ['standing.*', 'approval.*', 'task.*', 'pause.*'] },
-  );
+  const horizon = useRead('queue.runway_get', {}, { events: runwayEvents });
   // Resolve the product filter from `product.list`, never from the horizon, so a failed horizon leaves the list working.
   const placed = useProducts();
   const products = placed.state === 'ready' ? placed.data.items : [];
@@ -135,29 +130,33 @@ function StandingApprovals() {
         }
       />
       <Stack gap={12}>
-        <Tabs
-          label={t('standingApprovals.approvals_tabs.label')}
-          flat
-          current="standing"
-          items={[
-            ...approvalTabs.map((one) => ({
-              key: one,
-              label: t(approvalTabWords[one]),
-              href: go.to('Approvals', { state: one, product: product ?? undefined }),
-              anchor: `approvals-tab-${one}`,
-            })),
-            {
-              key: 'standing',
-              label: t('standingApprovals.approvals_tabs.standing'),
-              href: go.to('StandingApprovals', { state, product: product ?? undefined }),
-              anchor: 'approvals-tab-standing',
-              count:
-                counts === undefined
-                  ? undefined
-                  : format.number(counts.active + counts.paused + counts.proposed),
-            },
-          ]}
-        />
+        <Row wrap gap={8} align="center">
+          <Tabs
+            label={t('standingApprovals.approvals_tabs.label')}
+            flat
+            current="standing"
+            items={[
+              ...approvalTabs.map((one) => ({
+                key: one,
+                label: t(approvalTabWords[one]),
+                href: go.to('Approvals', { state: one, product: product ?? undefined }),
+                anchor: `approvals-tab-${one}`,
+              })),
+              {
+                key: 'standing',
+                label: t('standingApprovals.approvals_tabs.standing'),
+                href: go.to('StandingApprovals', { state, product: product ?? undefined }),
+                anchor: 'approvals-tab-standing',
+                count: counts === undefined ? undefined : format.number(counts.active),
+              },
+            ]}
+          />
+          {counts === undefined || counts.proposed === 0 ? null : (
+            <Text size="small" tone="magenta" anchor="standing-proposed">
+              {t('standingApprovals.approvals_tabs.proposed', { count: counts.proposed })}
+            </Text>
+          )}
+        </Row>
         <Row wrap justify="spread">
           <Segments
             label={t('standingApprovals.tabs.label')}
@@ -230,14 +229,7 @@ function StandingApprovals() {
       <Card title={t('standingApprovals.horizon.title')} level={2} anchor="horizon">
         <Stack>
           <Text tone="dim">{t('standingApprovals.horizon.about')}</Text>
-          <Reading read={horizon}>
-            {(data) => (
-              <Stack gap={12}>
-                <RunsAloneSummary data={data} />
-                <RunsAloneUntil data={data} board />
-              </Stack>
-            )}
-          </Reading>
+          <Reading read={horizon}>{(data) => <RunsAloneUntil data={data} board />}</Reading>
         </Stack>
       </Card>
       <MainAside

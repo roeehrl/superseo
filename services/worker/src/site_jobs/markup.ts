@@ -15,6 +15,8 @@ export const markupFactsSchema = z.object({
   headings: z.array(z.string()),
   /** Every canonical address that the page declares. A sound page has one. */
   canonicals: z.array(z.string()),
+  /** Raw `href` values from `<link rel="canonical">` before resolution, so relative canonicals can be flagged. */
+  raw_canonicals: z.array(z.string()).optional(),
   language: z.string().nullable(),
   hreflang: z.array(z.object({ language: z.string(), url: z.string() })),
   /** The words of the robots tags, by whom they are for. */
@@ -29,6 +31,8 @@ export const markupFactsSchema = z.object({
       text: z.string().nullable(),
     }),
   ),
+  /** Result of full-HTML rating honesty inspection (hidden styles, microdata/RDFa, external publisher). */
+  rating_honest: z.object({ claimed: z.boolean(), reason: z.string().nullable() }).optional(),
   links: z.array(z.object({ url: z.string(), text: z.string(), nofollow: z.boolean() })),
   /** Characters of text that a reader sees without scripts. */
   characters: z.int(),
@@ -36,6 +40,8 @@ export const markupFactsSchema = z.object({
   needs_scripts: z.boolean(),
   /** Of the main text and the title, without the parts around it and without dates. */
   content_hash: z.string(),
+  /** Line-preserving visible main text (bounded) for self-ranking list and cross-page similarity checks. */
+  list_text: z.string().optional(),
 });
 export type MarkupFacts = z.infer<typeof markupFactsSchema>;
 
@@ -159,6 +165,115 @@ const parsed = (text: string): { is_valid: boolean; types: string[] } => {
   }
 };
 
+const jsonLdTypesOf = (item: Record<string, unknown>): string[] =>
+  [item['@type']]
+    .flat()
+    .filter((type): type is string => typeof type === 'string')
+    .map((type) => type.replace(/^.*[/:]/, ''));
+
+function collectJsonLdNodes(node: unknown, out: Record<string, unknown>[]): void {
+  if (Array.isArray(node)) {
+    for (const item of node) collectJsonLdNodes(item, out);
+    return;
+  }
+  if (typeof node !== 'object' || node === null) return;
+  const record = node as Record<string, unknown>;
+  out.push(record);
+  for (const value of Object.values(record)) collectJsonLdNodes(value, out);
+}
+
+const styleColour = (style: string, name: string): string | undefined =>
+  new RegExp(`(?:^|;)\\s*${name}\\s*:\\s*([^;!]+)`, 'i').exec(style)?.[1]?.trim().toLowerCase();
+
+function isHiddenStyle(style: string): boolean {
+  if (/display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)/i.test(style))
+    return true;
+  if (/font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|%|pt)?\s*(?:;|!|$)/i.test(style)) return true;
+  if (/(?:text-indent|margin-inline-start|top)\s*:\s*-\d{3,}/i.test(style)) return true;
+  if (/\b(?:left|margin-left)\s*:\s*-\d{3,}/i.test(style)) return true;
+  const ink = styleColour(style, 'color');
+  const paper = styleColour(style, 'background-color') ?? styleColour(style, 'background');
+  return ink !== undefined && ink === paper;
+}
+
+function visibleProseForReviews(html: string): string {
+  const withoutHidden = html
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, ' ')
+    .replace(/<(script|style|template|noscript|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<([a-z][a-z0-9-]*)\b([^>]*)>[\s\S]*?<\/\1\s*>/gi, (whole, _tag: string, attrs: string) => {
+      const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+      const hidden = /(?:^|\s)hidden(?:\s|=|$)/i.test(attrs) || isHiddenStyle(style?.[1] ?? style?.[2] ?? '');
+      return hidden ? ' ' : whole;
+    });
+  return withoutHidden
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const ratingNamePattern = /AggregateRating|aggregateRating|ratingValue|["'](?:[^"']*[:/])?Review["']/;
+const microdataRatingPattern =
+  /\b(?:itemtype|typeof|vocab)\s*=\s*["']?[^"'>]*?(?:AggregateRating|Review)\b|\b(?:itemprop|property)\s*=\s*["']?[^"'>]*?(?:aggregateRating|ratingValue|review)\b/i;
+
+/** Checks structured-data ratings against visible page reviews, external publishers, microdata/RDFa, and invalid JSON-LD. */
+function checkRatingHonesty(
+  html: string,
+  jsonLdBodies: readonly string[],
+): { readonly claimed: boolean; readonly reason: string | null } {
+  const nodes: Record<string, unknown>[] = [];
+  let unreadableRating = false;
+  for (const body of jsonLdBodies) {
+    try {
+      collectJsonLdNodes(JSON.parse(body), nodes);
+    } catch {
+      if (ratingNamePattern.test(body)) unreadableRating = true;
+    }
+  }
+  const ratings = nodes.filter(
+    (item) =>
+      'ratingValue' in item ||
+      jsonLdTypesOf(item).some((type) =>
+        ['AggregateRating', 'Rating', 'EmployerAggregateRating'].includes(type),
+      ),
+  );
+  const reviews = nodes.filter((item) => jsonLdTypesOf(item).includes('Review'));
+  const htmlWithoutJsonLd = html.replace(
+    /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi,
+    ' ',
+  );
+  const microdataClaim = microdataRatingPattern.test(htmlWithoutJsonLd);
+  if (ratings.length === 0 && reviews.length === 0 && !unreadableRating && !microdataClaim) {
+    return { claimed: false, reason: null };
+  }
+  const seen = visibleProseForReviews(htmlWithoutJsonLd);
+  const isReviewShown = (item: Record<string, unknown>): boolean => {
+    const body = item.reviewBody ?? item.description;
+    return typeof body === 'string' && body.trim() !== '' && seen.includes(body.trim().slice(0, 120));
+  };
+  const inlineReviewsShown = [
+    ...htmlWithoutJsonLd.matchAll(
+      /\b(?:itemprop|property)\s*=\s*["']?(?:schema:)?reviewBody\b["']?[^>]*>([^<]{12,})/gi,
+    ),
+  ].some(([, words = '']) => words.trim() !== '' && seen.includes(words.trim().slice(0, 120)));
+  const shown = reviews.some(isReviewShown) || inlineReviewsShown;
+  const every = reviews.every(isReviewShown);
+  const elsewhere = reviews.some((item) => typeof item.publisher === 'object' && item.publisher !== null);
+  if (elsewhere) {
+    return {
+      claimed: true,
+      reason:
+        'The markup carries reviews gathered from another site. Only reviews left on this page may be marked up.',
+    };
+  }
+  if (!shown || !every || unreadableRating) {
+    return {
+      claimed: true,
+      reason: 'The markup states a rating with no visible reviews from users on the page.',
+    };
+  }
+  return { claimed: true, reason: null };
+}
+
 /** Parts that stand around the text of a page, so that a new link in the footer changes no page. */
 const around: ReadonlySet<string> = new Set(['nav', 'footer', 'aside', 'time', 'header']);
 /** What no reader sees as text. */
@@ -216,9 +331,11 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
   const titles: string[] = [];
   const headings: string[] = [];
   const canonicals: string[] = [];
+  const raw_canonicals: string[] = [];
   const hreflang: MarkupFacts['hreflang'] = [];
   const robots: MarkupFacts['robots'] = [];
   const structured: MarkupFacts['structured_data'] = [];
+  const jsonLdBodies: string[] = [];
   const links = new Map<string, MarkupFacts['links'][number]>();
   const marked = { microdata: new Set<string>(), rdfa: new Set<string>() };
   let description: string | null = null;
@@ -248,6 +365,7 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
       if (/^application\/ld\+json/i.test(value('type'))) {
         if (structured.length >= most.structured) return;
         const text = (inner ?? '').trim();
+        jsonLdBodies.push(text);
         structured.push({ form: 'json_ld', ...parsed(text), text: text.slice(0, most.json) });
       } else hasScripts = true;
     } else if (name === 'meta') {
@@ -258,6 +376,8 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
       }
     } else if (name === 'link') {
       const rel = value('rel').toLowerCase().split(/\s+/);
+      const rawHref = attributes.has('href') ? value('href').trim() : '';
+      if (rel.includes('canonical') && rawHref !== '') raw_canonicals.push(rawHref);
       const address = attributes.has('href') ? pageAddress(value('href'), from) : null;
       if (address === null) return;
       if (rel.includes('canonical')) canonicals.push(address);
@@ -284,23 +404,33 @@ export function readMarkup(markup: string, url: string): MarkupFacts {
   }
   const [title = null] = titles;
   const characters = textOf(markup, tags, {}).length;
-  const main = mainText(markup, tags).replace(dates, '').replace(/\s+/g, ' ').trim();
+  const rawMain = mainText(markup, tags);
+  const main = rawMain.replace(dates, '').replace(/\s+/g, ' ').trim();
+  const list_text = rawMain
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line !== '')
+    .join('\n')
+    .slice(0, 12_000);
   return {
     title,
     titles: titles.length,
     description,
     headings,
     canonicals,
+    raw_canonicals,
     language,
     hreflang,
     robots,
     is_noindex: robots.some(({ says }) => /\b(?:noindex|none)\b/.test(says)),
     structured_data: structured,
+    rating_honest: checkRatingHonesty(markup, jsonLdBodies),
     links: [...links.values()],
     characters,
     needs_scripts: characters < littleText && hasScripts,
     content_hash: createHash('sha256')
       .update(`${title ?? ''}\n${main}`)
       .digest('hex'),
+    list_text,
   };
 }

@@ -9,7 +9,7 @@ import { waits } from '../machines/index.ts';
 import { findProduct, mustBeInUse } from '../products/index.ts';
 import { findCampaign } from './campaigns.ts';
 import { present } from './names.ts';
-import { changedLately, judgedDays } from './revision-checks.ts';
+import { changedLately, judgedDays, lineTargetsOf } from './revision-checks.ts';
 import { aboutRevision } from './revisions.ts';
 import { runOf } from './run.ts';
 import { sameWords } from './waiting.ts';
@@ -42,6 +42,15 @@ async function insightsOf(ctx: ReadContext, asked: readonly string[], productId:
 
 async function checkDiff(ctx: ReadContext, diff: RevisionDiff, campaign: { id: string; product_id: string }) {
   const lines = [...diff.added, ...diff.removed, ...diff.changed];
+  const seenTargets = new Set<string>();
+  for (const line of lines) {
+    for (const target of lineTargetsOf(line)) {
+      if (seenTargets.has(target)) {
+        throw refuse.invalid('diff', 'Change only one thing on a page or listing in a single revision.');
+      }
+      seenTargets.add(target);
+    }
+  }
   const venues = present(lines.map(({ venue_id }) => venue_id));
   const tasks = present(lines.map(({ task_id }) => task_id));
   const facts = present(lines.flatMap(({ fact_ids }) => fact_ids));
@@ -134,7 +143,7 @@ export async function proposeRevision(ctx: WriteContext, input: ProposeInput): P
     if (reading === undefined) throw refuse.notFound('reading');
   }
 
-  const about = { id: null, product_id: product.id, campaign_id: campaign.id, subject };
+  const about = { id: null, product_id: product.id, campaign_id: campaign.id, subject, diff };
   const [lately] = await changedLately(ctx, about);
   if (lately !== undefined && !discards_campaign) {
     throw refuse.state(

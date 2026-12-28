@@ -4,7 +4,7 @@
   "name": "Lobsters",
   "url": "https://lobste.rs",
   "hosts": ["lobste.rs"],
-  "listen_route": "api",
+  "listen_route": "by_hand",
   "post_route": "by_hand",
   "reply_route": "by_hand",
   "text_tier": "brief_only",

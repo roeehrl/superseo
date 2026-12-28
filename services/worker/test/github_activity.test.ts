@@ -52,7 +52,8 @@ beforeEach(async () => {
 /** Twenty-eight days with today, and from the day before the newest number afterwards. */
 const first = '2026-12-16T00:00:00Z';
 const later = '2027-01-11T00:00:00Z';
-const quiet = (since = first) => [issuesSince(since, []), discussions(), releases()];
+const ninety = '2026-10-15T00:00:00Z';
+const quiet = (since = first) => [issuesSince(since, []), issuesSince(ninety, []), discussions(), releases()];
 const queue = (product_source_id: string) =>
   world.worker.add(kind, { org_id, product_source_id }, { key: `${kind}:${product_source_id}` });
 const run = async (id: string) => {
@@ -95,6 +96,7 @@ describe('the numbers of a repository', () => {
         pullIssue(14, { pull_request: merged }),
         pullIssue(5, { pull_request: { merged_at: '2026-06-01T09:00:00Z' } }),
       ),
+      issuesSince(ninety, []),
     );
     expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
     const counted = async (metric: string) =>
@@ -194,7 +196,7 @@ describe('the numbers of a repository', () => {
     await world.query(
       sql`update connections set scopes = array['issues:read'] where id = ${world.connection_id}`,
     );
-    world.github.put(issuesSince(first, []), releases());
+    world.github.put(issuesSince(first, []), issuesSince(ninety, []), releases());
     expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
     expect(world.github.askedFor('graphql')).toEqual([]);
     await world.query(
@@ -224,6 +226,7 @@ describe('conversations that wait for an answer', () => {
         discussion(21, { createdAt: yesterday, updatedAt: yesterday, comments: { totalCount: 0 } }),
         discussion(22, { createdAt: yesterday, updatedAt: yesterday, isAnswered: true }),
       ),
+      issuesSince(ninety, []),
       releases(),
     );
     expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
@@ -268,6 +271,7 @@ describe('conversations that wait for an answer', () => {
     world.github.put(
       issuesSince(first, [issue(12, { ...recent, comments: 1 })]),
       ...whole(12, issue(12, recent), { comments: [theirs] }),
+      issuesSince(ninety, []),
       discussions(),
       releases(),
     );
@@ -483,7 +487,7 @@ describe('an entry on a list that nobody reported', () => {
     await run(source_id);
     expect(await world.find('tasks', task_id)).toMatchObject({ state: 'needs_person' });
     world.app.clock.advance(day + hour);
-    world.github.put(...quiet(later));
+    world.github.put(...quiet(later), issuesSince('2026-10-16T00:00:00Z', []));
     await run(source_id);
     const ended = (await world.find('tasks', task_id)) as Row;
     expect(ended).toMatchObject({ state: 'not_posted' });
@@ -556,7 +560,11 @@ describe('an entry on a list, where more is waiting', () => {
     await work(world, 'sweep.timers');
     world.app.clock.advance(day);
     // The sweep queues the reading of the day too.
-    world.github.put(...quiet(later), ...quiet('2027-01-12T00:00:00Z'));
+    world.github.put(
+      ...quiet(later),
+      ...quiet('2027-01-12T00:00:00Z'),
+      issuesSince('2026-10-16T00:00:00Z', []),
+    );
     await world.worker.add('sweep.timers');
     await work(world, 'sweep.timers');
     expect(await world.find('tasks', task.id)).toMatchObject({ state: 'not_posted' });

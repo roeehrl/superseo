@@ -95,7 +95,16 @@ export function createTask(definition: AnyJob, options: RunnerOptions): Task {
       },
     });
     const ctx = createJobContext(services, { kind, jobId, attempt, signal: helpers.abortSignal });
-    const log = withFields(services.log, { job: jobId, kind, org_id: orgId, try: attempt });
+    const traceId = span.context?.traceId ?? parent?.traceId ?? null;
+    const log = withFields(services.log, {
+      service: 'worker',
+      job: jobId,
+      kind,
+      org_id: orgId,
+      try: attempt,
+      trace_id: traceId,
+      release: services.config.api.values.RELEASE,
+    });
     const began = clock.now().getTime();
     const end = (outcome: JobEnd['outcome'], next: Date | null = null, spanError?: string) => {
       span.setAttribute('superseo.outcome', spanOutcomeOf(outcome));

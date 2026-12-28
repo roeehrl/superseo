@@ -31,10 +31,12 @@ const { useRead, useAct } = screenHooks('ProductAssets');
 
 export function AssetDetailModal({
   assetId,
+  isArchived = false,
   onClose,
   onDone,
 }: {
   assetId: string;
+  isArchived?: boolean;
   onClose: () => void;
   onDone: (says: string) => void;
 }) {
@@ -92,6 +94,8 @@ export function AssetDetailModal({
             input={{ asset_id: assetId }}
             label={t('productAssets.remove')}
             kind="danger"
+            disabled={isArchived}
+            reason={isArchived ? t('productAssets.archived.about') : undefined}
             anchor="asset-remove"
           />
         </>
@@ -192,6 +196,7 @@ export function AssetDetailModal({
                     <Checkbox
                       checked={seenChecked}
                       onChange={setSeenChecked}
+                      disabled={isArchived}
                       label={t('productAssets.detail.confirm_seen')}
                       anchor="demo-seen-check"
                     />
@@ -202,7 +207,8 @@ export function AssetDetailModal({
                         asset_id: asset.id,
                         demo_data_seen: true,
                       }}
-                      disabled={!seenChecked}
+                      disabled={isArchived || !seenChecked}
+                      reason={isArchived ? t('productAssets.archived.about') : undefined}
                       label={t('productAssets.detail.mark_seen')}
                       size="small"
                       anchor="demo-seen-submit"

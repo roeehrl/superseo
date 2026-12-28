@@ -41,17 +41,38 @@ export const reading = mainPart(contracts, {
         conditions.push(sql`exists (select from mail_messages m
           where m.org_id = t.org_id and m.thread_id = t.id and m.direction = 'inbound')`);
       }
-      const base = sql`from mail_threads t join leads l on l.org_id = t.org_id and l.id = t.lead_id
+      const base = sql`from mail_threads t
+        join leads l on l.org_id = t.org_id and l.id = t.lead_id
+        left join lateral (
+          select m.is_complaint, m.reply_detail, m.is_hostile
+          from mail_messages m
+          where m.org_id = t.org_id and m.thread_id = t.id and m.direction = 'inbound'
+          order by m.happened_at desc, m.id desc limit 1
+        ) latest on true
         where ${sql.join(conditions, sql` and `)}`;
+      const complaintFlag = sql`(coalesce(latest.is_complaint, false) or latest.reply_detail = 'complaint')`;
+      const hostileFlag = sql`coalesce(latest.is_hostile, false)`;
       const kinds = input.kinds === undefined ? sql`true` : sql`t.reply_kind = any(${input.kinds}::text[])`;
       const states = input.states === undefined ? sql`true` : sql`t.state = any(${input.states}::text[])`;
+      const complaint =
+        input.is_complaint === undefined ? sql`true` : sql`${complaintFlag} = ${input.is_complaint}`;
+      const hostile = input.is_hostile === undefined ? sql`true` : sql`${hostileFlag} = ${input.is_hostile}`;
       const { rows } = await sql<ThreadRow & { place_at: Date }>`
         select * from (select t.*, date_trunc('milliseconds', coalesce(t.last_message_at, t.created_at))
-            + ${groups} * interval '1000 years' as place_at ${base} and ${kinds} and ${states}) found
+            + ${groups} * interval '1000 years' as place_at ${base} and ${kinds} and ${states} and ${complaint} and ${hostile}) found
         where ${isAfter('found.place_at', 'found.id', readCursor(input.cursor))}
         order by found.place_at desc, found.id desc limit ${input.limit + 1}`.execute(ctx.trx);
-      const counted = await sql<{ state: string; reply_kind: string | null; threads: number }>`
-        select t.state, t.reply_kind, count(*)::int as threads ${base}
+      const counted = await sql<{
+        state: string;
+        reply_kind: string | null;
+        threads: number;
+        complaint: number;
+        hostile: number;
+      }>`
+        select t.state, t.reply_kind, count(*)::int as threads,
+          count(*) filter (where ${complaintFlag})::int as complaint,
+          count(*) filter (where ${hostileFlag})::int as hostile
+        ${base}
         group by t.state, t.reply_kind`.execute(ctx.trx);
       const total = (key: 'state' | 'reply_kind') => {
         const held = new Map<string | null, number>();
@@ -73,6 +94,8 @@ export const reading = mainPart(contracts, {
           by_kind: countAll(replyKindSchema.options, byKind),
           not_sorted: byKind.get(null) ?? 0,
           by_state: countAll(mailThreadStateSchema.options, total('state')),
+          complaint: counted.rows.reduce((all, row) => all + row.complaint, 0),
+          hostile: counted.rows.reduce((all, row) => all + row.hostile, 0),
         },
       };
     },

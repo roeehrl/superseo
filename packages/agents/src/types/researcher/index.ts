@@ -109,9 +109,16 @@ export default defineAgentType({
   phases: () => [
     {
       task: 'researcher.search',
+      mayShadow: true,
       start: 'Search and read. Write down what each page says, with its address.',
     },
-    { task: 'researcher.report', tools: 'none', result: 'report', start: 'Write the report.' },
+    {
+      task: 'researcher.report',
+      tools: 'none',
+      result: 'report',
+      mayShadow: true,
+      start: 'Write the report.',
+    },
   ],
   results: { report: resultOf({ schema: reportSchema }) },
 });

@@ -12,6 +12,7 @@ import {
   Field,
   Input,
   Link,
+  Mono,
   Note,
   Row,
   Stack,
@@ -203,6 +204,14 @@ export function PlanItemsBySurface({
                           {item.reason}
                         </Text>
                         <Row gap={6} wrap>
+                          {item.playbook_key !== null && item.playbook_row_version !== null ? (
+                            <Mono size="tiny" tone="faint">
+                              {t('onboard4Plan.items.playbook', {
+                                key: item.playbook_key,
+                                version: item.playbook_row_version,
+                              })}
+                            </Mono>
+                          ) : null}
                           {evidenceWord !== null ? (
                             knowledgeWay.href !== undefined ? (
                               <Link href={knowledgeWay.href}>

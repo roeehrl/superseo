@@ -16,9 +16,23 @@ export function daysInWindow(window: { readonly from: string; readonly to: strin
   return Math.round((to - from) / 86_400_000) + 1;
 }
 
-/** Convert a Numbers window to a screen window that supports 28d/prev/6w only. */
-export const narrowWindow = (window: NumbersWindow): '28d' | 'prev' | '6w' | `${string}..${string}` =>
-  window === '12w' ? '6w' : window;
+/** Convert a Numbers window to a screen window, preserving 12w as an explicit 84-day `from..to` range. */
+export function narrowWindow(
+  window: NumbersWindow,
+  range?: { readonly from: string; readonly to: string } | null,
+  nowMs?: number,
+): '28d' | 'prev' | '6w' | `${string}..${string}` {
+  if (window !== '12w') return window;
+  if (range !== null && range !== undefined) return `${range.from}..${range.to}`;
+  if (nowMs !== undefined && Number.isFinite(nowMs)) {
+    const dayMs = 86_400_000;
+    const endMs = nowMs - dayMs;
+    const from = new Date(endMs - 83 * dayMs).toISOString().slice(0, 10);
+    const to = new Date(endMs).toISOString().slice(0, 10);
+    return `${from}..${to}`;
+  }
+  return '6w';
+}
 
 export const surfaceOrder = [
   'search',
@@ -34,7 +48,7 @@ export type MatrixSurface = (typeof surfaceOrder)[number];
 export const primaryMetricBySurface: Readonly<Record<MatrixSurface, readonly string[]>> = {
   search: ['search.clicks'],
   answers: ['answers.named'],
-  stores: ['appstore.first_downloads', 'play.installs'],
+  stores: ['appstore.first_downloads', 'play.installs', 'cws.installs'],
   oss: ['github.stars'],
   communities: ['conversations.started'],
   outreach: ['conversations.started'],
@@ -104,13 +118,13 @@ export const lowerIsBetter = new Set([
   'ops.request_wait_hours',
 ]);
 
-/** Whether a product type typically has this surface. */
+/** Whether a product type typically has this surface (mirrors backend surfacesOf). */
 export function hasSurface(product: Product, surface: MatrixSurface): boolean {
   const type = product.type;
   if (type === null) return surface === 'search' || surface === 'answers' || surface === 'site';
-  if (surface === 'stores') return type === 'store_app' || type === 'browser_extension';
+  if (surface === 'stores')
+    return type === 'store_app' || type === 'browser_extension' || type === 'desktop_plugin';
   if (surface === 'oss') return type === 'open_source';
-  if (surface === 'outreach') return type === 'business_platform' || type === 'appliance';
   return true;
 }
 

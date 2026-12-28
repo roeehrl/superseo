@@ -118,9 +118,9 @@ const lastTries = (call: OrgCall, query: TrackedQuery): Promise<Before[]> =>
     .execute();
 
 const dayOf = (at: Date, { time_zone }: TrackedQuery): string => localTime(at, time_zone).date;
-/** Two readings below the first ten say the same, because no place is told there. */
-const placeOf = ({ position }: Pick<Reading, 'position'>): number | null =>
-  position !== null && position <= firstPage ? position : null;
+/** Two web readings below the first ten say the same; store ranks track the full position (11 §5.2). */
+const placeOf = ({ position }: Pick<Reading, 'position'>, isStore: boolean): number | null =>
+  isStore ? position : position !== null && position <= firstPage ? position : null;
 
 export interface Standing {
   /** It was read today already, so this run has nothing to do. */
@@ -187,13 +187,14 @@ export async function keepReading(
   const good = allTries.filter(({ state, flagged }) => state === 'ok' && !flagged);
   const shown = good.find(({ confirmed }) => confirmed);
   const [last] = good;
-  const place = placeOf(reading);
-  const differs = shown === undefined || placeOf(shown) !== place;
+  const isStore = query.source_id !== null;
+  const place = placeOf(reading, isStore);
+  const differs = shown === undefined || placeOf(shown, isStore) !== place;
   // The reading of the last days that waits for this one.
   const waiting =
     last !== undefined && !last.confirmed && dayOf(last.sampled_at, query) < today ? last : undefined;
-  const isSecondDay = waiting !== undefined && placeOf(waiting) === place;
-  const direction = shown === undefined ? null : directionOf(placeOf(shown), place);
+  const isSecondDay = waiting !== undefined && placeOf(waiting, isStore) === place;
+  const direction = shown === undefined ? null : directionOf(placeOf(shown, isStore), place);
   const stronger =
     direction === null || shown === undefined || moved === undefined ? null : await moved(shown.sampled_at);
   const flagged = stronger !== null && stronger !== direction;
@@ -201,12 +202,13 @@ export async function keepReading(
   // A reading that was itself taken because the one before differed is not followed by another.
   const isAgain = waiting !== undefined && dayOf(waiting.sampled_at, query) === addDays(today, -1);
 
+  const inTop10 = reading.position !== null && reading.position <= firstPage;
   const sample_id = await insert(call, { ports, ids }, query, how, {
     to: 'ok',
     set: {
-      in_top10: place !== null,
+      in_top10: inTop10,
       position: reading.position,
-      low_confidence: reading.position !== null && place === null,
+      low_confidence: reading.position !== null && !inTop10,
       result_url: reading.result_url,
       ai_overview_shown: reading.ai_overview_shown,
       approximate: reading.approximate ?? false,

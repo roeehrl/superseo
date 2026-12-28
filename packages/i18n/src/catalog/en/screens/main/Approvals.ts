@@ -46,7 +46,6 @@ export default screenWords('Approvals', {
   'empty.product': 'There is nothing here for {product}. Another product may have something.',
 
   // A card
-  'card.waits': 'Waiting for you',
   'card.expires': 'expires {at}',
   'card.why': 'Why it asks you: {says}',
   'card.never_standing': 'This kind always asks for a yes of its own.',

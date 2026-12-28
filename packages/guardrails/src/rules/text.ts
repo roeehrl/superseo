@@ -365,6 +365,10 @@ const votes: readonly RegExp[] = [
   /\b(?:an?|your|every|each|any|some)\s+(?:up-?votes?|votes?|stars?)\b[^.!?\n]{0,40}\b(?:would (?:mean|help|make|be|go)|helps?(?=\s*(?:[,.!?\n]|$)|\s+(?:us|me|a lot|so much|out))|means? (?:the world|a lot|so much|everything|a ton)|goes? a long way|counts|matters|makes? (?:my|our) day)[^.!?\n]*/gi,
   /\bsupport us on (?:product hunt|hacker news|github|hn)\b[^.!?\n]*/gi,
   /\b(?:up-?votes?|votes?|stars?) (?:are |is )?(?:welcome|appreciated)\b[^.!?\n]*/gi,
+  // Asking people to comment is banned on Hacker News (13 section 5.6, section 5.11 Show HN).
+  /\b(?:please|kindly|could you|can you|would you|will you|don['’]t forget to|remember to|be sure to|make sure to|help us (?:by|with)|i(?:['’]d| would) love (?:it if you|for you to))\b[^.!?\n]{0,40}\bcomments?\b[^.!?\n]{0,30}\b(?:on\s+)?(?:(?:our|my|the|this)\s+)?(?:hacker news|show hn|hn)\b[^.!?\n]*/gi,
+  /\b(?:drop|leave|post|add)\s+(?:a|an|your|some|us\s+a)?\s*comments?\b[^.!?\n]{0,30}\b(?:on|at)\s+(?:(?:our|my|the|this)\s+)?(?:hacker news|show hn|hn)\b[^.!?\n]*/gi,
+  /(?:^|[.!?,;:\n–—]\s*|\b(?:go|and|then|just|or|also)\s+)comment\s+on\s+(?:(?:our|my|the|this)\s+)?(?:hacker news|show hn|hn)\b[^.!?\n]*/gi,
 ];
 
 /**

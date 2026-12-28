@@ -284,7 +284,7 @@ async function install(desk: GateDesk, task: GatedTask, tag: string | null): Pro
   if (tag === null) return noTag;
   const paths = await desk.trx
     .selectFrom('install_paths')
-    .select(['name', 'tested_systems'])
+    .select(['name', 'state', 'tested_systems'])
     .where('org_id', '=', desk.orgId)
     .where('product_id', '=', task.product_id)
     .where('install_line', '!=', '')
@@ -292,14 +292,20 @@ async function install(desk: GateDesk, task: GatedTask, tag: string | null): Pro
     .execute();
   if (paths.length === 0) return { state: 'not_met', evidence: 'There is no install line.' };
   // A test that does not say which release it ran on proves nothing about this one.
-  const tested = paths.map(({ name, tested_systems }) => ({
+  const tested = paths.map(({ name, state, tested_systems }) => ({
     name,
+    state,
     systems: z
       .array(z.unknown())
       .parse(tested_systems)
       .flatMap((value) => testedSystemSchema.safeParse(value).data ?? [])
       .filter((one) => one.tag === tag),
   }));
+  for (const { name, state, systems } of tested) {
+    const failed = systems.find(({ result }) => result === 'failed');
+    if (failed !== undefined) return { state: 'failed', evidence: `${name} failed on ${failed.system}.` };
+    if (state === 'broken') return { state: 'failed', evidence: `${name} is broken.` };
+  }
   const good = tested.find(
     ({ systems }) =>
       systems.every(({ result }) => result === 'passed') &&
@@ -310,10 +316,6 @@ async function install(desk: GateDesk, task: GatedTask, tag: string | null): Pro
       state: 'met',
       evidence: `${good.name} installs ${tag} on ${good.systems.map(({ system }) => system).join(', ')}.`,
     };
-  }
-  for (const { name, systems } of tested) {
-    const failed = systems.find(({ result }) => result === 'failed');
-    if (failed !== undefined) return { state: 'failed', evidence: `${name} failed on ${failed.system}.` };
   }
   return { state: 'not_met', evidence: `No install line was tested on three systems on ${tag}.` };
 }

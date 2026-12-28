@@ -18,6 +18,7 @@
     "required": true,
     "how": "Say that the text was made or changed with AI, with a tag or in words."
   },
+  "tags": ["Brand Affiliate"],
   "account_gates": {
     "age_days": "unknown",
     "karma": "unknown",

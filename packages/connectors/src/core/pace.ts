@@ -11,6 +11,8 @@ import { ConnectorError } from './errors.ts';
 
 export interface ProviderLimit extends RateLimit {
   readonly scope: 'connection' | 'host' | 'app';
+  /** True: consumed only by content-creation/write requests (`writes_content: true`). */
+  readonly writes_only?: true;
 }
 
 export interface PaceOptions {
@@ -29,32 +31,40 @@ export interface PaceOptions {
 }
 
 /** Every bucket a request takes from. */
-function withShares(options: PaceOptions): { limit: RateLimit; who: string }[] {
+function withShares(options: PaceOptions): { limit: RateLimit; who: string; writes_only: boolean }[] {
   const { provider, limits, orgId, connectionId, host, quota_shares = {} } = options;
   const share = quota_shares[orgId];
   const part = typeof share === 'number' && share > 0 && share <= 100 ? share / 100 : null;
-  return limits.flatMap(({ scope, ...limit }) => {
+  return limits.flatMap(({ scope, writes_only = false, ...limit }) => {
     const named = { ...limit, name: `${provider}.${limit.name}` };
-    if (scope === 'connection') return [{ limit: named, who: `connection:${connectionId ?? orgId}` }];
-    if (scope === 'host') return [{ limit: named, who: `host:${host}` }];
-    const whole = { limit: named, who: `app:${provider}` };
+    if (scope === 'connection')
+      return [{ limit: named, who: `connection:${connectionId ?? orgId}`, writes_only }];
+    if (scope === 'host') return [{ limit: named, who: `host:${host}`, writes_only }];
+    const whole = { limit: named, who: `app:${provider}`, writes_only };
     if (part === null) return [whole];
     const amount = Math.max(1, Math.floor(limit.amount * part));
     const burst = limit.burst === undefined ? {} : { burst: Math.max(1, Math.floor(limit.burst * part)) };
     // The share first: an organization that used it up takes nothing from the others.
     return [
-      { limit: { ...named, name: `${named.name}.share`, amount, ...burst }, who: `org:${orgId}` },
+      {
+        limit: { ...named, name: `${named.name}.share`, amount, ...burst },
+        who: `org:${orgId}`,
+        writes_only,
+      },
       whole,
     ];
   });
 }
 
-export function createPace(options: PaceOptions): (signal?: AbortSignal) => Promise<void> {
+export function createPace(
+  options: PaceOptions,
+): (signal?: AbortSignal, kind?: 'all' | 'write') => Promise<void> {
   const { rates, clock, provider, name, longest_wait_ms = 30_000 } = options;
   const buckets = withShares(options);
-  return async (signal) => {
+  return async (signal, kind = 'all') => {
     let waited = 0;
-    for (const { limit, who } of buckets) {
+    for (const { limit, who, writes_only } of buckets) {
+      if (writes_only && kind !== 'write') continue;
       for (;;) {
         const taken = await rates.take(limit, who);
         if (taken.ok) break;

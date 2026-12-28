@@ -10,6 +10,7 @@
  * A review is somebody else's text. It is kept as data and is never put into a sentence of ours.
  */
 import { actOf, follow } from '@superseo/api/domain/release/desk';
+import { raiseTask } from '@superseo/api/machines';
 import { storeName } from '@superseo/api/stores';
 import { isConnectorError } from '@superseo/connectors';
 import { sql } from 'kysely';
@@ -478,7 +479,26 @@ export async function readReviews(ctx: JobContext, of: ListingPayload): Promise<
     for (let at = 0; at < inOrder.length; at += atOnce) {
       await ctx.inOrg(of.org_id, (call) => keep(ctx, call, listing, inOrder.slice(at, at + atOnce)));
     }
-    await ctx.inOrg(of.org_id, (call) => closeGaps(call, listing, kind, from));
+    await ctx.inOrg(of.org_id, async (call) => {
+      await closeGaps(call, listing, kind, from);
+      if (listing.store !== 'google_play') return;
+      const openTasks = await call.trx
+        .selectFrom('tasks')
+        .select('id')
+        .where('org_id', '=', of.org_id)
+        .where('kind', '=', 'measure.repair')
+        .where('record_kind', '=', 'product_source')
+        .where('record_id', '=', listing.id)
+        .where('state', 'in', ['scheduled', 'preparing', 'needs_person', 'held'])
+        .execute();
+      for (const task of openTasks) {
+        await follow(actOf(call), 'tasks', task.id, {
+          from: ['scheduled', 'preparing', 'needs_person', 'held'],
+          to: 'done',
+          event: 'task.done',
+        });
+      }
+    });
     await sortReviews(ctx, of.org_id, listing);
     return undefined;
   });
@@ -500,5 +520,15 @@ export async function reviewsUnread(ctx: JobContext, of: ListingPayload, error: 
       expires_after_days: apiKeepsDays,
     },
     'The reviews of Google Play were not read, and it forgets them after a week',
+  );
+  await ctx.inOrg(of.org_id, (call) =>
+    raiseTask(call, {
+      product_id: listing.product_id,
+      kind: 'measure.repair',
+      title: 'Restore Google Play review collection',
+      reason:
+        'Google Play reviews could not be read today. Google Play forgets reviews 7 days after their last change, and the reply window closes with them. Check the Google Play connection.',
+      record: { kind: 'product_source', id: listing.id },
+    }),
   );
 }

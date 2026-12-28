@@ -15,7 +15,6 @@ import {
 } from '@superseo/browser-protocol';
 import { type JsonObject, json, type Trx } from '@superseo/db';
 import { type Challenge, mayFillFromVault, stepForChallenge } from '@superseo/guardrails/browser';
-import { browserRuleShape } from '@superseo/guardrails/shapes';
 import { readLog, readWholeLog, wholeLineSchema } from '../domain/browser/action-log.ts';
 import { type BrokerPlace, browserChannels } from '../domain/browser/brokers.ts';
 import { keepCapture, waitingCapture } from '../domain/browser/captures.ts';
@@ -32,6 +31,7 @@ import {
   loseSignIn,
   storeRecording,
 } from '../domain/browser/session-ends.ts';
+import { codeMailboxesForOwner, codeSenderForVenue } from '../domain/placements/code-source.ts';
 import { markVaultEntryUsed } from '../domain/secrets/vault.ts';
 import { channelOn } from '../hub/bus.ts';
 import { namedBy } from '../pipeline/who.ts';
@@ -197,30 +197,30 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
   };
 
   /** The one fixed rule that reads a code from the account's connected mailbox. No model is near (D62). */
-  async function mailedCode(orgId: string, session: SessionRow, origin: string, askedAt: string) {
+  async function mailedCode(
+    orgId: string,
+    session: SessionRow,
+    origin: string,
+    askedAt: string,
+  ): Promise<string | null | undefined> {
     const found = await inOrg(parts, orgId, async ({ trx }) => {
-      const venue = await trx
+      const account = await trx
         .selectFrom('accounts')
-        .innerJoin('venues', 'venues.id', 'accounts.venue_id')
-        .select('venues.browser_rule')
-        .where('accounts.org_id', '=', orgId)
-        .where('accounts.id', '=', session.account_id)
-        .executeTakeFirst();
-      const rule = browserRuleShape.safeParse(venue?.browser_rule ?? {});
-      const mailboxes = await trx
-        .selectFrom('connections')
-        .select('id')
+        .select(['owner_id', 'venue_id'])
         .where('org_id', '=', orgId)
-        .where('provider', '=', 'gmail')
-        .where('state', 'in', ['healthy', 'degraded'])
-        .orderBy('connected_at')
-        .execute();
-      return { sender: rule.success ? rule.data.code_sender : null, mailboxes };
+        .where('id', '=', session.account_id)
+        .executeTakeFirst();
+      if (account === undefined) return { sender: null, mailboxes: [] };
+      const { sender } = await codeSenderForVenue(trx, account.venue_id);
+      const mailboxes = await codeMailboxesForOwner(trx, orgId, account.owner_id);
+      return { sender, mailboxes };
     });
     const { sender, mailboxes } = found;
     if (sender === null) return null;
+    let sawUnparseable = false;
     for (const { id } of mailboxes) {
       let code: unknown;
+      let matched = false;
       try {
         const { answer } = await ports.connectors.host.read(orgId, {
           provider: 'gmail',
@@ -228,32 +228,42 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
           method: 'sign_in_code',
           args: { sender, asked_at: askedAt },
         });
+        matched = Reflect.get(answer as object, 'found') === true;
         code = Reflect.get(answer as object, 'code');
       } catch (error) {
         if (!(error instanceof RefusedError))
           log.warn({ error }, 'A mailbox was not read for a sign-in code');
         continue;
       }
-      if (typeof code !== 'string' || code === '') continue;
-      await inOrg(parts, orgId, (call) =>
-        call.trx
-          .insertInto('access_log')
-          .values({
-            org_id: orgId,
-            kind: 'sign_in_code',
-            subject: sender,
-            account_id: session.account_id,
-            site: origin,
-            reason: `A sign-in code was read by rule from ${sender}`,
-            record_kind: 'browser_session',
-            record_id: session.id,
-            ...namedBy(call.caller),
-          })
-          .execute(),
-      );
-      return code;
+      const codeText = typeof code === 'string' && code !== '' ? code : null;
+      if (matched || codeText !== null) {
+        await inOrg(parts, orgId, (call) =>
+          call.trx
+            .insertInto('access_log')
+            .values({
+              org_id: orgId,
+              kind: 'sign_in_code',
+              subject: sender,
+              account_id: session.account_id,
+              site: origin,
+              reason:
+                codeText !== null
+                  ? `A sign-in code was read by rule from ${sender}`
+                  : `A matching sign-in email from ${sender} was read by rule, without a usable code`,
+              record_kind: 'browser_session',
+              record_id: session.id,
+              ...namedBy(call.caller),
+            })
+            .execute(),
+        );
+      }
+      if (codeText === null) {
+        if (matched) sawUnparseable = true;
+        continue;
+      }
+      return codeText;
     }
-    return undefined;
+    return sawUnparseable ? null : undefined;
   }
 
   /**
@@ -454,11 +464,26 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
           from: 'nobody',
           reason: tries >= sessionLimits.code_tries_most ? 'code_refused' : 'code_without_source',
         } as const;
-        const step = stepForChallenge(asks_for satisfies Challenge, {
-          code_source: read.source as Parameters<typeof stepForChallenge>[1]['code_source'],
+        const codeSource = read.source as Parameters<typeof stepForChallenge>[1]['code_source'];
+        let step = stepForChallenge(asks_for satisfies Challenge, {
+          code_source: codeSource,
           tries,
           platform_sign_in: read.platform_sign_in,
         });
+        // Ruling #2: for `both`, allow falling back once to the untried second source (never retry same source).
+        if (
+          step === 'hand_off' &&
+          read.platform_sign_in &&
+          codeSource === 'both' &&
+          tries === 1 &&
+          tries < sessionLimits.code_tries_most
+        ) {
+          if (asks_for === 'mail_code' && handed.count >= 1 && seed !== undefined) {
+            step = 'authenticator';
+          } else if (asks_for === 'authenticator_code' && handed.count === 0 && entries.length > 0) {
+            step = 'mailbox_rule';
+          }
+        }
         if (step === 'authenticator') {
           return seed === undefined ? nobody : { from: 'authenticator', vault_entry_id: seed.id };
         }

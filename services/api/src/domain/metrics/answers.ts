@@ -8,28 +8,30 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { citesOwnPage } from '../samples/own-pages.ts';
 import { namesAreRead } from '../samples/window.ts';
-import { drawAgain, type Range, wilson } from './chance.ts';
+import { drawAgain, type Range, rateDifference, wilson } from './chance.ts';
 import { groupBy } from './groups.ts';
 
 export const isOfAnswers = (metric: string): boolean => metric.startsWith('answers.');
 
 /** What a share of answers can be split by. */
-export const answerDimensions = ['engine', 'prompt', 'need', 'country', 'host', 'product'] as const;
+export const answerDimensions = ['engine', 'prompt', 'need', 'country', 'place', 'host', 'product'] as const;
 /** Each site and each product has a share of its own, always. */
 export const itemDimension: Readonly<Record<string, 'host' | 'product'>> = {
   'answers.sources': 'host',
   'answers.others': 'product',
 };
 
-/** One engine's answers to one prompt in one country on one day. */
+/** One engine's answers to one prompt in one country and place on one day. */
 export interface AnswerRow {
   readonly product_id: string;
   readonly engine: string;
   readonly prompt: string;
   readonly need: string;
   readonly country: string;
+  readonly place: string;
   readonly day: string;
   readonly answers: number;
+  readonly names_read_answers?: number;
   readonly named: number;
   readonly named_first: number;
   readonly cited: number;
@@ -41,8 +43,9 @@ export interface AnswerRow {
 }
 
 /**
- * The good answers that the headline counts: scheduled ones, to prompts that do not name the product. One whose
- * names nobody has read yet is no answer that leaves the product out, so it waits.
+ * The good answers that the headline counts: scheduled ones, to prompts that do not name the product. A clear
+ * pass-1 match stands even if pass 2 fails (`s.named is not null`); pass-2-only metrics (`answers.named_first`,
+ * `answers.others`) restrict to `names_read_answers`.
  */
 export async function answerRows(
   trx: Trx,
@@ -53,40 +56,43 @@ export async function answerRows(
   const { rows } = await sql<AnswerRow>`
     with good as (
       select s.id, s.sampled_at, s.product_id, s.engine, s.prompt_id as prompt, p.need,
-        coalesce(s.setting ->> 'country', '') as country, (s.sampled_at at time zone ${timeZone})::date as day,
-        s.named, s.named_first, s.searched,
+        coalesce(s.setting ->> 'country', '') as country, coalesce(s.setting ->> 'place', '') as place,
+        (s.sampled_at at time zone ${timeZone})::date as day,
+        s.named, s.named_first, s.searched, ${namesAreRead} as names_are_read,
         ${citesOwnPage} as cited
       from samples s join prompts p on p.org_id = s.org_id and p.id = s.prompt_id
       where s.org_id = ${orgId} and s.product_id = any(${[...productIds]}::uuid[]) and s.kind = 'ai_answer'
         and s.state = 'ok' and s.in_headline and s.interface = 'consumer' and p.kind <> 'brand'
-        and ${namesAreRead}
+        and s.named is not null
         and (s.sampled_at at time zone ${timeZone})::date between ${days.from}::date and ${days.to}::date)
     , cells as (
-      select product_id, engine, prompt, need, country, day, count(*)::integer as answers,
+      select product_id, engine, prompt, need, country, place, day, count(*)::integer as answers,
+        (count(*) filter (where names_are_read))::integer as names_read_answers,
         (count(*) filter (where named))::integer as named,
-        (count(*) filter (where named_first))::integer as named_first,
+        (count(*) filter (where names_are_read and named_first))::integer as named_first,
         (count(*) filter (where cited))::integer as cited,
         (count(*) filter (where searched = 'no'))::integer as no_search, max(sampled_at) as last_at
-      from good group by product_id, engine, prompt, need, country, day)
+      from good group by product_id, engine, prompt, need, country, place, day)
     , hosts as (
-      select product_id, engine, prompt, need, country, day, jsonb_object_agg(host, n) as hosts from (
-        select g.product_id, g.engine, g.prompt, g.need, g.country, g.day, c.host,
+      select product_id, engine, prompt, need, country, place, day, jsonb_object_agg(host, n) as hosts from (
+        select g.product_id, g.engine, g.prompt, g.need, g.country, g.place, g.day, c.host,
           count(distinct g.id)::integer as n
         from good g join answer_citations c on c.org_id = ${orgId} and c.sample_id = g.id
           and c.sampled_at = g.sampled_at
-        group by 1, 2, 3, 4, 5, 6, 7) h group by 1, 2, 3, 4, 5, 6)
+        group by 1, 2, 3, 4, 5, 6, 7, 8) h group by 1, 2, 3, 4, 5, 6, 7)
     , products as (
-      select product_id, engine, prompt, need, country, day, jsonb_object_agg(name, n) as products from (
-        select g.product_id, g.engine, g.prompt, g.need, g.country, g.day, o.name,
+      select product_id, engine, prompt, need, country, place, day, jsonb_object_agg(name, n) as products from (
+        select g.product_id, g.engine, g.prompt, g.need, g.country, g.place, g.day, o.name,
           count(distinct g.id)::integer as n
         from good g join answer_mentions m on m.org_id = ${orgId} and m.sample_id = g.id
           and m.sampled_at = g.sampled_at
         join named_products o on o.org_id = ${orgId} and o.id = m.named_product_id and not o.is_ours
-        group by 1, 2, 3, 4, 5, 6, 7) n group by 1, 2, 3, 4, 5, 6)
+        where g.names_are_read
+        group by 1, 2, 3, 4, 5, 6, 7, 8) n group by 1, 2, 3, 4, 5, 6, 7)
     select cells.*, coalesce(hosts.hosts, '{}') as hosts, coalesce(products.products, '{}') as products
     from cells
-      left join hosts using (product_id, engine, prompt, need, country, day)
-      left join products using (product_id, engine, prompt, need, country, day)
+      left join hosts using (product_id, engine, prompt, need, country, place, day)
+      left join products using (product_id, engine, prompt, need, country, place, day)
     order by day, engine, prompt`.execute(trx);
   return rows;
 }
@@ -117,6 +123,8 @@ interface Cell {
   readonly prompt: string;
   readonly need: string;
   readonly engine: string;
+  readonly country: string;
+  readonly place: string;
   answers: number;
   hits: number;
 }
@@ -134,17 +142,20 @@ export interface Share {
 }
 
 function cellsOf(rows: readonly AnswerRow[], metric: string, item: string): Cell[] {
+  const usesNames = metric === 'answers.named_first' || metric === 'answers.others';
   const cells = new Map<string, Cell>();
   for (const row of rows) {
-    const key = `${row.engine} ${row.prompt}`;
+    const key = `${row.engine} ${row.prompt} ${row.country} ${row.place}`;
     const cell = cells.get(key) ?? {
       prompt: row.prompt,
       need: row.need,
       engine: row.engine,
+      country: row.country,
+      place: row.place,
       answers: 0,
       hits: 0,
     };
-    cell.answers += row.answers;
+    cell.answers += usesNames ? (row.names_read_answers ?? row.answers) : row.answers;
     cell.hits += hitsOf(row, metric, item);
     cells.set(key, cell);
   }
@@ -184,16 +195,17 @@ export function shareIn(
     item,
   );
   if (only.prompt !== null) {
-    const { count, base } = ofCells(all);
-    const isShort = all.length === 0 || all.every(isThin);
+    const good = all.filter((cell) => !isThin(cell));
+    const isShort = good.length === 0;
+    const { count, base } = ofCells(isShort ? all : good);
     return {
       count,
       base,
       value: isShort ? null : count / base,
-      range: base === 0 ? null : wilson(count, base),
+      range: isShort || base === 0 ? null : wilson(count, base),
       under_floor: isShort ? `Fewer than ${answerSampling.cell_thin_below_good_runs} good answers` : null,
       incomplete: [],
-      cells: isShort ? [] : all.filter((cell) => !isThin(cell)),
+      cells: isShort ? [] : good,
     };
   }
   const byEngine = groupBy(all, ({ engine }) => engine);
@@ -241,12 +253,34 @@ export function shareIn(
   };
 }
 
+/** One prompt's difference on the engines, countries and places that both windows have. */
+export function promptDifference(
+  now: Share,
+  before: Share,
+): { difference: number; range: Range | null } | null {
+  const key = ({ engine, country, place }: Cell) => `${engine} ${country} ${place}`;
+  const shared = (one: Share, other: Share) => {
+    const otherKeys = new Set(other.cells.map(key));
+    const cells = one.cells.filter((cell) => otherKeys.has(key(cell)));
+    return {
+      hits: cells.reduce((all, cell) => all + cell.hits, 0),
+      answers: cells.reduce((all, cell) => all + cell.answers, 0),
+    };
+  };
+  const [after, earlier] = [shared(now, before), shared(before, now)];
+  if (after.answers === 0 || earlier.answers === 0) return null;
+  return {
+    difference: after.hits / after.answers - earlier.hits / earlier.answers,
+    range: rateDifference(after.hits, after.answers, earlier.hits, earlier.answers),
+  };
+}
+
 /** The difference on the prompts that both windows have, with its own range by the same draw. */
 export function shareDifference(
   now: Share,
   before: Share,
 ): { difference: number; range: Range | null } | null {
-  const key = ({ engine, prompt }: Cell) => `${engine} ${prompt}`;
+  const key = ({ engine, prompt, country, place }: Cell) => `${engine} ${prompt} ${country} ${place}`;
   const inNow = new Set(now.cells.map(key));
   const inBoth = new Set(before.cells.map(key).filter((one) => inNow.has(one)));
   const paired = (cells: readonly Cell[]) => cells.filter((cell) => inBoth.has(key(cell)));

@@ -127,14 +127,28 @@ function needReason(table: MachineTable, to: string, values: Values): void {
  */
 async function confirmAudience(call: PortCall<Trx>, id: string, from: string): Promise<void> {
   const now = call.clock.now();
-  await call.trx
+  const updated = await call.trx
     .updateTable('audiences')
     .set({ state: 'confirmed', confirmed_at: now, defaulted_at: now })
     .where('org_id', '=', call.orgId)
     .where('id', '=', id)
     .where('state', '=', 'proposed')
     .where('default_action', '<>', 'wait')
-    .execute();
+    .returning(['id', 'product_id', 'default_action', 'answer_by'])
+    .executeTakeFirst();
+  if (updated !== undefined) {
+    const productId = text(updated.product_id);
+    const record = { kind: 'audience', id: updated.id } as const;
+    await call.emit({
+      name: 'decision.defaulted',
+      record,
+      product_id: productId,
+      state_before: 'proposed',
+      state_after: 'confirmed',
+      params: { default_action: updated.default_action, answer_by: updated.answer_by },
+    });
+    return;
+  }
   const audience = await call.trx
     .selectFrom('audiences')
     .select('state')

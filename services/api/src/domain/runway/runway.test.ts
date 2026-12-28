@@ -145,6 +145,45 @@ describe('what moves a date, from the rows', () => {
     expect(pad.first_stop).toMatchObject({ why: 'sign_in_lapses', operation: 'connection.reconnect' });
   });
 
+  it('counts a non-renewable grant_ends_at even when access_ends_at renews itself', async () => {
+    await world.query(
+      'update connections set renews_itself = true, access_ends_at = $2, grant_ends_at = $3 where id = $1',
+      [idOf('connection play'), world.at(3_600_000), world.at(10 * day)],
+    );
+    const pad = product(await compute(), products.pad);
+    expect(dayOf(pad.runs_alone_until)).toBe('2027-01-22');
+    expect(pad.first_stop).toMatchObject({ why: 'sign_in_lapses', operation: 'connection.reconnect' });
+  });
+
+  it('surfaces overdue running store experiments with pending read tasks on listing_changes', async () => {
+    const exp = await world.insert('store_experiments', {
+      product_id: products.pad,
+      store: 'google_play',
+      element: 'description',
+      state: 'running',
+      started_at: world.at(-15 * day),
+      read_after: '2027-01-11',
+    });
+    await world.insert('tasks', {
+      product_id: products.pad,
+      kind: 'stores.experiment_read',
+      engine: 'stores',
+      route: 'by_hand',
+      venue_id: venues.play,
+      record_kind: 'store_experiment',
+      record_id: exp,
+      due_date: '2027-01-11',
+      state: 'needs_person',
+      queue_group: 'post_by_hand',
+    });
+    const pad = product(await compute(), products.pad);
+    expect(pad.streams.find((entry) => entry.work === 'listing_changes')).toMatchObject({
+      stopped: true,
+      why: 'decision_waits',
+      move: { operation: 'task.complete' },
+    });
+  });
+
   it('stops with a provider that is switched off, and with a connection that was taken away', async () => {
     const play = idOf('connection play');
     const [{ provider } = { provider: '' }] = await world.query<{ provider: string }>(
@@ -219,7 +258,11 @@ describe('what moves a date, from the rows', () => {
     });
     await set('accounts', account, 'code_source', 'authenticator');
     expect(product(await compute(), products.pad).first_stop?.why).toBe('sign_in_lapses');
-    await world.insert('vault_entries', { account_id: account, kind: 'totp_seed' });
+    await set('venues', venues.x, 'hosts', ['x.com']);
+    await world.insert('vault_entries', { account_id: account, kind: 'totp_seed', origin: 'https://x.com' });
+    // totp_seed alone without a matching password entry does not let the account sign in itself.
+    expect(product(await compute(), products.pad).first_stop?.why).toBe('sign_in_lapses');
+    await world.insert('vault_entries', { account_id: account, kind: 'password', origin: 'https://x.com' });
     expect(product(await compute(), products.pad).first_stop?.why).toBe('standing_approval_ends');
   });
 

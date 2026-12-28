@@ -3,8 +3,10 @@
  * Chapter 22 section 10.1. The model is asked outside every transaction. What its answer released runs after the
  * answer is stored, each as the operation that was asked for.
  */
+import { secondReader } from '@superseo/api-contract/manifest/model-tasks';
 import type { Trx } from '@superseo/db';
 import type { SecondReading } from '@superseo/guardrails';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { deskFor, finishReading, giveUpReading, readStanding, spend } from '../api.ts';
 import type { JobContext } from '../context.ts';
@@ -35,19 +37,82 @@ export default defineJob({
         .executeTakeFirst();
       if (waits === undefined) return null;
       const { sentence } = await readStanding(deskFor(call, ports.machines, hard), standing_approval_id);
-      return { scope: sentence, mail: await answeredMail(call.trx, draft_version_id) };
+      const standing = await call.trx
+        .selectFrom('standing_approvals')
+        .select(['state', 'budget_cents', 'spent_cents', 'spent_part_micros'])
+        .where('org_id', '=', org_id)
+        .where('id', '=', standing_approval_id)
+        .executeTakeFirst();
+      const remaining_micros =
+        standing === undefined
+          ? 0
+          : Number(standing.budget_cents) * 10_000 -
+            (Number(standing.spent_cents) * 10_000 + Number(standing.spent_part_micros));
+      const { rows: prior } = await sql<{ cost_micros: string }>`
+        select coalesce(sum(mc.cost_micros), 0)::text as cost_micros
+        from approvals a
+        join model_calls mc on mc.org_id = a.org_id and mc.id = a.second_reader_call_id
+        where a.org_id = ${org_id}
+          and a.draft_version_id = ${draft_version_id}
+          and a.held_under_id = ${standing_approval_id}
+          and mc.task = 'reviewer.second'
+      `.execute(call.trx);
+      const spent_on_reading = Number(prior[0]?.cost_micros ?? 0);
+      return {
+        scope: sentence,
+        mail: await answeredMail(call.trx, draft_version_id),
+        standing_state: standing?.state ?? null,
+        remaining_micros,
+        spent_on_reading,
+      };
     });
     if (about !== null) {
-      const { scope, mail } = about;
-      const { cost_micros, ...reading } = await readOnce(ctx, { org_id, draft_version_id, scope, mail });
-      const { retry_at } = await inOrg(org_id, async (call) => {
-        const desk = deskFor(call, ports.machines, hard);
-        // Before the item is judged: with the reading that uses up the budget the standing approval pauses
-        // itself, and the item becomes an ordinary request (23 section 12.1, condition 4).
-        await spend(desk, standing_approval_id, cost_micros);
-        return finishReading(desk, { draft_version_id, standing_approval_id }, reading);
-      });
-      log.info({ draft_version_id, said: reading.said, retry_at }, 'Read again');
+      const { scope, mail, standing_state, remaining_micros, spent_on_reading } = about;
+      // Do not invoke the model or retry daily when the standing approval is inactive, its budget is spent,
+      // or this reading already reached the non-resetting per-reading ceiling ($0.03).
+      if (standing_state !== 'active') {
+        await inOrg(org_id, (call) =>
+          giveUpReading(
+            deskFor(call, ports.machines, hard),
+            { draft_version_id, standing_approval_id },
+            'The standing approval is no longer active.',
+          ),
+        );
+        log.info(
+          { draft_version_id, standing_state },
+          'Skipped second reader for inactive standing approval',
+        );
+      } else if (remaining_micros <= 0) {
+        await inOrg(org_id, async (call) => {
+          const desk = deskFor(call, ports.machines, hard);
+          await spend(desk, standing_approval_id, 0);
+          await giveUpReading(
+            desk,
+            { draft_version_id, standing_approval_id },
+            'The standing approval budget is spent.',
+          );
+        });
+        log.info({ draft_version_id }, 'Skipped second reader because standing approval budget is spent');
+      } else if (spent_on_reading >= secondReader.budget_micros) {
+        await inOrg(org_id, (call) =>
+          giveUpReading(
+            deskFor(call, ports.machines, hard),
+            { draft_version_id, standing_approval_id },
+            'The second reader budget ceiling ($0.03) was reached.',
+          ),
+        );
+        log.info({ draft_version_id, spent_on_reading }, 'Skipped second reader at per-reading ceiling');
+      } else {
+        const { cost_micros, ...reading } = await readOnce(ctx, { org_id, draft_version_id, scope, mail });
+        const { retry_at } = await inOrg(org_id, async (call) => {
+          const desk = deskFor(call, ports.machines, hard);
+          // Before the item is judged: with the reading that uses up the budget the standing approval pauses
+          // itself, and the item becomes an ordinary request (23 section 12.1, condition 4).
+          await spend(desk, standing_approval_id, cost_micros);
+          return finishReading(desk, { draft_version_id, standing_approval_id }, reading);
+        });
+        log.info({ draft_version_id, said: reading.said, retry_at }, 'Read again');
+      }
     }
     // Read from the rows and not from this run's answer: a try that stopped in between is finished by the next.
     const released = await inOrg(org_id, ({ trx }) =>

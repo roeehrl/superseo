@@ -678,6 +678,7 @@
                             "fails_when": { "type": "string", "maxLength": 3000 },
                             "also_for": { "type": "array", "items": { "type": "string", "minLength": 1 } },
                             "needs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                            "not_for": { "type": "array", "items": { "type": "string", "minLength": 1 } },
                             "phase": {
                               "anyOf": [
                                 { "type": "string", "enum": ["before_launch", "launch", "weekly"] },
@@ -981,6 +982,10 @@
                                         "items": { "type": "string", "minLength": 1 }
                                       },
                                       "needs": {
+                                        "type": "array",
+                                        "items": { "type": "string", "minLength": 1 }
+                                      },
+                                      "not_for": {
                                         "type": "array",
                                         "items": { "type": "string", "minLength": 1 }
                                       },
@@ -1311,6 +1316,10 @@
                                       "type": "array",
                                       "items": { "type": "string", "minLength": 1 }
                                     },
+                                    "not_for": {
+                                      "type": "array",
+                                      "items": { "type": "string", "minLength": 1 }
+                                    },
                                     "phase": {
                                       "anyOf": [
                                         { "type": "string", "enum": ["before_launch", "launch", "weekly"] },
@@ -1500,6 +1509,10 @@
                                       "items": { "type": "string", "minLength": 1 }
                                     },
                                     "needs": {
+                                      "type": "array",
+                                      "items": { "type": "string", "minLength": 1 }
+                                    },
+                                    "not_for": {
                                       "type": "array",
                                       "items": { "type": "string", "minLength": 1 }
                                     },
@@ -2132,6 +2145,7 @@
                             "fails_when": { "type": "string", "maxLength": 3000 },
                             "also_for": { "type": "array", "items": { "type": "string", "minLength": 1 } },
                             "needs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                            "not_for": { "type": "array", "items": { "type": "string", "minLength": 1 } },
                             "phase": {
                               "anyOf": [
                                 { "type": "string", "enum": ["before_launch", "launch", "weekly"] },

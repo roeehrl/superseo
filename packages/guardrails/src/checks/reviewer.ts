@@ -1,6 +1,7 @@
 /** Check 8: a reader with a clean context, on another provider than the writer's. Chapter 23 section 10. */
 import type { GuardrailFlagKey } from '@superseo/api-contract/manifest/guardrails';
 import { type ModelAnswer, type ModelAsk, ModelError, type ModelPort } from '@superseo/api-contract/ports';
+import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import { type CheckInput, partsOf } from '../input.ts';
 import { fenceWhole } from '../outside/fence.ts';
@@ -156,17 +157,84 @@ export const partNote = (at: number, of: number): string[] =>
         `This is part ${at + 1} of ${of} of one long text. The other parts are read by themselves: judge what stands in this one, and do not count as missing what another part may hold.`,
       ];
 
+export type SystemBlock = { readonly text: string; readonly cache?: boolean };
+
+const instructionItemShape = z.looseObject({ id: z.string(), text: z.string() });
+const instructionConflictShape = z.looseObject({
+  item_id: z.string(),
+  against: z.enum(['safety_layers', 'rulebook']),
+});
+
+function layerText(row: {
+  readonly locked: boolean;
+  readonly items: unknown;
+  readonly conflicts: unknown;
+}): string {
+  const parsedItems = z.array(instructionItemShape).safeParse(row.items);
+  if (!parsedItems.success) return '';
+  const items = parsedItems.data;
+  if (row.locked) return items.map(({ text }) => `- ${text}`).join('\n');
+  const parsedConflicts = z.array(z.unknown()).safeParse(row.conflicts);
+  const blocked = new Set(
+    (parsedConflicts.success ? parsedConflicts.data : []).flatMap((entry) => {
+      const conflict = instructionConflictShape.safeParse(entry);
+      return conflict.success &&
+        (conflict.data.against === 'safety_layers' || conflict.data.against === 'rulebook')
+        ? [conflict.data.item_id]
+        : [];
+    }),
+  );
+  return items
+    .filter(({ id }) => !blocked.has(id))
+    .map(({ text }) => `- ${text}`)
+    .join('\n');
+}
+
+/**
+ * Loads active platform instruction layers 1 (locked safety) and 2 (base instructions) for the reviewer,
+ * excluding conflicted items. Returns empty when absent so callers fall back to the built-in instructions.
+ */
+export async function loadPlatformLayers(trx: Trx): Promise<readonly SystemBlock[]> {
+  const rows = await trx
+    .selectFrom('instructions as i')
+    .innerJoin('instruction_versions as v', 'v.id', 'i.current_version_id')
+    .select(['i.locked', 'i.agent_type', 'v.items', 'v.conflicts'])
+    .where('i.org_id', 'is', null)
+    .where('i.layer', '=', 'platform')
+    .where((eb) => eb.or([eb('i.agent_type', 'is', null), eb('i.agent_type', '=', 'reviewer')]))
+    .orderBy('i.locked', 'desc')
+    .orderBy('i.agent_type', (order) => order.asc().nullsFirst())
+    .orderBy('i.id')
+    .execute();
+  return rows
+    .map((row) => layerText(row))
+    .filter((text) => text.trim() !== '')
+    .map((text) => ({ text, cache: true }));
+}
+
+export const withPlatformLayers = (
+  platformLayers: readonly SystemBlock[] | undefined,
+  fallback: string,
+): readonly SystemBlock[] =>
+  platformLayers === undefined || platformLayers.length === 0
+    ? [{ text: fallback, cache: true }]
+    : [...platformLayers, { text: fallback, cache: true }];
+
 /**
  * What the Reviewer is given: the final text and the reference data, in one request for each part of the text.
  * Nothing of the writer's run is in `CheckInput`, and the title of the task, the brief and the notes are left
  * out here as well.
  */
-export function reviewerRequests(input: CheckInput): Omit<ModelAsk<ReviewerAnswer>, 'org_id'>[] {
+export function reviewerRequests(
+  input: CheckInput,
+  platformLayers?: readonly SystemBlock[],
+): Omit<ModelAsk<ReviewerAnswer>, 'org_id'>[] {
   const references = referenceBlocks(input);
+  const system = withPlatformLayers(platformLayers, instructions);
   return textBlocks(input).map((text, at, parts) => ({
     task: 'reviewer.check',
     product_id: input.product.id,
-    system: [{ text: instructions, cache: true }],
+    system,
     messages: [
       {
         role: 'user',
@@ -189,7 +257,12 @@ export const flagsOfReview = ({ problems }: ReviewerAnswer): Flag[] =>
 /** The failures that mean "no other provider is up", after which the writer's own may read (23 section 10). */
 const noOtherProvider = new Set(['no_route', 'overloaded', 'rate_limited', 'auth', 'timeout']);
 
-export async function checkReviewer(input: CheckInput, model: ModelPort, orgId: string): Promise<Finding> {
+export async function checkReviewer(
+  input: CheckInput,
+  model: ModelPort,
+  orgId: string,
+  platformLayers?: readonly SystemBlock[],
+): Promise<Finding> {
   const wrote = writers(input);
   const ask = async (asked: Omit<ModelAsk<ReviewerAnswer>, 'org_id'>) => {
     const request = { ...asked, org_id: orgId };
@@ -205,7 +278,7 @@ export async function checkReviewer(input: CheckInput, model: ModelPort, orgId: 
   const answers: ModelAnswer<ReviewerAnswer>[] = [];
   const flags: Flag[] = [];
   try {
-    for (const request of reviewerRequests(input)) {
+    for (const request of reviewerRequests(input, platformLayers)) {
       const answer = await ask(request);
       answers.push(answer);
       flags.push(...flagsOfReview(answer.output));

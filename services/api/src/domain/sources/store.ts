@@ -5,7 +5,7 @@
 import { refuse } from '@superseo/api-contract/ops';
 import type { RecognizedLink, SourceReadState } from '@superseo/api-contract/ops/main/source';
 import { json, type ProductSources, type Trx } from '@superseo/db';
-import type { Selectable } from 'kysely';
+import { type Selectable, sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 
 export type Source = Selectable<ProductSources>;
@@ -145,6 +145,43 @@ export async function storeSource(
     .returningAll()
     .executeTakeFirst();
   if (source === undefined) throw isThere();
+  if (seen !== null && source.repository !== null) {
+    for (const metricSource of ['github_traffic', 'github_repository'] as const) {
+      const existing = await ctx.trx
+        .selectFrom('metric_sources')
+        .select('id')
+        .where('org_id', '=', ctx.orgId)
+        .where('product_id', '=', product_id)
+        .where('source', '=', metricSource)
+        .where('target', '=', source.repository)
+        .executeTakeFirst();
+      if (existing !== undefined) continue;
+      const made = await ctx.trx
+        .insertInto('metric_sources')
+        .values({
+          id: ctx.ids.next(),
+          org_id: ctx.orgId,
+          product_id,
+          source: metricSource,
+          target: source.repository,
+          connection_id: seen.connection_id,
+          is_on: true,
+          next_run_at: ctx.now,
+        })
+        .onConflict((conflict) => conflict.doNothing())
+        .returning('id')
+        .executeTakeFirst();
+      if (made !== undefined) {
+        const jobKind =
+          metricSource === 'github_traffic' ? 'collect.github_traffic' : 'collect.github_repository';
+        await ctx.enqueue({
+          kind: jobKind,
+          payload: { metric_source_id: made.id },
+          key: `${jobKind}:${made.id}`,
+        });
+      }
+    }
+  }
   return source;
 }
 
@@ -188,7 +225,7 @@ export async function markRead(
         ? {
             last_read_at: call.now,
             read_count: Object.values(reading.learned).reduce((sum, count) => sum + count, 0),
-            learned: json({ ...reading.learned }),
+            learned: sql`coalesce(learned, '{}'::jsonb) || ${json({ ...reading.learned })}::jsonb` as never,
           }
         : {}),
     })

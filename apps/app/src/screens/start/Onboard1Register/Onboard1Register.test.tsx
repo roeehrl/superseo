@@ -23,6 +23,8 @@ const existingProduct: ProductRow = {
   state_changed_at: at,
   onboarding: null,
   paused: false,
+  paused_by: null,
+  paused_at: null,
   waits: { tasks: 1, approvals: 1, handoffs: 0, questions: 0, decisions: 0, total: 2 },
   created_at: '2026-10-14T09:00:00.000Z',
 };
@@ -38,6 +40,8 @@ const hopseshRow: ProductRow = {
   state_changed_at: at,
   onboarding: 'learning',
   paused: false,
+  paused_by: null,
+  paused_at: null,
   waits: { tasks: 0, approvals: 0, handoffs: 0, questions: 0, decisions: 0, total: 0 },
   created_at: at,
 };

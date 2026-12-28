@@ -39,10 +39,18 @@ export default defineJob({
         await fanOut(ctx, kind, async () => [{ id: `${venue_id}:unverified`, payload: change }]);
         return undefined;
       }
-      const reviews_asked = await ctx.inOrg(org_id, (call) =>
-        askAboutUnverified(call, { venue_id, since: new Date(since) }),
+      const { reviews_asked, drafts_checked_again } = await ctx.inOrg(org_id, async (call) => {
+        const asked = await askAboutUnverified(call, { venue_id, since: new Date(since) });
+        const { drafts } = await ctx.ports.guardrails.sheetChanged(call, {
+          record: { kind: 'venue', id: venue_id },
+          product_id: null,
+        });
+        return { reviews_asked: asked, drafts_checked_again: drafts };
+      });
+      ctx.log.info(
+        { org_id, venue_id, reviews_asked, drafts_checked_again },
+        'An entry is not verified any more',
       );
-      ctx.log.info({ org_id, venue_id, reviews_asked }, 'An entry is not verified any more');
       return undefined;
     }
     if (change.stage === 'verified') {

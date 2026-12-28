@@ -2,6 +2,7 @@
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
+import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, Chip, Empty, Field, Input, List, ListRow, Note, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { autonomyValueWords, breakpointWords, parseUsdToMicros, type SettingsData } from './shared.ts';
@@ -341,7 +342,55 @@ export function DecidedWithoutYouCard({
 }) {
   const { t, format } = useWords();
   const go = useGo();
+  const products = useProducts();
   const currentWait = settingsRead.state === 'ready' ? settingsRead.data.default_wait_hours : 24;
+
+  const targetForDecision = (d: DataOf<'main', 'decision.list'>['items'][number]) => {
+    const productKey =
+      d.product_id !== null ? (products.data?.items.find((p) => p.id === d.product_id)?.key ?? null) : null;
+    switch (d.record_kind) {
+      case 'revision':
+        return {
+          label: t('control.decided.open_revision'),
+          href: go.to('Revision', { revision: d.record_id }),
+        };
+      case 'org_lesson':
+        return { label: t('control.decided.open_lesson'), href: go.to('Lessons', { lesson: d.record_id }) };
+      case 'plan_item':
+        return productKey !== null
+          ? {
+              label: t('control.decided.open_plan'),
+              href: go.to('ProductPlan', { product: productKey, item: d.record_id }),
+            }
+          : { label: t('control.decided.open_approvals'), href: go.to('Approvals', {}) };
+      case 'campaign':
+        return productKey !== null
+          ? {
+              label: t('control.decided.open_campaign'),
+              href: go.to('Campaign', { product: productKey, campaign: d.record_id }),
+            }
+          : { label: t('control.decided.open_approvals'), href: go.to('Approvals', {}) };
+      case 'audience':
+        return {
+          label: t('control.decided.open_leads'),
+          href: productKey !== null ? go.to('Leads', { product: productKey }) : go.to('Leads', {}),
+        };
+      case 'prompt_set':
+        return productKey !== null
+          ? {
+              label: t('control.decided.open_prompt_set'),
+              href: go.to('AnswerPrompt', { product: productKey }),
+            }
+          : { label: t('control.decided.open_approvals'), href: go.to('Approvals', {}) };
+      case 'product_profile':
+        return productKey !== null
+          ? {
+              label: t('control.decided.open_profile'),
+              href: go.to('ProductProfile', { product: productKey }),
+            }
+          : { label: t('control.decided.open_approvals'), href: go.to('Approvals', {}) };
+    }
+  };
 
   return (
     <Card level={2} title={t('control.decided.title')} anchor="decided">
@@ -350,18 +399,19 @@ export function DecidedWithoutYouCard({
           <DefaultWaitForm initialHours={settingsRead.data.default_wait_hours} />
         ) : null}
 
-        {currentWait === 0 ? (
-          <Note state="watch" title={t('control.decided.at_zero')} />
-        ) : (
-          <ListReading read={decisionsRead} empty={<Empty>{t('control.decided.waiting_empty')}</Empty>}>
-            {(decisions) => {
-              const waitingDecisions = decisions.filter((d) => d.state === 'waiting');
-              if (waitingDecisions.length === 0) {
-                return <Empty>{t('control.decided.waiting_empty')}</Empty>;
-              }
-              return (
-                <List label={t('control.decided.title')}>
-                  {waitingDecisions.map((d) => (
+        {currentWait === 0 ? <Note state="watch" title={t('control.decided.at_zero')} /> : null}
+
+        <ListReading read={decisionsRead} empty={<Empty>{t('control.decided.waiting_empty')}</Empty>}>
+          {(decisions) => {
+            const waitingDecisions = decisions.filter((d) => d.state === 'waiting');
+            if (waitingDecisions.length === 0) {
+              return <Empty>{t('control.decided.waiting_empty')}</Empty>;
+            }
+            return (
+              <List label={t('control.decided.title')}>
+                {waitingDecisions.map((d) => {
+                  const target = targetForDecision(d);
+                  return (
                     <ListRow
                       key={d.id}
                       title={d.title}
@@ -372,21 +422,14 @@ export function DecidedWithoutYouCard({
                             : d.says}
                         </Text>
                       }
-                      trail={
-                        <Button
-                          label={t('control.decided.open_approvals')}
-                          size="small"
-                          kind="ghost"
-                          href={go.to('Approvals', {})}
-                        />
-                      }
+                      trail={<Button label={target.label} size="small" kind="ghost" href={target.href} />}
                     />
-                  ))}
-                </List>
-              );
-            }}
-          </ListReading>
-        )}
+                  );
+                })}
+              </List>
+            );
+          }}
+        </ListReading>
 
         <Text size="small" tone="dim">
           {t('control.decided.always_waits')}

@@ -157,49 +157,55 @@ export function countedAs(product: Pick<Product, 'name'>, named: NamedProduct | 
   };
 }
 
-/** One line of the answer: which engine, and which prompts. */
+/** One line of the answer: which engine, which prompts, and which place when mixed. */
 interface Line {
   readonly engine: string | null;
   readonly by: Interface;
   readonly prompt_id: string | null;
   readonly need: string | null;
   readonly kind: string | null;
+  readonly place: string | null;
 }
 
-/** The lines that these answers can give, for what the shares are asked by. */
+/** The lines that these answers can give, for what the shares are asked by. Runner and cloud are never pooled. */
 function linesOf(input: Asked, readings: readonly Reading[]): Line[] {
   const engine = input.engine ?? null;
-  const whole = { prompt_id: input.prompt_id ?? null, need: null, kind: input.kind ?? null };
-  const own = readings.filter(inScope({ engine, by: 'consumer', is_one_prompt: false }));
-  const each = <Key>(keyOf: (reading: Reading) => Key): Key[] => [...new Set(own.map(keyOf))];
-  switch (input.by ?? 'engine') {
-    case 'window':
-      return [{ engine, by: 'consumer', ...whole }];
-    case 'prompt':
-      return each(({ prompt }) => prompt).map((prompt_id) => ({
-        engine,
-        by: 'consumer',
-        ...whole,
-        prompt_id,
-      }));
-    case 'need':
-      return each(({ need }) => need).map((need) => ({ engine, by: 'consumer', ...whole, need }));
-    case 'kind':
-      return each(({ kind }) => kind).map((kind) => ({ engine, by: 'consumer', ...whole, kind }));
-    default: {
-      const read = new Map<string, Line>();
-      for (const one of readings) {
-        if (engine === null || one.engine === engine) {
-          read.set(`${one.engine} ${one.by}`, { engine: one.engine, by: one.by, ...whole });
+  const places = [...new Set(readings.map(({ place }) => place))].sort();
+  const splitPlaces: readonly (string | null)[] = places.length > 0 ? places : [null];
+  return splitPlaces.flatMap((place) => {
+    const scoped = place === null ? readings : readings.filter((one) => one.place === place);
+    const whole = { prompt_id: input.prompt_id ?? null, need: null, kind: input.kind ?? null, place };
+    const own = scoped.filter(inScope({ engine, by: 'consumer', is_one_prompt: false }));
+    const each = <Key>(keyOf: (reading: Reading) => Key): Key[] => [...new Set(own.map(keyOf))];
+    switch (input.by ?? 'engine') {
+      case 'window':
+        return [{ engine, by: 'consumer', ...whole }];
+      case 'prompt':
+        return each(({ prompt }) => prompt).map((prompt_id) => ({
+          engine,
+          by: 'consumer',
+          ...whole,
+          prompt_id,
+        }));
+      case 'need':
+        return each(({ need }) => need).map((need) => ({ engine, by: 'consumer', ...whole, need }));
+      case 'kind':
+        return each(({ kind }) => kind).map((kind) => ({ engine, by: 'consumer', ...whole, kind }));
+      default: {
+        const read = new Map<string, Line>();
+        for (const one of scoped) {
+          if (engine === null || one.engine === engine) {
+            read.set(`${one.engine} ${one.by}`, { engine: one.engine, by: one.by, ...whole });
+          }
         }
+        const lines = [...read.values()].sort(
+          (a, b) => enginePlace(a.engine ?? '') - enginePlace(b.engine ?? '') || b.by.localeCompare(a.by),
+        );
+        const first: Line = { engine, by: 'consumer', ...whole };
+        return engine === null || lines.length === 0 ? [first, ...lines] : lines;
       }
-      const lines = [...read.values()].sort(
-        (a, b) => enginePlace(a.engine ?? '') - enginePlace(b.engine ?? '') || b.by.localeCompare(a.by),
-      );
-      const first: Line = { engine, by: 'consumer', ...whole };
-      return engine === null || lines.length === 0 ? [first, ...lines] : lines;
     }
-  }
+  });
 }
 
 interface World {
@@ -226,6 +232,7 @@ function lineageOf(world: World, line: Line): string | null {
       ...(line.prompt_id === null ? {} : { prompt: line.prompt_id }),
       ...(line.need === null ? {} : { need: line.need }),
       ...(country === null ? {} : { country }),
+      ...(line.place === null || line.place === '' ? {} : { place: line.place }),
       ...(world.counted.metric === 'answers.others' ? { product: world.counted.name } : {}),
     },
     window: { from, to },
@@ -238,6 +245,7 @@ function showLine(world: World, line: Line): Item {
   const ofLine = (readings: readonly Reading[]) =>
     readings.filter(
       (one) =>
+        (line.place === null || one.place === line.place) &&
         (line.prompt_id === null || one.prompt === line.prompt_id) &&
         (line.need === null || one.need === line.need) &&
         (line.kind === null || one.kind === line.kind),

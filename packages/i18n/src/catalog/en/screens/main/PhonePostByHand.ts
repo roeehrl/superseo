@@ -20,9 +20,7 @@ export default screenWords('PhonePostByHand', {
   'points.timing': 'When to post',
   'points.do_not': 'What not to do',
   'brief_only.about': 'This place wants your own words only.',
-  'brief_only.open': 'Open full brief',
   'draft.start': 'A start. Rewrite it before you post',
-  'draft.open': 'Open draft',
   'draft.copy': 'Copy text',
 
   // Write here first
@@ -104,4 +102,9 @@ export default screenWords('PhonePostByHand', {
   'act.skip.confirm': 'Skip task',
   'act.skip.done': 'Skipped. Nothing waits on it.',
   'act.cancel': 'Cancel',
+  'brief_only.desktop_hint': 'Open this brief on a wider screen for full controls and charts.',
+  'draft.desktop_hint': 'Open this draft on a wider screen for version history and checks.',
+  'not_by_hand.title': 'This draft is no longer a by-hand post',
+  'not_by_hand.about':
+    'Posting as you is turned on for this venue, so this post goes through the platform draft flow on desktop.',
 });

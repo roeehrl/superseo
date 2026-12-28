@@ -131,10 +131,12 @@ describe('the view of a tab', () => {
     expect([...tab.keys()].filter((key) => key.includes('view'))).toEqual([]);
   });
 
-  it('stays through a window that is narrow for a while, and takes no part meanwhile', async () => {
+  it('stays through a window that is narrow for a while, keeps its bar, and takes no part meanwhile', async () => {
     const drawn = await open();
     await drawn.resize('phone');
-    expect(page.queryByTestId('agent-bar')).toBeNull();
+    expect(page.getByTestId('agent-bar')).not.toBeNull();
+    expect(bar().getByRole('button', { name: 'Stop showing' })).not.toBeNull();
+    expect(bar().getByRole('button', { name: 'Disconnect' })).not.toBeNull();
     expect(drawn.api.callsOf('gui.link_remove' as never)).toEqual([]);
     expect(drawn.api.callsOf('gui.view_state_put' as never).at(-1)).toMatchObject({
       input: { view_id: viewId, focused: false },
@@ -146,6 +148,29 @@ describe('the view of a tab', () => {
     expect(drawn.api.callsOf('gui.view_register' as never)).toHaveLength(1);
     await intent(drawn, 'show', { screen: 'Leads', params: {} });
     expect(drawn.address()).toBe('/leads');
+  });
+
+  it('never registers a view on BrowserSession', async () => {
+    const { createAgentPage } = await import('../src/agent/page.ts');
+    const drawn = await open();
+    const before = drawn.api.callsOf('gui.view_register' as never).length;
+    const fakeScreen = {
+      name: 'BrowserSession',
+      registers_view: true,
+      params: [],
+      addresses: ['/sessions/[session]'],
+    } as never;
+    const agent = createAgentPage({
+      engine: drawn.engine,
+      anchors: drawn.anchors,
+      overlaysOpen: () => 0,
+      nowhere: 'nowhere',
+    });
+    const stop = agent.start();
+    agent.show(fakeScreen, { address: '/sessions/abc', pattern: '/sessions/[session]', raw: {} });
+    await drawn.settle();
+    expect(drawn.api.callsOf('gui.view_register' as never)).toHaveLength(before);
+    stop();
   });
 
   it('ignores intent and view messages missing view_id when no view is registered', async () => {

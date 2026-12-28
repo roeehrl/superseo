@@ -160,6 +160,12 @@ function OneAudience({
   const isUsed = audience.campaigns.some(
     (one) => one.state === 'proposed' || one.state === 'active' || one.state === 'paused',
   );
+  // Matches backend undo-decision.ts: an audience cannot be undone once used by an active, paused or finished campaign.
+  const canUndo =
+    audience.defaulted_at !== null &&
+    !audience.campaigns.some(
+      (one) => one.state === 'active' || one.state === 'paused' || one.state === 'finished',
+    );
   return (
     <Card
       title={name}
@@ -182,6 +188,8 @@ function OneAudience({
               kind="primary"
               size="small"
               icon="check"
+              disabled={product.state === 'archived'}
+              reason={product.state === 'archived' ? t('productProfile.archived.about') : undefined}
               anchor={`confirm-audience-${id}`}
               elsewhere
             />
@@ -191,8 +199,12 @@ function OneAudience({
             name={t('productProfile.audience.edit_name', { name })}
             size="small"
             anchor={`edit-audience-${id}`}
-            disabled={acts.saveWhyNot !== null}
-            reason={acts.saveWhyNot ?? undefined}
+            disabled={product.state === 'archived' || acts.saveWhyNot !== null}
+            reason={
+              (product.state === 'archived' ? t('productProfile.archived.about') : undefined) ??
+              acts.saveWhyNot ??
+              undefined
+            }
             call={{ operation: 'audience.save', input: { audience_id: id } }}
             onPress={onEdit}
           />
@@ -204,8 +216,14 @@ function OneAudience({
             size="small"
             kind="ghost"
             anchor={`remove-audience-${id}`}
-            disabled={isUsed}
-            reason={isUsed ? t('productProfile.audience.is_used') : undefined}
+            disabled={product.state === 'archived' || isUsed}
+            reason={
+              product.state === 'archived'
+                ? t('productProfile.archived.about')
+                : isUsed
+                  ? t('productProfile.audience.is_used')
+                  : undefined
+            }
             elsewhere
           />
         </Row>
@@ -223,7 +241,7 @@ function OneAudience({
         ) : null}
         {audience.defaulted_at === null ? null : (
           <DecidedWithoutYou
-            decision={{ id: `audience:${id}`, at: audience.defaulted_at, can_undo: false }}
+            decision={{ id: `audience:${id}`, at: audience.defaulted_at, can_undo: canUndo }}
             name={name}
             refresh={['audience.list']}
           />
@@ -334,8 +352,12 @@ export function Audiences({ product }: { product: Product }) {
             icon="plus"
             size="small"
             anchor="add-audience"
-            disabled={acts.saveWhyNot !== null}
-            reason={acts.saveWhyNot ?? undefined}
+            disabled={product.state === 'archived' || acts.saveWhyNot !== null}
+            reason={
+              (product.state === 'archived' ? t('productProfile.archived.about') : undefined) ??
+              acts.saveWhyNot ??
+              undefined
+            }
             call={{ operation: 'audience.save', input: { product_id: product.id } }}
             onPress={() => setOpen('new')}
           />

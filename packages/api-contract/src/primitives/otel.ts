@@ -8,6 +8,8 @@
 import { z } from 'zod';
 import { type Clock, systemClock } from './clock.ts';
 
+export const OTEL_SCHEMA_URL = 'https://opentelemetry.io/schemas/1.37.0';
+
 export const OTEL_ALLOWED_ATTRIBUTES: ReadonlySet<string> = new Set([
   'http.request.method',
   'http.route',
@@ -23,6 +25,13 @@ export const OTEL_ALLOWED_ATTRIBUTES: ReadonlySet<string> = new Set([
   'db.duration_ms',
   'provider.duration_ms',
   'model.duration_ms',
+  'gen_ai.operation.name',
+  'gen_ai.agent.name',
+  'gen_ai.agent.id',
+  'gen_ai.provider.name',
+  'gen_ai.usage.input_tokens',
+  'gen_ai.usage.output_tokens',
+  'gen_ai.tool.name',
 ]);
 
 export type SpanAttributeValue = string | number | boolean | null | undefined;
@@ -129,6 +138,7 @@ const REDACT_SHAPES: readonly RegExp[] = [
   /\bA(?:KIA|SIA)[A-Z0-9]{16}\b/g,
   /\bwhsec_[\w+/=]{16,}/g,
   /\bnp_(?:live|test)_[\w-]+/g,
+  /\bsseoadm?_(?:code|at|rt|pat|client)_[A-Za-z0-9_-]{20,}\b/g,
   /\bre_\w{20,}/g,
   /\bAQ[\w-]{100,}/g,
 ];
@@ -412,6 +422,7 @@ export function createOtelTracer(options: OtelTracerOptions): OtelTracer {
       resourceSpans: [
         {
           resource: { attributes: resourceAttributes },
+          schemaUrl: OTEL_SCHEMA_URL,
           scopeSpans: [
             {
               scope: { name: scopeName },

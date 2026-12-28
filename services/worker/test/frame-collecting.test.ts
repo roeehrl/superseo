@@ -246,7 +246,7 @@ describe('collect.github_traffic', () => {
       { state: 'failed', error: expect.stringContaining('GitHub'), raw_file_key: expect.any(String) },
     ]);
     expect(await app.find('metric_sources', id)).toMatchObject({
-      state: 'late',
+      state: 'at_risk',
       state_reason: expect.stringContaining('GitHub'),
       last_ok_at: null,
     });

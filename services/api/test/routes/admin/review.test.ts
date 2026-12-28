@@ -376,6 +376,19 @@ describe('review.list', () => {
       kind: 'verify',
       at: app.clock.now().toISOString(),
     });
+    // An item already in `due` is included on its 14-day retry schedule.
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx
+        .updateTable('knowledge_items')
+        .set({ state: 'due', verify_due_at: ago(14) })
+        .where('id', '=', item.id)
+        .execute(),
+    );
+    expect((await list()).next_research).toMatchObject({
+      kind: 'verify',
+      item: { id: item.id },
+      at: app.clock.now().toISOString(),
+    });
   });
 });
 
@@ -1378,5 +1391,34 @@ describe('what a decision means in an organization', () => {
       reason: 'One vendor alone says so',
     });
     expect((await reasons(tidewater.id)).rows).toEqual([]);
+  });
+
+  test('syncs platform_decision to rolled_back on an already-applied lesson', async () => {
+    const shared_ref = randomUUID();
+    const lesson = await buildOrgLesson(app.build, {
+      org_id: codonic.id,
+      state: 'applied',
+      shared_ref,
+      applied_at: ago(30),
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('org_lessons')
+        .set({ platform_decision: 'applied' })
+        .where('id', '=', lesson.id)
+        .execute(),
+    );
+    const proposal = await propose(adding(), {
+      origin: 'lesson',
+      shared_ref,
+      state: 'rolled_back',
+    });
+    const about = { learning_proposal_id: proposal.id };
+    expect(await carry(about)).toMatchObject({ lessons_told: 1 });
+    expect(await app.find('org_lessons', lesson.id)).toMatchObject({
+      state: 'applied',
+      platform_decision: 'rolled_back',
+    });
+    expect(await carry(about)).toMatchObject({ lessons_told: 0 });
   });
 });

@@ -62,7 +62,7 @@ const isStale = sql<boolean>`(k.state = 'due' or (k.state <> 'retired' and coale
  */
 export const items: RawBuilder<unknown> = sql`(
   select k.id, k.key, k.kind, k.title, k.summary, k.statement, k.works_when, k.fails_when, k.surface,
-    k.product_types, k.also_for, k.needs, k.phase, k.route, k.text_tier, k.mechanism, k.mechanism_check,
+    k.product_types, k.also_for, k.needs, k.not_for, k.phase, k.route, k.text_tier, k.mechanism, k.mechanism_check,
     k.effort_minutes, k.lead_time_days, k.gates, k.evidence_strength, k.confidence, k.verify_every_days,
     k.effective_on::text as effective_on, k.version, k.state, k.last_verified_at, k.verify_due_at,
     ${isStale} as stale, k.superseded_by, k.retired_at, k.retired_reason, k.retired_note, k.created_at,

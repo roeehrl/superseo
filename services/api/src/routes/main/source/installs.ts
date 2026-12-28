@@ -138,11 +138,8 @@ export default mainPart(contracts, {
         if (kind === undefined) throw refuse.invalid('kind', 'A new path needs it.');
         if (name === undefined) throw refuse.invalid('name', 'A new path needs it.');
         const { state = 'planned' } = input;
-        if (state === 'live' && ctx.caller.kind !== 'platform_agent') {
+        if (state === 'live') {
           throw refuse.state('not tested', 'It is planned until its install test passes. Leave out state.');
-        }
-        if (state === 'live' && (line ?? '') === '') {
-          throw refuse.invalid('install_line', 'A path that works has a line to run.');
         }
         await workOn(ctx, productId);
         await checkFree(ctx, { product_id: productId, kind, name });
@@ -205,12 +202,19 @@ export default mainPart(contracts, {
       });
       if (changed.length === 0) ctx.unchanged();
       else {
+        const lineChanged = changed.includes('install_line');
         await ctx.trx
           .updateTable('install_paths')
           // No test ran the new line, so what the old one passed says nothing of it.
           .set({
             ...values,
-            ...(changed.includes('install_line') ? { tested_systems: json([]), last_tested_at: null } : {}),
+            ...(lineChanged
+              ? {
+                  tested_systems: json([]),
+                  last_tested_at: null,
+                  ...(path.state === 'live' ? { state: 'planned' } : {}),
+                }
+              : {}),
           })
           .where('org_id', '=', ctx.orgId)
           .where('id', '=', path.id)

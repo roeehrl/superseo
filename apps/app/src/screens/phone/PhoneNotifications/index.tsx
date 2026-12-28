@@ -123,9 +123,17 @@ function LeaveControl({ notice }: { notice: Notice }) {
   const isLeft = left?.is_on === true;
   if (!can_leave) {
     return why_not_leave === null ? null : (
-      <Text size="small" tone="faint">
-        {why_not_leave.text}
-      </Text>
+      <Row>
+        <Button
+          label={t('shell.bell.leave_until')}
+          size="small"
+          kind="plain"
+          icon="clock"
+          iconEnd="right"
+          disabled
+          reason={why_not_leave.text}
+        />
+      </Row>
     );
   }
   const dayAhead = (days: number) =>

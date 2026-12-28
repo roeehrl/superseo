@@ -118,8 +118,7 @@ export async function seedStores(kit: Kit): Promise<void> {
   const apple = {
     name: 'Pad: Pen Tablet for Mac & PC',
     subtitle: 'Use iPad as a drawing tablet',
-    keywords:
-      'drawing,tablet,pen,graphics,stylus,pencil,sketch,art,paint,mirror,second,screen,windows,display,tilt',
+    keywords: 'graphics,stylus,pencil,sketch,art,paint,mirror,second,screen,windows,display,tilt',
     description:
       'Draw on your iPad and see it on your computer, with the pressure and the tilt of your pen. Pad works over Wi-Fi and over a cable, with Mac and Windows. There is no account and nothing to buy.',
     promotional_text: 'New in 2.4: a softer start for the pressure curve.',

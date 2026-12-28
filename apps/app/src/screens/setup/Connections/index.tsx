@@ -2,6 +2,7 @@
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { runwayEvents } from '@superseo/screens/records';
 import {
   Button,
   Col,
@@ -64,7 +65,7 @@ function Connections() {
   const [params, setParams] = useParams();
 
   const list = useReadPages('connection.list', { limit: 200 }, { events: ['connection.*'] });
-  const runway = useRead('queue.runway_get', {}, { events: ['connection.*', 'runway.low'] });
+  const runway = useRead('queue.runway_get', {}, { events: runwayEvents });
   const catalog = useRead('connection.catalog', {}, { events: ['connection.*'] });
   const mailboxes = useReadPages('outreach.mailbox_list', { limit: 50 }, { events: ['mailbox.*'] });
   const check = useCheck(list);

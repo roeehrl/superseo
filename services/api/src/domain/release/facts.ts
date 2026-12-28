@@ -34,6 +34,7 @@ export interface Person {
   readonly id: string;
   readonly lead_id: string;
   readonly email: string | null;
+  readonly email_check: string;
   readonly role: string | null;
   readonly removed: boolean;
   readonly last_written_at: Date | null;
@@ -63,8 +64,15 @@ export interface ItemFacts {
     readonly paused: boolean;
     readonly removed: boolean;
     readonly never_used: boolean;
+    readonly connection_state: string | null;
   } | null;
-  readonly mailbox: { readonly id: string; readonly state: string; readonly cap_ceiling: number } | null;
+  readonly mailbox: {
+    readonly id: string;
+    readonly state: string;
+    readonly cap_ceiling: number;
+    readonly connection_state: string | null;
+  } | null;
+  readonly source_connection_state: string | null;
   readonly review: {
     readonly store: string;
     readonly product_source_id: string | null;
@@ -169,6 +177,7 @@ const people = (trx: Trx, orgId: string) =>
       'person.id',
       'person.lead_id',
       'person.email',
+      'person.email_check',
       'person.role',
       eb('person.removed_at', 'is not', null).as('removed'),
       'person.last_written_at',
@@ -236,6 +245,7 @@ async function readSequence(trx: Trx, orgId: string, id: string): Promise<ItemFa
       'campaign_id',
       'not_after',
       'created_via_login_id',
+      'created_by_agent',
       eb
         .selectFrom('sequence_steps')
         .whereRef('sequence_steps.org_id', '=', 'sequences.org_id')
@@ -247,8 +257,8 @@ async function readSequence(trx: Trx, orgId: string, id: string): Promise<ItemFa
     .where('id', '=', id)
     .executeTakeFirst();
   if (row === undefined) return null;
-  const { created_via_login_id, steps, ...sequence } = row;
-  return { ...sequence, steps: Number(steps), by_agent: created_via_login_id !== null };
+  const { created_via_login_id, created_by_agent, steps, ...sequence } = row;
+  return { ...sequence, steps: Number(steps), by_agent: created_via_login_id !== null || created_by_agent };
 }
 
 async function readReview(trx: Trx, orgId: string, id: string): Promise<ItemFacts['review']> {
@@ -367,19 +377,48 @@ export async function readFacts(trx: Trx, orgId: string, item: AboutItem): Promi
     item.account_id === null
       ? undefined
       : await trx
-          .selectFrom('accounts')
-          .select(['id', 'owner_id', 'standing', 'paused_at', 'removed_at', 'first_used_at'])
-          .where('org_id', '=', orgId)
-          .where('id', '=', item.account_id)
+          .selectFrom('accounts as a')
+          .leftJoin('connections as c', (join) =>
+            join.onRef('c.org_id', '=', 'a.org_id').onRef('c.id', '=', 'a.connection_id'),
+          )
+          .select([
+            'a.id',
+            'a.owner_id',
+            'a.standing',
+            'a.paused_at',
+            'a.removed_at',
+            'a.first_used_at',
+            'c.state as connection_state',
+          ])
+          .where('a.org_id', '=', orgId)
+          .where('a.id', '=', item.account_id)
           .executeTakeFirst();
   const mailbox =
     item.mailbox_id === null
       ? undefined
       : await trx
-          .selectFrom('mailboxes')
-          .select(['id', 'state', 'cap_ceiling'])
-          .where('org_id', '=', orgId)
-          .where('id', '=', item.mailbox_id)
+          .selectFrom('mailboxes as m')
+          .leftJoin('connections as c', (join) =>
+            join.onRef('c.org_id', '=', 'm.org_id').onRef('c.id', '=', 'm.connection_id'),
+          )
+          .select(['m.id', 'm.state', 'm.cap_ceiling', 'c.state as connection_state'])
+          .where('m.org_id', '=', orgId)
+          .where('m.id', '=', item.mailbox_id)
+          .executeTakeFirst();
+  const review = reviewId === null ? null : await readReview(trx, orgId, reviewId);
+  const listing = await readListing(trx, orgId, record, version?.language ?? null);
+  const sourceId = review?.product_source_id ?? listing?.product_source_id ?? recordOf('product_source');
+  const sourceConnection =
+    sourceId === null
+      ? undefined
+      : await trx
+          .selectFrom('product_sources as ps')
+          .innerJoin('connections as c', (join) =>
+            join.onRef('c.org_id', '=', 'ps.org_id').onRef('c.id', '=', 'ps.connection_id'),
+          )
+          .select('c.state')
+          .where('ps.org_id', '=', orgId)
+          .where('ps.id', '=', sourceId)
           .executeTakeFirst();
   const thread =
     threadId === null
@@ -412,16 +451,18 @@ export async function readFacts(trx: Trx, orgId: string, item: AboutItem): Promi
             paused: account.paused_at !== null,
             removed: account.removed_at !== null,
             never_used: account.first_used_at === null,
+            connection_state: account.connection_state ?? null,
           },
     mailbox: mailbox ?? null,
-    review: reviewId === null ? null : await readReview(trx, orgId, reviewId),
+    source_connection_state: sourceConnection?.state ?? null,
+    review,
     reply: threadId === null ? null : await readReply(trx, orgId, threadId),
     sequence: sequenceId === null ? null : await readSequence(trx, orgId, sequenceId),
     people: await readPeople(trx, orgId, {
       sequenceId,
       personIds: written.filter((id) => id != null),
     }),
-    listing: await readListing(trx, orgId, record, version?.language ?? null),
+    listing,
     fields: Object.keys(version?.fields ?? {}).sort(),
   };
 }

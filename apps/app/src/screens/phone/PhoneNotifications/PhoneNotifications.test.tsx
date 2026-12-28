@@ -313,7 +313,7 @@ describe('answering', () => {
       { person: 'viewer' },
     );
     expect(page.getByText(why)).not.toBeNull();
-    expect(page.queryByRole('button', { name: 'Leave it until' })).toBeNull();
+    expect(page.getByRole('button', { name: 'Leave it until' }).getAttribute('aria-disabled')).toBe('true');
     // Reading is their own.
     expect(page.getByRole('button', { name: 'Mark all read' }).getAttribute('aria-disabled')).toBeNull();
   });

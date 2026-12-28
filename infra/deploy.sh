@@ -141,7 +141,7 @@ record() { # <commit> <is_rollback> <who> <notes> <the migrations, as JSON>
       images: ($digests | split("\n") | map(select(. != "") | split("=") | { key: (.[0] | rtrimstr("_DIGEST") | ascii_downcase), value: .[1] }) | from_entries)
     }' >"$live/.release.json"
   chmod 644 "$live/.release.json"
-  in_live run --rm -T ops call release.record --file .release.json "${as[@]}" </dev/null >"$root/record.json" || status=$?
+  in_live run --rm -T --volume "$live/.release.json:/here/.release.json:ro" ops call release.record --file .release.json "${as[@]}" </dev/null >"$root/record.json" || status=$?
   rm -f "$live/.release.json"
   [ "$status" = 0 ] || { jq -r '.refusal.next.text? // .' "$root/record.json" >&2 || true; return 1; }
 }

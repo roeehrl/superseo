@@ -128,6 +128,21 @@ export async function judge(desk: Desk, judged: Judged): Promise<Verdict> {
   const held = { held_under: standing.id };
   const about = { kind: 'draft_version', id: item.draft_version_id ?? standing.id };
 
+  // 6 first: text of a person's coding agent can never leave under a standing approval, so it must not
+  // increment miss_streak or trip budget/sent_back.
+  if (isAgentText(facts)) return wait('agent_text', held);
+  // 5 before mutating checks/budget: a breakpoint or pause holds the item without counting a miss or tripping budget.
+  const { breakpoints } = await readTightened(desk.trx, desk.orgId);
+  const costMicros = (item.payload as { cost_micros?: unknown } | null)?.cost_micros;
+  const caught = await breakpointFor(desk.trx, desk.orgId, breakpoints, {
+    operation: judged.operation,
+    input: {},
+    acts_on: typeof costMicros === 'number' ? { cost_micros: costMicros } : {},
+    item,
+  });
+  if (caught !== null) return wait('breakpoint', { ...held, caught_by: caught });
+  if ((await pauseOn(desk.trx, desk.orgId, desk.hard, item)) !== null) return wait('pause', held);
+
   // 2: all eight checks pass, and none was overridden. Nothing leaves alone that no check has read.
   const flag = flagged(checks);
   if (facts.version === null || flag !== undefined) {
@@ -146,18 +161,6 @@ export async function judge(desk: Desk, judged: Judged): Promise<Verdict> {
   }
   const leavesAt = await slotFor(desk, standing, judged);
   if (leavesAt === null) return wait('no_standing');
-  // 5: no breakpoint matches, and no pause is on.
-  const { breakpoints } = await readTightened(desk.trx, desk.orgId);
-  const caught = await breakpointFor(desk.trx, desk.orgId, breakpoints, {
-    operation: judged.operation,
-    input: {},
-    acts_on: {},
-    item,
-  });
-  if (caught !== null) return wait('breakpoint', { ...held, caught_by: caught });
-  if ((await pauseOn(desk.trx, desk.orgId, desk.hard, item)) !== null) return wait('pause', held);
-  // 6: the text is of a platform writing agent or of a member.
-  if (isAgentText(facts)) return wait('agent_text', held);
 
   if (reading === undefined) return { outcome: 'read', standing };
   if (reading.said !== 'agreed') return wait('second_reader', { ...held, reading });

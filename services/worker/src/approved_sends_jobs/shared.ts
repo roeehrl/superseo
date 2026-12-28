@@ -187,7 +187,9 @@ export async function recordPost(
       .where('product_id', '=', product_id)
       .where('venue_id', '=', venue_id)
       .executeTakeFirstOrThrow();
-    await follow(desk, 'venue_listings', listing.id, { from: ['absent', 'rejected'], to: 'submitted' });
+    // A curated list allows one PR per list and never resubmits a declined entry automatically (12 §5.4).
+    const allowedFrom = kind === 'curated_list' ? (['absent'] as const) : (['absent', 'rejected'] as const);
+    await follow(desk, 'venue_listings', listing.id, { from: allowedFrom, to: 'submitted' });
   }
   if (task?.opportunity_id != null) {
     await follow(desk, 'opportunities', task.opportunity_id, {

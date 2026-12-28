@@ -49,7 +49,10 @@ export async function skipTask(ctx: WriteContext, task: TaskRow, reason: string)
     { task_id: task.id },
     { reason: `Its task was skipped: ${reason}` },
   );
-  const held = await holdFollowers(actOf(ctx.port), [task.id]);
+  const held =
+    task.kind === 'communities.launch_post' && task.route === 'by_hand'
+      ? 0
+      : await holdFollowers(actOf(ctx.port), [task.id]);
   await ctx.transition({
     table: 'tasks',
     id: task.id,
@@ -57,6 +60,34 @@ export async function skipTask(ctx: WriteContext, task: TaskRow, reason: string)
     to: 'skipped',
     set: { skip_reason: reason, ...closedBy(ctx) },
   });
+  const closedPr = await ctx.trx
+    .selectFrom('placements')
+    .select(['id', 'url'])
+    .where('org_id', '=', ctx.orgId)
+    .where('task_id', '=', task.id)
+    .where('route', '=', 'pull_request')
+    .where('pr_state', '=', 'closed')
+    .where('state', '<>', 'live')
+    .executeTakeFirst();
+  if (closedPr !== undefined) {
+    await ctx.trx
+      .insertInto('org_lessons')
+      .values({
+        org_id: ctx.orgId,
+        product_id: task.product_id,
+        scope: 'product',
+        statement: `Do not re-propose changes like "${task.title}": ${reason}`,
+        evidence: JSON.stringify([{ kind: 'placement', id: closedPr.id, url: closedPr.url }]),
+        prediction: 'Skipping this closed-unmerged PR avoids repeating a rejected change.',
+        state: 'applied',
+        applied_at: ctx.now,
+        applied_by: ctx.who.membership_id,
+        applied_via_login_id: ctx.who.login_id,
+        proposed_by: ctx.who.membership_id,
+        proposed_via_login_id: ctx.who.login_id,
+      })
+      .execute();
+  }
   ctx.audit({ reason, details: { requests_withdrawn: withdrawn.length, tasks_held: held } });
 }
 
@@ -70,7 +101,10 @@ export async function cancelTask(ctx: WriteContext, task: TaskRow, reason: strin
     { task_id: task.id },
     { reason: `Its task was cancelled: ${reason}` },
   );
-  const held = await holdFollowers(actOf(ctx.port), [task.id]);
+  const held =
+    task.kind === 'communities.launch_post' && task.route === 'by_hand'
+      ? 0
+      : await holdFollowers(actOf(ctx.port), [task.id]);
   await ctx.transition({
     table: 'tasks',
     id: task.id,

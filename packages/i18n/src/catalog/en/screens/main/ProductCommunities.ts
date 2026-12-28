@@ -29,6 +29,7 @@ export default screenWords('ProductCommunities', {
   'action.report': 'This rule looks wrong',
   'action.report_short': 'Report',
   'action.venue_detail_short': 'Rules',
+  'action.autopost': 'Let the platform post here as me',
   'action.close': 'Close',
   'action.save': 'Save',
   'action.send': 'Send',
@@ -64,6 +65,7 @@ export default screenWords('ProductCommunities', {
   'accounts.promo': '{used}% of {limit}%',
   'accounts.promo_unknown': 'Share not read yet',
   'accounts.young': 'Young account · half pace',
+  'accounts.young_until': 'Young account until {day} · half pace',
   'accounts.paused': 'Paused',
   'accounts.warning': 'Warning: standing paused itself until a person reads it.',
   'accounts.checked': 'Standing check queued.',
@@ -87,6 +89,11 @@ export default screenWords('ProductCommunities', {
   'col.this_week': 'This week',
   'col.last_there': 'Last there',
   'col.route': 'Route and tier',
+  'col.pacing': 'Pacing rule',
+  pacing_halved: 'Halved, max 1/day/account',
+  pacing_day: 'Max {count}/day/account',
+  pacing_week: 'Max {count}/week/account',
+  pacing_default: 'Rulebook default',
   'col.account': 'Account',
   'col.standing': 'How it runs',
   'col.actions': 'Actions',
@@ -104,6 +111,7 @@ export default screenWords('ProductCommunities', {
   'trip.rule_changed': 'rule changed',
   'trip.budget': 'budget reached',
   'trip.paused': 'paused',
+  'trip.removed': 'post removed',
   by_hand_optional: 'By hand (optional)',
   yes_each_item: 'A yes for each item',
   no_account: 'Add your account',
@@ -137,6 +145,8 @@ export default screenWords('ProductCommunities', {
   'listen.active': 'Active',
   'listen.empty': 'No listening terms yet.',
   'listen.saved': 'Listening terms saved.',
+  'listen.sources': 'Listening sources',
+  'listen.paid_reads': 'Paid reads ({month}): {cost} of {budget}',
 
   'override.title': 'Tighten for organization · {name}',
   'override.about':
@@ -175,4 +185,7 @@ export default screenWords('ProductCommunities', {
   'standing_kind.reply_api': 'Replies (API)',
   'standing_kind.post_api': 'Posts (API)',
   'standing_kind.browser_post': 'Posts (Browser)',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'Communities are read-only while archived. Restore the product on Products to make changes.',
 });

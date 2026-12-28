@@ -8,14 +8,14 @@
     "answer": "https://mailstudy.example/2026/length: 1.4 million first emails of 310 senders in 2026. 50 to 80 words: 3.1% answered. 81 to 150 words: 2.6%. Over 150: 1.9%. The page says that the senders differ, so length alone may not be the cause.\n\nhttps://sendloom.example/blog/short-emails: says that mails under 80 words get twice the replies. It gives no figures, and Sendloom sells such software."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

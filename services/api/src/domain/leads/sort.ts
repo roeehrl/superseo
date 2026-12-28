@@ -353,7 +353,7 @@ async function applyKind(
     else if (detail !== 'policy_block') await softBounce(ctx, thread, message, done);
     return;
   }
-  if (kind === 'out_of_office') {
+  if (kind === 'out_of_office' && !is_complaint) {
     if (detail === 'automatic_acknowledgement') return;
     if (detail === 'left_or_new_address') {
       const person = await readPersonOf(ctx, thread);
@@ -363,7 +363,7 @@ async function applyKind(
     await holdUntilBack(ctx, thread, return_date, done);
     return;
   }
-  if (kind === 'unsubscribe') {
+  if (kind === 'unsubscribe' || is_complaint) {
     const source = is_complaint ? 'complaint' : 'reply';
     const reason = is_complaint ? 'Complained in a reply' : 'Asked in a reply not to be written to';
     // Whoever answered may use another address than the one that was written to. Both hold.

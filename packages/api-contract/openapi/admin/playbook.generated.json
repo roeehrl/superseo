@@ -74,6 +74,7 @@
                                     "minimum": 0,
                                     "maximum": 9007199254740991
                                   },
+                                  "is_untried": { "type": "boolean" },
                                   "live_version": {
                                     "anyOf": [
                                       {
@@ -618,6 +619,7 @@
                                 "required": [
                                   "product_type",
                                   "products",
+                                  "is_untried",
                                   "live_version",
                                   "waiting",
                                   "versions"

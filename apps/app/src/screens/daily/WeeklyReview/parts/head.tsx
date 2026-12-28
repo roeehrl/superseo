@@ -79,12 +79,13 @@ function Review({ week }: { week: Week }) {
 
 function Steps({ week }: { week: Week }) {
   const { t } = useWords();
-  const { standing, decided_without, questions, only_you } = week;
+  const { standing, decided_without, only_you } = week;
   const undoable = decided_without.items.filter(({ can_undo }) => can_undo).length;
   const look = standing.ending.length + standing.paused.length + standing.proposed.length;
   const yours = only_you.tasks.length + only_you.others.length;
   const none = t('weeklyReview.steps.note.none');
   const isClosed = week.review !== null && week.review.closed_at !== null;
+  const questionsCount = week.questions.length + week.outside_lessons.length + week.rollback_tasks.length;
   const steps = [
     {
       key: 'out',
@@ -108,7 +109,7 @@ function Steps({ week }: { week: Week }) {
     {
       key: 'questions',
       label: t('weeklyReview.questions.title'),
-      note: questions.length === 0 ? none : t('weeklyReview.steps.note.items', { count: questions.length }),
+      note: questionsCount === 0 ? none : t('weeklyReview.steps.note.items', { count: questionsCount }),
     },
     {
       key: 'yours',
@@ -140,15 +141,15 @@ export function Head({ week, horizon }: { week: Week; horizon: Read<DataOf<'main
   const { t } = useWords();
   return (
     <Stack>
-      <Card title={t('weeklyReview.steps.label')} level={2}>
-        <Steps week={week} />
+      <Card title={t('weeklyReview.horizon.before')} level={2} anchor="horizon-before">
+        <Reading read={horizon}>{(data) => <RunsAloneUntil data={data} />}</Reading>
       </Card>
       <Cols min={340}>
+        <Card title={t('weeklyReview.steps.label')} level={2}>
+          <Steps week={week} />
+        </Card>
         <Card label={t('weeklyReview.head.main')}>
           <Review week={week} />
-        </Card>
-        <Card title={t('weeklyReview.horizon.before')} level={2} anchor="horizon-before">
-          <Reading read={horizon}>{(data) => <RunsAloneUntil data={data} />}</Reading>
         </Card>
       </Cols>
     </Stack>

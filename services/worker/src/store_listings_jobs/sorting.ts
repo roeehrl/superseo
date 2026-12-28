@@ -10,11 +10,13 @@
  * sorted at the next one.
  */
 
+import { raiseTask } from '@superseo/api/machines';
 import { storeName } from '@superseo/api/stores';
 import { type ModelAsk, ModelError } from '@superseo/api-contract/ports';
 import { fenceWhole } from '@superseo/guardrails/outside';
 import { sql } from 'kysely';
 import { z } from 'zod';
+import { addDays, localTime } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import { heldBy } from '../gate.ts';
 import { contextFor } from '../operation-context.ts';
@@ -98,39 +100,82 @@ const waiting = (ctx: JobContext, orgId: string, { id }: Listing): Promise<reado
     return rows;
   });
 
-/** Writes what was read, if the reviewer has not changed the text in the meantime. */
+/** Writes what was read, queues `stores.review_reply` for actionable reviews, and trips on post-reply edits. */
 async function record(
   ctx: JobContext,
   orgId: string,
+  listing: Listing,
   one: ToSort,
   sorted: { readonly kind: SortedForm['kind']; readonly hostile: boolean },
 ): Promise<void> {
   await ctx.inOrg(orgId, async (call) => {
+    const now = call.clock.now();
     const row = await call.trx
       .updateTable('store_reviews')
       .set({
         kind: sorted.kind,
         hostile: sorted.hostile,
-        sorted_at: sorted.kind === null ? null : call.clock.now(),
+        sorted_at: sorted.kind === null ? null : now,
       })
       .where('org_id', '=', orgId)
       .where('id', '=', one.id)
       .where('sorted_at', 'is', null)
       .where('body', '=', one.body)
       .where('title', 'is not distinct from', one.title)
-      .returning(['id', 'placement_id', 'changed_at'])
+      .returning(['id', 'placement_id', 'written_at', 'changed_at', 'store_reply_text'])
       .executeTakeFirst();
-    if (row === undefined || row.placement_id === null || row.changed_at === null) return;
-    if (!complaints.has(sorted.kind) && !sorted.hostile) return;
-    const reply = await call.trx
-      .selectFrom('placements')
-      .select('posted_at')
+    if (row === undefined) return;
+    let isPostReplyEdit = false;
+    if (row.placement_id !== null && row.changed_at !== null) {
+      const reply = await call.trx
+        .selectFrom('placements')
+        .select('posted_at')
+        .where('org_id', '=', orgId)
+        .where('id', '=', row.placement_id)
+        .executeTakeFirst();
+      // The reviewer wrote it after our reply: what released that reply alone stops until a person looked.
+      if (reply !== undefined && reply.posted_at < row.changed_at) {
+        isPostReplyEdit = true;
+        if (complaints.has(sorted.kind) || sorted.hostile) {
+          await contextFor(call, ctx).trip('complaint', { kind: 'store_review', id: row.id });
+        }
+      }
+    }
+    const needsReply = row.placement_id === null ? row.store_reply_text === null : isPostReplyEdit;
+    if (!needsReply) return;
+    const isPriority = complaints.has(sorted.kind);
+    const title = isPriority
+      ? `Reply to ${sorted.kind === 'fault' ? 'fault report' : 'price complaint'} review on ${storeName(listing.store)}`
+      : `Reply to review on ${storeName(listing.store)}`;
+    const reason = isPostReplyEdit
+      ? 'The reviewer edited their review after our reply.'
+      : `A new ${sorted.kind ?? 'unsorted'} review has text to answer.`;
+    const taskId = await raiseTask(call, {
+      product_id: listing.product_id,
+      kind: 'stores.review_reply',
+      title,
+      reason,
+      record: { kind: 'store_review', id: row.id },
+      minutes: 5,
+    });
+    if (taskId === null) return;
+    const today = localTime(now, listing.time_zone).date;
+    const dueDate = isPriority ? today : addDays(today, 2);
+    const isChromeWebStore = listing.store === 'chrome_web_store';
+    const windowEndsAt =
+      listing.store === 'google_play'
+        ? new Date((row.changed_at ?? row.written_at).getTime() + 7 * 86_400_000)
+        : null;
+    await call.trx
+      .updateTable('tasks')
+      .set({
+        due_date: dueDate,
+        ...(isChromeWebStore ? { route: 'by_hand', queue_group: 'post_by_hand' } : {}),
+        ...(windowEndsAt === null ? {} : { window_ends_at: windowEndsAt }),
+      })
       .where('org_id', '=', orgId)
-      .where('id', '=', row.placement_id)
-      .executeTakeFirst();
-    // The reviewer wrote it after our reply: what released that reply alone stops until a person looked.
-    if (reply === undefined || reply.posted_at >= row.changed_at) return;
-    await contextFor(call, ctx).trip('complaint', { kind: 'store_review', id: row.id });
+      .where('id', '=', taskId)
+      .execute();
   });
 }
 
@@ -144,12 +189,12 @@ export async function sortReviews(ctx: JobContext, orgId: string, listing: Listi
     try {
       const { output } = await ctx.ports.model.ask(asked(orgId, listing, one));
       const kind = output.confidence >= floor ? output.kind : null;
-      await record(ctx, orgId, one, { kind, hostile: output.is_hostile });
+      await record(ctx, orgId, listing, one, { kind, hostile: output.is_hostile });
     } catch (error) {
       if (!(error instanceof ModelError)) throw error;
       if (error.kind === 'refused' || error.kind === 'too_long') {
         // No other try reads it. A person does, and until then nothing answers it alone.
-        await record(ctx, orgId, one, { kind: null, hostile: true });
+        await record(ctx, orgId, listing, one, { kind: null, hostile: true });
         continue;
       }
       ctx.log.warn({ org_id: orgId, reason: error.kind }, 'The reviews that are left are sorted later');

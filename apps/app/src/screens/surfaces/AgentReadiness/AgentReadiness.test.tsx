@@ -1,7 +1,13 @@
 import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { sampleShareSchema } from '@superseo/api-contract/ops/main/sample';
-import { installPathSchema, pullRequestSchema, trialSchema } from '@superseo/api-contract/ops/main/source';
+import {
+  auditSchema,
+  findingSchema,
+  installPathSchema,
+  pullRequestSchema,
+  trialSchema,
+} from '@superseo/api-contract/ops/main/source';
 import {
   type Answers,
   away,
@@ -157,6 +163,11 @@ const answers: Answers<'main'> = {
       next_cursor: null,
     }),
   ),
+  'source.audit_get': ok(
+    sample('source.audit_get', { audit: null, findings: [], findings_total: 0, speed: [] }),
+  ),
+  'source.finding_list': ok(sample('source.finding_list', { items: [], next_cursor: null })),
+  'venue.listing_list': ok(sample('venue.listing_list', { items: [], next_cursor: null })),
   'sample.share': ok(
     sample('sample.share', {
       items: [
@@ -437,5 +448,56 @@ describe('AgentReadiness', () => {
     await waitFor(() => {
       expect(drawn.api.callsOf('source.trial_list').length).toBeGreaterThan(before);
     });
+  });
+
+  it('loads source.audit_get and source.finding_list for engine answers alongside oss', async () => {
+    const ansFindingId = fixedId('finding', 'ans1');
+    const drawn = await renderScreen('AgentReadiness', {
+      params: { product: 'hopsesh' },
+      answers: {
+        ...answers,
+        'source.audit_get': (input: { engine?: string }) =>
+          ok(
+            sample('source.audit_get', {
+              audit: record(auditSchema, {
+                id: fixedId('audit', input.engine ?? 'answers'),
+                product_id: hopsesh,
+                engine: input.engine === 'oss' ? 'oss' : 'answers',
+                state: 'finished',
+                counts: { pass: 10, warn: 2, fail: 1, not_applicable: 0, could_not_check: 0 },
+              }),
+              findings: [],
+              findings_total: 0,
+              speed: [],
+            }),
+          ),
+        'source.finding_list': (input: { engine?: string }) =>
+          ok(
+            sample('source.finding_list', {
+              items:
+                input.engine === 'answers'
+                  ? [
+                      record(findingSchema, {
+                        id: ansFindingId,
+                        engine: 'answers',
+                        check: 'llms_txt',
+                        result: 'pass',
+                        what: 'llms.txt served at root.',
+                      }),
+                    ]
+                  : [],
+              next_cursor: null,
+            }),
+          ),
+      },
+    });
+    expect(await page.findByTestId(`answers-finding-${ansFindingId}`)).toBeTruthy();
+    expect(page.getByText('llms.txt served at root.')).toBeTruthy();
+    expect(drawn.api.callsOf('source.audit_get')[0]?.input).toMatchObject({ engine: 'answers' });
+    expect(
+      drawn.api
+        .callsOf('source.finding_list')
+        .some((c) => c.input && (c.input as { engine?: string }).engine === 'answers'),
+    ).toBe(true);
   });
 });

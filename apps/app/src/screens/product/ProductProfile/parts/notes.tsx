@@ -88,8 +88,12 @@ export function Notes({ product }: { product: Product }) {
           icon="plus"
           size="small"
           anchor="add-note"
-          disabled={saveWhyNot !== null}
-          reason={saveWhyNot ?? undefined}
+          disabled={product.state === 'archived' || saveWhyNot !== null}
+          reason={
+            (product.state === 'archived' ? t('productProfile.archived.about') : undefined) ??
+            saveWhyNot ??
+            undefined
+          }
           call={{ operation: 'agent.note_save', input: { product_id: product.id } }}
           onPress={() => setOpen('new')}
         />
@@ -148,8 +152,12 @@ export function Notes({ product }: { product: Product }) {
                       kind="ghost"
                       icon="edit"
                       anchor={`edit-note-${note_id}`}
-                      disabled={saveWhyNot !== null}
-                      reason={saveWhyNot ?? undefined}
+                      disabled={product.state === 'archived' || saveWhyNot !== null}
+                      reason={
+                        (product.state === 'archived' ? t('productProfile.archived.about') : undefined) ??
+                        saveWhyNot ??
+                        undefined
+                      }
                       call={{ operation: 'agent.note_save', input: { note_id } }}
                       onPress={() => setOpen(note)}
                     />
@@ -161,6 +169,8 @@ export function Notes({ product }: { product: Product }) {
                       size="small"
                       kind="ghost"
                       icon="trash"
+                      disabled={product.state === 'archived'}
+                      reason={product.state === 'archived' ? t('productProfile.archived.about') : undefined}
                       anchor={`remove-note-${note_id}`}
                       elsewhere
                     />

@@ -30,7 +30,7 @@ const barOnly = [
   'gui.showing_resume',
 ];
 const noPage = {
-  main: ['mcp.login_approve', 'mcp.login_refuse', ...barOnly],
+  main: ['sample.verdict_set', 'mcp.login_approve', 'mcp.login_refuse', ...barOnly],
   admin: [
     'staff.invite',
     'staff.role_set',

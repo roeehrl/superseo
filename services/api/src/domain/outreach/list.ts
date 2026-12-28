@@ -9,6 +9,7 @@ import type { LeadEvents, Suppression, Trx } from '@superseo/db';
 import { type Insertable, type Selectable, sql } from 'kysely';
 import type { z } from 'zod';
 import type { ActorRef, actorsOf } from '../../actors.ts';
+import { isAutomatic } from '../leads/headers.ts';
 import { type Act, byWhom } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { openStates, type Stopped, type StoppedReason, stopPeople } from './people.ts';
@@ -158,23 +159,24 @@ export const leadsUnder = (trx: Trx, orgId: string, given: Pick<NewEntry, 'kind'
     .orderBy('l.id')
     .execute();
 
-/** Whether somebody at the entry wrote to us after it was made: then they opened the door again themselves. */
+/** Whether a genuine human reply at the entry arrived after it was made: auto-replies, bounces, and unsorted mail do not count. */
 export async function wroteSince(trx: Trx, orgId: string, entry: EntryRow): Promise<boolean> {
-  const row = await trx
+  const rows = await trx
     .selectFrom('mail_messages')
-    .select('id')
+    .select(['id', 'headers', 'from_address'])
     .where('org_id', '=', orgId)
     .where('direction', '=', 'inbound')
     .where('happened_at', '>', entry.added_at)
+    .where('reply_kind', 'is not', null)
+    .where('reply_kind', 'not in', ['out_of_office', 'bounce'])
     .where(
       entry.kind === 'address'
         ? sql<boolean>`lower(from_address::text) = lower(${entry.value}::text)`
         : sql<boolean>`right('.' || lower(split_part(from_address::text, '@', 2)), ${entry.value.length + 1})
             = ${`.${entry.value.toLowerCase()}`}`,
     )
-    .limit(1)
-    .executeTakeFirst();
-  return row !== undefined;
+    .execute();
+  return rows.some((row) => !isAutomatic(row));
 }
 
 /**

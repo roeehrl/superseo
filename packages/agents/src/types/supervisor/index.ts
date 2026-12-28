@@ -89,7 +89,7 @@ export default defineAgentType({
   },
   brief: z.strictObject({}),
   job: () => 'Look after the product.',
-  phases: () => [{ task: 'supervisor.step' }],
+  phases: () => [{ task: 'supervisor.step', mayShadow: true }],
   results: {},
   turn: {
     rules,
@@ -122,6 +122,7 @@ export default defineAgentType({
               "Build today's queue. Plan against what stops first.",
               '- Choose the tasks that are due and whose gates are open, and start a Drafter for each that needs a text or a brief.',
               '- Prepare first what can leave under an active standing approval. Prepare early what needs a yes, so that the wait runs while other work goes on.',
+              '- For each active email_first standing approval whose prior wave has started its last person, form, enroll, preview, and start the next wave from matching qualified leads inside its caps.',
               '- Offer work by hand as optional work, and plan the unattended effort elsewhere.',
               '- Follow the directives of the Orchestrator. A hold stops outward work: pause the standing approvals it is about.',
               '- When nothing is due, change nothing.',
@@ -129,6 +130,6 @@ export default defineAgentType({
             ]),
         ...(events.length === 0 ? [] : ['These events wait for you:', ...events.map(line)]),
       ].join('\n'),
-    phases: () => [{ task: 'supervisor.step' }],
+    phases: () => [{ task: 'supervisor.step', mayShadow: true }],
   },
 });

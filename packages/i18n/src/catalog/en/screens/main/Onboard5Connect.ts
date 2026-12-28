@@ -118,7 +118,6 @@ export default screenWords('Onboard5Connect', {
   'starters.not_now': 'Not now',
   'starters.not_now_one': 'Decline {name}',
   'starters.declined_ok': 'Standing approval declined. Each item waits for its own yes.',
-  'starters.decline_reason': 'Not turned on during onboarding.',
   'starters.needs_account': 'Connect the account first before giving this standing approval.',
   'starters.always_yes': 'Always your own yes',
   'starters.always_yes_body':
@@ -135,6 +134,16 @@ export default screenWords('Onboard5Connect', {
   'alone_note.title': 'This step is yours alone',
   'alone_note.body':
     'Connecting an account hands over a credential at the provider. An agent can bring you here, and can never connect, read a secret, or give a standing approval.',
+  'connections.optional': 'Optional',
+  'connections.waiting_for': 'Waited on by: {items}',
+  'ready.waiting_title': 'Waiting items',
+  'next.milestone_runs': 'First runs and collection',
+  'next.milestone_standing': 'First standing release or approval',
+  'next.milestone_review': 'First weekly review',
+  'starters.decline_prompt': 'Why are you holding off on this standing approval?',
+  'starters.decline_placeholder': 'Write a short reason for the supervisor…',
+  'starters.decline_send': 'Decline for now',
+  'starters.decline_cancel': 'Cancel',
   not_found: 'This product could not be found.',
   back_products: 'Back to Products',
 });

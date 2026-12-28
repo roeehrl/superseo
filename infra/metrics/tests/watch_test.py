@@ -211,7 +211,9 @@ class Watch(unittest.TestCase):
             "Slack token": "xoxb-1234567890-abc",
             "storage access key": "AKIA" + "ABCD" * 4,
             "webhook secret": "whsec_" + "e" * 32,
-            "mail service key": "re_" + "f" * 24,
+            "mail service key": "xkeysib-" + "f" * 24,
+            "NimerPay key": "np_live_" + "n" * 24,
+            "platform token": "sseo_at_" + "p" * 43,
             "LinkedIn token": "AQ" + "g" * 200,
             "authenticator secret": "otpauth://totp/a?secret=JBSWY3DP",
             "authorization header": "authorization: Bearer " + "h" * 30,
@@ -222,6 +224,9 @@ class Watch(unittest.TestCase):
         for name, text in found.items():
             self.assertTrue(shapes[name].search(text), name)
         self.assertTrue(shapes["Google API key"].search("AQ." + "b" * 35 + ".xyz"))
+        self.assertTrue(shapes["mail service key"].search("xsmtpsib-" + "f" * 24))
+        self.assertTrue(shapes["NimerPay key"].search("np_test_" + "n" * 24))
+        self.assertTrue(shapes["platform token"].search("sseoadm_pat_" + "p" * 43))
         ordinary = [
             '{"at":"2027-01-12T09:00:00.000Z","level":"info","message":"Listening","port":8080,"release":"9f2c1ab"}',
             '{"message":"A sign-in link was sent","message_id":"4d0c1b52-5e0a-4c57-9a43-1f0f3a4d2c11"}',

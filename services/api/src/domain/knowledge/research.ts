@@ -34,9 +34,20 @@ export async function nextResearch(ctx: ReadContext): Promise<Wire<NextResearch>
   }>`
     (select 'verify' as kind, d.at, k.id, k.title, k.version
       from knowledge_items k cross join lateral (
-        select coalesce(k.verify_due_at, k.last_verified_at + make_interval(days => k.verify_every_days)) as at
+        select case
+          when k.state = 'due' then
+            base.at + make_interval(days => greatest(1, ceil(extract(epoch from (${ctx.now}::timestamptz - base.at)) / (14 * 86400))::int) * 14)
+          else coalesce(k.verify_due_at, k.last_verified_at + make_interval(days => k.verify_every_days))
+        end as at
+        from (select coalesce(k.verify_due_at, k.last_verified_at, k.created_at) as at) base
       ) d
-      where k.state = 'live' and d.at is not null order by d.at, k.id limit 1)
+      where (
+        k.state = 'live'
+        or (k.state = 'due'
+          and (k.kind <> 'dated_change' or k.effective_on < (${ctx.now}::timestamptz at time zone 'UTC')::date)
+          and not exists (select from learning_proposals p where p.org_id is null and p.knowledge_item_id = k.id
+            and p.state in ('proposed', 'comparing', 'compared')))
+      ) and d.at is not null order by d.at, k.id limit 1)
     union all
     (select 'watch', w.at at time zone 'UTC', k.id, k.title, k.version
       from knowledge_items k cross join lateral (

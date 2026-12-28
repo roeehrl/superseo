@@ -94,6 +94,14 @@
             "schema": { "type": "string", "format": "date-time" }
           },
           {
+            "name": "effective_within_days",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": { "schema": { "type": "integer", "minimum": 1, "maximum": 365 } }
+            }
+          },
+          {
             "name": "x-superseo-characters",
             "in": "header",
             "required": false,
@@ -1315,6 +1323,7 @@
                                         },
                                         "also_for": { "type": "array", "items": { "type": "string" } },
                                         "needs": { "type": "array", "items": { "type": "string" } },
+                                        "not_for": { "type": "array", "items": { "type": "string" } },
                                         "held_by": {
                                           "type": "array",
                                           "items": {
@@ -1456,6 +1465,10 @@
                                             "items": { "type": "string", "minLength": 1 }
                                           },
                                           "needs": {
+                                            "type": "array",
+                                            "items": { "type": "string", "minLength": 1 }
+                                          },
+                                          "not_for": {
                                             "type": "array",
                                             "items": { "type": "string", "minLength": 1 }
                                           },
@@ -1690,6 +1703,14 @@
             "in": "query",
             "required": false,
             "schema": { "type": "string", "enum": ["tactic", "fact", "warning", "dated_change"] }
+          },
+          {
+            "name": "effective_within_days",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": { "schema": { "type": "integer", "minimum": 1, "maximum": 365 } }
+            }
           },
           {
             "name": "limit",

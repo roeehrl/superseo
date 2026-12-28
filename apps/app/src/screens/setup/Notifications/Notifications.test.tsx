@@ -45,7 +45,7 @@ const answers: Answers<'main'> = {
       {
         urgency: 'stop',
         chip: 'Stop',
-        when: 'Work has stopped, or will within 24 hours',
+        when: 'Work has stopped, or will within 2 days (48 hours)',
         sends: { in_app: 'at_once', push: 'at_once', email: 'at_once' },
         held_by_quiet_hours: false,
         can_be_left: true,

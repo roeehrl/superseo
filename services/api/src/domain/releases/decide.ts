@@ -82,6 +82,16 @@ export async function wouldApprove(ctx: ReadContext, input: MainInput<'approval.
     );
   }
   await checkApprover(desk, person, row);
+  if (input.selected_person_ids !== undefined && input.selected_person_ids.length > 0) {
+    const ids = [...new Set(input.selected_person_ids)];
+    const found = await ctx.trx
+      .selectFrom('lead_people')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('id', 'in', ids)
+      .execute();
+    if (found.length !== ids.length) throw refuse.notFound('person');
+  }
   checkFreshSignIn({ name: row.operation }, ctx.caller, payload, ctx.now);
   if (is === 'item') {
     const item = aboutRow(row);
@@ -115,6 +125,31 @@ export async function approve(
   input: MainInput<'approval.give'>,
 ): Promise<Wire<MainData<'approval.give'>>> {
   const { id } = await findApproval(ctx, input.approval_id);
+  if (input.selected_person_ids !== undefined) {
+    const before = await findApproval(ctx, id);
+    if (
+      before.record_kind === 'sequence' &&
+      before.record_id !== null &&
+      before.breakpoint === 'new_person'
+    ) {
+      const kept = new Set(input.selected_person_ids);
+      const enrolled = await ctx.trx
+        .selectFrom('sequence_enrollments')
+        .select('lead_person_id')
+        .where('org_id', '=', ctx.orgId)
+        .where('sequence_id', '=', before.record_id)
+        .where('state', 'in', ['scheduled', 'waiting', 'held'])
+        .execute();
+      for (const { lead_person_id } of enrolled) {
+        if (!kept.has(lead_person_id)) {
+          await ctx.call('outreach.sequence_remove', {
+            sequence_id: before.record_id,
+            person_id: lead_person_id,
+          });
+        }
+      }
+    }
+  }
   await giveApproval(deskOf(ctx), { approval_id: id, fingerprint: input.fingerprint });
   const { operation } = await ctx.runApproved(id);
   const row = await findApproval(ctx, id);

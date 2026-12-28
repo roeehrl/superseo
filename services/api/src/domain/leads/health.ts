@@ -118,6 +118,35 @@ export async function judgeSequence(ctx: WriteContext, sequenceId: string): Prom
     ...(await readSendingLevels(ctx)),
     source: '23 §18',
   });
+  if (level === 1) {
+    const seq = await ctx.trx
+      .selectFrom('sequences')
+      .select(['mailbox_id', 'product_id'])
+      .where('org_id', '=', ctx.orgId)
+      .where('id', '=', sequenceId)
+      .executeTakeFirst();
+    if (seq?.mailbox_id != null) {
+      const dayStart = new Date(`${ctx.now.toISOString().slice(0, 10)}T00:00:00.000Z`);
+      const already = await ctx.trx
+        .selectFrom('events')
+        .select('number')
+        .where('org_id', '=', ctx.orgId)
+        .where('name', '=', 'mailbox.health_warned')
+        .where('record_kind', '=', 'mailbox')
+        .where('record_id', '=', seq.mailbox_id)
+        .where('at', '>=', dayStart)
+        .executeTakeFirst();
+      if (already === undefined) {
+        await ctx.emit({
+          name: 'mailbox.health_warned',
+          record: { kind: 'mailbox', id: seq.mailbox_id },
+          product_id: seq.product_id,
+          params: { level: 1, reason: words },
+        });
+      }
+    }
+    return false;
+  }
   if (level < 2) return false;
   const paused = await follow(deskOf(ctx), 'sequences', sequenceId, {
     from: ['running'],
@@ -208,7 +237,29 @@ export async function judgeMailbox(
     counts: { ...levels, source: '23 §18' },
   });
   const cause = causes.find(({ signal, level }) => signal === arrived && level === 3);
-  if (cause === undefined) return none;
+  if (cause === undefined) {
+    const warned = causes.find(({ signal, level }) => signal === arrived && level === 1);
+    if (warned !== undefined) {
+      const dayStart = new Date(`${day}T00:00:00.000Z`);
+      const already = await ctx.trx
+        .selectFrom('events')
+        .select('number')
+        .where('org_id', '=', ctx.orgId)
+        .where('name', '=', 'mailbox.health_warned')
+        .where('record_kind', '=', 'mailbox')
+        .where('record_id', '=', row.id)
+        .where('at', '>=', dayStart)
+        .executeTakeFirst();
+      if (already === undefined) {
+        await ctx.emit({
+          name: 'mailbox.health_warned',
+          record: { kind: 'mailbox', id: row.id },
+          params: { level: 1, reason: warned.words },
+        });
+      }
+    }
+    return none;
+  }
   const desk = deskOf(ctx);
   const people_held = await holdPeople(desk, row.id, 'mailbox_stopped');
   const pause = storedPauseShape.parse({

@@ -408,4 +408,45 @@ describe('NumberLineage', () => {
       expect(off.api.callsOf('metric.lineage').length).toBeGreaterThan(before);
     });
   });
+
+  it('formats share/rate with base under 100 as count of base in title and hero', async () => {
+    const smallShare = record(metricValueSchema, {
+      ...value,
+      metric: 'answers.named',
+      name: 'Named share',
+      unit: 'share',
+      value: 9 / 38,
+      count: 9,
+      base: 38,
+      previous: 5 / 20,
+      previous_count: 5,
+      previous_base: 20,
+      state: 'ok',
+    });
+    await renderScreen('NumberLineage', {
+      answers: {
+        ...answers,
+        'metric.get': ok(smallShare),
+        'metric.lineage': ok(
+          sample('metric.lineage', {
+            value: smallShare,
+            definition: def,
+            runs: [],
+            runs_in_window: 0,
+            steps: [],
+            raw: [],
+            freshness: { last_day: null, final_to: null, fetched_at: null, next_run_at: null },
+            corrections: [],
+            parts: [],
+            records: [],
+            marks: [],
+          }),
+        ),
+      },
+      params: { metric: 'answers.named', product: 'pad', window: '28d' },
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toContain('9 of 38');
+    expect(page.getByTestId('lineage-hero').textContent).toContain('9 of 38');
+    expect(page.getByTestId('lineage-hero').textContent).toContain('was 5 of 20');
+  });
 });

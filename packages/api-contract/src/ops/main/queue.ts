@@ -100,6 +100,9 @@ export const queueOtherSchema = z.discriminatedUnion('what', [
     went_on: z.boolean(),
     /** The drafts that were written without the claim. */
     drafts: z.array(z.strictObject({ id: idSchema, title: z.string() })),
+    /** Optional anchor for deep-linking straight to the chat thread and agent. */
+    thread_id: idSchema.nullable().optional(),
+    agent_id: idSchema.nullable().optional(),
   }),
   z.strictObject({
     ...otherFields,

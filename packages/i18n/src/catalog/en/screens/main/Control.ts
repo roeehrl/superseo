@@ -47,6 +47,7 @@ export default screenWords('Control', {
   'switches.done_outbound_resumed': 'All outbound work resumed. Each send is checked again before leaving.',
   'switches.done_product_paused': 'Product paused.',
   'switches.done_product_resumed': 'Product resumed.',
+  'switches.changed_by_at': '{by} · {at}',
 
   // Autonomy table
   'autonomy.title': 'The autonomy table',
@@ -96,6 +97,13 @@ export default screenWords('Control', {
   'decided.waiting_empty': 'No decisions are waiting for a timer right now.',
   'decided.answer_by': 'Decided on {at}',
   'decided.open_approvals': 'Open Approvals',
+  'decided.open_revision': 'Open revision',
+  'decided.open_lesson': 'Open lesson',
+  'decided.open_plan': 'Open plan',
+  'decided.open_campaign': 'Open campaign',
+  'decided.open_leads': 'Open leads',
+  'decided.open_prompt_set': 'Open prompts',
+  'decided.open_profile': 'Open profile',
   'decided.always_waits':
     'What always keeps waiting: an approval request for one item, a standing approval that ends, a mailbox that paused itself, a lesson that rests on text from outside, a paid collection above the budget, and discarding a campaign. No fact is ever confirmed by default.',
 

@@ -259,6 +259,15 @@ export function createDefaults(parts: DefaultsParts) {
           set: { cancel_reason: 'decided by default' },
         });
       }
+      if (before.approval_id !== null && typeof row.ends_on === 'string') {
+        await call.trx
+          .updateTable('approvals')
+          .set({ use_by: new Date(`${row.ends_on}T23:59:59.999Z`) })
+          .where('org_id', '=', orgId)
+          .where('id', '=', before.approval_id)
+          .where('use_by', '<', new Date(`${row.ends_on}T23:59:59.999Z`))
+          .execute();
+      }
       await machines.transition(call, {
         table: 'prompt_sets',
         id,

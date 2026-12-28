@@ -1,6 +1,7 @@
 -- The admin app's AI screens: what a provider allows in a minute, which version of a route a rollback returns to,
 -- the end of a shadow run by hand, and how the work of a model task turned out. Chapter 22 section 16.8,
 -- chapter 18b sections 5.8 to 5.10.
+-- destructive
 
 -- What the provider lets the platform send in one minute. AdminAI shows the busiest minute of the day against
 -- each (18b section 5.8 and its mockup). Empty: nobody wrote it down.

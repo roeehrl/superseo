@@ -15,7 +15,6 @@ import {
   noted,
   signedInAt,
   signInAgain,
-  takeAnyKind,
 } from '@superseo/api/testing/browser';
 import { systemClock } from '@superseo/api-contract/primitives';
 import { FaultError, newIdentityKey, vouchFor } from '@superseo/browser-protocol';
@@ -364,7 +363,6 @@ test('opens no site that its own list does not have, whoever signed the pass', a
 });
 
 test('hands a signed release to the updater, refuses any other, and reports what became of it', async () => {
-  await takeAnyKind(live);
   const machine = await enrolled('With releases');
   const offered = join(machine.folders.offers, 'next.release');
   const tell = (offer: object) =>

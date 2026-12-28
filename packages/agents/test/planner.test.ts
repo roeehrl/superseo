@@ -386,6 +386,491 @@ describe('the Planner', () => {
     });
   });
 
+  it('allows standing_kind null for assisted_draft and excluded store tactics, and names outreach in the prompt', async () => {
+    const storeTestId = id();
+    const storeVenue = {
+      id: id(),
+      name: 'App Store',
+      text_tier: 'draft_ok',
+      post_route: 'api',
+      reply_route: 'api',
+    };
+    const outreachVenue = {
+      id: id(),
+      name: 'Editors',
+      text_tier: 'assisted_draft',
+      post_route: 'api',
+      reply_route: 'api',
+    };
+    const tacticRow = {
+      id: storeTestId,
+      version: 1,
+      kind: 'tactic',
+      surface: 'stores',
+      product_types: ['store_app'],
+      state: 'live',
+      title: 'Run one listing test',
+      summary: 'Test one element.',
+      evidence_strength: 'documented',
+      confidence: 'medium',
+      sources: 1,
+      last_verified_at: readAt,
+      stale: true,
+    };
+    const tacticDetail = {
+      ...tacticRow,
+      sources: [
+        {
+          url: 'https://developer.apple.com/test',
+          publisher: 'Apple',
+          source_kind: 'documented',
+          source_date: '2026-06-01',
+          read_on: '2026-12-25',
+          opened: true,
+          quoted_as: null,
+        },
+      ],
+      gates: ['2026-12-01', '30 days of age'],
+      lead_time_days: 14,
+      effort_minutes: 10,
+      playbook: {
+        key: 'store.test',
+        phase: 'weekly',
+        route: 'api',
+        text_tier: 'draft_ok',
+        also_for: [],
+        needs: [],
+        held_by: [],
+      },
+    };
+    types.answers({
+      'venue.list': { items: [forum, network, storeVenue, outreachVenue] },
+      'audience.list': { items: [] },
+      'product.get': { type: 'store_app', created_at: '2026-12-18T00:00:00.000Z' },
+      'product.profile_get': { profile: { state: 'confirmed', traits: [] } },
+      'knowledge.list': ({ input }: { input: unknown }) =>
+        (input as { kind?: string }).kind === 'tactic'
+          ? ok({ items: [tacticRow], next_cursor: null })
+          : ok({ items: [], next_cursor: null }),
+      'knowledge.get': () => ok(tacticDetail),
+    });
+    const editorPitch = item({
+      title: 'Pitch one editor',
+      surface: 'outreach',
+      venue_id: outreachVenue.id,
+      route: 'api',
+      text_tier: 'assisted_draft',
+      standing_kind: null,
+    });
+    const storeTest = item({
+      title: 'Test screenshots',
+      surface: 'stores',
+      venue_id: storeVenue.id,
+      route: 'api',
+      text_tier: 'draft_ok',
+      standing_kind: null,
+      knowledge_item_ids: [storeTestId],
+    });
+    types.world.script('planner.plan', plan(editorPitch, storeTest));
+    await types.run('planner', { today: '2026-12-28' });
+    expect(types.world.asked('planner.plan')).toHaveLength(1);
+    const prompt = types.shown('planner.plan');
+    expect(prompt).toContain('email_first');
+    expect(prompt).toContain('Evidence strength: documented');
+    expect(prompt).toContain(`Last verified: ${readAt}`);
+    expect(prompt).toContain('Source dates: 2026-06-01');
+    expect(prompt).toContain('Gate evaluation: date gate 2026-12-01 open; blocked by age (10 < 30 days)');
+    expect(types.inputs('plan.item_propose')).toMatchObject([
+      { title: 'Pitch one editor', runs_how: 'yes_each' },
+      { title: 'Test screenshots', runs_how: 'yes_each', is_weekly: true },
+    ]);
+  });
+
+  it('skips already-passed tactics via Auditor mapping, allows b2b.security_package without standing_kind, and keeps base.* when profile and type are null', async () => {
+    const { passedChecksOf } = await import('../src/types/planner/index.ts');
+    const passed = passedChecksOf([
+      {
+        findings: [
+          { check: 'release_cadence', result: 'pass' },
+          { check: 'robots', template: 'robots:googlebot', result: 'pass' },
+          { check: 'robots', template: 'robots:oai-searchbot', result: 'fail' },
+        ],
+      },
+    ]);
+    expect(passed).toContain('release_cadence');
+    expect(passed).toContain('robots:googlebot');
+    expect(passed).not.toContain('robots');
+    expect(passed).not.toContain('robots:oai-searchbot');
+
+    const releaseTacticId = id();
+    const securityTacticId = id();
+    const baseSiteId = id();
+    const storeSpecificId = id();
+    const outreachVenue = {
+      id: id(),
+      name: 'Email outreach',
+      text_tier: 'draft_ok',
+      post_route: 'api',
+      reply_route: 'api',
+    };
+    const makeRow = (
+      itemId: string,
+      product_types: string[],
+      fits_your_products: boolean,
+      surface = 'oss',
+    ) => ({
+      id: itemId,
+      version: 1,
+      kind: 'tactic',
+      surface,
+      product_types,
+      state: 'live',
+      title: itemId,
+      summary: itemId,
+      evidence_strength: 'documented',
+      confidence: 'high',
+      sources: 0,
+      last_verified_at: readAt,
+      stale: false,
+      fits_your_products,
+      say: [],
+    });
+    const details = new Map<string, Record<string, unknown>>([
+      [
+        releaseTacticId,
+        {
+          ...makeRow(releaseTacticId, ['open_source'], true),
+          title: 'Release cadence tactic',
+          sources: [],
+          gates: [],
+          lead_time_days: 0,
+          effort_minutes: 5,
+          playbook: {
+            key: 'oss.releases',
+            phase: 'weekly',
+            route: 'by_hand',
+            text_tier: null,
+            also_for: [],
+            needs: [],
+            held_by: [],
+          },
+        },
+      ],
+      [
+        securityTacticId,
+        {
+          ...makeRow(securityTacticId, ['open_source', 'appliance'], true, 'outreach'),
+          title: 'Security package',
+          sources: [],
+          gates: [],
+          lead_time_days: 0,
+          effort_minutes: 5,
+          playbook: {
+            key: 'b2b.security_package',
+            phase: 'weekly',
+            route: 'api',
+            text_tier: 'draft_ok',
+            also_for: [],
+            needs: [],
+            held_by: [],
+          },
+        },
+      ],
+      [
+        baseSiteId,
+        {
+          ...makeRow(baseSiteId, [], false, 'search'),
+          title: 'Baseline site',
+          sources: [],
+          gates: [],
+          lead_time_days: 0,
+          effort_minutes: 10,
+          playbook: {
+            key: 'base.site',
+            phase: 'before_launch',
+            route: 'pull_request',
+            text_tier: 'draft_ok',
+            also_for: [],
+            needs: [],
+            held_by: [],
+          },
+        },
+      ],
+      [
+        storeSpecificId,
+        {
+          ...makeRow(storeSpecificId, ['store_app'], false, 'stores'),
+          title: 'Store specific',
+          sources: [],
+          gates: [],
+          lead_time_days: 0,
+          effort_minutes: 10,
+          playbook: {
+            key: 'store.apple_text',
+            phase: 'before_launch',
+            route: 'api',
+            text_tier: 'draft_ok',
+            also_for: [],
+            needs: [],
+            held_by: [],
+          },
+        },
+      ],
+    ]);
+    types.answers({
+      'venue.list': { items: [forum, network, outreachVenue] },
+      'audience.list': { items: [] },
+      'product.get': { type: 'open_source', created_at: '2026-12-01T00:00:00.000Z' },
+      'product.profile_get': { profile: { state: 'confirmed', traits: [] } },
+      'knowledge.list': ({ input }: { input: unknown }) =>
+        (input as { kind?: string }).kind === 'tactic'
+          ? ok({
+              items: [
+                makeRow(releaseTacticId, ['open_source'], true),
+                makeRow(securityTacticId, ['open_source'], true, 'outreach'),
+              ],
+              next_cursor: null,
+            })
+          : ok({ items: [], next_cursor: null }),
+      'knowledge.get': ({ input }: { input: unknown }) =>
+        ok(details.get((input as { knowledge_item_id: string }).knowledge_item_id)),
+    });
+    const secItem = item({
+      title: 'Send security package',
+      surface: 'outreach',
+      venue_id: outreachVenue.id,
+      route: 'api',
+      text_tier: 'draft_ok',
+      standing_kind: null,
+      knowledge_item_ids: [securityTacticId],
+    });
+    types.world.script('planner.plan', plan(secItem));
+    const res = await types.run('planner', { passed_checks: passed, today: '2026-12-28' });
+    expect(types.shown('planner.plan')).toContain('Done in audit: oss.releases');
+    expect(types.shown('planner.plan')).not.toContain(`Id: ${releaseTacticId}`);
+    expect(types.inputs('plan.item_propose')).toMatchObject([
+      { title: 'Send security package', runs_how: 'yes_each' },
+    ]);
+    expect(res.result).toMatchObject({
+      value: { left_out: [{ what: 'Release cadence tactic', why: expect.stringContaining('oss.releases') }] },
+    });
+
+    // When profile is null and product.type is null, treat as unconfirmed and keep base.* tactics.
+    types.answers({
+      'venue.list': { items: [forum, network] },
+      'audience.list': { items: [] },
+      'product.get': { type: null, traits: ['has_site'] },
+      'product.profile_get': { profile: null },
+      'knowledge.list': ({ input }: { input: unknown }) =>
+        (input as { kind?: string }).kind === 'tactic'
+          ? ok({
+              items: [
+                makeRow(baseSiteId, [], false, 'search'),
+                makeRow(storeSpecificId, ['store_app'], false, 'stores'),
+              ],
+              next_cursor: null,
+            })
+          : ok({ items: [], next_cursor: null }),
+      'knowledge.get': ({ input }: { input: unknown }) =>
+        ok(details.get((input as { knowledge_item_id: string }).knowledge_item_id)),
+    });
+    types.world.script('planner.plan', plan(byHand));
+    await types.run('planner', { today: '2026-12-28' });
+    expect(types.shown('planner.plan')).toContain(`Id: ${baseSiteId}`);
+    expect(types.shown('planner.plan')).not.toContain(`Id: ${storeSpecificId}`);
+  });
+
+  it('excludes store.pricing via playbook not_for and exempts launch effort from weekly_minutes while dropping weekly overflow bottom-up', async () => {
+    const pricingId = id();
+    const launchId = id();
+    const docWeeklyId = id();
+    const practiceWeeklyId = id();
+    const bottomWeeklyId = id();
+    const makeTactic = (
+      itemId: string,
+      key: string,
+      phase: 'before_launch' | 'launch' | 'weekly',
+      surface: string,
+      evidence_strength: string,
+      more = {},
+    ) => ({
+      id: itemId,
+      version: 1,
+      kind: 'tactic',
+      surface,
+      product_types: ['open_source'],
+      state: 'live',
+      title: key,
+      summary: key,
+      evidence_strength,
+      confidence: 'medium',
+      sources: [],
+      last_verified_at: readAt,
+      stale: false,
+      gates: [],
+      lead_time_days: 0,
+      effort_minutes: 15,
+      playbook: {
+        key,
+        phase,
+        route: 'by_hand',
+        text_tier: 'brief_only',
+        also_for: [],
+        needs: [],
+        held_by: [],
+      },
+      ...more,
+    });
+    const details = new Map<string, ReturnType<typeof makeTactic>>([
+      [
+        pricingId,
+        makeTactic(pricingId, 'store.pricing', 'before_launch', 'stores', 'documented', {
+          product_types: ['store_app'],
+          playbook: {
+            key: 'store.pricing',
+            phase: 'before_launch',
+            route: 'by_hand',
+            text_tier: null,
+            also_for: [],
+            needs: [],
+            not_for: ['launched'],
+            held_by: [],
+          },
+        }),
+      ],
+      [
+        launchId,
+        makeTactic(launchId, 'oss.show_hn', 'launch', 'communities', 'documented', { effort_minutes: 60 }),
+      ],
+      [
+        docWeeklyId,
+        makeTactic(docWeeklyId, 'oss.doc_weekly', 'weekly', 'communities', 'documented', {
+          effort_minutes: 20,
+        }),
+      ],
+      [
+        practiceWeeklyId,
+        makeTactic(practiceWeeklyId, 'oss.practice_weekly', 'weekly', 'communities', 'practitioner', {
+          effort_minutes: 20,
+        }),
+      ],
+      [
+        bottomWeeklyId,
+        makeTactic(bottomWeeklyId, 'oss.bottom_weekly', 'weekly', 'outreach', 'documented', {
+          effort_minutes: 20,
+        }),
+      ],
+    ]);
+    types.answers({
+      'venue.list': { items: [forum, network] },
+      'audience.list': { items: [] },
+      'product.get': { type: 'open_source', weekly_minutes: 25, traits: ['launched'] },
+      'product.profile_get': { profile: { state: 'confirmed', traits: ['launched'] } },
+      'knowledge.list': ({ input }: { input: unknown }) =>
+        (input as { kind?: string }).kind === 'tactic'
+          ? ok({
+              items: [...details.values()].map(
+                ({ gates: _g, lead_time_days: _l, effort_minutes: _e, playbook: _p, ...row }) => ({
+                  ...row,
+                  sources: 0,
+                }),
+              ),
+              next_cursor: null,
+            })
+          : ok({ items: [], next_cursor: null }),
+      'knowledge.get': ({ input }: { input: unknown }) =>
+        ok(details.get((input as { knowledge_item_id: string }).knowledge_item_id)),
+    });
+    const launchItem = {
+      ...byHand,
+      title: 'Show HN launch',
+      knowledge_item_ids: [launchId],
+      effort_minutes: 60,
+    };
+    const docWeekly = {
+      ...byHand,
+      title: 'Doc weekly',
+      knowledge_item_ids: [docWeeklyId],
+      effort_minutes: 20,
+    };
+    const practiceWeekly = {
+      ...byHand,
+      title: 'Practice weekly',
+      knowledge_item_ids: [practiceWeeklyId],
+      effort_minutes: 20,
+    };
+    const bottomWeekly = {
+      ...byHand,
+      title: 'Bottom weekly',
+      surface: 'outreach',
+      knowledge_item_ids: [bottomWeeklyId],
+      effort_minutes: 20,
+    };
+    types.world.script('planner.plan', plan(launchItem, docWeekly, practiceWeekly, bottomWeekly));
+    const { result } = await types.run('planner', { today: '2026-12-28' });
+    expect(types.shown('planner.plan')).not.toContain('store.pricing');
+    expect(types.inputs('plan.item_propose').map(({ title }) => title)).toEqual([
+      'Show HN launch',
+      'Doc weekly',
+    ]);
+    expect(result).toMatchObject({
+      value: {
+        left_out: expect.arrayContaining([
+          expect.objectContaining({ what: 'Bottom weekly' }),
+          expect.objectContaining({ what: 'Practice weekly' }),
+        ]),
+      },
+    });
+  });
+
+  it('counts passed ISO gate dates toward the 15-item active cap and exempts strictly future dates', async () => {
+    const repo = {
+      id: id(),
+      name: 'The repository',
+      text_tier: 'draft_ok',
+      post_route: 'pull_request',
+      reply_route: 'pull_request',
+    };
+    types.answers({
+      'venue.list': { items: [forum, network, repo] },
+      'audience.list': { items: [] },
+    });
+    const active = Array.from({ length: 15 }, (_, index) =>
+      item({
+        title: `Active ${index + 1}`,
+        venue_id: repo.id,
+        route: 'pull_request',
+        standing_kind: null,
+        effort_minutes: 0,
+      }),
+    );
+    const pastGated = item({
+      title: 'Past gate item',
+      venue_id: repo.id,
+      route: 'pull_request',
+      standing_kind: null,
+      effort_minutes: 0,
+      gates: [{ gate: 'Date passed', opens: '2026-12-01' }],
+    });
+    const futureGated = item({
+      title: 'Future gate item',
+      venue_id: repo.id,
+      route: 'pull_request',
+      standing_kind: null,
+      effort_minutes: 0,
+      gates: [{ gate: 'Future date', opens: '2027-02-01' }],
+    });
+    types.world.script('planner.plan', plan(...active, pastGated, futureGated));
+    const { result } = await types.run('planner', { today: '2026-12-28' });
+    const titles = types.inputs('plan.item_propose').map(({ title }) => title);
+    expect(titles).toHaveLength(16);
+    expect(titles).toContain('Future gate item');
+    expect(titles).not.toContain('Past gate item');
+    expect(result).toMatchObject({
+      value: { left_out: [{ what: 'Past gate item', why: expect.stringContaining('15-item cap') }] },
+    });
+  });
+
   it('is told of findings in the words of the agents, and never in quoted ones', () => {
     const page = 'https://a.example';
     const told = findingsOf([

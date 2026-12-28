@@ -44,6 +44,11 @@ export function limitsOf(store: string, entry: CheckInput['venue']['fields'] = {
 const segments = new Intl.Segmenter('en', { granularity: 'grapheme' });
 export const charactersOf = (text: string): number => [...segments.segment(text)].length;
 
+const assetKindsByField: Readonly<Record<string, string>> = {
+  screenshots: 'screenshot',
+  previews: 'preview_video',
+};
+
 export function fieldLimits(input: CheckInput, store: string): Flag[] {
   const flags: Flag[] = [];
   const limits = limitsOf(store, input.venue.fields);
@@ -55,7 +60,17 @@ export function fieldLimits(input: CheckInput, store: string): Flag[] {
   };
   for (const [field, limit] of Object.entries(limits)) {
     const value = values[field];
-    if (value === undefined || value === null) continue;
+    if (value === undefined || value === null) {
+      const assetKind = assetKindsByField[field];
+      if (assetKind !== undefined && limit.count_most !== undefined) {
+        const assetCount = input.version.assets.filter(
+          (asset) => asset.kind === assetKind && (asset.store === null || asset.store === store),
+        ).length;
+        if (assetCount > limit.count_most)
+          flags.push(flag('store_field_limit', field, `${field}: ${assetCount} of ${limit.count_most}.`));
+      }
+      continue;
+    }
     if (Array.isArray(value)) {
       if (limit.count_most !== undefined && value.length > limit.count_most)
         flags.push(flag('store_field_limit', field, `${field}: ${value.length} of ${limit.count_most}.`));

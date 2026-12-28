@@ -16,6 +16,7 @@ import type { WriteContext } from '../api.ts';
 import { networkName } from '../approved_sends_jobs/shared.ts';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
+import { ensureSearchIndexedDue } from '../mechanism_checks.ts';
 import { contextFor } from '../operation-context.ts';
 import { readPage } from '../reading/page.ts';
 import { isLater } from '../reading/session.ts';
@@ -170,6 +171,14 @@ async function wasSeen(ctx: WriteContext, row: Placement, written: Written): Pro
       set: { ...seen, ...set },
       event: 'placement.live',
     });
+    if (row.pr_state !== null && row.product_id !== null) {
+      await ensureSearchIndexedDue(ctx.port, {
+        product_id: row.product_id,
+        task_id: row.task_id,
+        placement_id: row.id,
+        live_verified_at: now,
+      });
+    }
   }
   // The suggestion went out unchanged where the place wants a person's own words (23 section 3).
   if (distance === 0 && row.suggestion_distance === null && row.account_id !== null) {
@@ -201,18 +210,31 @@ async function wasSeen(ctx: WriteContext, row: Placement, written: Written): Pro
 /** Nobody could see it in 48 hours. The person says whether the address is right, and nothing is posted again. */
 async function notFound(ctx: WriteContext, row: Placement, look: Look): Promise<void> {
   if (row.product_id !== null) {
-    await raiseTask(ctx.port, {
-      product_id: row.product_id,
-      campaign_id: row.campaign_id,
-      kind: 'communities.standing_check',
-      title: `Is this the address of your post on ${row.venue_name}?`,
-      reason:
-        look.kind === 'missed' && look.is_hidden
-          ? 'Its author sees the post, and nobody else does: it is held or filtered. Nothing is posted again in its place.'
-          : 'Four checks over 48 hours did not find it. If you can see the post and a stranger cannot, it is held or filtered. Nothing is posted again in its place.',
-      record: { kind: 'placement', id: row.id },
-      minutes: 5,
-    });
+    if (row.pr_state === 'merged') {
+      await raiseTask(ctx.port, {
+        product_id: row.product_id,
+        campaign_id: row.campaign_id,
+        kind: 'search.site_fix',
+        title: `Was pull request ${row.pr_number} published?`,
+        reason:
+          'It was merged, and the site still does not show its change. Check whether the site was deployed or if the build failed.',
+        record: { kind: 'placement', id: row.id },
+        minutes: 5,
+      });
+    } else {
+      await raiseTask(ctx.port, {
+        product_id: row.product_id,
+        campaign_id: row.campaign_id,
+        kind: 'communities.standing_check',
+        title: `Is this the address of your post on ${row.venue_name}?`,
+        reason:
+          look.kind === 'missed' && look.is_hidden
+            ? 'Its author sees the post, and nobody else does: it is held or filtered. Nothing is posted again in its place.'
+            : 'Four checks over 48 hours did not find it. If you can see the post and a stranger cannot, it is held or filtered. Nothing is posted again in its place.',
+        record: { kind: 'placement', id: row.id },
+        minutes: 5,
+      });
+    }
   }
   if (row.account_id === null) return;
   const account = await findAccount(ctx, row.account_id, true);

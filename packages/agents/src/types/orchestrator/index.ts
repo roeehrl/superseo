@@ -12,6 +12,18 @@ const whenShared: Rule = async (event, _about, kit) => {
   return Array.isArray(product_ids) && product_ids.length > 1 ? 'model' : 'settled';
 };
 
+/** An account of one product is its supervisor's. */
+const whenAccountShared: Rule = async (event, _about, kit) => {
+  const account = (await read(kit, 'account.get', { account_id: event.record.id }))?.data ?? null;
+  if (account === null) return 'settled';
+  const productIds = account.product_ids;
+  if (Array.isArray(productIds)) return productIds.length > 1 ? 'model' : 'settled';
+  const placements = rowsOf(account, 'placements');
+  const seenProducts = new Set(
+    placements.map((one) => textOf(one, 'product_id')).filter((id): id is string => id !== null),
+  );
+  return seenProducts.size > 1 ? 'model' : 'settled';
+};
 /** What needs the person becomes one thread for each subject, and a new need joins it. The rest is this turn's to decide. */
 async function sortEscalations(_schedule: string, _about: RunAbout, kit: RunKit) {
   const agents = rowsOf((await read(kit, 'agent.list', {}))?.data);
@@ -53,7 +65,7 @@ export default defineAgentType({
   },
   brief: z.strictObject({}),
   job: () => 'Look after the organization.',
-  phases: () => [{ task: 'orchestrator.turn' }],
+  phases: () => [{ task: 'orchestrator.turn', mayShadow: true }],
   results: {},
   turn: {
     rules: {
@@ -63,6 +75,7 @@ export default defineAgentType({
       'budget.spent': byModel,
       'connection.degraded': whenShared,
       'connection.lost': whenShared,
+      'account.standing_changed': whenAccountShared,
     },
     scheduled: sortEscalations,
     async gather(_turn, _about, kit) {
@@ -98,6 +111,6 @@ export default defineAgentType({
           : "It is the daily turn, an hour before the supervisors build their queues. Decide the products' shares, focus and holds for today.",
         ...(events.length === 0 ? [] : ['', ...events.map(line)]),
       ].join('\n'),
-    phases: () => [{ task: 'orchestrator.turn' }],
+    phases: () => [{ task: 'orchestrator.turn', mayShadow: true }],
   },
 });

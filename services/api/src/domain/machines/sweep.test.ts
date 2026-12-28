@@ -582,7 +582,11 @@ const cases: readonly Case[] = [
     timer: 'lead_snooze',
     table: 'leads',
     make: record('leads', { stage: 'qualified', snoozed_until: due }),
-    expected: () => ({ row: { stage: 'qualified', snoozed_until: null }, events: ['lead.woke'] }),
+    expected: () => ({
+      row: { stage: 'qualified', snoozed_until: null },
+      events: ['lead.woke'],
+      task: 'outreach.list_review',
+    }),
   },
   {
     timer: 'lead_close',
@@ -813,6 +817,24 @@ const cases: readonly Case[] = [
       return id;
     },
     expected: () => ({ row: { state: 'scheduled', handoff_tries: 2 }, events: ['task.retried'] }),
+  },
+  {
+    timer: 'task_retry_after_handoff',
+    name: 'retries up to handoff_tries = 3 (Ruling #1)',
+    table: 'tasks',
+    due: new Date('2027-01-13T05:00:00Z'),
+    async make(one) {
+      const id = await one.insert('tasks', {
+        state: 'needs_person',
+        queue_group: 'unblock',
+        needs_person_at: start,
+        handoff_tries: 2,
+      });
+      const session_id = await one.insert('browser_sessions', { task_id: id });
+      await one.insert('handoffs', { session_id, state: 'lapsed', ended_at: due });
+      return id;
+    },
+    expected: () => ({ row: { state: 'scheduled', handoff_tries: 3 }, events: ['task.retried'] }),
   },
   {
     timer: 'keep_alive_visit',
@@ -1263,6 +1285,30 @@ const cases: readonly Case[] = [
     }),
     expected: () => ({ row: { verify_state: 'unverified' } }),
   },
+  {
+    timer: 'draft_open_slots_expiry',
+    table: 'drafts',
+    async make(one) {
+      const task_id = await one.insert('tasks', { state: 'needs_person', queue_group: 'approve' });
+      const id = await one.insert('drafts', { task_id, state: 'ready' });
+      await one.insert('draft_versions', {
+        draft_id: id,
+        version: 1,
+        open_slots: JSON.stringify(['{{price}}']),
+        created_at: new Date(due.getTime() - 14 * day),
+      });
+      return id;
+    },
+    expected: () => ({ jobs: [] }),
+    async and(id) {
+      const draft = await world.row('drafts', id);
+      const task = await world.row('tasks', String(draft.task_id));
+      expect(task).toMatchObject({
+        state: 'cancelled',
+        cancel_reason: 'Open slots went unfilled for 14 days; returned to the plan.',
+      });
+    },
+  },
 ];
 function released() {
   return {
@@ -1505,9 +1551,13 @@ describe('the sweep', () => {
   });
 
   it.each([
-    ['nobody posted it', { ...by_hand, needs_person_at: ago(2 * day) }],
-    ['its request ran out', { state: 'needs_person', queue_group: 'approve', needs_person_at: start }],
-  ])('holds what follows a launch when %s', async (_why, values) => {
+    ['nobody posted it', { ...by_hand, route: 'by_hand', needs_person_at: ago(2 * day) }, 'scheduled'],
+    [
+      'its request ran out',
+      { state: 'needs_person', queue_group: 'approve', needs_person_at: start },
+      'held',
+    ],
+  ])('handles followers of a launch when %s', async (_why, values, expectedFollower) => {
     const launch = await world.insert('tasks', {
       ...values,
       engine: 'communities',
@@ -1519,7 +1569,11 @@ describe('the sweep', () => {
     const id = await world.insert('tasks', { state: 'scheduled', after_task_id: launch });
     await sweepAt(due);
     expect((await world.row('tasks', launch)).state).toBe('not_posted');
-    expect(await world.row('tasks', id)).toMatchObject({ state: 'held', held_reason: launchNotMade });
+    if (expectedFollower === 'held') {
+      expect(await world.row('tasks', id)).toMatchObject({ state: 'held', held_reason: launchNotMade });
+    } else {
+      expect((await world.row('tasks', id)).state).toBe('scheduled');
+    }
   });
 
   it('lets go what was held over the pace of a place on the day that has room again', async () => {

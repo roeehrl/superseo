@@ -379,4 +379,8 @@ export default screenWords('ApprovalDetail', {
   'leave.done': 'Left until {day}.',
   'leave.ended': 'Its notices nudge again.',
   'leave.hint': 'Leave its notices until a day.',
+  'recipients.include': 'Include',
+  'recipients.new_person_note':
+    'Untick anyone you do not want in this sequence. Unticked people are removed when you approve.',
+  'recipients.none_selected': 'Tick at least one person to approve this sequence.',
 });

@@ -462,7 +462,7 @@ The rest is the proposed detail of the release of one sequence by a person.
 |---|---|
 | What is approved | One payload: the mailbox, the text of every step, every person with their address and their variable line, the caps, the dates, the sending hours, the stop rules and the opt-out line |
 | What the person sees | That payload itself on ApprovalDetail, never a summary: step 1 set as a real email, every person with the public reason they were chosen, the plan |
-| The fingerprint | A SHA-256 hash of the payload in a fixed order, stored on the approval and on the sequence. Screens show its first and last four characters |
+| The fingerprint | A SHA-256 hash of the payload in a fixed order, stored on the approval and on the sequence. Screens show its first 12 characters, grouped in fours (per [24-security.md](24-security.md) §7.1) |
 | What the sender checks | Before each send the job rebuilds the message from `sequence_messages` and refuses it unless its hash is part of the approved payload |
 | Changes that need no new approval | Only less: removing a person, stopping, pausing, ending early |
 | Changes that need a new approval | Any text, any added person, a higher cap, a later date, another mailbox. The sequence goes back to Draft and unsent steps wait |
@@ -865,7 +865,7 @@ the first design. The others are new. Every line, with its lowest role and its s
 | `account.code_source_set` | `DANGER` | `confirm`. Agents never | Sets where an account's sign-in codes come from: `none`, `authenticator`, `mailbox_rule`, or both (§4.5). An admin only |
 
 Connecting a mailbox and giving an approval are named exceptions to parity (D34). Resuming a
-mailbox and lifting a do-not-contact entry are two more, proposed in chapter 20 §6: an agent
+mailbox and lifting a do-not-contact entry are two more, **Decided (D63)** in chapter 20 §6: an agent
 may pause a mailbox and add an entry, and may never undo either. The same shape holds for a
 standing approval: any caller may make one stricter or stop it, and only a person may give,
 widen, renew or resume one. The workflow tool `superseo_release_request` covers
@@ -902,8 +902,9 @@ And these, which no setting removes:
 - A standing approval never overrides a check, the mailbox's cap and ramp, a self-pause, a
   breakpoint or the do-not-contact list ([28-running-alone.md](28-running-alone.md) §9). No
   agent gives, widens, renews or resumes one.
-- An answer to a complaint or a hostile message, a single note, and any text that a coding
-  agent supplied always wait for a yes for that item.
+- An answer to a complaint or a hostile message, and any text that a coding
+  agent supplied always wait for a yes for that item (a single note follows the same
+  standing-approval rules as §6.6 and §14).
 - The do-not-contact list is checked at four points (§7), and nothing overrides it.
 - No agent resumes a mailbox or lifts a do-not-contact entry. A mailbox that paused itself
   is resumed by the person whose mailbox it is or by an organization owner, and an entry is

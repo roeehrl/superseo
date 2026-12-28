@@ -26,6 +26,8 @@ const hopsesh: ProductRow = {
   state_changed_at: at,
   onboarding: 'learning',
   paused: false,
+  paused_by: null,
+  paused_at: null,
   waits: { tasks: 0, approvals: 0, handoffs: 0, questions: 0, decisions: 0, total: 0 },
   created_at: at,
 };

@@ -558,3 +558,60 @@ test('the port answers reads and refuses in words, and nothing says a credential
   expect(JSON.stringify(error) + String((error as Error).stack)).not.toContain(api_key);
   expect(JSON.stringify(await setting.row(id))).not.toContain(api_key);
 });
+
+test('persists grant_ends_at separately from a renewable token expiry when more than 3 days remain', async () => {
+  const { clock, inOrg, row } = setting;
+  const grantEnd = new Date(clock.now().getTime() + 30 * 24 * 60 * minutes);
+  const tokenEnd = new Date(clock.now().getTime() + 120 * minutes);
+  const { createCredentialStore } = await import('../src/core/credentials.ts');
+  const { createEngine } = await import('../src/core/engine.ts');
+  const { consentConnector } = await import('./sample.ts');
+  const fakeSeal = {
+    seal: async (_: unknown, place: object, value: string | Uint8Array) =>
+      Buffer.from(JSON.stringify([place, Buffer.from(value).toString('hex')])),
+    async open(_: unknown, place: object, ciphertext: Uint8Array) {
+      const [at, value] = JSON.parse(Buffer.from(ciphertext).toString()) as [object, string];
+      if (JSON.stringify(at) !== JSON.stringify(place)) throw new Error('It belongs to another place');
+      return Buffer.from(value, 'hex');
+    },
+  };
+  const connectionId = await connectKey();
+  const engine = createEngine({
+    deployment: 'development',
+    connectors: [consentConnector],
+    secrets: {
+      ...fakeSeal,
+      openPlatformApp: async () => null,
+      addPlatformAppHost: async () => false,
+    },
+    inOrg: <Result>(_: string | null, work: Parameters<typeof inOrg<Result>>[0]) => inOrg(work),
+    clock,
+    ids: setting.ids,
+    rates: { take: async () => ({ ok: true }) },
+    fetch: (async () => {
+      throw new Error('unused');
+    }) as unknown as typeof fetch,
+    files: setting.files,
+    machines: {
+      transition: async () => {
+        throw new Error('unused');
+      },
+      created: async () => 0,
+    },
+    whenLost: async () => {},
+  });
+  const store = createCredentialStore(fakeSeal);
+  await inOrg(async (call) => {
+    await store.put(
+      call,
+      { connection_id: connectionId, slot: 'read' },
+      { credential: { token: 't' }, expires_at: tokenEnd, ends_at: grantEnd },
+    );
+    await engine.writeDates(call, consentConnector, connectionId);
+  });
+  expect(await row(connectionId)).toMatchObject({
+    access_ends_at: tokenEnd,
+    grant_ends_at: grantEnd,
+    renews_itself: true,
+  });
+});

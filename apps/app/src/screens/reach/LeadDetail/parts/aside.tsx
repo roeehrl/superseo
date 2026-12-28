@@ -23,7 +23,7 @@ import {
   Text,
   Timeline,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   closedReasons,
   closedReasonWords,
@@ -543,15 +543,62 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
   );
 }
 
+function SuppressionMatch({
+  address,
+  onSuppressed,
+}: {
+  address: string;
+  onSuppressed: (address: string, suppressed: boolean) => void;
+}) {
+  const { t, format } = useWords();
+  const check = useRead('suppression.check', { address }, { events: ['lead.*'] });
+  const isReady = check.state === 'ready';
+  const suppressed = check.state === 'ready' && check.data.is_suppressed;
+  useEffect(() => {
+    if (isReady) onSuppressed(address, suppressed);
+  }, [isReady, address, suppressed, onSuppressed]);
+  return (
+    <Reading read={check}>
+      {(data) =>
+        data.is_suppressed && data.entries.length > 0 ? (
+          <Stack gap={6} anchor={`suppression-match-${address}`}>
+            {data.entries.map((entry) => (
+              <Note
+                key={entry.id}
+                state="foul"
+                title={t('leadDetail.dnc.matched_title', { value: entry.value })}
+              >
+                <Text size="small">
+                  {t('leadDetail.dnc.matched_detail', {
+                    reason: entry.reason || t('leadDetail.dnc.no_reason'),
+                    source: entry.source.replaceAll('_', ' '),
+                    date: format.day(entry.added.at),
+                  })}
+                </Text>
+              </Note>
+            ))}
+          </Stack>
+        ) : null
+      }
+    </Reading>
+  );
+}
+
 export function DoNotContactCard({ lead }: { lead: LeadFull }) {
   const { t } = useWords();
   const go = useGo();
   const primary = lead.people[0] ?? null;
-  const checkAddress = primary?.email ?? lead.domain ?? null;
-
-  const check = useRead('suppression.check', checkAddress === null ? null : { address: checkAddress }, {
-    events: ['lead.*'],
-  });
+  const candidateAddresses = [
+    ...new Set(
+      [lead.domain, ...lead.people.map((person) => person.email)].filter(
+        (addr): addr is string => addr !== null && addr !== undefined && addr.trim() !== '',
+      ),
+    ),
+  ];
+  const [suppressedMap, setSuppressedMap] = useState<Record<string, boolean>>({});
+  const handleSuppressed = useCallback((addr: string, suppressed: boolean) => {
+    setSuppressedMap((prev) => (prev[addr] === suppressed ? prev : { ...prev, [addr]: suppressed }));
+  }, []);
 
   const [kind, setKind] = useState<'address' | 'domain'>(primary?.email ? 'address' : 'domain');
   const [value, setValue] = useState(primary?.email ?? lead.domain ?? '');
@@ -564,7 +611,7 @@ export function DoNotContactCard({ lead }: { lead: LeadFull }) {
     onDone: () => setReason(''),
   });
 
-  const isSuppressed = lead.do_not_contact || (check.state === 'ready' && check.data.is_suppressed);
+  const isSuppressed = lead.do_not_contact || candidateAddresses.some((addr) => suppressedMap[addr] === true);
 
   return (
     <Card
@@ -593,7 +640,9 @@ export function DoNotContactCard({ lead }: { lead: LeadFull }) {
         <Text size="small" tone="dim">
           {t('leadDetail.dnc.desc')}
         </Text>
-        {checkAddress === null ? null : <Reading read={check}>{() => null}</Reading>}
+        {candidateAddresses.map((addr) => (
+          <SuppressionMatch key={addr} address={addr} onSuppressed={handleSuppressed} />
+        ))}
         <Field label={t('leadDetail.dnc.kind')} group>
           <Segments<'address' | 'domain'>
             label={t('leadDetail.dnc.kind')}

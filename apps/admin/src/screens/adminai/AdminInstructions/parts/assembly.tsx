@@ -167,6 +167,11 @@ export function AssemblyCard({
                             : t('adminInstructions.assembly.waiting_note', { version: waiting })}
                         </Text>
                         <Row wrap gap={6}>
+                          {pb.is_untried ? (
+                            <Tag look="plain" anchor={`untried-${pb.product_type}`}>
+                              {t('adminInstructions.assembly.untried_badge')}
+                            </Tag>
+                          ) : null}
                           {waiting === undefined ? null : (
                             <Chip state="magenta">{t('adminInstructions.versions.state_waiting')}</Chip>
                           )}

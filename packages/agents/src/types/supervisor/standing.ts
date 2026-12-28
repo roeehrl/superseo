@@ -408,6 +408,268 @@ export const planInsideCaps: Rule = async (event, about, kit) => {
   return hand.verdict;
 };
 
+const starterReasonPrefix = 'Starter standing approval';
+
+/**
+ * Proposes starter standing approvals when a product's first plan completes, without requiring prior approvals
+ * (08 section 2). Each proposal covers one eligible place and account or mailbox and never switches itself on.
+ */
+export async function proposeStarterStandings(event: TurnEvent, about: RunAbout, kit: RunKit): Promise<void> {
+  const of = { product_id: about.productId };
+  const planData = (await read(kit, 'plan.get', of))?.data ?? null;
+  const version = numberOf(rowOf(planData, 'plan'), 'version');
+  if (version === null || version > 1) return;
+  const existing = await readAll(kit, 'standing.list', of);
+  const quietSince = Date.parse(daysFrom(event.at, -standingLimits.declined_scope_quiet_days));
+  const accounts = await readAll(kit, 'account.list', of);
+  let mailboxes: readonly Row[] | null = null;
+  let sources: readonly Row[] | null = null;
+  let campaigns: readonly Row[] | null = null;
+  let audiences: readonly Row[] | null = null;
+  let approvedListingText: string | null | undefined;
+  const getMailboxes = async () => {
+    mailboxes ??= await readAll(kit, 'outreach.mailbox_list', of);
+    return mailboxes;
+  };
+  const getSources = async () => {
+    sources ??= await readAll(kit, 'source.list', of);
+    return sources;
+  };
+  const getCampaigns = async () => {
+    campaigns ??= await readAll(kit, 'campaign.list', of);
+    return campaigns;
+  };
+  const getAudiences = async () => {
+    audiences ??= await readAll(kit, 'audience.list', of);
+    return audiences;
+  };
+  const getApprovedListingText = async (): Promise<string | null> => {
+    if (approvedListingText !== undefined) return approvedListingText;
+    const approved = await readAll(kit, 'approval.list', { ...of, kinds: ['item'] });
+    const match = approved.find(
+      (one) =>
+        ['approved', 'used'].includes(String(one.state)) &&
+        one.standing_kind === 'directory_form' &&
+        textOf(one, 'draft_version_id') !== null,
+    );
+    approvedListingText = textOf(match, 'draft_version_id');
+    return approvedListingText;
+  };
+  const seen = new Set<string>();
+  for (const item of rowsOf(planData, 'items')) {
+    if (item.state !== 'proposed') continue;
+    const runs = rowOf(item, 'runs');
+    const parsedKind = standingKindSchema.safeParse(runs?.standing_kind);
+    if (!parsedKind.success) continue;
+    const kind = parsedKind.data;
+    const route = textOf(item, 'route');
+    if (route !== 'api' && route !== 'browser') continue;
+    const venue = rowOf(item, 'venue');
+    const venueId = textOf(venue, 'id') ?? textOf(item, 'venue_id');
+    const meta = standingKind(kind);
+    if (meta.names_venue && venueId === null) continue;
+    const account =
+      meta.from === 'account'
+        ? (accounts.find(
+            (one) => equal(one.venue_id, venueId) && one.standing !== 'restricted' && one.removed == null,
+          ) ?? null)
+        : null;
+    if (meta.from === 'account' && account === null) continue;
+    const mailbox =
+      meta.from === 'mailbox'
+        ? ((await getMailboxes()).find(
+            (one) => ['ramping', 'sending'].includes(String(one.state)) && one.removed == null,
+          ) ?? null)
+        : null;
+    if (meta.from === 'mailbox' && mailbox === null) continue;
+    const accountId = textOf(account, 'id');
+    const mailboxId = textOf(mailbox, 'id');
+    const dedupeKey = `${kind}:${venueId ?? ''}:${accountId ?? ''}:${mailboxId ?? ''}:${route}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    const alreadyHeld = existing.some((one) => {
+      if (one.kind !== kind || !equal(one.route, route)) return false;
+      if (meta.names_venue && !equal(one.venue_id, venueId)) return false;
+      if (meta.from === 'account' && !equal(one.account_id, accountId)) return false;
+      if (meta.from === 'mailbox' && !equal(one.mailbox_id, mailboxId)) return false;
+      if (one.state === 'declined') return Date.parse(String(one.declined_at)) > quietSince;
+      return ['proposed', 'active', 'paused'].includes(String(one.state));
+    });
+    if (alreadyHeld) continue;
+    let scope: Row | null = null;
+    const itemCampaignId = textOf(rowOf(item, 'campaign'), 'id') ?? textOf(item, 'campaign_id');
+    const itemAudienceId = textOf(rowOf(item, 'audience'), 'id') ?? textOf(item, 'audience_id');
+    const title = textOf(item, 'title') ?? '';
+    if (kind === 'post_api' || kind === 'reply_api' || kind === 'browser_post') {
+      const textKind =
+        kind === 'reply_api' || (kind === 'browser_post' && /\brepl(?:y|ies)\b/i.test(title))
+          ? 'reply'
+          : 'post';
+      scope = { text_kinds: [textKind], campaign_id: itemCampaignId };
+    } else if (kind === 'review_reply') {
+      const store = textOf(venue, 'network') ?? textOf(venue, 'name');
+      if (store === null) continue;
+      const storeSource = (await getSources()).find(
+        (one) => one.kind === 'store_listing' && equal(one.store, store),
+      );
+      scope = {
+        listing: { store, product_source_id: textOf(storeSource, 'id') },
+        star_range: { from: 4, to: 5 },
+        review_kinds: ['praise', 'question'],
+      };
+    } else if (kind === 'listing_change') {
+      const store = textOf(venue, 'network') ?? textOf(venue, 'name');
+      const venueData =
+        venueId === null ? null : ((await read(kit, 'venue.get', { venue_id: venueId }))?.data ?? null);
+      const isDirectory = textOf(venueData, 'directory_kind') !== null;
+      if (isDirectory) {
+        scope = {
+          listing: { store: null, product_source_id: null },
+          locale: textOf(venueData, 'language') ?? 'en-US',
+          fields: ['description'],
+        };
+      } else {
+        if (store === null) continue;
+        const storeSource = (await getSources()).find(
+          (one) => one.kind === 'store_listing' && equal(one.store, store),
+        );
+        const sourceId = textOf(storeSource, 'id');
+        const history =
+          sourceId === null
+            ? []
+            : await readAll(kit, 'store.listing_history', { ...of, store, source_id: sourceId });
+        const latest = history[0] ?? null;
+        const locale = textOf(latest, 'locale') ?? 'en-US';
+        const defaultFields =
+          store === 'google_play' ? ['short_description', 'full_description'] : ['subtitle', 'description'];
+        scope = {
+          listing: { store, product_source_id: sourceId },
+          locale,
+          fields: defaultFields,
+        };
+      }
+    } else if (kind === 'directory_form') {
+      if (venueId === null) continue;
+      const venueData = (await read(kit, 'venue.get', { venue_id: venueId }))?.data ?? null;
+      const directoryKind = textOf(venueData, 'directory_kind');
+      const listingText = await getApprovedListingText();
+      if (directoryKind === null || listingText === null) continue;
+      scope = { directory_kind: directoryKind, listing_text: listingText };
+    } else if (kind === 'email_first') {
+      const campaignId =
+        itemCampaignId ??
+        textOf(
+          (await getCampaigns()).find(
+            (one) =>
+              !['finished', 'discarded'].includes(String(one.state)) &&
+              (itemAudienceId === null ||
+                equal(textOf(rowOf(one, 'audience'), 'id') ?? one.audience_id, itemAudienceId)),
+          ),
+          'id',
+        );
+      if (campaignId === null) continue;
+      const campaign = (await read(kit, 'campaign.get', { campaign_id: campaignId }))?.data ?? null;
+      const audience =
+        rowOf(campaign, 'audience') ??
+        (await getAudiences()).find((one) => equal(one.id, itemAudienceId)) ??
+        null;
+      const audienceId = textOf(audience, 'id');
+      if (audienceId === null) continue;
+      const leadKind = /\bpartner/i.test(title) ? 'partner' : 'buyer';
+      scope = {
+        campaign_id: campaignId,
+        lead_kind: leadKind,
+        audience_rule: {
+          audience_id: audienceId,
+          traits: listOf(audience, 'traits'),
+          roles: listOf(audience, 'roles'),
+          disqualifiers: listOf(audience, 'disqualifiers'),
+        },
+      };
+    } else if (kind === 'email_answer') {
+      scope = {
+        campaign_id: itemCampaignId,
+        reply_details: ['asks_question', 'declines', 'later', 'wrong_person'],
+      };
+    } else {
+      continue;
+    }
+    const asked = {
+      ...of,
+      kind,
+      ...(meta.names_venue ? { venue_id: venueId } : {}),
+      account_id: accountId,
+      mailbox_id: mailboxId,
+      route,
+      scope,
+    };
+    const preview = (await read(kit, 'standing.preview', asked))?.data ?? null;
+    if (preview === null || rowOf(preview, 'same_scope') !== null) continue;
+    const ceiling = rowOf(preview, 'cap_ceiling');
+    const inside = (count: number, name: string) =>
+      Math.max(1, Math.min(count, numberOf(ceiling, name) ?? count));
+    await kit.call(
+      'standing.propose',
+      {
+        ...asked,
+        caps: { per_day: inside(1, 'per_day'), per_week: inside(3, 'per_week') },
+        budget_cents: numberOf(preview, 'budget_cents') ?? 0,
+        ends_at: daysFrom(event.at, standingLimits.default_days),
+        reason: `${starterReasonPrefix} proposed alongside the first plan so onboarding can choose what may run alone.`,
+      },
+      { mayRefuse: true },
+    );
+  }
+}
+
+/**
+ * Re-proposes starter standing approvals once planned tasks exist so `standing.propose` drafts up to the
+ * required 3 example drafts before a person decides.
+ */
+export async function ensureStarterExamples(about: RunAbout, kit: RunKit): Promise<void> {
+  const of = { product_id: about.productId };
+  const proposed = (await readAll(kit, 'standing.list', { ...of, states: ['proposed'] })).filter(
+    (one) =>
+      one.state === 'proposed' &&
+      (textOf(rowOf(one, 'proposed'), 'reason') ?? '').startsWith(starterReasonPrefix),
+  );
+  for (const standing of proposed) {
+    const id = textOf(standing, 'id');
+    const kind = standingKindSchema.safeParse(standing.kind);
+    const scope = rowOf(standing, 'scope');
+    if (id === null || !kind.success || scope === null) continue;
+    const preview = (await read(kit, 'standing.preview', { standing_approval_id: id }))?.data ?? null;
+    const missing = numberOf(preview, 'examples_missing') ?? 0;
+    const plannedItems = rowsOf(rowOf(preview, 'next'), 'items');
+    if (missing <= 0 || plannedItems.length === 0) continue;
+    const caps = rowOf(standing, 'caps');
+    const endsAt = textOf(standing, 'ends_at');
+    const meta = standingKind(kind.data);
+    await kit.call(
+      'standing.propose',
+      {
+        ...of,
+        kind: kind.data,
+        ...(meta.names_venue ? { venue_id: standing.venue_id ?? null } : {}),
+        account_id: standing.account_id ?? null,
+        mailbox_id: standing.mailbox_id ?? null,
+        route: standing.route ?? null,
+        scope,
+        caps: {
+          ...(numberOf(caps, 'per_day') === null ? {} : { per_day: numberOf(caps, 'per_day') }),
+          ...(numberOf(caps, 'per_week') === null ? {} : { per_week: numberOf(caps, 'per_week') }),
+        },
+        budget_cents: numberOf(standing, 'budget_cents') ?? 0,
+        ...(endsAt === null ? {} : { ends_at: endsAt }),
+        reason:
+          textOf(rowOf(standing, 'proposed'), 'reason') ??
+          `${starterReasonPrefix} updated with example drafts.`,
+      },
+      { mayRefuse: true },
+    );
+  }
+}
+
 /** Whether a standing approval that works names this detail of a reply. */
 export async function answersByItself(detail: string | null, about: RunAbout, kit: RunKit): Promise<boolean> {
   if (detail === null) return false;

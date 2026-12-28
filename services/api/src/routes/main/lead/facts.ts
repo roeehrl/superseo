@@ -17,7 +17,7 @@ import {
   keepContact,
   noAddress,
   placeAndSize,
-  recordFacts,
+  recordFactsWithChanged,
   resolveEmailCheck,
   sayLack,
   showEvent,
@@ -125,7 +125,16 @@ export const facts = mainPart(contracts, {
       const reading = run_id ?? ctx.who.run_id;
       const isSecond = await isSecondReading(ctx, lead, reading);
       const { product_id } = lead;
-      const recorded = await recordFacts(ctx, lead.id, given, { run_id: reading, product_id }, isSecond);
+      const { recorded, changed_ids } = await recordFactsWithChanged(
+        ctx,
+        lead.id,
+        given,
+        { run_id: reading, product_id },
+        isSecond,
+      );
+      for (const changedId of changed_ids) {
+        await forgetFact(ctx, changedId);
+      }
       const set: Updateable<Leads> = { ...addedTo(lead, placeAndSize(ctx, about)).set };
       // The texts of a sequence are written for one kind, so the kind is settled before there is one.
       if (kind !== undefined && kind !== lead.kind && lead.stage === 'found') {

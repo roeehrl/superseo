@@ -14,7 +14,15 @@ export function reachedStep(product: Pick<Product, 'onboarding'> | null, open: n
   return Math.max(at, open);
 }
 
-export function StepLadder({ screen, product }: { screen: ScreenInfo; product: Product | null }) {
+export function StepLadder({
+  screen,
+  product,
+  notes,
+}: {
+  screen: ScreenInfo;
+  product: Product | null;
+  notes?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, string>>> | undefined;
+}) {
   const { app } = useEngine();
   const { colors } = useTheme();
   const { t } = useFrameWords();
@@ -34,6 +42,7 @@ export function StepLadder({ screen, product }: { screen: ScreenInfo; product: P
           const step = one.step ?? 0;
           const isNow = step === now;
           const label = t(`screen.${one.name}` as 'screen.Onboard1Register');
+          const note = notes?.[step as 1 | 2 | 3 | 4 | 5];
           // The first step made the product. There is no going back to before it was there.
           const canOpen = !isNow && product !== null && step > 1 && step <= reached;
           return (
@@ -62,15 +71,26 @@ export function StepLadder({ screen, product }: { screen: ScreenInfo; product: P
                     </Text>
                   )}
                 </View>
-                {canOpen && product !== null ? (
-                  <Link size="small" href={addressOf(one, { product: product.key })} anchor={`step-${step}`}>
-                    {label}
-                  </Link>
-                ) : (
-                  <Text size="small" weight={isNow ? 600 : 400} tone={isNow ? 'ink' : 'dim'}>
-                    {label}
-                  </Text>
-                )}
+                <View style={{ gap: 2 }}>
+                  {canOpen && product !== null ? (
+                    <Link
+                      size="small"
+                      href={addressOf(one, { product: product.key })}
+                      anchor={`step-${step}`}
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    <Text size="small" weight={isNow ? 600 : 400} tone={isNow ? 'ink' : 'dim'}>
+                      {label}
+                    </Text>
+                  )}
+                  {note === undefined || note === '' ? null : (
+                    <Text size="tiny" tone="faint">
+                      {note}
+                    </Text>
+                  )}
+                </View>
               </Row>
             </View>
           );

@@ -27,6 +27,7 @@ import type { Caps } from './slots.ts';
 import {
   budgetSpent,
   endItself,
+  hasUnreadRuleChange,
   lockStanding,
   type StandingRow,
   stopPastEnd,
@@ -203,7 +204,7 @@ async function checkNamed(desk: Act, read: KindAndScope, productId: string): Pro
 /** What a cap may never be above. Null: only the standing approval's own caps hold. */
 export function capCeiling(
   kind: string,
-  place: Pick<Place, 'pacing'> | null,
+  place: Pick<Place, 'network' | 'pacing'> | null,
   mailboxCeiling: number | null,
 ): { per_day: number; per_week: number } | null {
   if (kind === 'email_first') {
@@ -211,16 +212,28 @@ export function capCeiling(
     return { per_day: most, per_week: most * emailPacing.sending_days.length };
   }
   if (place === null || kind === 'email_answer') return null;
-  const { account_per_day, account_per_week, is_stated } = place.pacing;
+  if (kind === 'review_reply') {
+    // Store review reply limits are separate from post pacing (11 §150, §445, §618).
+    return place.network === 'google_play' ? { per_day: 2_000, per_week: 14_000 } : null;
+  }
+  if (kind === 'listing_change') {
+    const change = place.pacing.listing_change;
+    if (change === null) return null;
+    return {
+      per_day: change.changes,
+      per_week: Math.max(change.changes, Math.ceil((change.changes * 7) / change.days)),
+    };
+  }
+  const { account_per_day, account_per_week } = place.pacing;
   if (kind === 'browser_post') {
     const half = Math.floor(account_per_week * postPacing.posts_as_you.pace_factor);
     return {
-      per_day: postPacing.posts_as_you.per_account_per_place_per_day_most,
+      per_day: Math.min(account_per_day, postPacing.posts_as_you.per_account_per_place_per_day_most),
+      // `halved()` in slots.ts extends 1/week to 1 in 14 days; keep per_week >= 1 so checkTerms allows setting it.
       per_week: Math.max(1, half),
     };
   }
-  // The platform's own numbers are for posts. Another kind has a ceiling where the place's entry states one.
-  return kind === 'post_api' || is_stated ? { per_day: account_per_day, per_week: account_per_week } : null;
+  return { per_day: account_per_day, per_week: account_per_week };
 }
 
 function checkTerms(desk: Desk, known: Known, terms: Terms): Required<Terms> {
@@ -753,7 +766,7 @@ export async function resumeStanding(desk: Desk, id: string): Promise<StandingRo
       screen: 'StandingApprovalDetail',
     });
   }
-  if (row.trip === 'rule_changed' && row.rule_read_at === null) {
+  if (hasUnreadRuleChange(row)) {
     throw refuse.state('paused', 'The rule of its place changed. Read the change first.', 'venue.get');
   }
   await checkFrom(desk, row);
@@ -798,9 +811,19 @@ export async function renewStanding(
   if (row.state !== 'active' && row.state !== 'paused') {
     throw wrongState(row, 'It is over. Propose the scope again.', 'standing.propose');
   }
+  if (row.ends_at <= desk.now) {
+    throw refuse.expired('Its end has passed. Propose the scope again.');
+  }
   await checkApprover(desk, person, row);
+  await checkFrom(desk, row);
+  const known = await checkScope(desk, scopeInputOf(row));
   const endsAt = renewal.ends_at ?? addDays(desk.now, standingLimits.default_days);
-  checkEnd(desk, endsAt);
+  checkTerms(desk, known, {
+    caps: row.caps as Caps,
+    budget_cents: Number(row.budget_cents),
+    ends_at: endsAt,
+    hold_minutes: row.hold_minutes,
+  });
   const { row: renewed } = await desk.transition({
     table: 'standing_approvals',
     id: row.id,
@@ -819,21 +842,23 @@ export async function renewStanding(
   return renewed as unknown as StandingRow;
 }
 
-/** A person read the changed rule of its place. Until then a trip `rule_changed` is not resumed. */
-export async function markRuleRead(desk: Desk, venueId: string): Promise<string[]> {
+/** A person read the changed rule of its place for this standing approval. Until then an unread rule change blocks resume. */
+export async function markRuleRead(desk: Desk, standingId: string): Promise<string[]> {
   const person = signedIn(desk, 'StandingApprovalDetail');
+  const row = await desk.trx
+    .selectFrom('standing_approvals')
+    .select(['id', 'state', 'trip', 'pause_reason', 'rule_read_at'])
+    .where('org_id', '=', desk.orgId)
+    .where('id', '=', standingId)
+    .forUpdate()
+    .executeTakeFirst();
+  if (row === undefined || !hasUnreadRuleChange(row)) return [];
   const rows = await desk.trx
     .updateTable('standing_approvals')
     .set({ rule_read_at: desk.now, rule_read_by: person.id })
     .where('org_id', '=', desk.orgId)
+    .where('id', '=', standingId)
     .where('state', '=', 'paused')
-    .where('trip', '=', 'rule_changed')
-    .where((eb) =>
-      eb.or([
-        eb('venue_id', '=', venueId),
-        eb.and([eb('trip_record_kind', '=', 'venue'), eb('trip_record_id', '=', venueId)]),
-      ]),
-    )
     .returning('id')
     .execute();
   return rows.map(({ id }) => id);

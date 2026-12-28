@@ -281,7 +281,7 @@
     "/v1/org/create": {
       "post": {
         "operationId": "org.create",
-        "summary": "Creates an organization with the caller as its owner. An agent needs a new login to work in it. In the internal phase an organization is made with the `ops` tool, and the screen that would offer this line is not drawn.",
+        "summary": "Creates an organization with the caller as its owner. An agent needs a new login to work in it. Offered on `Products` via the organizations card.",
         "tags": ["org"],
         "x-effect": "WRITE",
         "x-release": "none",

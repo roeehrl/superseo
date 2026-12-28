@@ -169,5 +169,6 @@ export const rowsOf = ({
   prompt_sets: [],
   sources: [],
   listing_connections: new Map(),
+  overdue_experiments: [],
   ...values,
 });

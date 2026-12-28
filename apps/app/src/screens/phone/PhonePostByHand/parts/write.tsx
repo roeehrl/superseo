@@ -1,6 +1,7 @@
 /** "Write here first" editor with `draft.save` and dry-run `draft.check`. Chapter 18b section 6.4. */
 import { checkWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
 import { Button, Card, Chip, Field, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
@@ -30,15 +31,17 @@ export function WriteHereFirst({
     onDone: onSaved,
   });
   const check = useAct('draft.check');
+  const whyNotSave = useWhyNot('draft.save');
   const bodyField = form.field('body');
   const text = bodyField.value ?? '';
   const words = countWords(text);
   const whyDisabled =
-    text.trim() === ''
+    whyNotSave ??
+    (text.trim() === ''
       ? t('phonePostByHand.write.empty')
       : form.isDirty
         ? undefined
-        : t('phonePostByHand.write.unchanged');
+        : t('phonePostByHand.write.unchanged'));
 
   return (
     <Card title={t('phonePostByHand.write.title')} level={2} anchor="write-editor">
@@ -49,7 +52,13 @@ export function WriteHereFirst({
           hint={t('phonePostByHand.write.hint', { count: words })}
           error={bodyField.error}
         >
-          <Textarea value={text} onChange={bodyField.onChange} rows={7} anchor="write-body" />
+          <Textarea
+            value={text}
+            onChange={bodyField.onChange}
+            rows={7}
+            disabled={whyNotSave !== null}
+            anchor="write-body"
+          />
         </Field>
         <Row wrap gap={8}>
           <ActButton

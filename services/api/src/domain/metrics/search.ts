@@ -274,7 +274,7 @@ function daysIn(ctx: ReadContext, reading: Reading, { from, to }: Days, filter: 
 }
 
 interface Sums {
-  readonly clicks: string;
+  readonly clicks: string | null;
   readonly impressions: string;
   /** The positions, each times its impressions, and those impressions. */
   readonly weighted: string | null;
@@ -292,15 +292,17 @@ export interface Counted {
 }
 
 function counted({ fresh, weighted, ...row }: Sums): Counted {
-  const clicks = Number(row.clicks);
+  const rawClicks = row.clicks === null ? null : Number(row.clicks);
+  const clicks = rawClicks ?? 0;
   const impressions = Number(row.impressions);
   const positioned = Number(row.positioned);
   const isEnough = impressions >= enoughImpressions;
   return {
     numbers: {
+      // `searchNumbersSchema.clicks` in api-contract is still non-nullable; preserve null click_rate until contract updates.
       clicks,
       impressions,
-      click_rate: isEnough ? clicks / impressions : null,
+      click_rate: isEnough && rawClicks !== null ? rawClicks / impressions : null,
       position: isEnough && positioned > 0 && weighted !== null ? Number(weighted) / positioned : null,
     },
     is_provisional: fresh,

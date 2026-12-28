@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"cloners_gap\",\"campaign_id\":null,\"surface\":\"oss\",\"kind\":\"missing_number\",\"sentence\":\"The number of cloners is missing: the credential of the connection expired, and the source could not be read.\",\"slots\":[],\"rows\":[\"m1\",\"c1\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"The table gives no value, and the check of the connection says why.\",\"other_explanations\":[],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["plans"],

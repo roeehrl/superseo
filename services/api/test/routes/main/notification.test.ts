@@ -525,6 +525,8 @@ describe('notification.list', () => {
     const experiment = await buildStoreExperiment(app.build, of);
     add('experiment.read', 'store_experiment', experiment, 'ProductStores', { product: 'pad' });
     add('budget.warned', 'budget', budget, 'Control', {});
+    add('mailbox.health_warned', 'mailbox', mailbox, 'Mailboxes', { mailbox: mailbox.id });
+    add('linkedin.comments_check', 'placement', placement, 'Placements', { placement: placement.id });
 
     expect(new Set(cases.map(([event]) => event))).toEqual(new Set(noticeRules.map(({ event }) => event)));
     for (const [event, record_kind, record, screen, params] of cases) {
@@ -1372,7 +1374,7 @@ describe('notification.rule_list', () => {
     expect(urgencies[0]).toEqual({
       urgency: 'stop',
       chip: 'Stop',
-      when: 'Work has stopped, or will within 24 hours',
+      when: 'Work has stopped, or will within 2 days (48 hours)',
       sends: { in_app: 'at_once', push: 'at_once', email: 'at_once' },
       held_by_quiet_hours: false,
       can_be_left: true,

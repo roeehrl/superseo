@@ -105,7 +105,7 @@ later (D47), and the model providers, decided later too (D50).
 | Database | PostgreSQL with row-level security, plain SQL migrations, Kysely. pgvector for retrieval over the knowledge base |
 | Cache and fan-out | Redis (Valkey). Nothing lives only there |
 | Jobs | graphile-worker. A job is queued in the same transaction as the change that causes it |
-| Sign-in | Better Auth behind an interface: Google sign-in and an emailed link. The link goes out through a mail-sending service, chosen in phase 0 and apart from the outreach mailbox ([25-running-it.md](25-running-it.md) §4). The same service carries the platform's notices by email |
+| Sign-in | Better Auth behind an interface: Google sign-in and an emailed link. The link goes out through Brevo, apart from the outreach mailbox ([25-running-it.md](25-running-it.md) §4). The same service carries the platform's notices by email |
 | Files | Cloudflare R2: screenshots, exports, cloud browser recordings, raw API responses |
 | Models | **Decided** (D50): several providers behind one interface in `packages/llm`, starting with Anthropic and Gemini. Each task has a route of (provider, model) pairs, kept as data. A decision model can choose between them ([03-agents.md](03-agents.md) §10) |
 | MCP | The official SDK, stateless streamable HTTP, revision 2026-07-28 with older revisions served from the same endpoint |
@@ -185,13 +185,16 @@ packages/
   guardrails/          the checks run on every draft
   connectors/          one adapter per provider behind one interface
   browser-protocol/    messages between the platform and a broker or runner
+  sealing/             envelope encryption and sealing helpers
   testing/             fakes for every injected edge
 services/
   api/                 both route tables, both MCP servers, the event hub
   worker/              jobs
   broker/              the browser broker and the runner image
   db/                  migrations, policies, seed
+billing/               price catalogue for the payment provider
 knowledge/             the starting knowledge base, seeded from the research report
+scripts/               development, CI, verification and image-build scripts
 infra/                 Compose files, Caddy, backups
 ```
 

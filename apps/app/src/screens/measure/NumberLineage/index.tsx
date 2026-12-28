@@ -3,7 +3,7 @@ import { windowWord } from '@superseo/i18n';
 import { ListReading, Reading } from '@superseo/screens/answer';
 import { useShowCall } from '@superseo/screens/call';
 import { defineScreen, type ParamsOf, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { useAllProducts } from '@superseo/screens/shell';
 import {
   Announce,
   Button,
@@ -101,7 +101,7 @@ function NumberLineageScreen() {
   const showCall = useShowCall();
   const [told, setTold] = useState<string | null>(null);
 
-  const productsRead = useProducts();
+  const productsRead = useAllProducts();
   const product = productsRead.data?.items.find(({ key }) => key === productKey);
   const hasProductParam = productKey !== null && productKey !== '';
   const productUnknown = hasProductParam && productsRead.state === 'ready' && product === undefined;
@@ -210,6 +210,24 @@ function NumberLineageScreen() {
         ? t('numberLineage.eyebrow', { metric: metricKey, window: formattedWindow })
         : undefined;
 
+  function formatLineageValue(
+    unit: string,
+    value: number,
+    count: number | null,
+    base: number | null,
+    format: ReturnType<typeof useWords>['format'],
+    t: ReturnType<typeof useWords>['t'],
+  ): string {
+    const isRate = unit === 'share' || unit === 'rate';
+    if (isRate && base !== null && base < 100) {
+      return t('numberLineage.hero.of_base', {
+        count: count ?? Math.round(value * base),
+        base: format.number(base),
+      });
+    }
+    return isRate ? format.percent(value, 0) : format.number(value);
+  }
+
   const title = !hasMetric
     ? t('numberLineage.title.unknown')
     : productUnknown || productLoading || lineageRead.state === 'loading'
@@ -217,12 +235,27 @@ function NumberLineageScreen() {
       : shownValue === null
         ? t('numberLineage.title.loading')
         : shownValue.value === null
-          ? t('numberLineage.title.no_value', { name: shownValue.name })
+          ? (shownValue.unit === 'share' || shownValue.unit === 'rate') &&
+            shownValue.base !== null &&
+            shownValue.base < 100 &&
+            shownValue.count !== null
+            ? t('numberLineage.title.value', {
+                value: t('numberLineage.hero.of_base', {
+                  count: shownValue.count,
+                  base: format.number(shownValue.base),
+                }),
+                name: shownValue.name,
+              })
+            : t('numberLineage.title.no_value', { name: shownValue.name })
           : t('numberLineage.title.value', {
-              value:
-                shownValue.unit === 'share' || shownValue.unit === 'rate'
-                  ? format.percent(shownValue.value, 0)
-                  : format.number(shownValue.value),
+              value: formatLineageValue(
+                shownValue.unit,
+                shownValue.value,
+                shownValue.count,
+                shownValue.base,
+                format,
+                t,
+              ),
               name: shownValue.name,
             });
 
@@ -306,18 +339,35 @@ function NumberLineageScreen() {
                         <Row wrap gap={12}>
                           <Text size="figure" weight={600}>
                             {data.value.value === null
-                              ? t('numberLineage.hero.missing')
-                              : data.value.unit === 'share' || data.value.unit === 'rate'
-                                ? format.percent(data.value.value, 0)
-                                : format.number(data.value.value)}
+                              ? (data.value.unit === 'share' || data.value.unit === 'rate') &&
+                                data.value.base !== null &&
+                                data.value.base < 100 &&
+                                data.value.count !== null
+                                ? t('numberLineage.hero.of_base', {
+                                    count: data.value.count,
+                                    base: format.number(data.value.base),
+                                  })
+                                : t('numberLineage.hero.missing')
+                              : formatLineageValue(
+                                  data.value.unit,
+                                  data.value.value,
+                                  data.value.count,
+                                  data.value.base,
+                                  format,
+                                  t,
+                                )}
                           </Text>
                           {data.value.previous === null ? null : (
                             <Text size="small" tone="faint">
                               {t('numberLineage.hero.was', {
-                                value:
-                                  data.value.unit === 'share' || data.value.unit === 'rate'
-                                    ? format.percent(data.value.previous, 0)
-                                    : format.number(data.value.previous),
+                                value: formatLineageValue(
+                                  data.value.unit,
+                                  data.value.previous,
+                                  data.value.previous_count,
+                                  data.value.previous_base,
+                                  format,
+                                  t,
+                                ),
                               })}
                             </Text>
                           )}

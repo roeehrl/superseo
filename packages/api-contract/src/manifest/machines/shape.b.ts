@@ -19,6 +19,10 @@ export const machineActors = [
     key: 'supervisor',
     means: "The product's supervisor, a platform agent. It records what subagents return",
   },
+  {
+    key: 'operator',
+    means: 'The Operator agent inside a browser session (22 §3, §14)',
+  },
   { key: 'job', means: 'A worker job with no model: the sweep, a collector, the mail sync, the notifier' },
   { key: 'sender', means: 'The job that sends an approved payload by its route' },
   { key: 'broker', means: 'The browser broker, in the cloud or in a runner' },

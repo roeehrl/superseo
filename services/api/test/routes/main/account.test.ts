@@ -517,14 +517,14 @@ describe('account.standing_report', () => {
       warned_at: app.clock.now().toISOString(),
     });
     expect(await looksFor(row.id)).toMatchObject([{ state: 'needs_person', product_id: pad }]);
-    expect(await eventsOf(row.id)).toEqual(['account.standing_report']);
+    expect(await eventsOf(row.id)).toEqual(['account.standing_changed']);
     expect(app.fakes.jobs.of('collect.account_activity').at(-1)).toMatchObject({
       payload: { org_id, account_id: row.id },
     });
     expect((await get(row.id)).history).toEqual([
       {
         at: app.clock.now().toISOString(),
-        what: 'account.standing_report',
+        what: 'account.standing_changed',
         by: expect.objectContaining({ id: people.lin.membershipId }),
         reported: { saw: 'warning', note: 'A moderator wrote to us' },
       },

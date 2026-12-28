@@ -22,12 +22,7 @@ const rows = [
 const { tables } = await loadTenancyMap(['']);
 
 /** Records that an operation of chapter 20 or a rule of chapter 21 needs and chapter 27 does not name. */
-const added: Record<string, string> = {
-  customer_notes: 'customer.note_add',
-  event_counters: 'the numbers of events go on rising after the events are deleted',
-  job_acks: 'job.ack',
-  venue_requests: 'venue.request_add, venue.report and venue.request_list',
-};
+const added: Record<string, string> = {};
 
 const isLog = (shape: TableShape) => shape.shape === 'log' || shape.appendOnly;
 const isWalled = (shape: TableShape) =>

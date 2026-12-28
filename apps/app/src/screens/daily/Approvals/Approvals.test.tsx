@@ -290,7 +290,7 @@ describe('what waits', () => {
     expect(text()).toContain('The first one expires Mon 18 Jan');
     expect(page.getByTestId('tab-pending').textContent).toContain('2');
     expect(page.getByTestId('tab-approved').textContent).toContain('31');
-    expect(page.getByTestId('tab-standing').textContent).toContain('4');
+    expect(page.getByTestId('tab-standing').textContent).toContain('3');
     expect(page.getByTestId('tab-standing').getAttribute('href')).toBe('/standing');
     expect(page.getByTestId('standing-proposed').textContent).toBe(
       'One standing approval is proposed and waits for you',

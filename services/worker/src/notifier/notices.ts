@@ -44,7 +44,7 @@ const isTold: Readonly<Record<string, (trx: Trx, event: EventRow) => Promise<boo
     (await find(trx, 'tasks', event.record_id))?.queue_group === 'post_by_hand',
 };
 
-/** The tries of a task whose site keeps asking for a person. After them it waits until one starts it. */
+/** `handoff_tries` starts at 0 and increments on retry (0 -> 1 -> 2 -> 3); stops under Unblock after the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) (19 §10). */
 const mostHandoffs = 3;
 
 /** The record a notice is about. Null: this event is not told. */

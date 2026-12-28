@@ -192,17 +192,32 @@ export async function carryKnowledge(
   let lessons_told = 0;
   if (proposalId !== undefined) {
     // The platform's proposal is not readable from here, only what became of this organization's own lessons.
-    const { rows } = await sql<{ id: string }>`
-      select l.id from org_lessons l join app.decisions_on_shared_lessons() d on d.lesson_id = l.id
+    const { rows } = await sql<{ id: string; decision: string | null }>`
+      select l.id, d.decision from org_lessons l join app.decisions_on_shared_lessons() d on d.lesson_id = l.id
       where l.org_id = ${desk.orgId}::uuid and l.state = 'waiting_review' order by l.id`.execute(desk.trx);
-    for (const { id } of rows) {
+    for (const { id, decision } of rows) {
       await follow(desk, 'org_lessons', id, {
         from: ['waiting_review'],
         to: 'applied',
+        ...(decision === null ? {} : { set: { platform_decision: decision } }),
         event: 'lesson.review_done',
       });
     }
-    lessons_told = rows.length;
+    const { rows: rolledBack } = await sql<{ id: string }>`
+      select l.id from org_lessons l join app.decisions_on_shared_lessons() d on d.lesson_id = l.id
+      where l.org_id = ${desk.orgId}::uuid and l.state = 'applied'
+        and d.decision = 'rolled_back' and l.platform_decision is distinct from 'rolled_back'
+      order by l.id`.execute(desk.trx);
+    for (const { id } of rolledBack) {
+      await desk.trx
+        .updateTable('org_lessons')
+        .set({ platform_decision: 'rolled_back', updated_at: desk.now })
+        .where('org_id', '=', desk.orgId)
+        .where('id', '=', id)
+        .where('state', '=', 'applied')
+        .execute();
+    }
+    lessons_told = rows.length + rolledBack.length;
   }
   return { ...carried, lessons_told };
 }

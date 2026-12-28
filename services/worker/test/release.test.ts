@@ -314,6 +314,68 @@ describe('a reading that does not come to an end', () => {
     expect(await world.events('approval.requested')).toHaveLength(1);
     expect((await world.row(approvalId)).second_reader_reason).not.toBeNull();
   });
+
+  it('skips reading and settles pending rows when the standing approval is no longer active', async () => {
+    agrees();
+    const { standingId, approvalId, version, payload } = await waits();
+    await worker.pool.query(
+      "update standing_approvals set state = 'paused', paused_at = $2, pause_reason = 'Paused for test' where id = $1",
+      [standingId, world.clock.now()],
+    );
+    await worker.add('release.second_reader', payload);
+    expect((await worker.work())[0]).toMatchObject({ kind: 'release.second_reader', outcome: 'done' });
+    expect(world.app.fakes.providers.gemini.asked('reviewer.second')).toEqual([]);
+    expect((await world.app.find('drafts', version.draft_id))?.second_reader_since).toBeNull();
+    expect(await worker.queued('release.second_reader')).toEqual([]);
+    expect(await world.row(approvalId)).toMatchObject({
+      state: 'pending',
+      second_reader: 'not_run',
+      second_reader_reason: 'The standing approval is no longer active.',
+    });
+  });
+
+  it('pauses and settles without daily retry when standing approval budget is already spent', async () => {
+    agrees();
+    const { standingId, approvalId, version, payload } = await waits({ budget_cents: 1 });
+    await worker.pool.query('update standing_approvals set spent_cents = 1 where id = $1', [standingId]);
+    await worker.add('release.second_reader', payload);
+    expect((await worker.work())[0]).toMatchObject({ kind: 'release.second_reader', outcome: 'done' });
+    expect(world.app.fakes.providers.gemini.asked('reviewer.second')).toEqual([]);
+    expect(await world.standingRow(standingId)).toMatchObject({ state: 'paused', trip: 'budget' });
+    expect((await world.app.find('drafts', version.draft_id))?.second_reader_since).toBeNull();
+    expect(await worker.queued('release.second_reader')).toEqual([]);
+    expect(await world.row(approvalId)).toMatchObject({
+      state: 'pending',
+      second_reader: 'not_run',
+      second_reader_reason: 'The standing approval budget is spent.',
+    });
+  });
+
+  it('gives up without tripping or daily retry when the per-reading ceiling ($0.03) is reached', async () => {
+    agrees();
+    const { standingId, approvalId, version, payload } = await waits();
+    const callId = world.app.main.api.ids.next();
+    await worker.pool.query(
+      `insert into model_calls (id, org_id, task, provider, model, attempt, cost_micros, outcome, created_at)
+       values ($1, $2, 'reviewer.second', 'gemini', 'gemini-test', 1, 30000, 'ok', $3)`,
+      [callId, world.org_id, world.clock.now()],
+    );
+    await worker.pool.query('update approvals set second_reader_call_id = $1 where id = $2', [
+      callId,
+      approvalId,
+    ]);
+    await worker.add('release.second_reader', payload);
+    expect((await worker.work())[0]).toMatchObject({ kind: 'release.second_reader', outcome: 'done' });
+    expect(world.app.fakes.providers.gemini.asked('reviewer.second')).toEqual([]);
+    expect((await world.standingRow(standingId)).state).toBe('active');
+    expect((await world.app.find('drafts', version.draft_id))?.second_reader_since).toBeNull();
+    expect(await worker.queued('release.second_reader')).toEqual([]);
+    expect(await world.row(approvalId)).toMatchObject({
+      state: 'pending',
+      second_reader: 'not_run',
+      second_reader_reason: 'The second reader budget ceiling ($0.03) was reached.',
+    });
+  });
 });
 
 describe('a decision that nobody answered', () => {

@@ -101,6 +101,21 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                       </Text>
                     )}
                     <Text size="small">
+                      {autopost.pace.community === null
+                        ? t('venueDetail.autopost.on_pace', {
+                            count: autopost.pace.account_per_day,
+                            posts: autopost.pace.account_per_week.posts,
+                            days: autopost.pace.account_per_week.days,
+                          })
+                        : t('venueDetail.autopost.on_pace_community', {
+                            count: autopost.pace.account_per_day,
+                            posts: autopost.pace.account_per_week.posts,
+                            days: autopost.pace.account_per_week.days,
+                            orgPosts: autopost.pace.community.posts,
+                            orgDays: autopost.pace.community.days,
+                          })}
+                    </Text>
+                    <Text size="small">
                       {matchingStanding
                         ? nameOfStanding(matchingStanding)
                         : t('venueDetail.autopost.standing_none')}

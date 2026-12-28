@@ -142,6 +142,9 @@ export default screenWords('VenueDetail', {
   'autopost.on_banner': 'Posts as you is on for {account}.',
   'autopost.on_meta': 'Switched on by {who} on {at}.',
   'autopost.on_meta_plain': 'Switched on {at}.',
+  'autopost.on_pace': 'Limit: {count}/day · {posts} in {days} days per account',
+  'autopost.on_pace_community':
+    'Limit: {count}/day · {posts} in {days} days per account · {orgPosts} in {orgDays} days for org',
   'autopost.rule_heading': 'What this place says about automated or generated posts',
   'autopost.rule_missing': 'The place’s automated-posting rule has not been recorded yet.',
   'autopost.rule_read_on': 'Read on {day}',

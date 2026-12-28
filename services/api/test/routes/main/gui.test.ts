@@ -40,6 +40,28 @@ describe('gui.manifest', () => {
     const detail = list.screens.find((screen) => screen.name === 'ApprovalDetail');
     expect(detail?.params).toContainEqual({ name: 'approval', in: 'path', type: 'id', required: true });
   });
+
+  test('refuses BrowserSession for gui.view_register and gui.view_state_put', async () => {
+    const sessionId = fixedId('session', 'no-view');
+    expect(
+      await app.as.viewer.refused('gui.view_register', {
+        screen: 'BrowserSession',
+        params: { session: sessionId },
+        focused: true,
+        dirty: false,
+      }),
+    ).toMatchObject({ reason: 'invalid', field: 'screen' });
+    const tab = await openTab(app, dana);
+    expect(
+      await app.as.owner.refused('gui.view_state_put', {
+        view_id: tab.id,
+        screen: 'BrowserSession',
+        params: { session: sessionId },
+        focused: true,
+        dirty: false,
+      }),
+    ).toMatchObject({ reason: 'invalid', field: 'screen' });
+  });
 });
 
 describe('gui.view_list', () => {

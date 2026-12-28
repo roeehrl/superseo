@@ -32,7 +32,7 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { dayMs, Horizon, isNear, Spark } from '@superseo/ui/charts';
+import { dayMs, Horizon, isNear, Sounding, Spark } from '@superseo/ui/charts';
 import { productColor } from '@superseo/ui/tokens';
 import { useEffect } from 'react';
 
@@ -141,6 +141,11 @@ function ProductHorizon({ data, productId }: { data: RunwayData; productId: stri
         <Horizon
           title={t('products.runway.title')}
           date={format.day(one.runs_alone_until)}
+          urgent={
+            one.first_stop !== null
+              ? isNear(new Date(one.first_stop.at).getTime(), now)
+              : isNear(new Date(one.runs_alone_until).getTime(), now)
+          }
           line={{
             id: one.product_id,
             label: [
@@ -163,7 +168,7 @@ function ProductHorizon({ data, productId }: { data: RunwayData; productId: stri
             <Col gap={4}>
               <Text
                 size="small"
-                tone={isNear(new Date(one.first_stop.at).getTime(), today) ? 'magenta' : 'dim'}
+                tone={isNear(new Date(one.first_stop.at).getTime(), now) ? 'magenta' : 'dim'}
               >
                 {t(stopWhyKey[one.first_stop.why])}
               </Text>
@@ -261,7 +266,7 @@ export function ProductCard({
   const planRead = useRead('plan.get', { product_id: product.id }, { events: ['plan_item.*'] });
   const campaigns = useReadPages(
     'campaign.list',
-    { product_id: product.id, limit: 20 },
+    { product_id: product.id, states: ['active'], limit: 20 },
     { events: ['campaign.*'] },
   );
   const campaignsAll = useEveryPage(campaigns);
@@ -458,12 +463,24 @@ export function ProductCard({
                   <SourceMark
                     from={reading.readings.map((r) => ({ source: r.source, through: r.last_day }))}
                     note={reading.name}
+                    lineage={
+                      reading.readings[0] !== undefined
+                        ? { metric: reading.readings[0].metric, product: product.key, window: '28d' }
+                        : undefined
+                    }
                   />
                 </Col>
-              ) : (
+              ) : reading?.readings[0]?.state === 'withheld' ? (
+                <MissingNumber gone={{ under: 5 }} />
+              ) : reading?.readings[0]?.state === 'not_connected' ||
+                reading?.readings[0]?.state === 'turned_off' ? (
                 <MissingNumber
                   gone={{ gap: 'not_connected', why: reading?.why ?? undefined, connection: true }}
                 />
+              ) : reading?.readings[0]?.state === 'under_floor' ? (
+                <MissingNumber gone={{ gap: 'not_reported', why: reading?.why ?? undefined }} />
+              ) : (
+                <MissingNumber gone={{ gap: 'not_in_yet', why: reading?.why ?? undefined }} />
               );
             }}
           </Reading>
@@ -482,17 +499,79 @@ export function ProductCard({
                   data.items[0] ??
                   null;
                 const value = row?.value ?? null;
+                if (row !== null && value !== null) {
+                  const rangeText =
+                    row.low !== null && row.high !== null
+                      ? t('products.card.ai_range', {
+                          low: format.number(Math.round(row.low * 100)),
+                          high: format.number(Math.round(row.high * 100)),
+                        })
+                      : undefined;
+                  const label =
+                    row.low !== null && row.high !== null
+                      ? t('products.card.ai_label_range', {
+                          share: format.percent(value),
+                          base: format.number(row.base),
+                          low: format.number(Math.round(row.low * 100)),
+                          high: format.number(Math.round(row.high * 100)),
+                        })
+                      : t('products.card.ai_label', {
+                          share: format.percent(value),
+                          base: format.number(row.base),
+                        });
+                  return (
+                    <Stack gap={4}>
+                      <Sounding
+                        value={value}
+                        low={row.low ?? undefined}
+                        high={row.high ?? undefined}
+                        says={format.percent(value)}
+                        range={rangeText}
+                        label={label}
+                      />
+                      <SourceMark
+                        from={[
+                          {
+                            source: row.engine_name ?? t('products.card.ai_answers'),
+                            through: row.window.to,
+                          },
+                        ]}
+                        note={t('products.card.ai_ratio', {
+                          count: row.count,
+                          base: format.number(row.base),
+                        })}
+                        lineage={{ metric: row.metric, product: product.key, window: '28d' }}
+                      />
+                    </Stack>
+                  );
+                }
+                if (row !== null && row.base > 0) {
+                  return (
+                    <Stack gap={4}>
+                      <Text weight={600}>
+                        {t('products.card.ai_ratio', {
+                          count: row.count,
+                          base: format.number(row.base),
+                        })}
+                      </Text>
+                      <SourceMark
+                        from={[
+                          {
+                            source: row.engine_name ?? t('products.card.ai_answers'),
+                            through: row.window.to,
+                          },
+                        ]}
+                        lineage={{ metric: row.metric, product: product.key, window: '28d' }}
+                      />
+                    </Stack>
+                  );
+                }
                 return (
-                  <Text weight={600}>
-                    {value !== null
-                      ? format.percent(value)
-                      : row !== null && row.base > 0
-                        ? t('products.card.ai_ratio', {
-                            count: row.count,
-                            base: format.number(row.base),
-                          })
-                        : t('products.card.not_connected')}
-                  </Text>
+                  <MissingNumber
+                    gone={{
+                      gap: row === null || row.state === 'no_answers' ? 'not_in_yet' : 'not_reported',
+                    }}
+                  />
                 );
               }}
             </Reading>
@@ -507,9 +586,33 @@ export function ProductCard({
                 const value = item?.value ?? null;
                 return (
                   <Row gap={8} align="center" wrap>
-                    <Text weight={600}>
-                      {value !== null ? format.number(value) : t('products.card.not_connected')}
-                    </Text>
+                    {value !== null ? (
+                      <Text weight={600}>{format.number(value)}</Text>
+                    ) : item?.state === 'withheld' ? (
+                      <MissingNumber gone={{ under: 5 }} />
+                    ) : item?.state === 'under_floor' ? (
+                      <MissingNumber
+                        gone={{
+                          gap: 'not_reported',
+                          ...(item.state_text === null ? {} : { why: item.state_text }),
+                        }}
+                      />
+                    ) : item === null || item.state === 'not_connected' || item.state === 'turned_off' ? (
+                      <MissingNumber
+                        gone={{
+                          gap: 'not_connected',
+                          ...(item?.state_text == null ? {} : { why: item.state_text }),
+                          connection: true,
+                        }}
+                      />
+                    ) : (
+                      <MissingNumber
+                        gone={{
+                          gap: 'not_in_yet',
+                          ...(item.state_text === null ? {} : { why: item.state_text }),
+                        }}
+                      />
+                    )}
                     {item?.series !== null && item?.series !== undefined && item.series.length > 1 ? (
                       <Spark values={item.series.map((pt) => pt.value)} tone="ours" width={56} height={18} />
                     ) : null}
@@ -523,21 +626,29 @@ export function ProductCard({
         <Col gap={4}>
           <Text size="tiny" face="mono" tone="faint">
             {campaignsAll
-              ? t('products.card.plan_title', { campaigns: campaigns.items.length })
+              ? planRead.state === 'ready' && planRead.data.plan !== null
+                ? t('products.card.plan_title_week', {
+                    week: format.day(planRead.data.plan.made.at),
+                    campaigns: campaigns.items.length,
+                  })
+                : t('products.card.plan_title', { campaigns: campaigns.items.length })
               : t('products.card.plan_heading')}
           </Text>
           <Reading read={planRead}>
-            {(plan) => (
-              <Text size="small" tone="dim">
-                {plan.plan !== null
-                  ? t('products.card.plan_counts', {
-                      done: plan.counts.by_state.done ?? 0,
-                      running: plan.counts.by_state.running ?? 0,
-                      disputed: plan.counts.by_state.disputed ?? 0,
-                    })
-                  : t('products.card.plan_none')}
-              </Text>
-            )}
+            {(plan) => {
+              const gated = plan.items.filter((item) => item.gate_state !== 'open').length;
+              return (
+                <Text size="small" tone="dim">
+                  {plan.plan !== null
+                    ? t('products.card.plan_counts', {
+                        done: plan.counts.by_state.done ?? 0,
+                        running: plan.counts.by_state.running ?? 0,
+                        gated,
+                      })
+                    : t('products.card.plan_none')}
+                </Text>
+              );
+            }}
           </Reading>
         </Col>
 

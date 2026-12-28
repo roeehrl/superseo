@@ -4,10 +4,17 @@
  * same figures up to date.
  */
 
-import { type AnswerRow, answerRows, itemDimension, shareIn } from '@superseo/api/domain/metrics/answers';
+import {
+  type AnswerRow,
+  answerRows,
+  itemDimension,
+  shareDifference,
+  shareIn,
+} from '@superseo/api/domain/metrics/answers';
 import { addDays, localTime } from '@superseo/api/domain/release/zone';
 import { type Mark, marksIn } from '@superseo/api/metrics';
 import { answerSampling } from '@superseo/api-contract/manifest/metrics';
+import { json } from '@superseo/db';
 import { sql } from 'kysely';
 import { type Point, writePoints } from '../collecting/points.ts';
 import type { JobContext } from '../context.ts';
@@ -58,6 +65,7 @@ export async function closeRound(
     if (now.state === 'closed' && now.trigger === 'schedule') {
       await endPilots(ctx, call, round);
       await writeShares(ctx, call, now);
+      await writeAnswersInsights(ctx, call, now);
     }
     return undefined;
   });
@@ -163,12 +171,17 @@ async function endPilots({ ports }: JobContext, call: OrgCall, round: Round): Pr
 
 const plainMetrics = ['answers.named', 'answers.named_first', 'answers.cited', 'answers.no_search'] as const;
 
-/** The shares of one country over the window, for each engine by itself and for the four assistants together. */
+/** The shares of one country and place over the window, for each engine by itself and for the four assistants together. */
 export function sharePoints(rows: readonly AnswerRow[], day: string): Point[] {
   const points: Point[] = [];
-  const countries = [...new Set(rows.map(({ country }) => country))];
-  for (const country of countries) {
-    const own = rows.filter((row) => row.country === country);
+  const groups = new Map<string, { country: string; place: string; rows: AnswerRow[] }>();
+  for (const row of rows) {
+    const key = `${row.country}\0${row.place}`;
+    const group = groups.get(key) ?? { country: row.country, place: row.place, rows: [] };
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  for (const { country, place, rows: own } of groups.values()) {
     for (const engine of [null, ...new Set(own.map((row) => row.engine))]) {
       const of = own.filter((row) => engine === null || row.engine === engine);
       const add = (metric: string, item: string, more: Readonly<Record<string, string>> = {}) => {
@@ -177,6 +190,7 @@ export function sharePoints(rows: readonly AnswerRow[], day: string): Point[] {
         if (value === null) return;
         const dimensions = {
           ...(country === '' ? {} : { country }),
+          ...(place === '' ? {} : { place }),
           ...(engine === null ? {} : { engine }),
           ...more,
         };
@@ -234,4 +248,254 @@ async function writeShares(ctx: JobContext, call: OrgCall, round: Round): Promis
     { product_id: round.product_id, kind: 'sample.answer', time_zone },
     sharePoints(afterNewModels(rows, marks), to),
   );
+}
+
+/**
+ * Generates deterministic answers insights (`answer_gap`, `answer_moved`, `described_wrong`,
+ * `source_lost`, `engine_changed`) when a scheduled sampling round closes (10 §5.7).
+ */
+async function writeAnswersInsights(ctx: JobContext, call: OrgCall, round: Round): Promise<void> {
+  const org_id = orgOf(call);
+  const { product_id } = round;
+  const { time_zone } = await call.trx
+    .selectFrom('organizations')
+    .select('time_zone')
+    .where('id', '=', org_id)
+    .executeTakeFirstOrThrow();
+  const to = localTime(round.closed_at ?? call.clock.now(), time_zone).date;
+  const from = localTime(round.opened_at ?? round.opens_at, time_zone).date;
+
+  const prev = await call.trx
+    .selectFrom('sample_rounds')
+    .select('id')
+    .where('org_id', '=', org_id)
+    .where('product_id', '=', product_id)
+    .where('trigger', '=', 'schedule')
+    .where('state', '=', 'closed')
+    .where('id', '<>', round.id)
+    .orderBy('closed_at', 'desc')
+    .orderBy('id', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+
+  const candidates: {
+    readonly kind: 'answer_gap' | 'answer_moved' | 'described_wrong' | 'source_lost' | 'engine_changed';
+    readonly sentence: string;
+    readonly confidence: 'measured' | 'fact';
+    readonly confidence_reason: string;
+    readonly evidence: readonly string[];
+  }[] = [];
+
+  const { rows: gapRows } = await sql<{ prompt_id: string; text: string; runs: number }>`
+    select s.prompt_id, p.text, count(*)::int as runs
+    from samples s
+    join prompts p on p.org_id = s.org_id and p.id = s.prompt_id
+    where s.org_id = ${org_id} and s.round_id = ${round.id} and s.state = 'ok' and s.named is not null
+      and s.in_headline = true and s.interface = 'consumer'
+      and p.kind <> 'brand'
+    group by s.prompt_id, p.text
+    having bool_and(not s.named)
+    order by s.prompt_id
+    limit 20
+  `.execute(call.trx);
+  for (const row of gapRows) {
+    candidates.push({
+      kind: 'answer_gap',
+      sentence: `The product was not named in any answer to "${row.text}".`,
+      confidence: 'measured',
+      confidence_reason: 'Measured across completed answers in this round.',
+      evidence: [`round:${round.id}`, `prompt:${row.prompt_id}`, `runs:${row.runs}`],
+    });
+  }
+
+  const { rows: wrongRows } = await sql<{ sample_id: string; engine: string; described: string }>`
+    select m.sample_id, s.engine, m.described
+    from answer_mentions m
+    join samples s on s.org_id = m.org_id and s.id = m.sample_id and s.sampled_at = m.sampled_at
+    join named_products np on np.org_id = m.org_id and np.id = m.named_product_id
+    where m.org_id = ${org_id} and s.round_id = ${round.id}
+      and np.is_ours = true
+      and m.described in ('wrong', 'mixed_up')
+    order by m.sample_id
+    limit 20
+  `.execute(call.trx);
+  for (const row of wrongRows) {
+    candidates.push({
+      kind: 'described_wrong',
+      sentence: `An answer from ${row.engine} described the product as ${row.described.replaceAll('_', ' ')}.`,
+      confidence: 'measured',
+      confidence_reason: 'Flagged by the answer reader against the confirmed fact sheet.',
+      evidence: [
+        `round:${round.id}`,
+        `sample:${row.sample_id}`,
+        `engine:${row.engine}`,
+        `described:${row.described}`,
+      ],
+    });
+  }
+
+  const windowLength = answerSampling.rounds_per_block * 7;
+  const nowDays = { from: addDays(to, 1 - windowLength), to };
+  const beforeTo = addDays(nowDays.from, -1);
+  const beforeDays = { from: addDays(beforeTo, 1 - windowLength), to: beforeTo };
+  const windowMarks = await marksIn(
+    contextFor(call, ctx),
+    { from: beforeDays.from, to: nowDays.to },
+    product_id,
+  );
+  const releaseMarks = windowMarks.filter(({ kind }) => kind === answerSampling.new_model_annotation);
+  const [nowAnswerRows, beforeAnswerRows] = await Promise.all([
+    answerRows(call.trx, { orgId: org_id, timeZone: time_zone, days: nowDays, productIds: [product_id] }),
+    answerRows(call.trx, {
+      orgId: org_id,
+      timeZone: time_zone,
+      days: beforeDays,
+      productIds: [product_id],
+    }),
+  ]);
+  const splitGroups = (rows: readonly AnswerRow[]) => {
+    const map = new Map<string, { country: string; place: string; engine: string; rows: AnswerRow[] }>();
+    for (const row of rows) {
+      const key = `${row.country}\0${row.place}\0${row.engine}`;
+      const existing = map.get(key) ?? {
+        country: row.country,
+        place: row.place,
+        engine: row.engine,
+        rows: [],
+      };
+      existing.rows.push(row);
+      map.set(key, existing);
+    }
+    return map;
+  };
+  const nowGroups = splitGroups(nowAnswerRows);
+  const beforeGroups = splitGroups(beforeAnswerRows);
+  for (const [key, curr] of [...nowGroups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const earlier = beforeGroups.get(key);
+    if (earlier === undefined) continue;
+    // Never compare across an engine release boundary (10 §7.2-7.3).
+    const spannedRelease = releaseMarks.some(
+      (mark) =>
+        (mark.subject === '' || mark.subject === curr.engine) &&
+        mark.starts_on > beforeDays.from &&
+        mark.starts_on <= nowDays.to,
+    );
+    if (spannedRelease) continue;
+    const nowShare = shareIn(curr.rows, 'answers.named', '', { engine: curr.engine, prompt: null });
+    const beforeShare = shareIn(earlier.rows, 'answers.named', '', {
+      engine: curr.engine,
+      prompt: null,
+    });
+    const diff = shareDifference(nowShare, beforeShare);
+    if (
+      diff === null ||
+      diff.range === null ||
+      nowShare.value === null ||
+      beforeShare.value === null ||
+      (diff.range.low <= 0 && diff.range.high >= 0)
+    ) {
+      continue;
+    }
+    const direction = diff.difference > 0 ? 'rose' : 'fell';
+    const scope = [curr.country, curr.place].filter((part) => part !== '').join(' ');
+    candidates.push({
+      kind: 'answer_moved',
+      sentence: `The share of ${curr.engine}${scope === '' ? '' : ` (${scope})`} answers naming the product ${direction} compared with the previous 28-day window.`,
+      confidence: 'measured',
+      confidence_reason:
+        'Compared paired 28-day headline consumer windows separated by country, place, and engine using the need-bootstrap interval excluding zero.',
+      evidence: [
+        `round:${round.id}`,
+        `engine:${curr.engine}`,
+        ...(curr.country === '' ? [] : [`country:${curr.country}`]),
+        ...(curr.place === '' ? [] : [`place:${curr.place}`]),
+        `now_window:${nowDays.from}..${nowDays.to}`,
+        `before_window:${beforeDays.from}..${beforeDays.to}`,
+        `now_share:${nowShare.value.toFixed(4)}`,
+        `before_share:${beforeShare.value.toFixed(4)}`,
+        `diff_low:${diff.range.low.toFixed(4)}`,
+        `diff_high:${diff.range.high.toFixed(4)}`,
+      ],
+    });
+  }
+
+  if (prev !== undefined) {
+    const { rows: lostRows } = await sql<{ cited_source_id: string; url: string }>`
+      select distinct o.id as cited_source_id, o.url
+      from answer_citations c
+      join samples s on s.org_id = c.org_id and s.id = c.sample_id and s.sampled_at = c.sampled_at
+      join cited_sources o on o.org_id = c.org_id and o.id = c.cited_source_id
+      where c.org_id = ${org_id} and s.round_id = ${prev.id} and s.state = 'ok'
+        and s.in_headline = true and s.interface = 'consumer'
+        and not exists (
+          select 1 from answer_citations c2
+          join samples s2 on s2.org_id = c2.org_id and s2.id = c2.sample_id and s2.sampled_at = c2.sampled_at
+          where c2.org_id = ${org_id} and s2.round_id = ${round.id} and s2.state = 'ok'
+            and s2.in_headline = true and s2.interface = 'consumer'
+            and c2.cited_source_id = c.cited_source_id
+        )
+      order by o.url
+      limit 20
+    `.execute(call.trx);
+    for (const row of lostRows) {
+      const { rows: planItems } = await sql<{ id: string }>`
+        select id from plan_items
+        where org_id = ${org_id} and product_id = ${product_id}
+          and state in ('proposed', 'accepted', 'running')
+          and (evidence::text like ${`%${row.cited_source_id}%`} or evidence::text like ${`%${row.url}%`})
+        order by id
+      `.execute(call.trx);
+      candidates.push({
+        kind: 'source_lost',
+        sentence: `A previously cited source (${row.url}) was not cited in this round.`,
+        confidence: 'measured',
+        confidence_reason: 'Cited in the prior closed scheduled round and absent in this round.',
+        evidence: [
+          `round:${round.id}`,
+          `previous_round:${prev.id}`,
+          `cited_source:${row.cited_source_id}`,
+          row.url,
+          ...planItems.map(({ id }) => `plan_item:${id}`),
+        ],
+      });
+    }
+  }
+
+  const marks = await marksIn(contextFor(call, ctx), { from, to }, product_id);
+  for (const mark of marks.filter(({ kind }) => kind === answerSampling.new_model_annotation)) {
+    candidates.push({
+      kind: 'engine_changed',
+      sentence: `Engine release recorded for ${mark.subject || 'an AI answer engine'} during this round.`,
+      confidence: 'fact',
+      confidence_reason: 'Recorded as an engine release annotation inside the round window.',
+      evidence: [`round:${round.id}`, `subject:${mark.subject}`, `starts_on:${mark.starts_on}`],
+    });
+  }
+
+  if (candidates.length === 0) return;
+  const roundMarker = `round:${round.id}`;
+  const existing = await sql<{ kind: string; sentence: string }>`
+    select kind, sentence from insights
+    where org_id = ${org_id} and product_id = ${product_id} and surface = 'answers'
+      and evidence ? ${roundMarker}
+  `.execute(call.trx);
+  const seen = new Set(existing.rows.map((row) => `${row.kind}\0${row.sentence}`));
+  for (const item of candidates) {
+    if (seen.has(`${item.kind}\0${item.sentence}`)) continue;
+    await call.trx
+      .insertInto('insights')
+      .values({
+        id: call.ids.next(),
+        org_id,
+        product_id,
+        surface: 'answers',
+        kind: item.kind,
+        sentence: item.sentence,
+        confidence: item.confidence,
+        confidence_reason: item.confidence_reason,
+        evidence: json([...item.evidence]),
+        state: 'new',
+      })
+      .execute();
+  }
 }

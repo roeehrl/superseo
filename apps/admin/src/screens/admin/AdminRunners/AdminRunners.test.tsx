@@ -81,7 +81,7 @@ const policy: RunnerPolicy = {
   early_days: 7,
   offline_after_seconds: 60,
   cloud_after_minutes: 5,
-  pass_seconds: 120,
+  pass_seconds: 60,
   changed: null,
 };
 

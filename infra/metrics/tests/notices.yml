@@ -50,6 +50,26 @@ tests:
       - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing", level="warn", says="Over 2% of a day''s messages of the platform''s own mail bounced"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
 
+  - name: PlatformMailBounces
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '0x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '1x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+
+  - name: PlatformMailBounces
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '9x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '1x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+
   - name: PlatformMailMarkedAsSpam
     interval: 30s
     input_series:

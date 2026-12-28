@@ -144,11 +144,13 @@ async function apply(client: pg.ClientBase, migration: Migration): Promise<void>
     if (!migration.inTransaction) {
       // Outside a transaction the statement and its record are two steps, so the statement has to be one
       // that can be run again: create index concurrently if not exists.
+      await client.query(`set lock_timeout = '5s'`);
       if (migration.asOwner) await client.query('set role superseo_owner');
       try {
         await client.query(migration.sql);
       } finally {
         await client.query('reset role');
+        await client.query('reset lock_timeout');
       }
       await record();
       return;

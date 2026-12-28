@@ -74,6 +74,7 @@ export async function recordFacts(
   /** The run that read the pages, and the product of the lead. */
   reading: Reading,
   isSecond = false,
+  onChanged?: (id: string) => void | Promise<void>,
 ): Promise<Recorded> {
   const captureOf = capturesOf(ctx, reading);
   const held = await ctx.trx
@@ -94,6 +95,7 @@ export async function recordFacts(
       .where('id', '=', id)
       .execute();
     changed += 1;
+    await onChanged?.(id);
   };
   for (const { claim, evidence, used_for, criterion, result, capture_file_id: given } of facts) {
     const asked = evidence.read_at === undefined ? ctx.now : new Date(evidence.read_at);
@@ -158,4 +160,19 @@ export async function recordFacts(
     for (const { id } of held) if (!seen.has(id)) await markChanged(id);
   }
   return { added, renewed, changed };
+}
+
+/** Variant of `recordFacts` that also returns the IDs of facts marked `changed_at` for downstream `forgetFact`. */
+export async function recordFactsWithChanged(
+  ctx: WriteContext,
+  leadId: string,
+  facts: readonly FactInput[],
+  reading: Reading,
+  isSecond = false,
+): Promise<{ readonly recorded: Recorded; readonly changed_ids: readonly string[] }> {
+  const changed_ids: string[] = [];
+  const recorded = await recordFacts(ctx, leadId, facts, reading, isSecond, (id) => {
+    changed_ids.push(id);
+  });
+  return { recorded, changed_ids };
 }

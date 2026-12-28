@@ -201,6 +201,7 @@ const replyToDiscussion = write({
       data: z.object({ addDiscussionComment: z.object({ comment: idOf.extend({ url: z.string() }) }) }),
       as: asMember(context).headers,
       repeat: 'once',
+      writes_content: true,
     });
     return { id: added.comment.id, url: added.comment.url };
   },
@@ -257,6 +258,7 @@ const openDiscussion = write({
       data: z.object({ createDiscussion: z.object({ discussion: threadAnswer.loose() }) }),
       as,
       repeat: 'once',
+      writes_content: true,
     });
     return { number: made.discussion.number, url: made.discussion.url };
   },

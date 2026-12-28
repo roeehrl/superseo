@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":\"Moving a coding-agent session between machines\",\"personal_line\":\"Your issue of 8 January on coding agents in the terminal is why I write.\",\"lead_fact_id\":\"1eadfac7-0211-4000-8000-000000000001\",\"opt_out_line\":\"If you do not want these emails, tell me and I will not write again.\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"It continues a session on another machine or in another agent\",\"fact_id\":\"fac70000-0003-4000-8000-000000000001\"},{\"claim\":\"Free and open source, MIT\",\"fact_id\":\"fac70000-0003-4000-8000-000000000003\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Asha,\\n\\nYour issue of 8 January on coding agents in the terminal is why I write. I maintain hopsesh. It continues a coding-agent session on another machine, or in another agent. It is free and open source, under the MIT licence.\\n\\nIf it fits an issue, I am glad to answer questions. If not, no harm done.\\n\\nDana Reyes, Codonic\\n\\nIf you do not want these emails, tell me and I will not write again.\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["writing"],

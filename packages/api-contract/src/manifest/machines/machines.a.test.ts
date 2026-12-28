@@ -51,6 +51,7 @@ const actors: Record<string, string> = {
   member: 'Member',
   admin: 'Admin',
   supervisor: 'Supervisor',
+  operator: 'Operator',
   job: 'Job',
   sender: 'Sender',
   provider: 'Provider',

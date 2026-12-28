@@ -534,8 +534,8 @@
     },
     {
       "id": 9,
-      "title": "Runners offline since",
-      "description": "0: online",
+      "title": "Session outcomes, by site and place",
+      "description": "Of the last day: succeeded and false completions",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics"
@@ -543,6 +543,93 @@
       "gridPos": {
         "x": 12,
         "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "type": "table",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "refId": "A",
+          "expr": "superseo_worker_browser_sessions_succeeded_day",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "refId": "B",
+          "expr": "superseo_worker_browser_sessions_false_completion_day",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No number",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true
+            },
+            "renameByName": {
+              "site": "Site",
+              "place": "From",
+              "Value #A": "Succeeded",
+              "Value #B": "False completions"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Runners offline since",
+      "description": "0: online",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -604,20 +691,20 @@
       ]
     },
     {
-      "id": 10,
+      "id": 11,
       "type": "row",
       "title": "Mailboxes, connections and sources",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 29,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "title": "Mailboxes by state",
       "datasource": {
         "type": "prometheus",
@@ -625,7 +712,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 8,
         "h": 8
       },
@@ -687,7 +774,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 13,
       "title": "Connections by state",
       "datasource": {
         "type": "prometheus",
@@ -695,7 +782,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 22,
+        "y": 30,
         "w": 8,
         "h": 8
       },
@@ -758,7 +845,7 @@
       ]
     },
     {
-      "id": 13,
+      "id": 14,
       "title": "Sources that forget, last collected",
       "description": "Warn at 2 days, page at 5",
       "datasource": {
@@ -767,7 +854,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 22,
+        "y": 30,
         "w": 8,
         "h": 8
       },
@@ -829,7 +916,7 @@
       ]
     },
     {
-      "id": 14,
+      "id": 15,
       "title": "Quota or paid credit used, by provider",
       "datasource": {
         "type": "prometheus",
@@ -837,7 +924,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 38,
         "w": 12,
         "h": 8
       },
@@ -902,7 +989,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "title": "Requests to R2 that failed",
       "datasource": {
         "type": "prometheus",
@@ -910,7 +997,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 30,
+        "y": 38,
         "w": 12,
         "h": 8
       },

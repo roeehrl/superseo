@@ -2,6 +2,7 @@
  * Health metrics for mailboxes, external connections, forgetting sources, provider quotas, PostgreSQL health,
  * security events, and worker R2 file store requests (25 section 9).
  */
+import { securityEventKindSchema } from '@superseo/api-contract/ops/admin/audit';
 import type { FileStore } from '@superseo/api-contract/ports';
 import type { Database } from '@superseo/db';
 import { sql } from 'kysely';
@@ -9,19 +10,8 @@ import type pg from 'pg';
 import { organizationIds } from '../context.ts';
 import { type Counter, formatLabels, type Gauge, toSeconds } from './format.ts';
 
-/** Exact kinds from `security_events_kind_check` in `services/db/migrations/0160_mcp_events_platform.sql`. */
-export const securityEventKinds = [
-  'refresh_token_reuse',
-  'approval_hash_mismatch',
-  'policy_refusal',
-  'runner_pass_refused',
-  'possible_injection',
-  'standing_release_invalid',
-  'failed_sign_ins',
-  'runner_new_address',
-  'admin_name_public',
-  'secret_in_log',
-] as const;
+/** Exact kinds from `security_events_kind_check` (`0998_wave4_parity.sql`) via `securityEventKindSchema`. */
+export const securityEventKinds = securityEventKindSchema.options;
 
 const hourMs = 3_600_000;
 const r2NetworkMethods: ReadonlySet<string> = new Set([

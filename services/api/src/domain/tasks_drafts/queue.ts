@@ -188,32 +188,53 @@ async function openQuestions(ctx: ReadContext, { productId }: Asked): Promise<Qu
     .where(sql<boolean>`newest.claims_left_out <> '[]'::jsonb`)
     .orderBy('drafts.created_at', 'desc')
     .execute();
+  const productIds = [...new Set(open.map(({ product_id }) => product_id))];
+  const threads = await ctx.trx
+    .selectFrom('chat_threads')
+    .select(['id', 'agent_id', 'product_id', 'title', 'subject'])
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', 'in', productIds)
+    .where('archived_at', 'is', null)
+    .orderBy('created_at', 'desc')
+    .execute();
   return open.map(
-    ({ id, product_id, question, claim = null, choices, answer_by = null, defaulted_at }): QueueOther => ({
-      what: 'question',
-      id,
-      title: question,
-      product_id,
-      claim,
-      choices: choices ?? [],
-      answer_by,
-      minutes: null,
-      went_on:
-        (defaulted_at ?? null) !== null || (answer_by !== null && Date.parse(answer_by) <= ctx.now.getTime()),
-      drafts: without
-        .filter(
-          (draft) =>
-            draft.product_id === product_id &&
-            z
-              .array(z.unknown())
-              .parse(draft.claims_left_out)
-              .some((value) => {
-                const left = leftOutSchema.safeParse(value).data;
-                return left !== undefined && (left.question_id === id || left.claim === claim);
-              }),
-        )
-        .map(({ id: draftId, title }) => ({ id: draftId, title })),
-    }),
+    ({ id, product_id, question, claim = null, choices, answer_by = null, defaulted_at }): QueueOther => {
+      const thread =
+        threads.find(
+          (row) =>
+            row.product_id === product_id &&
+            (row.subject === `question:${id}` || row.title === question || row.title.includes(id)),
+        ) ?? threads.find((row) => row.product_id === product_id && row.agent_id !== null);
+      return {
+        what: 'question',
+        id,
+        title: question,
+        product_id,
+        claim,
+        choices: choices ?? [],
+        answer_by,
+        minutes: null,
+        went_on:
+          (defaulted_at ?? null) !== null ||
+          (answer_by !== null && Date.parse(answer_by) <= ctx.now.getTime()),
+        drafts: without
+          .filter(
+            (draft) =>
+              draft.product_id === product_id &&
+              z
+                .array(z.unknown())
+                .parse(draft.claims_left_out)
+                .some((value) => {
+                  const left = leftOutSchema.safeParse(value).data;
+                  return left !== undefined && (left.question_id === id || left.claim === claim);
+                }),
+          )
+          .map(({ id: draftId, title }) => ({ id: draftId, title })),
+        ...(thread !== undefined
+          ? { thread_id: thread.id, agent_id: thread.agent_id }
+          : { thread_id: null, agent_id: null }),
+      };
+    },
   );
 }
 

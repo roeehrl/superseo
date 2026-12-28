@@ -8,14 +8,14 @@
     "answer": "{\"items\":[{\"item_id\":null,\"audience_id\":null,\"venue_id\":\"e7000000-0000-4000-8000-7e8a889266cb\",\"route\":\"by_hand\",\"text_tier\":\"draft_ok\",\"standing_kind\":null,\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-f11dd827156b\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[],\"lead_time_days\":14,\"effort_minutes\":10,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":true,\"after\":[],\"open_question\":null,\"title\":\"A listing in a software review directory\",\"detail\":\"Ask for the free profile with the text from the fact sheet.\",\"surface\":\"answers\",\"reasoning\":\"The revision asks for it: best-of answers follow the pages that are cited.\",\"how_we_will_know\":\"The listing is live, and then the share of best-of answers with its range.\"},{\"item_id\":null,\"audience_id\":null,\"venue_id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"route\":\"pull_request\",\"text_tier\":\"draft_ok\",\"standing_kind\":null,\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-3601ac28c0f0\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[{\"gate\":\"The facts about Sheetwise are confirmed by a person\",\"opens\":\"when a person has confirmed them\"}],\"lead_time_days\":90,\"effort_minutes\":10,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":false,\"after\":[],\"open_question\":\"What does Sheetwise read and cost, by its own page?\",\"title\":\"A comparison page: MrFix and Sheetwise\",\"detail\":\"One honest page on the own site, with where Sheetwise fits better.\",\"surface\":\"search\",\"reasoning\":\"The revision asks for it. The tactic says that such pages have to be honest.\",\"how_we_will_know\":\"The page is indexed, then its impressions.\"}],\"withdrawn\":[{\"item_id\":\"b1a70000-0001-4000-8000-000000000021\",\"reason\":\"The accepted revision takes it out.\"},{\"item_id\":\"b1a70000-0001-4000-8000-000000000022\",\"reason\":\"The accepted revision takes it out.\"}],\"left_out\":[],\"research_needed\":[]}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["plans"],

@@ -61,6 +61,30 @@ tests:
       - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: secret_in_log"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
 
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="runner_two_connections"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: runner_two_connections"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="runner_key_changed"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: runner_key_changed"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="runner_release_refused"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: runner_release_refused"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
   - name: SecurityEvent
     interval: 30s
     input_series:

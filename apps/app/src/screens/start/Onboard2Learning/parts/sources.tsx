@@ -1,8 +1,8 @@
 /** Sources table for Onboard2Learning (18a §7.3). */
-import { ListReading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Col, Empty, Link, Mono, Table, Text } from '@superseo/ui';
+import { ActButton, ListReading } from '@superseo/screens/answer';
+import type { Act, ReadPages } from '@superseo/screens/data';
+import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
+import { Button, Card, Chip, Col, Empty, Link, Mono, Row, Table, Text } from '@superseo/ui';
 
 const { useGo } = screenHooks('Onboard2Learning');
 
@@ -31,7 +31,15 @@ const stateTone = {
   needs_sign_in: 'watch',
 } as const;
 
-export function SourcesCard({ sources }: { sources: ReadPages<SourcePage> }) {
+export function SourcesCard({
+  productId,
+  sources,
+  learn,
+}: {
+  productId: string;
+  sources: ReadPages<SourcePage>;
+  learn: Act<DataOf<'main', 'product.learn'>, InputOf<'main', 'product.learn'>>;
+}) {
   const { t, format } = useWords();
   const go = useGo();
   const accountsWay = go.way('Accounts');
@@ -123,7 +131,22 @@ export function SourcesCard({ sources }: { sources: ReadPages<SourcePage> }) {
                 share: 1.2,
                 text: (source) => t(stateKey[source.read_state]),
                 cell: (source) => (
-                  <Chip state={stateTone[source.read_state]}>{t(stateKey[source.read_state])}</Chip>
+                  <Col gap={4} align="start">
+                    <Row gap={6} wrap align="center">
+                      <Chip state={stateTone[source.read_state]}>{t(stateKey[source.read_state])}</Chip>
+                      <ActButton
+                        act={learn}
+                        input={{ product_id: productId, source_id: source.id }}
+                        label={t('onboard2Learning.sources.read_again')}
+                        name={t('onboard2Learning.sources.read_again_one', { name: source.name })}
+                        size="small"
+                        kind="ghost"
+                        icon="refresh"
+                        anchor={`read-again-${source.id}`}
+                        elsewhere
+                      />
+                    </Row>
+                  </Col>
                 ),
               },
             ]}

@@ -30,6 +30,8 @@ export default screenWords('Inbox', {
   // The filters
   'filter.kind': 'Kind of reply',
   'filter.all': 'All',
+  'filter.complaint': 'Complaint',
+  'filter.hostile': 'Hostile',
   'filter.state': 'State',
   'filter.every_state': 'Every state ({count})',
   'filter.one_state': '{state} ({count})',

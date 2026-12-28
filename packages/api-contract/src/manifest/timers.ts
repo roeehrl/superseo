@@ -1809,6 +1809,25 @@ export const recordTimers = [
     source: '21 §17, 24 §5',
     note: "A token for a script. A login's own tokens end with the login",
   },
+  {
+    key: 'draft_open_slots_expiry',
+    page_row: null,
+    record: 'Draft',
+    table: 'drafts',
+    starts: 'A draft version is saved with non-empty `open_slots`',
+    value: '14 days',
+    lasts: {
+      unit: 'day',
+      counts: [14],
+    },
+    result: 'The task returns to the plan without filling default text',
+    field: null,
+    setting: null,
+    job: 'sweep.timers',
+    events: ['task.cancelled'],
+    status: 'other_chapter',
+    source: '09 §6, 09 §12',
+  },
 ] as const satisfies readonly TimerEntry[];
 
 export const timers = [...pageTimers, ...recordTimers] as const;

@@ -407,7 +407,7 @@ under a standing approval.
 | A by-hand task is never reported | One reminder after 24 hours, as a for-your-information notice: in the app and the digest, never a push. When the conversation goes stale, after 48 hours by default, the task becomes `not_posted`, and the supervisor plans around it. Nothing waited behind it | `Main`: "Remind me", then `Calendar`: "not posted" |
 | The placement cannot be found | After four checks in 48 hours it is `not_found`, and a task asks the person whether the address is right | `Placements`: "we could not see it" |
 | The placement is removed | The place says that its moderators removed it, or two checks a day apart no longer find it: `removed`. The venue's entry and the account's standing are checked. It still counts against pacing. If it left under a standing approval, that one pauses itself and a person is told (trip `removed`, §25) | `Placements`: "removed". `Accounts`: a mark. `StandingApprovals`: paused |
-| The pull request gets no answer | Reminders after 3 and 10 days. After 30 days the platform closes it with a note, the placement is `removed`, and the item returns to the plan | `ProductSearch`: the pull request and its age |
+| The pull request gets no answer | One `needs_you` nudge 24 hours before day 30. After 30 days the platform closes it with a note, closes the placement as `removed`, and marks the task `not_posted` (leaving `plan_items` untouched) | `ProductSearch`: the pull request and its age |
 
 **Through a coding agent.** `superseo_queue` lists the tasks. `superseo_guide` returns the
 venue's rules, the fact sheet and the never-say list. `superseo_draft_save` runs
@@ -579,9 +579,9 @@ the kind `email_answer`, by the kind of reply
 - Who is on the list (3). Closing the review task approves nobody: the one release of step
   7a names every person. Under a standing approval of the kind `email_first` a person
   approved the audience rule instead, once, with its caps, its budget and its end date.
-- The release of the sequence (7): a yes for this sequence, or the standing approval. Any
-  later change to a text, a person, the cap, the dates or the mailbox returns the sequence
-  to Draft and needs a new release. The standing approval gives it only while what changed
+- The release of the sequence (7): a yes for this sequence, or the standing approval. A
+  widening or content change (text, people, raising caps, dates, or mailbox) returns the
+  sequence to Draft and needs a new release (21 §10). The standing approval gives it only while what changed
   is still inside its scope.
 - Each answer to a reply (12), unless a standing approval of the kind `email_answer` names
   its kind. The answer to a complaint or a hostile message is always a person's.
@@ -617,8 +617,8 @@ lines. `superseo_release_request` runs `outreach.sequence_preview` and then
 platform's or a member's, and `pending_approval` otherwise. An email whose text the coding
 agent supplied always waits for a person.
 A single note to one person is its own `person` line, `outreach.note_send`, with no
-follow-up. The agent may find, qualify, enrol, draft and pause. It can never release a
-sequence, a note or an answer, never give a standing approval, never resume a mailbox,
+follow-up. The agent may find, qualify, enrol, draft and pause. It can never approve a
+release (or release its own supplied text under a standing approval), never give a standing approval, never resume a mailbox,
 never lift a do-not-contact entry,
 and never connect or reconnect the mailbox. The content of mail is walled data: it is returned to the organization's own
 callers, and no admin route of the platform reads it.
@@ -713,7 +713,7 @@ stays true: the broker types, and the Operator does not see.
 | No message with the code arrives within 10 minutes, or the site refuses the code that was typed | Nothing is tried a second time from the same source. Step 9: a hand-off opens | `PhoneHandoff` |
 | The mailbox holds a newer message that is not from the site's known sender | The rule does not read it. The rule reads one message, from that sender, in that window, and nothing else in the mailbox | Nothing |
 | Nobody takes the hand-off | The notice is a `stop`: in the app, push and email at once, and quiet hours never hold it. Its rule keeps its own nudge times, 5 and 20 minutes, because the session lives 60 minutes (*handoff.reminded*). A member may give it to a named person with `browser.handoff_assign` (W, none), and the nudges then go to them (*handoff.assigned*) | `Main`, `PhoneHandoff`, `EmailStop` |
-| The hand-off is not taken in 60 minutes, or the person who took it is idle for 10 | Hand-off `lapsed`, session `closing` (*handoff.lapsed*). The session is closed with its profile written back. The task is tried again at the next daily queue turn, at most 3 times (*task.retried*): a site does not ask every time. After the third lapse the task waits for a person under Unblock, and its notice nudges like any `stop`: after 1 hour, after 4 hours, when it also goes to the backup person, then once a day (§26). Opening the task starts a new session at the same step. Every other task goes on | `Main`: the task, with the tries that are left |
+| The hand-off is not taken in 60 minutes, or the person who took it is idle for 10 | Hand-off `lapsed`, session `closing` (*handoff.lapsed*). The session is closed with its profile written back. The task is tried again at the next daily queue turn, at most 3 times (*task.retried*): a site does not ask every time. After the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) the task waits for a person under Unblock, and its notice nudges like any `stop`: after 1 hour, after 4 hours, when it also goes to the backup person, then once a day (§26). Opening the task starts a new session at the same step. Every other task goes on | `Main`: the task, with the tries that are left |
 | The allow-list is empty, or names webmail, the platform's own addresses or a private address | `browser.session_open` is refused | `RunDetail`: the refusal |
 | The page leaves the allow-list | The browser's policy and the broker both block the request | `BrowserSession`: "blocked: outside this task's sites" |
 | No progress for 3 minutes, or the 15-minute deadline, or 60 actions, or $0.60 | The session closes as `stopped`. The run ends as `stopped_budget` or `failed` | `RunDetail`: which limit |
@@ -745,7 +745,7 @@ No frame, log or answer that it can read holds a code or an authenticator secret
 - A code mailed by the site's known sender within 10 minutes is typed, and the access log has its row. A message from another sender, or an older one, is not read, and a hand-off opens.
 - With the code source `none`, and for a code by SMS on any account, the same page produces a hand-off.
 - A request to a site outside the allow-list is blocked at the browser and at the broker.
-- A hand-off that nobody takes lapses at 60 minutes, and its task is tried again at the next daily queue turn, with *task.retried*, at most 3 times. After the third lapse the task is in Unblock, and opening it resumes at the same step.
+- A hand-off that nobody takes lapses at 60 minutes, and its task is tried again at the next daily queue turn, with *task.retried*, at most 3 times. After the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) the task is in Unblock, and opening it resumes at the same step.
 - A write inside a signed-in scope with no standing approval answers `pending_approval`. With an active one of the kind `browser_post`, on a site where "Posts as you" is on, it answers `released`, at no more than one post a day for that account and place.
 - Two sessions for one account never run at once, with one asked for on the runner and one in the cloud.
 - With the fake runner off for 5 minutes, a queued session of an account with both profiles starts in the cloud. After the runner is back the next session runs on it. An account set to "Runner only" waits throughout.
@@ -818,9 +818,8 @@ at any level: approve or refuse a login, create an API token, call the five line
 itself uses to show work, or reach the admin app, which is a second server with its own
 tools and its own sign-in. Nor can it widen what leaves without a person: giving, renewing
 or resuming a standing approval, switching on "Let the platform post here as me" for a
-by-hand site, setting where an account's sign-in codes come from, and changing the wait
-after which decisions are taken are a person's ([28-running-alone.md](28-running-alone.md)
-§2.5, §3 and §5). It reads the content of the main app's screens and only the
+by-hand site, and setting where an account's sign-in codes come from are a person's ([28-running-alone.md](28-running-alone.md)
+§2.5, §3 and §5). Changing the default decision wait (`settings.default_wait_set`) is allowed for a coding agent only at Administer with `confirm` (never a platform agent). It reads the content of the main app's screens and only the
 labels of the admin app's (D35). `SignIn` and `OAuthApprove` register no view, so no agent
 can show, mark or read them. The phone apps take no part in showing (D36).
 
@@ -1123,10 +1122,10 @@ experiment running and no change waiting.
 |---|---|---|
 | A second experiment is asked for on the same listing | Refused: the gate is not met | `ProductStores`: "waits for experiment A" |
 | The approval expires | Nothing is started, and nothing is started by default. The experiment stays planned for a new request | `Approvals` under Expired |
-| Apple rejects a variant in review | Nothing runs. A task under Unblock carries Apple's words | `Main` |
+| Apple rejects a variant in review | Nothing runs. A task under Unblock reports the Rejected state and points to App Store Connect -> App Review for Apple's reasons (the API exposes only the state) | `Main` |
 | The console asks for a sign-in code at the reading | The broker enters it where the account's code source covers it (D62). A code by SMS is a hand-off: the reading is held until the person enters it, and if nobody does in 60 minutes it is tried again later, at most 3 times (§10). Nothing else waits for it | `ProductStores`: "today's reading is held", `BrowserSession` |
 | The console shows no verdict at day 14 | The reading is put off in steps of 7 days, to 42 days at most (**Assumed**). Then it ends as "no difference shown" and the current listing stays | The new read date |
-| Someone asks for the result early | `store.experiment_record` and the result in `store.experiment_get` are refused before the read date | "read on …, not before" |
+| Someone asks for the result early | `store.experiment_record` is refused before the read date, while `store.experiment_get` returns 200 OK with `result: null` and `progress.can_be_read: false` (matching 18a §10.6) | "read on …, not before" |
 | It must be stopped | `store.experiment_stop` (D, person) is a release of its own (*experiment.stopped*) | Experiment `stopped` |
 | The by-hand task on Google Play is closed without the date | `task.complete` is refused: the task asks for its proof. The experiment does not become `running`, since nothing says that it runs | `Main`: the task, with the field that is empty |
 
@@ -1596,7 +1595,7 @@ Mastodon paused itself.
 
 | Urgency | When, in this chapter | Channels and timing |
 |---|---|---|
-| `stop` | Work has stopped, or will within 24 hours: a standing approval tripped (§25), a mailbox paused itself (§9), a hand-off waits (§10), a connection or a sign-in was lost (§20), all outbound work was paused (§22), a stream is less than 2 days from its date (*runway.low*) | In the app, push and email at once. Never held by quiet hours. A nudge after 1 hour and after 4 hours, then once a day, until someone acts |
+| `stop` | Work has stopped, or will within 2 days (48 hours): a standing approval tripped (§25), a mailbox paused itself (§9), a hand-off waits (§10), a connection or a sign-in was lost (§20), all outbound work was paused (§22), a stream is less than 2 days from its date (*runway.low*) | In the app, push and email at once. Never held by quiet hours. A nudge after 1 hour and after 4 hours, then once a day, until someone acts |
 | `needs_you` | A person's yes is asked: an approval request (§8), a standing approval proposed or ending in 3 days (§25), a question, a reply to answer (§9) | In the app at once. A push at once outside quiet hours. An email at once if it expires or is decided by default within 48 hours, otherwise in the digest. One nudge, 24 hours before it expires or is decided without the person |
 | `fyi` | Something went out by itself, something was decided without the person, a result came in, a by-hand task is offered | In the app, and the digest. Never a push |
 
@@ -1605,7 +1604,7 @@ Mastodon paused itself.
 | # | Who | What happens | Operation | Record and state | Event | Screen |
 |---|---|---|---|---|---|---|
 | 1 | Any workflow | Writes its event in the same transaction as the change. Here: the standing approval paused itself, with the trip `removed` | As that workflow | Event row | *standing.paused* | |
-| 2 | The notifier, its send job | Finds the event's row in `notification_rules`: the urgency, the channels, the nudge times, and who is reached. The rows are the platform's defaults, and a person can read them. An event with no row makes no notice. One notice is made for the thing, however many people and channels it reaches: while a notice for the same event and record is open, no second one is made | Job. Read with `notification.rule_list` (R, none) | | | `Notifications` |
+| 2 | The notifier, its send job | Finds the event's row in `notification_rules`: the urgency, the channels, the nudge times, and who is reached. The rows are the platform's defaults, and a person can read them. An event with no row makes no notice, except the five `unnamedNotices` events which use built-in in-memory defaults. One notice is made for the thing, however many people and channels it reaches: while a notice for the same event and record is open, no second one is made | Job. Read with `notification.rule_list` (R, none) | | | `Notifications` |
 | 3 | The notifier | Finds the person the notice belongs to: the owner of the account or mailbox, the person who was asked, or otherwise whoever may approve by the approver rule (D45). For a mailbox that paused itself that is each person who may resume it: the member whose mailbox it is, and each organization owner ([05](05-apps.md) §6.2). Applies that person's own switches from `notification_prefs` | Job | | | |
 | 4a | The notifier | `stop`: in the app, push and email at once. Quiet hours never hold it. The email says what stopped, what still runs, and the one thing to do | Job | Notice `sent`. A row of `notification_deliveries` for each channel | *notice.sent* | The bell, `Main`, `PhoneNotifications`, `EmailStop` |
 | 4b | The notifier | `needs_you`: in the app at once. A push at once, or when the person's quiet hours end. An email at once if the thing expires or is decided by default within 48 hours, with what is needed and by when in its subject, and the exact text that would leave, or the scope of a standing approval, in its body. Otherwise a line in the digest | Job | The same | *notice.sent* | The bell, `Main`, `PhoneNotifications`, `EmailNeedsYou` |
@@ -1748,7 +1747,7 @@ Thursday.
 for a code, and sends it by SMS to Dana's phone. Only she can read it, so this one is a hand-off
 (§10, step 9): a `stop` to her at once, by push and email, with its own nudges at 5 and at 20
 minutes. If she does not take it by 10:40 it lapses, the session closes, and the task is tried
-again at the next daily queue turn, at most 3 times. After the third lapse it waits for her and
+again at the next daily queue turn, at most 3 times. After the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) it waits for her and
 nudges like any other stop. The reading of Play Console's screen-only numbers waits. Nothing
 else does.
 

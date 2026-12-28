@@ -80,13 +80,16 @@ function parseLanguages(text: string): string[] {
 export function CapturePlanCard({
   product,
   captureRead,
+  isArchived = false,
   onDone,
 }: {
   product: Product;
   captureRead: Read<DataOf<'main', 'asset.capture_plan_get'>>;
+  isArchived?: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productAssets.archived.about') : undefined;
   const go = useGo();
   const [editOpen, setEditOpen] = useState(false);
   const [startedSessionId, setStartedSessionId] = useState<string | null>(null);
@@ -128,6 +131,8 @@ export function CapturePlanCard({
             label={t('productAssets.edit_script')}
             size="small"
             icon="edit"
+            disabled={isArchived}
+            reason={archivedReason}
             onPress={() => setEditOpen(true)}
             anchor="open-edit-script"
           />
@@ -255,8 +260,8 @@ export function CapturePlanCard({
                           input={{ capture_script_id: one.id }}
                           label={t('productAssets.capture.record_named', { name: one.name })}
                           size="small"
-                          disabled={!one.can_record}
-                          reason={one.cannot_record ?? undefined}
+                          disabled={isArchived || !one.can_record}
+                          reason={archivedReason ?? one.cannot_record ?? undefined}
                           elsewhere
                           anchor={`record-scene-${one.scene}`}
                         />

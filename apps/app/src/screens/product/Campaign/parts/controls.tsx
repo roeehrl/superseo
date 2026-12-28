@@ -8,14 +8,17 @@ const { useAct } = screenHooks('Campaign');
 
 export function CampaignControls({
   campaign,
+  isArchived = false,
   onEdit,
   onDone,
 }: {
   campaign: CampaignFull;
+  isArchived?: boolean;
   onEdit: () => void;
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  const archivedReason = isArchived ? t('campaign.archived.about') : undefined;
   const pausedText = (held: { tasks: number; sequences: number }) =>
     [
       t('campaign.act.paused', { count: held.tasks }),
@@ -67,6 +70,8 @@ export function CampaignControls({
             kind="primary"
             icon="check"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             anchor="confirm-campaign"
             elsewhere
           />
@@ -78,6 +83,8 @@ export function CampaignControls({
             label={t('campaign.act.pause')}
             icon="pause"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             anchor="pause-campaign"
             elsewhere
           />
@@ -90,6 +97,8 @@ export function CampaignControls({
             icon="play"
             kind="primary"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             anchor="resume-campaign"
             elsewhere
           />
@@ -101,6 +110,8 @@ export function CampaignControls({
             label={t('campaign.act.finish')}
             icon="check"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             anchor="finish-campaign"
             elsewhere
           />
@@ -113,8 +124,8 @@ export function CampaignControls({
               icon="edit"
               size="small"
               anchor="edit-campaign"
-              disabled={saveWhyNot !== null}
-              reason={saveWhyNot ?? undefined}
+              disabled={isArchived || saveWhyNot !== null}
+              reason={archivedReason ?? saveWhyNot ?? undefined}
               call={{ operation: 'campaign.save', input }}
               onPress={onEdit}
             />
@@ -124,6 +135,8 @@ export function CampaignControls({
               label={t('campaign.act.discard')}
               kind="danger"
               size="small"
+              disabled={isArchived}
+              reason={archivedReason}
               anchor="discard-campaign"
               elsewhere
             />

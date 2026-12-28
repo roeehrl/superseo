@@ -5,6 +5,7 @@ import {
   type AnswerRow,
   answerDimensions,
   itemDimension,
+  promptDifference,
   type Share,
   shareDifference,
   shareIn,
@@ -19,7 +20,9 @@ import { daysBefore, lengthOf } from './window.ts';
 import type { World } from './world.ts';
 
 const rowDimension = (row: AnswerRow, key: string): string | undefined =>
-  key === 'engine' || key === 'prompt' || key === 'need' || key === 'country' ? row[key] : undefined;
+  key === 'engine' || key === 'prompt' || key === 'need' || key === 'country' || key === 'place'
+    ? row[key]
+    : undefined;
 
 function answerValue(world: World, about: About, all: readonly AnswerRow[], dimensions: Dimensions): Read {
   const { subject, definition } = about;
@@ -59,7 +62,12 @@ function answerValue(world: World, about: About, all: readonly AnswerRow[], dime
     },
     { from: previous.from, to: asked.window.days.to },
   );
-  const compared = asked.compare && broken === null && before.base > 0 ? shareDifference(now, before) : null;
+  const compared =
+    asked.compare && broken === null && before.base > 0
+      ? only.prompt !== null
+        ? promptDifference(now, before)
+        : shareDifference(now, before)
+      : null;
   const last = latestOf(nowRows);
   const fetched = nowRows.map(({ last_at }) => new Date(last_at).getTime());
   const incomplete =
@@ -161,12 +169,14 @@ export function answerReads(world: World, about: About): Read[] {
       inDays(row.day, window.days) &&
       Object.entries(dimensions).every(([key, value]) => key === itemKey || rowDimension(row, key) === value),
   );
-  // Two countries are never one figure.
+  // Two countries or places (cloud vs runner) are never one figure.
   const countries = new Set(matching.map(({ country }) => country));
+  const places = new Set(matching.map(({ place }) => place));
   const split = [
     ...new Set([
       ...keys,
       ...(countries.size > 1 ? ['country'] : []),
+      ...(places.size > 1 ? ['place'] : []),
       ...(itemKey === undefined ? [] : [itemKey]),
     ]),
   ];

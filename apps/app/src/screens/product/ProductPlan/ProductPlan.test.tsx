@@ -84,6 +84,7 @@ const answers: Answers<'main'> = {
           items: 1,
           is_retired: false,
           is_vetoed: false,
+          is_stale: false,
         },
       ],
       counts: {
@@ -124,6 +125,7 @@ const answers: Answers<'main'> = {
           items: 1,
           is_retired: false,
           is_vetoed: false,
+          is_stale: false,
         },
       ],
       lessons: [],

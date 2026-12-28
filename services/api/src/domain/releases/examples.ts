@@ -85,7 +85,21 @@ export async function pickExamples(ctx: Rows, scope: WholeScope): Promise<string
         eb.or([
           eb('tasks.kind', 'in', [...task_kinds]),
           ...(read.kind === 'email_answer' ? [eb('drafts.mail_thread_id', 'is not', null)] : []),
-          ...(read.kind === 'email_first' ? [eb('drafts.lead_person_id', 'is not', null)] : []),
+          ...(read.kind === 'email_first'
+            ? [
+                eb('drafts.lead_person_id', 'is not', null),
+                eb.exists(
+                  eb
+                    .selectFrom('sequences')
+                    .select('sequences.id')
+                    .whereRef('sequences.org_id', '=', 'drafts.org_id')
+                    .whereRef('sequences.text_draft_id', '=', 'drafts.id')
+                    .where('sequences.campaign_id', '=', read.scope.campaign)
+                    .where('sequences.mailbox_id', '=', scope.mailbox_id)
+                    .where('sequences.lead_kind', '=', read.scope.lead_kind),
+                ),
+              ]
+            : []),
         ]),
       ),
     )

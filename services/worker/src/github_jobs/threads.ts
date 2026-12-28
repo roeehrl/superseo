@@ -16,6 +16,7 @@ export const threadShape = z.object({
   body: z.string(),
   state: z.enum(['open', 'closed', 'merged']),
   is_answered: z.boolean().nullable(),
+  is_mergeable: z.boolean().nullable().optional(),
   comments: z.number(),
   created_at: z.string(),
   closed_at: z.string().nullable(),

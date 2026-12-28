@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"cloners_gap\",\"campaign_id\":null,\"surface\":\"oss\",\"kind\":\"missing_number\",\"sentence\":\"Cloners fell to zero in the last week.\",\"slots\":[],\"rows\":[\"m1\",\"c1\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"The table gives no value, and the check of the connection says why.\",\"other_explanations\":[],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

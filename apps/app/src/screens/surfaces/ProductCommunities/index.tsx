@@ -14,6 +14,7 @@ import {
   List,
   ListRow,
   MainAside,
+  Note,
   PageHead,
   Progress,
   Row,
@@ -68,6 +69,7 @@ const tripWords = {
   rule_changed: 'productCommunities.trip.rule_changed',
   budget: 'productCommunities.trip.budget',
   paused: 'productCommunities.trip.paused',
+  removed: 'productCommunities.trip.removed',
 } as const;
 
 function lookupOf<const MapType extends Record<string, string>>(
@@ -273,6 +275,8 @@ function OneProduct({ product }: { product: Product }) {
     { product_id: product.id, limit: 10 },
     { events: ['opportunity.*'] },
   );
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productCommunities.archived.about') : undefined;
   const checkStanding = useAct('account.standing_check', {
     refresh: ['account.list'],
   });
@@ -362,8 +366,8 @@ function OneProduct({ product }: { product: Product }) {
             <Button
               label={t('productCommunities.action.ask_place')}
               icon="plus"
-              disabled={whyNotRequest !== null}
-              reason={whyNotRequest ?? undefined}
+              disabled={isArchived || whyNotRequest !== null}
+              reason={archivedReason ?? whyNotRequest ?? undefined}
               onPress={() => setShowRequest(true)}
               anchor="ask-place"
             />
@@ -377,6 +381,12 @@ function OneProduct({ product }: { product: Product }) {
           </>
         }
       />
+
+      {isArchived ? (
+        <Note state="watch" title={t('productCommunities.archived.title')} anchor="archived-readonly">
+          {t('productCommunities.archived.about')}
+        </Note>
+      ) : null}
 
       <Kpis
         items={[
@@ -533,7 +543,13 @@ function OneProduct({ product }: { product: Product }) {
                           )}
                           <Row wrap gap={6}>
                             {acc.pacing.held_by.includes('too_young') ? (
-                              <Chip state="watch">{t('productCommunities.accounts.young')}</Chip>
+                              <Chip state="watch">
+                                {acc.pacing.young_until !== null
+                                  ? t('productCommunities.accounts.young_until', {
+                                      day: format.day(acc.pacing.young_until),
+                                    })
+                                  : t('productCommunities.accounts.young')}
+                              </Chip>
                             ) : null}
                             {acc.paused !== null ? (
                               <Chip state="watch">{t('productCommunities.accounts.paused')}</Chip>
@@ -544,6 +560,8 @@ function OneProduct({ product }: { product: Product }) {
                               input={{ account_id: acc.id }}
                               label={t('productCommunities.action.check_standing')}
                               size="small"
+                              disabled={isArchived}
+                              reason={archivedReason}
                               anchor={`check-standing-${acc.id}`}
                               elsewhere
                             />
@@ -699,10 +717,33 @@ function OneProduct({ product }: { product: Product }) {
                     text: (row) => `${row.post_route} ${row.text_tier}`,
                     cell: (row) => (
                       <Stack gap={4}>
-                        <RouteMark route={row.post_route} />
+                        <RouteMark route={row.post_route} postsAsYou={row.posts_as_you === true} />
                         <TierMark tier={row.text_tier} />
                       </Stack>
                     ),
+                  },
+                  {
+                    key: 'pacing',
+                    head: t('productCommunities.col.pacing'),
+                    share: 1.1,
+                    cell: (row) => {
+                      const halved = row.posts_as_you === true;
+                      const baseDay = row.pacing.account_per_day;
+                      const effectiveDay = halved ? 1 : baseDay !== null ? baseDay : null;
+                      return (
+                        <Text size="small" tone="dim">
+                          {halved
+                            ? t('productCommunities.pacing_halved')
+                            : effectiveDay !== null
+                              ? t('productCommunities.pacing_day', { count: effectiveDay })
+                              : row.pacing.account_per_week !== null
+                                ? t('productCommunities.pacing_week', {
+                                    count: row.pacing.account_per_week,
+                                  })
+                                : t('productCommunities.pacing_default')}
+                        </Text>
+                      );
+                    },
                   },
                   {
                     key: 'account',
@@ -817,8 +858,8 @@ function OneProduct({ product }: { product: Product }) {
                           label={t('productCommunities.action.manage_short')}
                           name={t('productCommunities.action.manage', { name: row.name })}
                           size="small"
-                          disabled={whyNotTie !== null}
-                          reason={whyNotTie ?? undefined}
+                          disabled={isArchived || whyNotTie !== null}
+                          reason={archivedReason ?? whyNotTie ?? undefined}
                           onPress={() => setTieVenue(row)}
                           anchor={`manage-${row.id}`}
                         />
@@ -827,8 +868,8 @@ function OneProduct({ product }: { product: Product }) {
                           name={t('productCommunities.action.tighten')}
                           size="small"
                           kind="ghost"
-                          disabled={whyNotOverride !== null}
-                          reason={whyNotOverride ?? undefined}
+                          disabled={isArchived || whyNotOverride !== null}
+                          reason={archivedReason ?? whyNotOverride ?? undefined}
                           onPress={() => setOverrideVenue(row)}
                           anchor={`override-${row.id}`}
                         />
@@ -837,8 +878,8 @@ function OneProduct({ product }: { product: Product }) {
                           name={t('productCommunities.action.propose_standing')}
                           size="small"
                           kind="ghost"
-                          disabled={whyNotPropose !== null}
-                          reason={whyNotPropose ?? undefined}
+                          disabled={isArchived || whyNotPropose !== null}
+                          reason={archivedReason ?? whyNotPropose ?? undefined}
                           onPress={() => setProposeVenue(row)}
                           anchor={`propose-${row.id}`}
                         />
@@ -847,8 +888,8 @@ function OneProduct({ product }: { product: Product }) {
                           name={t('productCommunities.action.listen')}
                           size="small"
                           kind="ghost"
-                          disabled={whyNotListen !== null}
-                          reason={whyNotListen ?? undefined}
+                          disabled={isArchived || whyNotListen !== null}
+                          reason={archivedReason ?? whyNotListen ?? undefined}
                           onPress={() => setListenVenue(row)}
                           anchor={`listen-${row.id}`}
                         />
@@ -857,13 +898,18 @@ function OneProduct({ product }: { product: Product }) {
                           name={t('productCommunities.action.report')}
                           size="small"
                           kind="ghost"
-                          disabled={whyNotReport !== null}
-                          reason={whyNotReport ?? undefined}
+                          disabled={isArchived || whyNotReport !== null}
+                          reason={archivedReason ?? whyNotReport ?? undefined}
                           onPress={() => setReportVenue(row)}
                           anchor={`report-${row.id}`}
                         />
                         <Button
-                          label={t('productCommunities.action.venue_detail_short')}
+                          label={
+                            row.posts_as_you !== null ||
+                            /reddit|hacker news|product hunt|\bx\b/i.test(`${row.name} ${row.network}`)
+                              ? t('productCommunities.action.autopost')
+                              : t('productCommunities.action.venue_detail_short')
+                          }
                           name={t('productCommunities.action.venue_detail')}
                           size="small"
                           kind="ghost"
@@ -1008,8 +1054,8 @@ function OneProduct({ product }: { product: Product }) {
                       name={t('productCommunities.action.manage', { name: row.name })}
                       size="small"
                       kind="ghost"
-                      disabled={whyNotTie !== null}
-                      reason={whyNotTie ?? undefined}
+                      disabled={isArchived || whyNotTie !== null}
+                      reason={archivedReason ?? whyNotTie ?? undefined}
                       onPress={() => setTieVenue(row)}
                     />
                   ),

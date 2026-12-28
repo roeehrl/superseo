@@ -144,10 +144,12 @@ function CodeSourceCard({
   detail,
   hasTotpSeed,
   hasMailbox,
+  hasCodeSender,
 }: {
   detail: AccountFull;
   hasTotpSeed: boolean;
   hasMailbox: boolean;
+  hasCodeSender: boolean;
 }) {
   const { t, format } = useWords();
   const [choice, setChoice] = useState<AccountFull['code_source']>(detail.code_source);
@@ -160,6 +162,8 @@ function CodeSourceCard({
       return t('accounts.account.code_source_authenticator_missing');
     if ((value === 'mailbox_rule' || value === 'both') && !hasMailbox)
       return t('accounts.account.code_source_mailbox_missing');
+    if ((value === 'mailbox_rule' || value === 'both') && !hasCodeSender)
+      return t('accounts.account.code_source_sender_missing');
     return null;
   };
   const selectedMissing = missingOf(choice);
@@ -335,8 +339,8 @@ function OpenedAccount({
   const check = useAct('account.standing_check', { refresh: accountRefresh });
   const pause = useAct('account.pause', { refresh: accountRefresh });
   const resume = useAct('account.resume', { refresh: accountRefresh });
-  // asks_operations: Accounts has no outreach.mailbox_list op in screens.ts or has_mailbox on account.get yet.
-  const hasMailbox = true;
+  const hasMailbox = detail.has_mailbox;
+  const hasCodeSender = detail.has_code_sender;
   const input = { account_id: detail.id };
   return (
     <Stack gap={16}>
@@ -419,7 +423,12 @@ function OpenedAccount({
       />
       {detail.standing_reason === null ? null : <Note title={detail.standing_reason} />}
       <SignInCard detail={detail} runners={runners} />
-      <CodeSourceCard detail={detail} hasTotpSeed={hasTotpSeed} hasMailbox={hasMailbox} />
+      <CodeSourceCard
+        detail={detail}
+        hasTotpSeed={hasTotpSeed}
+        hasMailbox={hasMailbox}
+        hasCodeSender={hasCodeSender}
+      />
       <UpdateForm detail={detail} />
       <ReportCard detail={detail} />
       <Card title={t('accounts.account.sessions')} level={3} body="flush">

@@ -1,6 +1,6 @@
 /** Provider connections card for Onboard5Connect (18a §7.6, §14 row 27). */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
+import type { Read, ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import {
@@ -78,14 +78,18 @@ function hostCopyOf(provider: string) {
   } as const;
 }
 
+type PlanData = DataOf<'main', 'plan.get'>;
+
 export function ConnectionsCard({
   providers,
   connectionsRead,
   connectionsAll,
+  planRead,
 }: {
   providers: readonly CatalogEntry[];
   connectionsRead: ReadPages<ConnectionPage>;
   connectionsAll: boolean;
+  planRead: Read<PlanData>;
 }) {
   const { t } = useWords();
   const go = useGo();
@@ -118,6 +122,27 @@ export function ConnectionsCard({
     : null;
   const connectionsWay = go.way('Connections');
   const outsideEntries = connectionsRead.state === 'ready' ? connectionsRead.outside : [];
+  const waitingPlanItems =
+    planRead.state === 'ready'
+      ? planRead.data.items.filter(
+          (item) =>
+            (item.state === 'accepted' || item.state === 'proposed') &&
+            (item.needs_new_connection || item.gate_state !== 'open'),
+        )
+      : [];
+  const waitingForProvider = (entry: CatalogEntry) => {
+    const tokens = [entry.provider.replaceAll('_', ' ').toLowerCase(), entry.name.toLowerCase()];
+    return waitingPlanItems.filter((item) => {
+      const text = [
+        item.blocked_on ?? '',
+        ...item.gates.map((g) => g.says),
+        ...item.gates.map((g) => g.needs ?? ''),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.some((tok) => tok !== '' && text.includes(tok));
+    });
+  };
 
   const renderProviders = () =>
     providers.length === 0 ? (
@@ -128,6 +153,8 @@ export function ConnectionsCard({
       <List label={t('onboard5Connect.connections.title')}>
         {providers.map((entry, index) => {
           const existing = byProvider.get(entry.provider) ?? null;
+          const waitingForThis = waitingForProvider(entry);
+          const isOptional = planRead.state === 'ready' && waitingForThis.length === 0;
           const providerHost = hosts[entry.provider] ?? '';
           const fieldMap = secretValues[entry.provider] ?? {};
           const needsAction = existing === null;
@@ -159,8 +186,17 @@ export function ConnectionsCard({
                   {existing !== null ? (
                     <Chip state={stateTone[existing.state]}>{t(stateKey[existing.state])}</Chip>
                   ) : (
-                    <Chip state="magenta">{t('onboard5Connect.connections.needs_you')}</Chip>
+                    <Chip state={isOptional ? 'plain' : 'magenta'}>
+                      {t(
+                        isOptional
+                          ? 'onboard5Connect.connections.optional'
+                          : 'onboard5Connect.connections.needs_you',
+                      )}
+                    </Chip>
                   )}
+                  {isOptional && existing !== null ? (
+                    <Tag look="plain">{t('onboard5Connect.connections.optional')}</Tag>
+                  ) : null}
                   {existing?.external_name ? (
                     <Text size="small" tone="dim">
                       {existing.external_name}
@@ -219,6 +255,14 @@ export function ConnectionsCard({
                     </Col>
                   ) : null}
                 </Row>
+
+                {waitingForThis.length > 0 ? (
+                  <Text size="small" tone="dim">
+                    {t('onboard5Connect.connections.waiting_for', {
+                      items: waitingForThis.map((item) => item.title).join(', '),
+                    })}
+                  </Text>
+                ) : null}
 
                 {isBroken || existing?.needs != null || matchingOutside.length > 0 ? (
                   <Note

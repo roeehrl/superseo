@@ -73,8 +73,8 @@ The instruction layers, from the most general to the most specific:
 | Product, campaign, role | The organization | Its members, and lessons that were applied (§7.3) |
 
 A more specific layer refines a more general one. Nothing refines the locked layers: where
-an item below conflicts with them, the item is flagged when it is saved and is left out of
-the assembled prompt. Tactics pulled in for a task are not a layer. They appear in the
+an item below conflicts with them, saving the item is refused and conflicting legacy/provisional
+items are left out of the assembled prompt. Tactics pulled in for a task are not a layer. They appear in the
 assembled prompt as their own block.
 
 Every layer is a list of **items**: one short rule each, with an id, a version and where it
@@ -246,8 +246,7 @@ decision by the person, and it counts.
 
 ### 7.3 Who proposes and who decides
 
-1. The supervisor proposes a lesson for its product after a reading, with `lesson.propose`.
-   The orchestrator proposes one for the organization when two products show the same thing.
+1. The supervisor (or a member) proposes a lesson for a product after a reading, with `lesson.propose`.
 2. A grader with a clean context checks that the evidence supports the sentence. It is the
    task `eval.grade`, and never the agent whose instruction would change.
 3. The lesson appears in Lessons as Proposed, with a task for the person and a `needs_you`
@@ -276,7 +275,7 @@ How a lesson that nobody decided is applied, marked and undone:
 | When | `answer_by` is set when the lesson becomes Proposed: that moment plus `default_wait_hours`. `default_action` is to apply. The sweep job acts on it when the time has passed, as it applies a lesson under auto ([21-state-machines.md](21-state-machines.md) §1 and §20) |
 | What is done | Exactly what a member's accept does (§8): the conflict check, the test bench where there are saved cases, then a new instruction version whose author is the lesson. A conflict stops it, and the lesson keeps waiting for a member |
 | The mark | `defaulted_at` on the lesson, and the event `decision.defaulted` beside the event that says it was applied. Lessons shows "Decided without you" with the date. The weekly review lists it under the same words (§7.4) |
-| Undo | `decision.undo`, for a Member, for as long as the lesson is applied: an instruction item can always be taken out again. It does what `lesson.rollback` does (§8, step 8): a new version without the item, and the lesson is Rolled back. The runs that used the version are listed. Their drafts are not withdrawn |
+| Undo | `decision.undo`, for a Member, for as long as the lesson is applied: an instruction item can always be taken out again. It makes a new version without the item, returns the lesson to `proposed` with `default_action = 'wait'`, and emits `decision.undone` (per [21-state-machines.md](21-state-machines.md) §20). The runs that used the version are listed. Their drafts are not withdrawn |
 | "Rests on text from outside" | Decided by code, never by a model's word. A lesson rests on text from outside when any of its evidence references points at a record that holds text marked as from outside: a reply, a thread, a review, a removal note, a page. A lesson built only from insights, mechanism counts, readings and the person's own decisions and edits does not. Where the code cannot tell, the lesson is treated as resting on text from outside |
 | Never by default | A lesson that rests on text from outside. A lesson that a person or their coding agent proposed with `lesson.propose` (**Proposed**): the default takes the platform's own recommended option (D61), and an agent outside the platform must not be able to change instructions with nobody's yes. A rollback put up after two failed checks: the lesson stays applied until a person decides. Anything in the platform's own layers (§9 to §11) |
 
@@ -575,7 +574,7 @@ never shown to an organization, at any level. It is in the admin app only.
 | Researcher | Scan, Verify and Watch runs (§5.4), and the rulebook checks (§12), with `researcher.search` and `researcher.report`. Returns findings with sources. Writes nothing |
 | Analyst | Insights and mechanism counts at each reading, and the check of each applied lesson's prediction |
 | Supervisor | Proposes lessons for its product. Applies a lesson to the product's layers once it was accepted, by a member or by the default of §7.3. Plans again when a tactic is retired or vetoed |
-| Orchestrator | Proposes lessons for the organization. Builds the record of §9 with `orchestrator.generalize` |
+| Orchestrator | Builds the record of §9 with `orchestrator.generalize` |
 | Grader | `eval.grade`: whether a lesson's evidence supports it, and which of two outputs is better in a comparison. `decide.judge`: whether a record could identify its source. Neither is given text from outside |
 | Planner, Drafter, Reviewer | Read the layers and the tactics, and name what they used |
 | The platform's reviewer | A person. Decides everything that enters shared knowledge, the playbooks and the rulebook |
@@ -746,7 +745,7 @@ that type.
 | A page tries to instruct the Researcher | It is data. The run can only return findings, and a person reviews each |
 | The reviewer does not answer | Nothing changes. A proposal expires after 90 days. A provisional tightening of the rulebook stays in force meanwhile. Nothing in the platform's review is decided by default |
 | The person does not decide a lesson | After the organization's wait it is applied by default, marked, and listed in the weekly review under "Decided without you" with Undo (§7.3). A lesson that rests on text from outside keeps waiting and expires after 28 days: nothing was applied |
-| A lesson applied by default was wrong | Undo, in the weekly review or on Lessons (`decision.undo`): its item is taken out and the lesson is Rolled back. If nobody undoes it, it still fails its check like any lesson |
+| A lesson applied by default was wrong | Undo, in the weekly review or on Lessons (`decision.undo`): the lesson returns to `proposed` with `default_action = 'wait'` so it is not applied by default again. If nobody undoes it, it still fails its check like any lesson |
 | A rulebook entry is tightened where a standing approval is active | The standing approval pauses itself (`rule_changed`) and a `stop` notice goes to a person. Nothing leaves there by itself until a person has read the change and resumed it (§12) |
 | A fact is withdrawn or changed | Every standing approval whose drafts rest on it pauses itself (`fact_changed`). Drafts are written without the claim until a person confirms a fact again |
 | A lesson was wrong | It fails its check, and after two failures a rollback is offered. Its version stays in history |

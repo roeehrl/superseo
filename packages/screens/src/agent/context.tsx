@@ -9,11 +9,14 @@ import { useFrameWords } from '../shell/words.ts';
 import { type AgentPage, type AgentState, createAgentPage } from './page.ts';
 
 const Context = createContext<AgentPage | null>(null);
+const LinkedContext = createContext<AgentPage | null>(null);
 /** Null where no agent takes part: outside the frame, and on a phone. */
 export const useAgentPage = (): AgentPage | null => useContext(Context);
+/** Kept for the linked bar so Stop showing and Disconnect stay reachable if a browser viewport narrows. */
+export const useLinkedAgentPage = (): AgentPage | null => useContext(LinkedContext);
 
 const alone = createStore<AgentState>({ link: null, stopped: false, waiting: null, marks: [] });
-export const useAgentState = (): AgentState => useStore(useAgentPage() ?? alone);
+export const useAgentState = (): AgentState => useStore(useLinkedAgentPage() ?? alone);
 
 /** How long after the last key a person still counts as typing, while they stay in the field. */
 const typingFor = 10_000;
@@ -81,5 +84,9 @@ export function AgentProvider({ screen, children }: { screen: ScreenInfo | null;
           }),
     [page],
   );
-  return <Context value={isBrowser && !isNarrow ? page : null}>{children}</Context>;
+  return (
+    <LinkedContext value={isBrowser ? page : null}>
+      <Context value={isBrowser && !isNarrow ? page : null}>{children}</Context>
+    </LinkedContext>
+  );
 }

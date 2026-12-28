@@ -343,4 +343,6 @@ export default screenWords('Campaign', {
     one: 'Showing {count} link',
     other: 'Showing {count} links',
   },
+  'archived.title': 'This product is archived',
+  'archived.about': 'Campaigns are read-only while archived. Restore the product above to make changes.',
 });

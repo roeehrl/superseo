@@ -15,7 +15,8 @@ import { notOnAdmin } from '../../wiring/unbuilt.ts';
 import { holdTasks } from '../connections/waiting.ts';
 import { asJob } from '../machines/call.ts';
 import { raiseReconnect } from '../machines/reconnect.ts';
-import { actOf } from '../release/desk.ts';
+import { holdPeople } from '../outreach/index.ts';
+import { actOf, follow } from '../release/desk.ts';
 import type { Secrets } from '../secrets/secrets.ts';
 
 /** The port's one method for a handler, and the whole host for the connecting operations and the jobs. */
@@ -57,7 +58,25 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
     deployment: parts.config.values.DEPLOYMENT,
     async whenLost(call, lost) {
       await raiseReconnect(call, lost);
-      await holdTasks(actOf(call), lost.id, 'lost');
+      const desk = actOf(call);
+      await holdTasks(desk, lost.id, 'lost');
+      const mailboxes = await call.trx
+        .selectFrom('mailboxes')
+        .select(['id', 'state'])
+        .where('org_id', '=', call.orgId)
+        .where('connection_id', '=', lost.id)
+        .where('state', 'not in', ['removed', 'reconnect_needed'])
+        .forUpdate()
+        .execute();
+      for (const box of mailboxes) {
+        await holdPeople(desk, box.id, 'mailbox_stopped');
+        await follow(desk, 'mailboxes', box.id, {
+          from: [box.state],
+          to: 'reconnect_needed',
+          set: { state_reason: lost.reason },
+          event: 'mailbox.access_lost',
+        });
+      }
     },
   });
 }

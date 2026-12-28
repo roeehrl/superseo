@@ -4,12 +4,12 @@
  */
 import { randomUUID } from 'node:crypto';
 import { createCandidateInstructions, createEngine } from '@superseo/agents';
-import { assemble, createLog, groupLoaders } from '@superseo/api';
+import { assemble, createLog, createSecurityNotes, groupLoaders } from '@superseo/api';
 import { type JobKind, jobs as manifestJobs } from '@superseo/api-contract/manifest/jobs';
 import type { FileStore, Ports } from '@superseo/api-contract/ports';
 import { type Clock, randomIds, systemClock } from '@superseo/api-contract/primitives';
 import { createOutsideFetch, loadConnectors, missingAdapters } from '@superseo/connectors';
-import { createDatabase, type Trx } from '@superseo/db';
+import { createDatabase, type Database, type Trx } from '@superseo/db';
 import { createShadowRunner } from '@superseo/llm';
 import { parseCronItems, type Runner, run, type TaskList } from 'graphile-worker';
 import { Redis } from 'ioredis';
@@ -231,13 +231,26 @@ export interface Program {
 export async function compose(config: WorkerConfig): Promise<Program> {
   const clock: Clock = systemClock;
   const ids = randomIds;
-  const log = createLog({ level: config.api.values.LOG_LEVEL, clock, fields: { server: 'worker' } });
+  let database: Database | undefined;
+  const notes = createSecurityNotes({
+    server: 'main',
+    clock,
+    database: () => database,
+    log: () => log,
+  });
+  const log = createLog({
+    level: config.api.values.LOG_LEVEL,
+    clock,
+    fields: { service: 'worker', release: config.api.values.RELEASE },
+    onSecret: () => void notes.note('secret_in_log'),
+  });
   const definitions = await loadJobs();
   const adapters = missingAdapters(await loadConnectors());
   refuseUnbuilt({ config: config.api, log }, 'The worker', 'the job kinds', missingKinds(definitions));
   refuseUnbuilt({ config: config.api, log }, 'The worker', 'the provider adapters', adapters);
   const connectionString = config.api.secret('DATABASE_URL_FILE');
   const app = createDatabase({ connectionString, role: 'superseo_api', clock });
+  database = app;
   const admin = createDatabase({ connectionString, role: 'superseo_admin', clock, maxConnections: 3 });
   const system = createDatabase({ connectionString, role: 'superseo_system', clock, maxConnections: 3 });
   const pool = createQueuePool(connectionString, config.jobs + 4, log);

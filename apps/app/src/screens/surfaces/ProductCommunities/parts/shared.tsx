@@ -1,7 +1,7 @@
 /** Product-scoped wrapper and shared helpers for ProductCommunities. */
 import { Reading } from '@superseo/screens/answer';
 import { useWords } from '@superseo/screens/define';
-import { type Product, useProducts } from '@superseo/screens/shell';
+import { type Product, useAllProducts } from '@superseo/screens/shell';
 import { Button, Empty, PageHead, Stack } from '@superseo/ui';
 import type { ReactNode } from 'react';
 
@@ -16,7 +16,7 @@ export function OfProduct({
   gone: { says: string; action: string; href: string };
   children: (product: Product) => ReactNode;
 }) {
-  const products = useProducts();
+  const products = useAllProducts();
   const product = products.data?.items.find(({ key }) => key === address);
   if (product !== undefined) return children(product);
   return (

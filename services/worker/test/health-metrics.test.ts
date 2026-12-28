@@ -546,9 +546,13 @@ describe('worker Prometheus metrics coverage and accuracy', () => {
       parseSamples(text, 'security_events_last_hour').find((s) => s.labels === '{kind="policy_refusal"}')
         ?.value,
     ).toBe(1);
+    // Unmatched sign-in/invitation bounce with zero notice emails must not inflate `platform_mail_day{outcome="bounced"}`.
+    expect(parseSamples(text, 'platform_mail_day').find((s) => s.labels === '{outcome="sent"}')?.value).toBe(
+      0,
+    );
     expect(
       parseSamples(text, 'platform_mail_day').find((s) => s.labels === '{outcome="bounced"}')?.value,
-    ).toBe(1);
+    ).toBe(0);
     expect(parseSamples(text, 'cloud_session_wait_seconds')).toEqual([{ labels: '', value: 120 }]);
     expect(parseSamples(text, 'browser_sessions_without_progress_last_hour')).toEqual([
       { labels: '', value: 1 },

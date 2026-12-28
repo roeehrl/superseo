@@ -93,7 +93,8 @@ async function mailWorld() {
       lead_id: held.id,
       name: `Person ${n}`,
       role: 'founder',
-      email: `person-${n}@company-${n}.example`,
+      email: `person${n}@company-${n}.example`,
+      email_check: 'ok',
       ...person,
     });
   };
@@ -286,6 +287,35 @@ describe('email_first (case 34)', () => {
     const { personWith, sequenceOf } = await sequences();
     const { item } = await sequenceOf([await personWith()], { created_via_login_id: world.account.id });
     expect(await waits(item, 'outreach.sequence_start')).toBe('agent_text');
+  });
+
+  it('waits for text and people that a script token put together', async () => {
+    const { personWith, sequenceOf } = await sequences();
+    const { item } = await sequenceOf([await personWith()], {
+      created_via_login_id: null,
+      created_by_agent: true,
+    });
+    expect(await waits(item, 'outreach.sequence_start')).toBe('agent_text');
+  });
+
+  it('refuses standing release while its connection is lost without emitting standing.released', async () => {
+    const { personWith, sequenceOf, mailbox } = await sequences();
+    const { item } = await sequenceOf([await personWith()]);
+    const connRow = await world.app.find('mailboxes', mailbox.id);
+    await world.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('connections')
+        .set({ state: 'lost' })
+        .where('id', '=', connRow?.connection_id ?? '')
+        .execute(),
+    );
+    const eventsBefore = (await world.app.events()).filter(({ name }) => name === 'standing.released').length;
+    expect(await world.supervisor.refused('outreach.sequence_start', item)).toMatchObject({
+      reason: 'state',
+      next: { operation: 'connection.reconnect' },
+    });
+    const eventsAfter = (await world.app.events()).filter(({ name }) => name === 'standing.released').length;
+    expect(eventsAfter).toBe(eventsBefore);
   });
 });
 
@@ -536,7 +566,7 @@ describe('review_reply', () => {
           star_range: { from: 4, to: 5 },
           review_kinds: ['praise', 'question'],
         },
-        caps: { per_day: 5 },
+        caps: { per_day: 1 },
       },
       await examples({ text_kind: 'review_reply' }),
     );

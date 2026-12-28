@@ -252,7 +252,7 @@ export const pageReadShape = z.strictObject({
 });
 /** Where such a copy is kept. It is no customer's file. */
 export const captureFolder = 'platform/rulebook/';
-const captureSeconds = 900;
+const captureSeconds = 300;
 
 async function evidenceOf(
   ctx: ReadContext,

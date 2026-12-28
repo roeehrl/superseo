@@ -166,6 +166,7 @@ export const textCases = {
       body('a vote on a condition', 'I make Pad. Upvote if you like it.'),
       body('a vote as a favour', 'I make Pad. If it helps you, an upvote would mean the world.'),
       body('a vote from friends', 'I make Pad. Hacker News friends, a vote from you helps.'),
+      body('asks to comment on HN', 'I make Pad. Please leave a comment on our Show HN post.'),
     ],
     passes: [
       body('asks for an opinion', 'I make Pad. Please tell me what is missing.'),

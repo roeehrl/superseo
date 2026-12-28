@@ -31,7 +31,7 @@ import { useStore } from '../define/store.ts';
 import { EffectTag } from '../palette/effect.tsx';
 import { setsPreference, usePreferences } from '../session/use-session.ts';
 import { useFrameWords } from '../shell/words.ts';
-import { useAgentPage, useAgentState } from './context.tsx';
+import { useAgentState, useLinkedAgentPage } from './context.tsx';
 
 const showingDetail = {
   off: 'shell.showing.off',
@@ -66,7 +66,7 @@ export interface LinkedBarProps {
 
 export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
   const engine = useEngine();
-  const agent = useAgentPage();
+  const agent = useLinkedAgentPage();
   const { link, stopped, waiting, marks } = useAgentState();
   const { t, locale } = useFrameWords();
   const { width } = useTheme();
@@ -182,7 +182,7 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
 }
 
 function MarkList() {
-  const agent = useAgentPage();
+  const agent = useLinkedAgentPage();
   const { marks } = useAgentState();
   const { t } = useFrameWords();
   return (

@@ -2,7 +2,7 @@
 import { ActAnswer, ActButton, LevelPlaceholder, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { type DataOf, defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import {
   AgentBadge,
   AgentCard,
@@ -19,12 +19,14 @@ import {
   Row,
   Stack,
   Text,
+  Way,
+  type WayStep,
 } from '@superseo/ui';
 import { Contours } from '@superseo/ui/charts';
 import { productColor } from '@superseo/ui/tokens';
+import { useEffect } from 'react';
 import { FoundFactsCard } from './parts/facts.tsx';
 import { SourcesCard } from './parts/sources.tsx';
-import { LearnSteps } from './parts/steps.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Onboard2Learning');
 
@@ -49,6 +51,60 @@ function formatElapsed(ms: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+const isProfileProposedOrBeyond = (state: DataOf<'main', 'product.list'>['items'][number]['state']) =>
+  state === 'profile_proposed' || state === 'planning' || state === 'plan_proposed' || state === 'planned';
+
+function learnerStages(run: Run, t: ReturnType<typeof useWords>['t']): WayStep[] {
+  const defs = [
+    { key: 'open_links', label: t('onboard2Learning.stages.open_links'), match: /link|open|url|fetch/i },
+    { key: 'repository', label: t('onboard2Learning.stages.repository'), match: /repo|github|git/i },
+    {
+      key: 'site_packages',
+      label: t('onboard2Learning.stages.site_packages'),
+      match: /site|package|npm|pypi|crate|store|listing/i,
+    },
+    { key: 'docs', label: t('onboard2Learning.stages.docs'), match: /doc|readme|guide/i },
+    { key: 'issues', label: t('onboard2Learning.stages.issues'), match: /issue|pr|pull|release/i },
+    {
+      key: 'write_profile',
+      label: t('onboard2Learning.stages.write_profile'),
+      match: /profile|save|propos|write/i,
+    },
+  ] as const;
+  const flatSteps = run.steps.flatMap((step) => [step, ...step.steps]);
+  const failed = isFailedRun(run.state) || run.state === 'stopped';
+  let foundCurrent = false;
+  return defs.map((def, idx) => {
+    const matched = flatSteps.filter(
+      (step) => def.match.test(step.name) || (step.operation !== null && def.match.test(step.operation)),
+    );
+    let state: WayStep['state'];
+    if (run.state === 'done') {
+      state = 'done';
+    } else if (matched.some((step) => step.state === 'failed')) {
+      state = 'failed';
+      foundCurrent = true;
+    } else if (matched.some((step) => step.state === 'running' || step.state === 'waiting')) {
+      state = 'now';
+      foundCurrent = true;
+    } else if (matched.length > 0 && matched.every((step) => step.state === 'done')) {
+      state = 'done';
+    } else if (!foundCurrent && isActiveRun(run.state) && idx === 0 && flatSteps.length === 0) {
+      state = 'now';
+      foundCurrent = true;
+    } else if (!foundCurrent && isActiveRun(run.state) && run.now !== null && def.match.test(run.now.name)) {
+      state = 'now';
+      foundCurrent = true;
+    } else if (failed && !foundCurrent && idx === defs.length - 1) {
+      state = 'failed';
+      foundCurrent = true;
+    } else {
+      state = 'ahead';
+    }
+    return { key: def.key, label: def.label, state };
+  });
 }
 
 function Onboard2Learning() {
@@ -96,12 +152,49 @@ function Onboard2Learning() {
 
   const productsWay = go.way('Products');
   const profileWay = go.way('Onboard3Profile', { product: params.product });
+  const run = runRead.state === 'ready' ? runRead.data : null;
+  const factsCount = factsAll ? facts.items.length : null;
+  const isDone =
+    product !== null &&
+    product.state !== 'registered' &&
+    product.state !== 'learning' &&
+    (run === null || !isActiveRun(run.state));
+  const isLearning = product?.state === 'learning' || (run !== null && isActiveRun(run.state));
+  const isStopped = run !== null && (isFailedRun(run.state) || run.state === 'stopped');
+  const shouldAutoAdvance =
+    product !== null &&
+    productRead.state === 'ready' &&
+    isProfileProposedOrBeyond(productRead.data.state) &&
+    !isLearning &&
+    !isStopped &&
+    learn.now.state === 'idle' &&
+    (activeRunId === null || run?.state === 'done');
+
+  const { address, to } = go;
+  const profileHref = to('Onboard3Profile', { product: params.product });
+  useEffect(() => {
+    if (shouldAutoAdvance) {
+      address(profileHref, { replace: true });
+    }
+  }, [shouldAutoAdvance, address, profileHref]);
+
+  useBareFrame({
+    stepNotes: {
+      1: t('onboard2Learning.step.1.note'),
+      2:
+        isDone && factsCount !== null
+          ? t('onboard2Learning.step.2.note_done', { count: factsCount })
+          : t('onboard2Learning.step.2.note'),
+      3: t('onboard2Learning.step.3.note'),
+      4: t('onboard2Learning.step.4.note'),
+      5: t('onboard2Learning.step.5.note'),
+    },
+  });
 
   if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard2Learning')} />
-        <LearnSteps factsCount={null} isDone={false} isFailed={false} />
         <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
@@ -118,14 +211,6 @@ function Onboard2Learning() {
     );
   }
 
-  const run = runRead.state === 'ready' ? runRead.data : null;
-  const isDone =
-    product.state !== 'registered' &&
-    product.state !== 'learning' &&
-    (run === null || !isActiveRun(run.state));
-  const isLearning = product.state === 'learning' || (run !== null && isActiveRun(run.state));
-  const isStopped = run !== null && (isFailedRun(run.state) || run.state === 'stopped');
-
   const title = isDone
     ? t('onboard2Learning.title_done', { name: product.name })
     : isStopped
@@ -134,7 +219,6 @@ function Onboard2Learning() {
         ? t('onboard2Learning.title_learning', { name: product.name })
         : t('onboard2Learning.title_idle', { name: product.name });
 
-  const factsCount = factsAll ? facts.items.length : null;
   const sourcesReadCount = sourcesAll ? sources.items.reduce((sum, item) => sum + item.read_count, 0) : null;
   const runDetailWay = run !== null ? go.way('RunDetail', { run: run.id }) : null;
 
@@ -156,8 +240,6 @@ function Onboard2Learning() {
           />
         </Col>
       </Row>
-
-      <LearnSteps factsCount={factsCount} isDone={isDone} isFailed={isStopped} />
 
       <ActAnswer act={stop} label={t('onboard2Learning.stop_run')} done={t('onboard2Learning.stopped_ok')} />
       <ActAnswer
@@ -266,6 +348,17 @@ function Onboard2Learning() {
                       state={
                         isFailedRun(current.state) ? 'foul' : isActiveRun(current.state) ? 'sea' : 'fair'
                       }
+                    />
+
+                    <Way
+                      label={t('onboard2Learning.stages.label')}
+                      steps={learnerStages(current, t)}
+                      words={{
+                        done: t('onboard2Learning.steps.done'),
+                        now: t('onboard2Learning.steps.now'),
+                        ahead: t('onboard2Learning.steps.ahead'),
+                        failed: t('onboard2Learning.steps.failed'),
+                      }}
                     />
 
                     <Row gap={8} wrap>
@@ -403,7 +496,7 @@ function Onboard2Learning() {
           </Stack>
         }
       >
-        <SourcesCard sources={sources} />
+        <SourcesCard productId={product.id} sources={sources} learn={learn} />
         <FoundFactsCard facts={facts} />
       </MainAside>
 

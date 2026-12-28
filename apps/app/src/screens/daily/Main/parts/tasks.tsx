@@ -3,7 +3,7 @@ import { designPhrases } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Outside, RouteMark, TierMark } from '@superseo/screens/records';
+import { Outside, RouteMark, TierMark, UrgencyMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Badge,
@@ -181,6 +181,7 @@ function TaskRow({
       last={last}
       meta={
         <Row wrap gap={8}>
+          {approval !== null || handoff !== null ? <UrgencyMark urgency="needs_you" /> : null}
           {route === null ? null : <RouteMark route={route} />}
           {text_tier === null ? null : <TierMark tier={text_tier} />}
           <Text size="small" tone="dim">

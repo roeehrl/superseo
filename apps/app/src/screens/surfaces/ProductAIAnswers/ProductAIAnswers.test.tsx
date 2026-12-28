@@ -1,3 +1,4 @@
+import { annotationSchema } from '@superseo/api-contract/ops/main/metric';
 import { planItemSchema } from '@superseo/api-contract/ops/main/plan';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import {
@@ -50,6 +51,7 @@ const sharePooled = record(sampleShareSchema, {
   interface: 'consumer',
   count: 22,
   base: 100,
+  needs: 12,
   value: 0.22,
   low: 0.15,
   high: 0.3,
@@ -71,8 +73,8 @@ const shareChatgpt = record(sampleShareSchema, {
   ...sharePooled,
   engine: 'chatgpt',
   engine_name: 'ChatGPT',
-  count: 10,
-  base: 40,
+  count: 25,
+  base: 100,
   value: 0.25,
   low: 0.16,
   high: 0.36,
@@ -82,8 +84,8 @@ const sharePerplexity = record(sampleShareSchema, {
   ...sharePooled,
   engine: 'perplexity',
   engine_name: 'Perplexity',
-  count: 8,
-  base: 40,
+  count: 20,
+  base: 100,
   value: 0.2,
   low: 0.11,
   high: 0.32,
@@ -219,6 +221,7 @@ const answers: Answers<'main'> = {
       next_cursor: null,
     }),
   ),
+  'metric.annotation_list': ok(sample('metric.annotation_list', { items: [], next_cursor: null })),
   'sample.named_list': ok(
     sample('sample.named_list', {
       items: [
@@ -528,5 +531,29 @@ describe('ProductAIAnswers', () => {
       expect(drawn.api.callsOf('sample.set_get').length).toBeGreaterThan(setBefore);
       expect(drawn.api.callsOf('plan.get').length).toBeGreaterThan(planBefore);
     });
+  });
+
+  it('overlays engine_release annotations on the trend chart', async () => {
+    await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'metric.annotation_list': ok(
+          sample('metric.annotation_list', {
+            items: [
+              record(annotationSchema, {
+                id: fixedId('annotation', 'rel1'),
+                product_id: null,
+                kind: 'engine_release',
+                starts_on: '2026-12-20',
+                note: 'Model update',
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    expect((await page.findAllByText(/Model update/)).length).toBeGreaterThan(0);
   });
 });

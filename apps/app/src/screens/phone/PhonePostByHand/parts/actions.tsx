@@ -1,5 +1,6 @@
 /** Foot actions and Skip modal for PhonePostByHand. Chapter 18b section 6.4. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { Announce, Button, Col, Field, Input, Modal, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
 import {
@@ -97,6 +98,8 @@ export function Foot({
     },
     refresh: [...postRefresh],
   });
+  const whyNotRecord = useWhyNot('placement.record');
+  const whyNotWrite = useWhyNot('draft.save');
   const urlField = record.field('url');
   const postUrl = task?.url ?? venue?.url ?? null;
   const unmet = task === null ? null : unmetGateOf(task);
@@ -176,7 +179,14 @@ export function Foot({
           />
         </Col>
         {isWriting ? null : (
-          <Button label={t('phonePostByHand.act.write')} icon="edit" onPress={onWrite} anchor="open-write" />
+          <Button
+            label={t('phonePostByHand.act.write')}
+            icon="edit"
+            disabled={whyNotWrite !== null}
+            reason={whyNotWrite ?? undefined}
+            onPress={onWrite}
+            anchor="open-write"
+          />
         )}
       </Row>
       <Field label={t('phonePostByHand.act.url_label')} error={urlField.error}>
@@ -186,6 +196,7 @@ export function Foot({
             onChange={urlField.onChange}
             type="url"
             mono
+            disabled={whyNotRecord !== null}
             placeholder={t('phonePostByHand.act.url_placeholder')}
             anchor="posted-url"
           />
@@ -194,9 +205,10 @@ export function Foot({
             label={t('phonePostByHand.act.posted')}
             icon="check"
             block
-            disabled={(urlField.value ?? '').trim() === ''}
+            disabled={whyNotRecord !== null || (urlField.value ?? '').trim() === ''}
             reason={
-              (urlField.value ?? '').trim() === '' ? t('phonePostByHand.act.posted_need_url') : undefined
+              whyNotRecord ??
+              ((urlField.value ?? '').trim() === '' ? t('phonePostByHand.act.posted_need_url') : undefined)
             }
             anchor="mark-posted"
           />

@@ -66,14 +66,27 @@ async function readSwitch(ctx: ReadContext, { venue_id, account_id, is_on }: Ask
 }
 
 /** What the place's own rule says about automated posts, with the day it was read. */
-function ruleSaid({ automation_rule: rule, automation_rule_read_on: on, name }: Entry): string {
-  if (rule === null) return `What ${name} says about automated or generated posts was not read yet.`;
-  return `${name} says about automated or generated posts: "${rule}"${on === null ? '' : ` (read on ${on})`}.`;
+function ruleSaid(
+  entry: Pick<Entry, 'automation_rule' | 'automation_rule_read_on' | 'name'>,
+  parent: Pick<Entry, 'automation_rule' | 'automation_rule_read_on'> | null,
+): string {
+  const rule = entry.automation_rule ?? parent?.automation_rule ?? null;
+  const on = entry.automation_rule_read_on ?? parent?.automation_rule_read_on ?? null;
+  if (rule === null) return `What ${entry.name} says about automated or generated posts was not read yet.`;
+  return `${entry.name} says about automated or generated posts: "${rule}"${on === null ? '' : ` (read on ${on})`}.`;
 }
 
 /** What the admin reads before the switch. Facts about the place and the account, and nothing else. */
 export async function sayAutopost(ctx: ReadContext, asked: Asked): Promise<string> {
   const { entry, site, account, held } = await readSwitch(ctx, asked);
+  const parent = entry.is_network
+    ? null
+    : ((await ctx.trx
+        .selectFrom('venues')
+        .select(['automation_rule', 'automation_rule_read_on', 'account_risk'])
+        .where('network', '=', entry.network)
+        .where('is_network', '=', true)
+        .executeTakeFirst()) ?? null);
   const { handle } = account;
   const reach = entry.is_network
     ? 'This holds in each of its communities that has no switch of its own.'
@@ -85,11 +98,14 @@ export async function sayAutopost(ctx: ReadContext, asked: Asked): Promise<strin
       'What was approved or released for it and has not left does not leave, and a standing approval for it pauses.',
     ].join(' ');
   const { account_per_day, account_per_week, community } = autopostPace(held);
-  const risk = entry.account_risk ?? 'A post can be removed, and the account can be restricted or banned.';
+  const risk =
+    entry.account_risk ??
+    parent?.account_risk ??
+    'A post can be removed, and the account can be restricted or banned.';
   return [
     `The platform may post on ${entry.name} as ${handle}, in a browser signed in as that person. This covers: ${site.what.toLowerCase()}.`,
     reach,
-    ruleSaid(entry),
+    ruleSaid(entry, parent),
     `What the account risks: ${risk}`,
     `Its pace is half of what the place allows, and never more than one post a day: at most ${account_per_day} a day, and ${account_per_week.posts} in ${account_per_week.days} days${community === null ? '' : `, and ${community.posts} in ${community.days} days in this place`}.`,
     'Each post still waits for a yes, for the item or by a standing approval, and passes every check.',

@@ -1,5 +1,5 @@
 /** The live view card and the one-time code field (cleared immediately, never stored). Chapter 18b section 6.3, 18b section 8 row 34. */
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { useWords } from '@superseo/screens/define';
 import { useBrowserLive } from '@superseo/screens/live';
 import {
   Announce,
@@ -10,7 +10,6 @@ import {
   Field,
   Icon,
   Input,
-  Link,
   Mono,
   Note,
   Placeholder,
@@ -19,10 +18,8 @@ import {
   Text,
 } from '@superseo/ui';
 import { useEffect, useState } from 'react';
-import { Image } from 'react-native';
+import { Image, View, type ViewProps } from 'react-native';
 import { type Handoff, isRunnerOffline, type Session } from './handoff.ts';
-
-const { useGo } = screenHooks('PhoneHandoff');
 
 function hostOf(origin: string | null): string | null {
   if (origin === null) return null;
@@ -33,9 +30,37 @@ function hostOf(origin: string | null): string | null {
   }
 }
 
+function touchPointOf(
+  event: {
+    clientX?: number;
+    clientY?: number;
+    nativeEvent?: { locationX?: number; locationY?: number };
+    currentTarget?: { getBoundingClientRect?: () => DOMRect };
+  },
+  frameWidth: number,
+  frameHeight: number,
+): { x: number; y: number } {
+  const rect = event.currentTarget?.getBoundingClientRect?.();
+  if (rect !== undefined && rect.width > 0 && rect.height > 0 && event.clientX !== undefined) {
+    return {
+      x: Math.max(
+        0,
+        Math.min(frameWidth, Math.round(((event.clientX - rect.left) / rect.width) * frameWidth)),
+      ),
+      y: Math.max(
+        0,
+        Math.min(frameHeight, Math.round((((event.clientY ?? 0) - rect.top) / rect.height) * frameHeight)),
+      ),
+    };
+  }
+  return {
+    x: Math.max(0, Math.min(frameWidth, Math.round(event.nativeEvent?.locationX ?? 0))),
+    y: Math.max(0, Math.min(frameHeight, Math.round(event.nativeEvent?.locationY ?? 0))),
+  };
+}
+
 export function LiveView({ session, handoff }: { session: Session; handoff: Handoff | null }) {
   const { t } = useWords();
-  const go = useGo();
   // Kept only in transient component memory until submit, then immediately wiped. Never stored, logged, or cached.
   const [code, setCode] = useState('');
   const [sentNotice, setSentNotice] = useState<string | null>(null);
@@ -113,22 +138,114 @@ export function LiveView({ session, handoff }: { session: Session; handoff: Hand
         }
       >
         {!runnerOffline && liveView.frame !== null ? (
-          <Image
-            source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
-            accessibilityLabel={host ?? t('phoneHandoff.live.title')}
-            resizeMode="contain"
-            style={{ width: '100%', height: 220 }}
-            testID="live-frame"
-          />
+          <View
+            {...((isTaken && liveView.mayType
+              ? {
+                  tabIndex: 0,
+                  role: 'application',
+                  onPointerMove: (event: {
+                    clientX: number;
+                    clientY: number;
+                    currentTarget: { getBoundingClientRect?: () => DOMRect };
+                  }) => {
+                    const frame = liveView.frame;
+                    if (frame === null) return;
+                    const { x, y } = touchPointOf(event, frame.width, frame.height);
+                    liveView.sendInput([{ kind: 'move', x, y }]);
+                  },
+                  onPointerDown: (event: {
+                    button?: number;
+                    clientX: number;
+                    clientY: number;
+                    currentTarget: { focus?: () => void; getBoundingClientRect?: () => DOMRect };
+                  }) => {
+                    event.currentTarget.focus?.();
+                    const frame = liveView.frame;
+                    if (frame === null) return;
+                    const { x, y } = touchPointOf(event, frame.width, frame.height);
+                    liveView.sendInput([
+                      {
+                        kind: 'button',
+                        is_down: true,
+                        button: event.button === 1 ? 'middle' : event.button === 2 ? 'right' : 'left',
+                        x,
+                        y,
+                      },
+                    ]);
+                  },
+                  onPointerUp: (event: {
+                    button?: number;
+                    clientX: number;
+                    clientY: number;
+                    currentTarget: { getBoundingClientRect?: () => DOMRect };
+                  }) => {
+                    const frame = liveView.frame;
+                    if (frame === null) return;
+                    const { x, y } = touchPointOf(event, frame.width, frame.height);
+                    liveView.sendInput([
+                      {
+                        kind: 'button',
+                        is_down: false,
+                        button: event.button === 1 ? 'middle' : event.button === 2 ? 'right' : 'left',
+                        x,
+                        y,
+                      },
+                    ]);
+                  },
+                  onWheel: (event: {
+                    deltaX: number;
+                    deltaY: number;
+                    clientX: number;
+                    clientY: number;
+                    currentTarget: { getBoundingClientRect?: () => DOMRect };
+                    preventDefault?: () => void;
+                  }) => {
+                    event.preventDefault?.();
+                    const frame = liveView.frame;
+                    if (frame === null) return;
+                    const { x, y } = touchPointOf(event, frame.width, frame.height);
+                    liveView.sendInput([
+                      { kind: 'wheel', x, y, dx: Math.round(event.deltaX), dy: Math.round(event.deltaY) },
+                    ]);
+                  },
+                  onKeyDown: (event: { key: string; preventDefault?: () => void }) => {
+                    event.preventDefault?.();
+                    liveView.sendInput([{ kind: 'key', is_down: true, key: event.key }]);
+                  },
+                  onKeyUp: (event: { key: string; preventDefault?: () => void }) => {
+                    event.preventDefault?.();
+                    liveView.sendInput([{ kind: 'key', is_down: false, key: event.key }]);
+                  },
+                }
+              : {}) as unknown as ViewProps)}
+          >
+            <Image
+              source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
+              accessibilityLabel={host ?? t('phoneHandoff.live.title')}
+              resizeMode="contain"
+              style={{ width: '100%', height: 220 }}
+              testID="live-frame"
+            />
+          </View>
+        ) : liveView.blankWhy === 'person_types' ? (
+          <Note state="magenta" title={t('phoneHandoff.live.blank_person_types')} anchor="live-frame" />
+        ) : liveView.blankWhy === 'away' ? (
+          <Note state="watch" title={t('phoneHandoff.live.blank_away')} anchor="live-frame" />
+        ) : liveView.blankWhy === 'secret' ? (
+          <Note state="watch" title={t('phoneHandoff.live.blank_secret')} anchor="live-frame" />
         ) : (
           <Placeholder height={120} anchor="live-frame">
             {t(runnerOffline ? 'phoneHandoff.live.runner_off' : 'phoneHandoff.live.unavailable')}
           </Placeholder>
         )}
         <Row justify="end">
-          <Link size="small" href={go.to('BrowserSession', { session: session.id })} anchor="open-full-live">
-            {t('phoneHandoff.live.open_full')}
-          </Link>
+          <Text size="tiny" tone="faint" anchor="desktop-live-hint">
+            {t(
+              isTaken && liveView.mayType
+                ? 'phoneHandoff.live.interactive_hint'
+                : 'phoneHandoff.live.desktop_hint',
+            )}
+          </Text>
         </Row>
       </Card>
 

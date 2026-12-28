@@ -383,6 +383,7 @@ export const operations: Readonly<Record<string, OperationRule>> = {
   'sample.tracked_query_add': ["WRITE","none","member"],
   'sample.tracked_query_list': ["READ","none","viewer"],
   'sample.tracked_query_remove': ["WRITE","none","member"],
+  'sample.verdict_set': ["WRITE","none","member"],
   'settings.approval_expiry_set': ["WRITE","none","admin"],
   'settings.approver_rule_set': ["DANGER","confirm","admin"],
   'settings.autonomy_set': ["DANGER","confirm","admin"],

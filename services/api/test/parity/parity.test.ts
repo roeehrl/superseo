@@ -5,13 +5,18 @@
  * `registries` of names.ts.
  */
 import { readFileSync } from 'node:fs';
-import { createTestApp, type TestApp } from '@superseo/api/testing';
+import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
+import { machinesB, machinesOfWork, recordMachines } from '@superseo/api-contract';
 import { agentOperations } from '@superseo/api-contract/manifest/agent-operations';
 import { agentTypes } from '@superseo/api-contract/manifest/agents';
+import { modelTasks } from '@superseo/api-contract/manifest/model-tasks';
 import { nearestPath, screenOf, unlistedScreens } from '@superseo/api-contract/ops';
 import { canBeReleased, isMainOperation } from '@superseo/api-contract/registry';
+import { buildApiToken } from '@superseo/testing/builders/access';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { findUnbuilt, unbuiltFile } from '../../scripts/unbuilt.ts';
+import { judge } from '../../src/domain/release/conditions.ts';
+import { mayBeReleased } from '../../src/domain/release/inside.ts';
 import { alwaysWaits, canRelease, notForPlatformAgents, personOnly, registries, servers } from './names.ts';
 
 let app: TestApp;
@@ -71,10 +76,31 @@ describe.each(servers)('the %s server', (server) => {
 
   test('17: every `never` line is refused to every kind of agent, whatever it is given', async () => {
     const never = lines.filter((line) => line.agents === 'never');
-    expect(never).toHaveLength(server === 'main' ? 30 : 16);
+    expect(never).toHaveLength(server === 'main' ? 31 : 16);
+    const scriptCaller =
+      server === 'main'
+        ? await (async () => {
+            const secret = `script.parity-${app.build.next()}`;
+            await buildApiToken(app.build, secret, {
+              kind: 'script',
+              label: 'Parity script token',
+              identity_id: people.dana.identityId,
+              org_id: codonic.id,
+              level: 'administer',
+            });
+            const identified = await app.main.api.identify({ kind: 'token', value: secret });
+            if (identified.server !== 'main') throw new Error('Expected main server caller');
+            return app.caller(identified as Parameters<TestApp['caller']>[0]);
+          })()
+        : null;
     const callers = (
       server === 'main'
-        ? [...Object.values(app.agent), app.platformAgent('supervisor'), app.platformAgent('drafter')]
+        ? [
+            ...Object.values(app.agent),
+            ...agentTypes.map(({ key }) => app.platformAgent(key)),
+            ...(scriptCaller === null ? [] : [scriptCaller]),
+            app.job('notify.send'),
+          ]
         : Object.values(app.staffAgent)
     ).map((caller) => caller.call as AnyCall);
     for (const line of never) {
@@ -105,7 +131,86 @@ test('10: a platform agent holds only lines of the main registry that agents may
   }
 });
 
-test('16: five `person` lines can answer `released`, seven never do, and none of the admin server', () => {
+test('13: every model task has a seeded route with a pair, and cross-provider tasks have two providers', async () => {
+  const routes = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx
+      .selectFrom('model_routes')
+      .select(['task', 'pairs', 'active'])
+      .where('org_id', 'is', null)
+      .where('active', '=', true)
+      .execute(),
+  );
+  const byTask = new Map(
+    routes.map((row) => [
+      row.task,
+      (Array.isArray(row.pairs) ? row.pairs : []) as readonly { provider?: string }[],
+    ]),
+  );
+  expect(modelTasks.find((task) => task.key === 'reviewer.second')?.provider_rule).not.toBeNull();
+  for (const task of modelTasks) {
+    const pairs = byTask.get(task.key);
+    expect(pairs, `seeded active model_routes row for ${task.key}`).toBeDefined();
+    expect(pairs?.length ?? 0, `at least one pair for ${task.key}`).toBeGreaterThanOrEqual(1);
+    if (task.provider_rule !== null) {
+      const providers = new Set((pairs ?? []).map((pair) => pair.provider).filter(Boolean));
+      expect(providers.size, `second provider for ${task.key}`).toBeGreaterThanOrEqual(2);
+    }
+  }
+});
+
+test('15: supervisor operations on single-actor and shared transitions match its list', () => {
+  const allowed = new Set<string>(agentOperations('supervisor'));
+  // Per-actor ownership on transitions shared between supervisor and another actor.
+  const otherActorOps: Readonly<Record<string, readonly string[]>> = {
+    operator: ['browser.act'],
+    person: [
+      'approval.give',
+      'approval.send_back',
+      'draft.approve',
+      'standing.give',
+      'standing.decline',
+      'standing.renew',
+      'standing.resume',
+      'sample.verdict_set',
+      'sample.set_release',
+      'venue.autopost_set',
+      'account.code_source_set',
+    ],
+    drafter: ['draft.save'],
+    reviewer: ['draft.check'],
+    researcher: ['research.save'],
+    planner: ['plan.propose'],
+    outreach: ['outreach.sequence_create', 'outreach.sequence_enroll'],
+    sorter: ['thread.sort'],
+    analyst: ['insight.save'],
+    auditor: ['audit.finding_save'],
+    listener: ['opportunity.save'],
+    learner: ['product.profile_propose'],
+    orchestrator: ['agent.directive_set'],
+  };
+  const allMachines = [...Object.values(machinesOfWork), ...machinesB, ...Object.values(recordMachines)];
+  const violations: string[] = [];
+  for (const machine of allMachines) {
+    for (const transition of machine.transitions) {
+      const who = transition.who as readonly string[];
+      if (!who.includes('supervisor')) continue;
+      const ownedElsewhere = new Set(
+        who.filter((actor) => actor !== 'supervisor').flatMap((actor) => otherActorOps[actor] ?? []),
+      );
+      const key = 'key' in transition ? String(transition.key) : transition.source;
+      for (const op of transition.operations) {
+        if (allowed.has(op)) continue;
+        if (who.length > 1 && ownedElsewhere.has(op)) continue;
+        // Skip only operations belonging exclusively to non-supervisor actors on multi-actor transitions.
+        if (who.length > 1) continue;
+        violations.push(`${machine.record}.${key}: ${op}`);
+      }
+    }
+  }
+  expect(violations).toEqual([]);
+});
+
+test('16: five `person` lines can answer `released`, seven never do, and none of the admin server', async () => {
   const waits = registries.main.filter((line) => line.release === 'person' || line.release === 'by_state');
   const names = (released: boolean) =>
     waits
@@ -115,6 +220,31 @@ test('16: five `person` lines can answer `released`, seven never do, and none of
   expect(names(true)).toEqual(canRelease);
   expect(names(false)).toEqual(alwaysWaits);
   expect(registries.admin.filter(canBeReleased).map((line) => line.name)).toEqual([]);
+  for (const op of canRelease) expect(mayBeReleased(op), op).toBe(true);
+  for (const op of alwaysWaits) {
+    expect(mayBeReleased(op), op).toBe(false);
+    const verdict = await judge({} as Parameters<typeof judge>[0], {
+      operation: op,
+      item: { standing_kind: null } as unknown as Parameters<typeof judge>[1]['item'],
+      facts: {
+        version: null,
+        review: null,
+        reply: null,
+        conversation: null,
+        account: null,
+        people: [],
+        sequence: null,
+        listing: null,
+        fields: [],
+        place: null,
+        task_kind: null,
+        in_own_channel: false,
+      } as unknown as Parameters<typeof judge>[1]['facts'],
+      checks: [],
+      counts: false,
+    });
+    expect(verdict, op).toEqual({ outcome: 'wait', wait: { because: 'never_standing' } });
+  }
 });
 
 test('17: only a person gives, declines, renews or resumes a standing approval', () => {

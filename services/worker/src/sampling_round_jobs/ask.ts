@@ -555,6 +555,14 @@ async function keepAnswer(
   if (answer.model_name !== null && !isOther && !so_far.has_own_answer) {
     await markNewModel(call, run, answer.model_name, came.asked_at);
   }
+  const baseSetting = await settingAsRead(call, set, came.session_id);
+  const rawPlan = (baseSetting as Record<string, unknown>).plan;
+  const plan =
+    typeof rawPlan === 'string' && rawPlan.trim() !== ''
+      ? rawPlan.trim()
+      : access.by === 'api'
+        ? 'api'
+        : null;
   await ctx.ports.machines.transition(call, {
     table: 'samples',
     id: run.id,
@@ -564,7 +572,8 @@ async function keepAnswer(
       asked_at: came.asked_at,
       sampled_at: came.asked_at,
       setting: json({
-        ...(await settingAsRead(call, set, came.session_id)),
+        ...baseSetting,
+        plan,
         signed_in: access.by === 'consumer' && isSignedIn(access.engine),
         model: answer.model_name,
         ...(isOther ? { round_model: so_far.model_name } : {}),

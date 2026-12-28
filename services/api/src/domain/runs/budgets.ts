@@ -66,6 +66,11 @@ export async function readShownBudgets(
             and (b.subject <> 'campaign' or m.campaign_id = b.campaign_id)
             and (b.subject <> 'agent' or m.run_id in (
               select r.id from runs r where r.org_id = m.org_id and r.agent_id = b.agent_id)))
+          + case when b.subject in ('organization', 'product') then (
+              select coalesce(sum(s.cost_micros), 0)::bigint from samples s
+              where s.org_id = ${ctx.orgId} and s.sampled_at >= b.starts
+                and (b.subject <> 'product' or s.product_id = b.product_id)
+            ) else 0::bigint end
         end as spent_micros
     from mine b
     left join products p on p.org_id = b.org_id and p.id = b.product_id

@@ -56,8 +56,8 @@ channel reports back.
 
 | Class | Stores | What the platform does |
 |---|---|---|
-| Self-serve, and it reports numbers | App Store, Mac App Store, Google Play, Chrome Web Store, Microsoft Store, Firefox Add-ons | Reads the listing and the numbers. Writes what the API allows once a person approved it: that item, or a standing approval the item is inside (D59, §5.7) |
-| Self-serve, a person at the store decides, no numbers | Edge Add-ons, Setapp, KVR Audio's product database, plugin resellers | Prepares the entry. The person submits it when they choose: by-hand work is optional and blocks nothing ([28-running-alone.md](28-running-alone.md) §3). The placement is recorded and nothing more is measured there |
+| Self-serve, and it reports numbers | App Store, Google Play, Chrome Web Store, Microsoft Store, Firefox Add-ons | Reads the listing and the numbers. Writes what the API allows once a person approved it: that item, or a standing approval the item is inside (D59, §5.7) |
+| Self-serve, a person at the store decides, no numbers | Mac App Store (by hand in the current rulebook), Edge Add-ons, Setapp, KVR Audio's product database, plugin resellers | Prepares the entry. The person submits it when they choose: by-hand work is optional and blocks nothing ([28-running-alone.md](28-running-alone.md) §3). The placement is recorded and nothing more is measured there |
 | A person must write or pitch | KVR Audio news and forum, Gearspace's New Product Alert, editors of Mac and audio sites | A brief only. Pitches by email belong to the outreach engine ([14-engine-outreach.md](14-engine-outreach.md)) |
 
 ## 2. What moves this surface
@@ -175,8 +175,7 @@ sends a webhook for reviews or analytics, so the platform polls.
 | Numbers that exist only on a screen: Play's listing clicks and benchmarks, both stores' experiment results | The browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | Weekly, and on the day an experiment may be read | | Browser minutes |
 | Keyword readings | The public store search for Play and the Chrome Web Store, through a fetch or an open-web session. The App Store has no public search page, so its readings come from a rank-tracking vendor's API | Twice a week per term and storefront | A reading is a sample, never a fact | Vendors start near 10 dollars a month and reach a few hundred for an API ([apple] §7). Which vendor is chosen at build time (**Assumed**) |
 
-When a collector misses a day on a source that expires, an alert is raised on the first missed
-day, not on the last safe one. `ProductNumbers` shows each collector's state and what it keeps.
+When a collector misses a day on a source that expires, the miss is logged (`collector_missed_day`) on day 1; sources enter `at_risk` once they pass `at_risk_after_days` (1 day for GitHub traffic, 9 days for Apple reports; Chrome Web Store has no `at_risk_after_days`). `ProductNumbers` shows each collector's state and what it keeps.
 
 ### 4.4 Campaign tokens
 
@@ -257,8 +256,9 @@ The Listener has no part here: reviews arrive through a collector, not by listen
 6. The listing collector reads the store every hour until the fields equal the approved
    payload. Then `placement.record` stores the placement, and an annotation of the kind
    `listing_live` is written ([15-measurement.md](15-measurement.md) §3), which is the mark on
-   the charts of `ProductNumbers`. If the store rejects the change, the task returns with the
-   store's reason.
+   the charts of `ProductNumbers`. If Apple rejects the change, the task returns with the
+   rejected state (and points to App Store Connect for the reason). Google Play's edits API
+   does not expose rejected edits, so Play rejections are not yet automatically detected.
 7. The change is judged at the next 28-day window, and no other change to that listing is
    started before then unless the person bundles them knowingly. A standing approval does not
    loosen this: a second change in the window waits for the next window, not for a person.
@@ -503,7 +503,7 @@ waits, the agents go on with every other.
 
 ## 7. The numbers
 
-The funnel for a store app on `ProductNumbers` has five steps. Each value carries its source
+The funnel for a store app on `ProductStores` (linked from `ProductNumbers`) has five steps. Each value carries its source
 and date, and a step with no source reads "not connected".
 
 | Measure | Source | Window | How to read it | Never conclude |
@@ -597,7 +597,7 @@ code too.
 |---|---|
 | Every field stays inside its limit, counted the way the store counts | `venues.fields` |
 | Apple's keyword field: no repeats of the name, subtitle or category, no plurals of a word already there, no other product's name, no trademark | [apple] §1 |
-| Play's title, icon and images: no emoji, no words in capitals, no "#1" or "best", no "free" or "sale", no "download now" | [play] §1 |
+| Play's title, icon and images: no emoji, no words in capitals, no "#1" or "best", no "free for a limited time" or "sale", no "download now" (standalone "free" or "no ads" in a title is a `warn`, `play_best_practice`, per [23-guardrail-catalog.md](23-guardrail-catalog.md) §6; "free" in images remains a hard `fail`) | [play] §1 |
 | No keyword more than five times in a Chrome Web Store description, and no lists of brands or places on any store | [ext] §1 |
 | No testimonial without a named source, and no claim of a badge such as "Editors' Choice" or "Number One" | [play] §1, [ext] §1 |
 | The same facts on every store and on the site: price, platforms, features. A draft that differs from the fact sheet is flagged, and a store that differs from the site is an audit finding | The owner's rules |

@@ -89,6 +89,7 @@ function showRow(
   held: Profile | undefined,
   newest: Profile | undefined,
   waiting: Waiting | undefined,
+  pausedByName: string | null,
 ) {
   const isArchived = product.state === 'archived';
   const questions =
@@ -108,6 +109,8 @@ function showRow(
     state_changed_at: product.state_changed_at,
     onboarding: steps[product.state] ?? null,
     paused: product.paused,
+    paused_by: product.paused ? pausedByName : null,
+    paused_at: product.paused ? (product.paused_at ?? null) : null,
     waits: {
       tasks,
       approvals,
@@ -126,8 +129,18 @@ export async function showRows(ctx: ReadContext, products: readonly Product[]) {
   const held = await heldProfiles(ctx.trx, ctx.orgId, ids);
   const newest = await newestProfiles(ctx.trx, ctx.orgId, ids);
   const waiting = await waitingIn(ctx, ids);
+  const named = await actorsOf(
+    ctx,
+    products.map((product) => ({ by: product.paused_by, via: product.paused_via_login_id })),
+  );
   return products.map((product) =>
-    showRow(product, held.get(product.id), newest.get(product.id), waiting.get(product.id)),
+    showRow(
+      product,
+      held.get(product.id),
+      newest.get(product.id),
+      waiting.get(product.id),
+      named({ by: product.paused_by, via: product.paused_via_login_id })?.name ?? null,
+    ),
   );
 }
 

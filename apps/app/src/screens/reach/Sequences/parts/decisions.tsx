@@ -4,7 +4,7 @@ import { FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, useStandingName } from '@superseo/screens/records';
-import { Button, Card, Chip, Cols, Grow, Row, Stack, Tag, Text } from '@superseo/ui';
+import { Button, Card, Cols, Grow, Row, Stack, Tag, Text, UrgencyChip } from '@superseo/ui';
 import type { Sequence, StandingItem } from './shared.ts';
 
 const { useGo } = screenHooks('Sequences');
@@ -80,7 +80,7 @@ export function DecisionCards({
               <Card key={seq.id} edge="magenta" label={seq.name} anchor={`sequence-${seq.id}`}>
                 <Stack gap={12}>
                   <Row wrap gap={8}>
-                    <Chip state="magenta">{t('sequences.decision.waiting_chip')}</Chip>
+                    <UrgencyChip urgency="needs_you">{t('sequences.decision.waiting_chip')}</UrgencyChip>
                     <Grow />
                     {release?.expires_at ? (
                       <Text size="tiny" face="mono" tone="faint">
@@ -121,7 +121,7 @@ export function DecisionCards({
                     {release ? (
                       <Button
                         label={t('sequences.decision.read_exact')}
-                        kind="primary"
+                        kind="ink"
                         icon="arrow"
                         href={go.to('ApprovalDetail', { approval: release.approval_id })}
                         anchor={`review-sequence-${seq.id}`}
@@ -129,7 +129,7 @@ export function DecisionCards({
                     ) : (
                       <Button
                         label={t('sequences.open')}
-                        kind="primary"
+                        kind="ink"
                         href={go.to('SequenceDetail', { sequence: seq.id })}
                         anchor={`open-waiting-${seq.id}`}
                       />
@@ -156,7 +156,7 @@ export function DecisionCards({
             <Card key={seq.id} edge="foul" label={seq.name} anchor={`sequence-${seq.id}`}>
               <Stack gap={12}>
                 <Row wrap gap={8}>
-                  <Chip state="watch">{stateWord(locale, 'sequences', seq.state)}</Chip>
+                  <UrgencyChip urgency="stop">{stateWord(locale, 'sequences', seq.state)}</UrgencyChip>
                   <Grow />
                   <Text size="tiny" face="mono" tone="faint">
                     {format.dateTime(seq.state_since)}
@@ -198,7 +198,7 @@ export function DecisionCards({
             >
               <Stack gap={12}>
                 <Row wrap gap={8}>
-                  <Chip state="magenta">{t('sequences.decision.standing_chip')}</Chip>
+                  <UrgencyChip urgency="needs_you">{t('sequences.decision.standing_chip')}</UrgencyChip>
                   <Grow />
                   <Text size="tiny" face="mono" tone="faint">
                     {t('sequences.decision.standing_ends', { day: format.day(standing.ends_at) })}
@@ -232,7 +232,7 @@ export function DecisionCards({
                 <Row wrap gap={8}>
                   <Button
                     label={t('sequences.decision.standing_action')}
-                    kind="primary"
+                    kind="ink"
                     href={go.to('StandingApprovalDetail', { standing: standing.id })}
                     anchor={`open-standing-${standing.id}`}
                   />

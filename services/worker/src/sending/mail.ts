@@ -292,7 +292,8 @@ async function recordMail(
     )
     .returning('id')
     .executeTakeFirstOrThrow();
-  if (mail.lead_person_id !== null) {
+  // Sequence cooldown starts when the sequence finishes (14 §5.3), recorded in sequence_mail_jobs/place.ts.
+  if (mail.lead_person_id !== null && mail.sequence_id === undefined) {
     await trx
       .updateTable('lead_people')
       .set({ last_written_at: sent_at })

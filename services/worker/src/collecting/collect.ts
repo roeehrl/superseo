@@ -458,7 +458,22 @@ export function collectNumbers<Answer>(definition: Collector<Answer>): AnyJob {
     run,
     async gaveUp(ctx, payload, error) {
       // The run is closed already, but for a failure that came before or after it.
-      await fail(ctx, payload, plain(error), { raw: null, bytes: 0, cost: 0 });
+      const reason = plain(error);
+      await fail(ctx, payload, reason, { raw: null, bytes: 0, cost: 0 });
+      if (entry.at_risk_after_days === 1) {
+        await ctx.inOrg(payload.org_id, async (call) => {
+          const source = await lockSource(call, payload.metric_source_id);
+          if (source === undefined || (source.state !== 'ok' && source.state !== 'late')) return;
+          await ctx.ports.machines.transition(call, {
+            table: 'metric_sources',
+            id: source.id,
+            from: ['ok', 'late'],
+            to: 'at_risk',
+            event: 'metric_source.at_risk',
+            set: { state_reason: reason },
+          });
+        });
+      }
       if (entry.expires_after_days === null) return;
       ctx.log.error(
         {

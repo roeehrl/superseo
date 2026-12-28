@@ -29,6 +29,7 @@ export interface Reading {
   readonly kind: string;
   readonly engine: string;
   readonly by: Interface;
+  readonly place: string;
   readonly answers: number;
   readonly named: number;
   readonly named_first: number;
@@ -59,6 +60,7 @@ export interface ReadingsOf {
   readonly rounds: Rounds;
   readonly prompt_id?: string | undefined;
   readonly kind?: string | undefined;
+  readonly place?: string | null | undefined;
 }
 
 /**
@@ -70,7 +72,7 @@ export function judged(orgId: string, of: ReadingsOf) {
   const { prompt_id: promptId = null, kind = null } = of;
   const isAsked = promptId !== null || kind === 'brand';
   return sql`
-    counted as (${counted(orgId, of.product_id, of.rounds, of.setting?.country ?? null)}),
+    counted as (${counted(orgId, of.product_id, of.rounds, of.setting?.country ?? null, of.place ?? of.setting?.place ?? null)}),
     judged as (
       select s.*, p.need, p.kind as prompt_kind, s.state = 'ok' and s.named is not null as is_good,
         ${namesAreRead} as names_are_read,
@@ -107,6 +109,7 @@ interface NameRow {
   readonly prompt: string;
   readonly engine: string;
   readonly by: Interface;
+  readonly place: string;
   readonly way: Mechanism;
   readonly product: string;
   readonly stance: Stance;
@@ -114,8 +117,8 @@ interface NameRow {
   readonly named_first: number;
 }
 
-const keyOf = (row: { prompt: string; engine: string; by: string }) =>
-  `${row.prompt} ${row.engine} ${row.by}`;
+const keyOf = (row: { prompt: string; engine: string; by: string; place: string }) =>
+  `${row.prompt} ${row.engine} ${row.by} ${row.place}`;
 
 function addName(all: Record<string, Naming>, row: NameRow): void {
   const had = all[row.product] ?? { named: 0, named_first: 0, ways: {}, stances: {} };
@@ -131,7 +134,8 @@ export async function readReadings(ctx: ReadContext, of: ReadingsOf): Promise<Re
   if (of.rounds.ids.length === 0) return [];
   const { rows } = await sql<WayRow>`
     with ${judged(ctx.orgId, of)}
-    select j.prompt_id as prompt, j.need, j.prompt_kind as kind, j.engine, j.interface as by, j.way,
+    select j.prompt_id as prompt, j.need, j.prompt_kind as kind, j.engine, j.interface as by,
+      coalesce(j.setting->>'place', '') as place, j.way,
       count(*) filter (where j.is_good)::integer as answers,
       count(*) filter (where j.is_good and j.named)::integer as named,
       count(*) filter (where j.is_good and j.named and j.named_first)::integer as named_first,
@@ -141,14 +145,15 @@ export async function readReadings(ctx: ReadContext, of: ReadingsOf): Promise<Re
       count(*) filter (where j.is_good and j.names_are_read and not j.named and not exists (select from answer_mentions m
         where m.org_id = j.org_id and m.sample_id = j.id))::integer as no_product,
       max((j.asked_at at time zone 'UTC')::date) filter (where j.state = 'ok')::text as last_day
-    from judged j group by 1, 2, 3, 4, 5, 6 order by j.need, j.prompt_id`.execute(ctx.trx);
+    from judged j group by 1, 2, 3, 4, 5, 6, 7 order by j.need, j.prompt_id`.execute(ctx.trx);
   const names = await sql<NameRow>`
     with ${judged(ctx.orgId, of)}
-    select j.prompt_id as prompt, j.engine, j.interface as by, j.way, m.named_product_id as product, m.stance,
+    select j.prompt_id as prompt, j.engine, j.interface as by,
+      coalesce(j.setting->>'place', '') as place, j.way, m.named_product_id as product, m.stance,
       count(*)::integer as named, count(*) filter (where m."order" = 1)::integer as named_first
     from judged j join answer_mentions m on m.org_id = j.org_id and m.sample_id = j.id
       and m.sampled_at = j.sampled_at
-    where j.is_good group by 1, 2, 3, 4, 5, 6`.execute(ctx.trx);
+    where j.is_good group by 1, 2, 3, 4, 5, 6, 7`.execute(ctx.trx);
   const products = new Map<string, Record<string, Naming>>();
   for (const row of names.rows) {
     const own = products.get(keyOf(row)) ?? {};
@@ -179,6 +184,7 @@ export async function readReadings(ctx: ReadContext, of: ReadingsOf): Promise<Re
         kind: first.kind,
         engine: first.engine,
         by: first.by,
+        place: first.place,
         answers: sum('answers'),
         named: sum('named'),
         named_first: sum('named_first'),

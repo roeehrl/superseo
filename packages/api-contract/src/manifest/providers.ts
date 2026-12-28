@@ -212,7 +212,7 @@ export const networkRoutes = [
   {
     key: 'stack_exchange_lobsters',
     name: 'Stack Overflow, Lobsters',
-    listening: 'Feeds',
+    listening: 'Stack Overflow: feeds; Lobsters: by hand',
     post: 'By hand',
     reply: 'By hand',
     listen_route: 'api',
@@ -221,7 +221,7 @@ export const networkRoutes = [
     text_tier: 'brief_only',
     own_channel_tier: null,
     source: '13 §5.4',
-    note: '04 §4 adds the browser as a way of listening. The engine chapter is followed',
+    note: 'Lobsters disallows automated listening in robots.txt and sets listen_route: by_hand in its rulebook entry',
   },
   {
     key: 'directories',

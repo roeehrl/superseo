@@ -274,12 +274,17 @@ async function secondPass(
   const named = sample.named_by === 'person' ? sample.named : match === 'unclear' ? isRead : match === 'yes';
   const [first] = mentions;
   const own = isRead ? undefined : placeOfName(text, names.own);
-  const isFirst = first === undefined || first.is_ours || (own !== undefined && own !== -1 && own < first.at);
+  const namedFirst =
+    named === true
+      ? first === undefined
+        ? null
+        : first.is_ours || (own !== undefined && own !== -1 && own < first.at)
+      : false;
   await call.trx
     .updateTable('samples')
     .set({
       named,
-      named_first: named === true && isFirst,
+      named_first: namedFirst,
       reader_version: readerVersion,
       // Pass 1 stands, and somebody has to look: chapter 10 sections 5.2 and 12.
       flagged: disagrees(text, form, match, isRead) || form.not_on_fact_sheet.length > 0,

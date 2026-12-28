@@ -219,6 +219,7 @@ export async function showOwnItem(ctx: ReadContext, id: string): Promise<Wire<Kn
           text_tier: row.text_tier,
           also_for: row.also_for,
           needs: row.needs,
+          not_for: row.not_for,
           held_by: held.map(({ item_id: _item, ...one }) => one),
         }
       : null,

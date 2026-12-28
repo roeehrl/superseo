@@ -749,6 +749,39 @@ describe('store.experiment_record', () => {
       ).toMatchObject({ reason: 'state' });
     }
   });
+
+  test('refuses a winning or losing verdict on a disturbed experiment, but allows none', async () => {
+    const row = await ran(15);
+    await app.build.row('annotations', {
+      org_id,
+      product_id: row.product_id,
+      kind: 'experiment_disturbed',
+      subject: `store_experiment:${row.id}`,
+      starts_on: '2027-01-05',
+      source: 'collect.store_listing',
+      note: 'Changed outside',
+    });
+    const file_id = await shot();
+    for (const verdict of ['better', 'worse'] as const) {
+      expect(
+        await app.as.member.refused('store.experiment_record', {
+          experiment_id: row.id,
+          ...good,
+          verdict,
+          file_id,
+        }),
+        verdict,
+      ).toMatchObject({ reason: 'invalid', field: 'verdict' });
+    }
+    expect(
+      await app.as.member.ok('store.experiment_record', {
+        experiment_id: row.id,
+        ...good,
+        verdict: 'none',
+        file_id,
+      }),
+    ).toMatchObject({ outcome: 'runs_on' });
+  });
 });
 
 describe('a running test is a mark on its listing', () => {

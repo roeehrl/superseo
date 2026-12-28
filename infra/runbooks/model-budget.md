@@ -26,7 +26,7 @@
 
    ```
    docker compose run --rm ops read model.route_get --task <task, such as drafter.write>
-   docker compose run --rm ops call model.route_rollback --task <task>
+   docker compose run --rm ops call model.route_rollback --task <task> --confirm
    ```
 
 2. **Which budget is it?** The organization's, on Control: the ledger there says which agent and which task. Or the platform's own at the provider:

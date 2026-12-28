@@ -117,7 +117,6 @@ export default screenWords('Numbers', {
   'collectors.collect_short': 'Collect',
   'collectors.turn_on_short': 'Turn on',
   'collectors.turn_off_short': 'Turn off',
-  'collectors.products_count': { one: '1 product', other: '{count} products' },
   'collectors.lost_from': 'Days lost from {day}',
   'collectors.keeps_forever': 'Kept by the source',
   'collectors.state.healthy': 'Healthy',
@@ -129,6 +128,7 @@ export default screenWords('Numbers', {
   'collectors.needs.resume_connection': 'Resume',
   'collectors.needs.repair': 'Repair',
   'collectors.needs.turn_on': 'Turn on',
+  'collectors.open_session': 'Open session',
 
   // Rule for small numbers (15 §11.1, 18a §14 row 11)
   'rule.title': 'The rule for small numbers',
@@ -190,6 +190,8 @@ export default screenWords('Numbers', {
   'paid.country': 'Country code (optional)',
   'paid.language': 'Language (optional)',
   'paid.no_connection': 'No paid keyword data connection is available.',
+  'paid.estimated_cost': 'Estimated cost before confirming: {cost}',
+  'paid.estimated_cost_unknown': 'Cost estimate is not available from this provider yet.',
 
   // Record outcome dialog
   'value.title': 'Record an outcome',

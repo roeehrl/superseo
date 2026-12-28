@@ -94,8 +94,52 @@ const responseSchema = z
         ]),
       )
       .min(1),
+    usage: z
+      .object({
+        input_tokens: z.number().nonnegative().optional(),
+        output_tokens: z.number().nonnegative().optional(),
+        input_tokens_details: z
+          .object({ cached_tokens: z.number().nonnegative().optional() })
+          .loose()
+          .optional(),
+      })
+      .loose()
+      .optional(),
   })
   .loose();
+
+/** Dollars per 1M tokens (and micros per web_search call). Longest prefix wins when matching versioned model ids. */
+const tokenRates: readonly (readonly [prefix: string, input: number, cachedInput: number, output: number])[] =
+  [
+    ['gpt-4.1-nano', 0.1, 0.025, 0.4],
+    ['gpt-4.1-mini', 0.4, 0.1, 1.6],
+    ['gpt-4.1', 2, 0.5, 8],
+    ['gpt-4o-mini', 0.15, 0.075, 0.6],
+    ['gpt-4o', 2.5, 1.25, 10],
+    ['gpt-5-nano', 0.05, 0.005, 0.4],
+    ['gpt-5-mini', 0.25, 0.025, 2],
+    ['gpt-5', 1.25, 0.125, 10],
+  ];
+const defaultRate = tokenRates[2] as (typeof tokenRates)[number];
+const webSearchMicros = 10_000;
+
+function recordCost(context: ConnectorContext, body: z.infer<typeof responseSchema>): void {
+  const searches = body.output.filter((item) => item.type === 'web_search_call').length;
+  const usage = body.usage;
+  if (usage === undefined && searches === 0) return;
+  const [, inputRate, cachedRate, outputRate] =
+    tokenRates.find(([prefix]) => body.model === prefix || body.model.startsWith(`${prefix}-`)) ??
+    defaultRate;
+  const inputTokens = usage?.input_tokens ?? 0;
+  const cachedTokens = Math.min(inputTokens, usage?.input_tokens_details?.cached_tokens ?? 0);
+  const outputTokens = usage?.output_tokens ?? 0;
+  const micros =
+    (inputTokens - cachedTokens) * inputRate +
+    cachedTokens * cachedRate +
+    outputTokens * outputRate +
+    searches * webSearchMicros;
+  if (Number.isFinite(micros) && micros >= 0) context.cost(Math.round(micros));
+}
 
 const keyFingerprint = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 16);
 
@@ -162,6 +206,7 @@ async function ask(context: ConnectorContext, args: z.infer<typeof askArgs>) {
     timeout_ms: askTimeoutMs,
     answer: responseSchema,
   });
+  recordCost(context, body);
   return body;
 }
 

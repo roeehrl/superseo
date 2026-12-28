@@ -32,6 +32,9 @@ function AgentLogins() {
 
   const me = useRead('mcp.whoami', {}, { events: [] });
   const active = useReadPages('mcp.login_list', { state: 'active', limit: 200 }, { events: ['login.*'] });
+  const pastEnded = useReadPages('mcp.login_list', { state: 'ended', limit: 1 }, { events: ['login.*'] });
+  const pastExpired = useReadPages('mcp.login_list', { state: 'expired', limit: 1 }, { events: ['login.*'] });
+  const tokens = useReadPages('mcp.token_list', { limit: 1 }, { events: [] });
   // The title counts them, and the one that the address names may stand on any page.
   const areAll = useEveryPage(active);
   const lines = useRegistry();
@@ -55,7 +58,12 @@ function AgentLogins() {
   const organization = me.state === 'ready' ? me.data.organization.name : null;
   const isKnown = areAll && organization !== null;
   const title = useTitle(isKnown ? active.items : null, organization ?? '');
-  const isNone = isKnown && active.items.length === 0;
+  const isNone = areAll && active.items.length === 0;
+  const hasAnyPastOrTokens =
+    !isNone ||
+    (pastEnded.state === 'ready' && pastEnded.items.length > 0) ||
+    (pastExpired.state === 'ready' && pastExpired.items.length > 0) ||
+    (tokens.state === 'ready' && tokens.items.length > 0);
   const others = active.items.filter((login) => login !== chosen);
 
   return (
@@ -118,17 +126,21 @@ function AgentLogins() {
           <SectionHead index="03" title={t('agentLogins.connect.section')} />
         </>
       )}
-      <MainAside
-        width="wide"
-        aside={
-          <Stack>
-            <PastLogins shownAbove={isElsewhere ? params.login : null} />
-            <Tokens />
-          </Stack>
-        }
-      >
+      {hasAnyPastOrTokens ? (
+        <MainAside
+          width="wide"
+          aside={
+            <Stack>
+              <PastLogins shownAbove={isElsewhere ? params.login : null} />
+              <Tokens />
+            </Stack>
+          }
+        >
+          <Connect />
+        </MainAside>
+      ) : (
         <Connect />
-      </MainAside>
+      )}
     </Stack>
   );
 }

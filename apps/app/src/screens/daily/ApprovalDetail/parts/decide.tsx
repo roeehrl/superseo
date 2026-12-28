@@ -27,18 +27,28 @@ import { type Request, refresh, stateColour } from './request.ts';
 const { useRead, useAct, useForm, useGo } = screenHooks('ApprovalDetail');
 
 /** The yes. It is asked for once on the page, and pressed at the head of it or at its end. */
-export function useYes(request: Request) {
+export function useYes(request: Request, selectedPersonIds?: readonly string[]) {
   const { t } = useWords();
   const act = useAct('approval.give', { refresh: [...refresh] });
   const payload = readPayload(request.operation, request.payload);
+  const noneSelected = selectedPersonIds !== undefined && selectedPersonIds.length === 0;
   return {
     act,
-    input: { approval_id: request.id, fingerprint: request.payload_hash },
+    input: {
+      approval_id: request.id,
+      fingerprint: request.payload_hash,
+      ...(selectedPersonIds === undefined ? {} : { selected_person_ids: [...selectedPersonIds] }),
+    },
     label: t(request.proposed_standing === null ? 'approvalDetail.approve' : 'approvalDetail.approve_only'),
     done: t('approvalDetail.approved'),
     isToPay: payload.kind === 'plan' && payload.does === 'pay',
-    /** The approver rule leaves this person out. */
-    why: request.may_approve?.allowed === false ? (request.may_approve.why ?? undefined) : undefined,
+    /** The approver rule leaves this person out, or no person is ticked for new_person. */
+    why:
+      request.may_approve?.allowed === false
+        ? (request.may_approve.why ?? undefined)
+        : noneSelected
+          ? t('approvalDetail.recipients.none_selected')
+          : undefined,
   };
 }
 type Yes = ReturnType<typeof useYes>;

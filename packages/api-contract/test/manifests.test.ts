@@ -99,20 +99,17 @@ describe('parity checks 15 and 18', () => {
       ...contract.machinesB,
       ...Object.values(contract.recordMachines),
     ];
-    // Known Ch 21 doc mismatch: task.ts notes browser.act is called by the Operator (22 §3), not the supervisor.
-    const knownDocMismatch = new Set([
-      'Task.release_standing:browser.act',
-      'Task.handoff_while_sending:browser.act',
-    ]);
     const violations: string[] = [];
     for (const machine of allMachines) {
       for (const transition of machine.transitions) {
         const who = transition.who as readonly string[];
-        // Shared rows (e.g. ['member', 'supervisor']) union operations across all listed callers.
-        if (who.length !== 1 || who[0] !== 'supervisor') continue;
+        if (!who.includes('supervisor')) continue;
+        // On shared transitions with operator, browser.act belongs to operator (22 §3).
+        const operatorOwnsBrowserAct = who.includes('operator');
         const key = 'key' in transition ? String(transition.key) : transition.source;
         for (const op of transition.operations) {
-          if (!allowed.has(op) && !knownDocMismatch.has(`${machine.record}.${key}:${op}`)) {
+          if (operatorOwnsBrowserAct && op === 'browser.act') continue;
+          if (!allowed.has(op) && who.length === 1) {
             violations.push(`${machine.record}.${key}: ${op}`);
           }
         }

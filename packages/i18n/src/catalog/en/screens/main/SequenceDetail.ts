@@ -53,7 +53,9 @@ export default screenWords('SequenceDetail', {
   'banner.waiting': 'Waiting for approval before anything leaves. Editing this sequence cancels the request.',
   'banner.standing_paused':
     'Its standing approval is paused. No new emails leave under it until a person resumes it.',
+  'banner.standing_paused_trip': '{trip}: {says}',
   'banner.standing_ended': 'Its standing approval has ended. Unsent steps wait for a person.',
+  'banner.standing_reason': 'Reason: {reason}',
 
   // Sending plan chart
   'plan.title': 'The sending plan',
@@ -280,5 +282,7 @@ export default screenWords('SequenceDetail', {
   'start.blocked': 'Cannot start yet. Resolve the problems listed below before sending for release.',
   'start.fingerprint_changed': 'The preview changed while this dialog was open.',
   'start.fingerprint_refresh': 'Use latest preview',
+  'start.released_standing': 'Released under a standing approval.',
+  'start.queued_approval': 'Queued as an approval request.',
   'start.submit': 'Send for release',
 });

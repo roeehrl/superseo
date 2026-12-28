@@ -48,6 +48,8 @@ export default screenWords('Notifications', {
   'rules.nudges.hours': { one: '1 hour', other: '{count} hours' },
   'rules.event.standing.paused': 'Standing approval paused',
   'rules.event.mailbox.paused_itself': 'Mailbox paused automatically',
+  'rules.event.mailbox.health_warned': 'Mailbox sending warning',
+  'rules.event.linkedin.comments_check': 'Check LinkedIn post comments',
   'rules.event.sequence.paused_itself': 'Sequence paused automatically',
   'rules.event.handoff.opened': 'Browser session needs you',
   'rules.event.handoff.lapsed': 'Browser hand-off lapsed',

@@ -255,6 +255,7 @@ export async function makeSequence(
       note: given.note ?? null,
       created_by: ctx.who.membership_id,
       created_via_login_id: ctx.who.login_id,
+      created_by_agent: ctx.caller.kind === 'person_agent',
       created_run_id: writer.run_id,
     })
     .execute();
@@ -359,6 +360,13 @@ export async function changeSequence(
       { reason: 'The sequence was changed', keepsRecords: true },
     );
   }
+  const agentEdit =
+    ctx.caller.kind === 'person_agent'
+      ? {
+          created_by_agent: true,
+          ...(ctx.who.login_id === null ? {} : { created_via_login_id: ctx.who.login_id }),
+        }
+      : {};
   if (newSteps !== null) await writeSteps(ctx, row.id, held, newSteps, writer);
   if (returns) {
     await ctx.transition({
@@ -366,13 +374,13 @@ export async function changeSequence(
       id: row.id,
       from: [state],
       to: 'draft',
-      set: { ...set, approval_id: null, payload_hash: null, state_reason: returned },
+      set: { ...set, ...agentEdit, approval_id: null, payload_hash: null, state_reason: returned },
     });
   } else {
-    if (Object.keys(set).length > 0) {
+    if (Object.keys(set).length > 0 || Object.keys(agentEdit).length > 0) {
       await trx
         .updateTable('sequences')
-        .set(set as Updateable<Sequences>)
+        .set({ ...(set as Updateable<Sequences>), ...agentEdit })
         .where('org_id', '=', orgId)
         .where('id', '=', row.id)
         .execute();

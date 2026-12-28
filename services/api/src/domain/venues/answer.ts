@@ -13,7 +13,7 @@ import { localTime } from '../release/zone.ts';
 import { runOfProduct } from '../runs/of-product.ts';
 import { assertAccount, assertFree, createTask } from '../tasks_drafts/create.ts';
 import { changedTask } from '../tasks_drafts/tasks.ts';
-import { findEntry, isSame } from './entry.ts';
+import { findEntry, isSame, selfPromotionOf } from './entry.ts';
 import {
   type Conversation,
   findOpportunity,
@@ -144,6 +144,8 @@ async function planAnswer(ctx: ReadContext, row: Conversation, given: Given = {}
       'closed to answers',
       'The run that read the conversation says that nobody may answer.',
     );
+  if (selfPromotionOf(entry) === 'banned' && row.origin !== 'reply' && row.origin !== 'own')
+    throw refuse.guardrail('rulebook', `${entry.name} bans self-promotion.`);
   const account_id = await accountFor(ctx, row, given.account_id);
   if (account_id !== null)
     await assertAccount(ctx, account_id, await readPlace(ctx.trx, ctx.orgId, entry.id), {
@@ -160,14 +162,25 @@ async function planAnswer(ctx: ReadContext, row: Conversation, given: Given = {}
         slot,
       );
   }
-  // A stricter reading of the conversation counts, and a looser one changes nothing: the rulebook decides.
-  const route = given.route === 'by_hand' ? 'by_hand' : await routeFor(ctx, held, account_id);
-  const text_tier = route === 'browser' ? heldFor(held, account_id).text_tier : held.text_tier;
+  // Compute route and tier from per-account autopost before falling back to stricter caller readings, so
+  // base venue values passed by the Listener never suppress "Posts as you" (D60, 13 section 5.13).
+  const computedRoute = await routeFor(ctx, held, account_id);
+  const usesAutopost =
+    computedRoute === 'browser' &&
+    held.entry.verify_state !== 'unverified' &&
+    account_id !== null &&
+    held.posts_as.has(account_id);
+  const route = usesAutopost ? 'browser' : given.route === 'by_hand' ? 'by_hand' : computedRoute;
+  const baseTier = route === 'browser' ? heldFor(held, account_id).text_tier : held.text_tier;
   return {
     held,
     account_id,
     route,
-    text_tier: given.text_tier == null ? text_tier : stricterTier(text_tier, given.text_tier),
+    text_tier: usesAutopost
+      ? baseTier
+      : given.text_tier == null
+        ? baseTier
+        : stricterTier(baseTier, given.text_tier),
   };
 }
 
@@ -255,7 +268,9 @@ async function keepScore(
     .set({
       route: plan.route,
       text_tier: plan.text_tier,
-      ...(asked.kind === undefined ? {} : { kind: asked.kind }),
+      ...(asked.kind === undefined || (row.origin === 'own' && row.kind === 'issue')
+        ? {}
+        : { kind: asked.kind }),
       ...(asked.fit === undefined
         ? {}
         : {

@@ -254,6 +254,16 @@ export interface SourceRow {
   readonly connection_id: string;
 }
 
+export interface OverdueExperimentRow {
+  readonly id: string;
+  readonly product_id: string;
+  readonly store: string;
+  readonly venue_id: string | null;
+  readonly task_id: string;
+  readonly owner_id: string | null;
+  readonly read_after: string;
+}
+
 export interface Rows {
   readonly now: Date;
   readonly time_zone: string;
@@ -276,4 +286,6 @@ export interface Rows {
   readonly sources: readonly SourceRow[];
   /** The connection of each `product_sources` row, by its id. */
   readonly listing_connections: ReadonlyMap<string, string>;
+  /** Overdue running store experiments with a pending `stores.experiment_read` task. */
+  readonly overdue_experiments: readonly OverdueExperimentRow[];
 }

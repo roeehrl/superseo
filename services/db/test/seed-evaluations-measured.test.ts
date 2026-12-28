@@ -240,8 +240,6 @@ async function fitAfterCheck(one: EvaluationCase, missing_fact: string | null): 
           fact_ids: [facts[0]?.id],
           missing_fact,
           says_no_vendors: false,
-          route: null,
-          text_tier: null,
         },
       ],
     },

@@ -358,6 +358,36 @@ describe('an opt-out', () => {
       did: { do_not_contact: [], sequence_paused: false },
     });
   });
+
+  test.each(['not_now', 'interested', null, 'out_of_office'] as const)(
+    'a complaint with kind %s suppresses both the lead email and reply sender without holding',
+    async (kind) => {
+      const one = await written(app, pad, world);
+      const message = await reply(app, one, 'I will report you for spam', {
+        from_address: 'angry.alias@home.example',
+      });
+      const answer = await (await sorter()).ok('thread.kind_set', {
+        thread_id: one.thread.id,
+        message_id: message.id,
+        kind,
+        is_complaint: true,
+        confidence: 0.95,
+      } as never);
+      expect(answer.did).toMatchObject({
+        do_not_contact: [one.email, 'angry.alias@home.example'],
+        held_until: null,
+        sequence_paused: true,
+      });
+      expect(await app.find('sequence_enrollments', one.enrollment.id)).toMatchObject({
+        stopped_reason: 'suppressed',
+      });
+      const { items } = await app.as.member.ok('suppression.list', { limit: 200 });
+      expect(items.find(({ value }) => value === one.email)).toMatchObject({ source: 'complaint' });
+      expect(items.find(({ value }) => value === 'angry.alias@home.example')).toMatchObject({
+        source: 'complaint',
+      });
+    },
+  );
 });
 
 describe('a bounce', () => {

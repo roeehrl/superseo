@@ -41,9 +41,9 @@ export default screenWords('Instructions', {
   'prompt.layer_name.5': 'Product',
   'prompt.layer_name.6': 'Campaign',
   'prompt.layer_name.7': 'Role',
-  'prompt.layer_name.8': 'Knowledge',
-  'prompt.layer_name.9': 'Memory',
-  'prompt.layer_name.10': 'Current run',
+  'prompt.layer_name.8': 'The job',
+  'prompt.layer_name.9': 'Reference data',
+  'prompt.layer_name.10': 'Text from outside',
   'prompt.layer_name.11': 'Closing rules',
 
   // Editor (instruction.save)

@@ -141,6 +141,22 @@ export async function skipRetried(ctx: WriteContext, enrollmentId: string, why: 
   }
 }
 
+const touchLastWritten = async (ctx: WriteContext, enrollmentId: string) => {
+  const row = await ctx.trx
+    .selectFrom('sequence_enrollments')
+    .select('lead_person_id')
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', enrollmentId)
+    .executeTakeFirst();
+  if (row === undefined) return;
+  await ctx.trx
+    .updateTable('lead_people')
+    .set({ last_written_at: ctx.now })
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', row.lead_person_id)
+    .execute();
+};
+
 /** Ends one person for good, and the sequence with them when they were the last. */
 export async function stopPerson(
   ctx: WriteContext,
@@ -150,6 +166,7 @@ export async function stopPerson(
 ): Promise<void> {
   await stopPeople(deskOf(ctx), [enrollment.id], reason, why);
   await skipRetried(ctx, enrollment.id, why);
+  await touchLastWritten(ctx, enrollment.id);
   await finishWhenOver(ctx, sequence.id);
 }
 
@@ -226,8 +243,10 @@ async function finish(ctx: WriteContext, sequenceId: string): Promise<void> {
 }
 
 /** The wait after a step is over, or the last day came: who had every step is done. */
-export const done = (ctx: WriteContext, enrollmentId: string) =>
-  follow(deskOf(ctx), 'sequence_enrollments', enrollmentId, { from: ['waiting'], to: 'done' });
+export const done = async (ctx: WriteContext, enrollmentId: string) => {
+  await follow(deskOf(ctx), 'sequence_enrollments', enrollmentId, { from: ['waiting'], to: 'done' });
+  await touchLastWritten(ctx, enrollmentId);
+};
 
 /** Its last day passed: what was not sent is cancelled for good, and the sequence is finished. */
 export async function endSequence(ctx: WriteContext, sequenceId: string): Promise<void> {
@@ -260,6 +279,7 @@ export async function endSequence(ctx: WriteContext, sequenceId: string): Promis
     }
     await stopPeople(deskOf(ctx), [id], 'not_after', why);
     await skipRetried(ctx, id, why);
+    await touchLastWritten(ctx, id);
   }
   await finish(ctx, sequenceId);
 }

@@ -129,10 +129,10 @@ export default defineAgentType({
         const isBetweenTwo =
           between.length === 2 && between.includes('interested') && between.includes('not_now');
         if (kind === null && isBetweenTwo && !rest.is_complaint && !rest.is_hostile) {
-          const { choice } = await kit.judge('unsure_reply', {
-            text: 'The words of the reply that decide it:',
-            quotes: [rest.words],
-          });
+          const { choice } = await kit.judge(
+            'unsure_reply',
+            `Between interested and not_now. Confidence: ${rest.confidence}. Detail: ${rest.detail ?? 'none'}. Complaint: ${rest.is_complaint}. Hostile: ${rest.is_hostile}.`,
+          );
           kind = choice === 'Interested' ? 'interested' : choice === 'Not now' ? 'not_now' : null;
         }
         // An empty kind makes the thread "Needs your reading". The fixed action of a kind is the operation's own.

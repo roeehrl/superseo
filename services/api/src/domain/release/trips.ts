@@ -116,10 +116,10 @@ export async function standingOnFacts(desk: Desk, factIds: readonly string[]): P
     where exists (select from approvals a
         join draft_versions v on v.org_id = a.org_id and v.id = a.draft_version_id
         where a.org_id = s.org_id and (a.standing_approval_id = s.id or a.held_under_id = s.id)
-          and v.facts_used @> holds.cited)
+          and (v.facts_used @> holds.cited or v.author_kind <> 'platform_agent'))
       or exists (select from jsonb_array_elements(s.examples) e
         join draft_versions v on v.org_id = s.org_id and v.id = (e->>'draft_version_id')::uuid
-        where v.facts_used @> holds.cited)
+        where v.facts_used @> holds.cited or v.author_kind <> 'platform_agent')
     order by s.created_at, s.id`.execute(desk.trx);
   return rows;
 }

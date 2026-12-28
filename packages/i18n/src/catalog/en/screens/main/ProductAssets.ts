@@ -183,4 +183,6 @@ export default screenWords('ProductAssets', {
   'work.empty': 'Every asset is current.',
   'work.plan_item': 'Plan item: {title}',
   'work.no_plan': 'No open plan item linked.',
+  'archived.title': 'This product is archived',
+  'archived.about': 'Assets are read-only while archived. Restore the product above to upload or edit.',
 });

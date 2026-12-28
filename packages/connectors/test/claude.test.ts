@@ -143,14 +143,18 @@ function runWith(fetch: typeof globalThis.fetch, cred: Record<string, unknown> =
     connector,
     { orgId: 'a0000000-0000-4000-8000-000000000000', credential: cred },
   );
-  return <Result>(work: (context: typeof made.context) => Promise<Result>) =>
-    drive(clock, work(made.context));
+  return {
+    made,
+    run: <Result>(work: (context: typeof made.context) => Promise<Result>) =>
+      drive(clock, work(made.context)),
+  };
 }
 
 describe('claude edge cases', () => {
-  test('sets x-api-key and anthropic-version headers', async () => {
+  test('sets x-api-key and anthropic-version headers and records cost in micros', async () => {
     const played = replay(askRecording('verify headers'));
-    const result = await runWith(played.fetch)((context) =>
+    const { made, run } = runWith(played.fetch);
+    const result = await run((context) =>
       connector.reads.ask?.run(context, {
         prompt: 'best software to check architectural drawings',
         country: 'US',
@@ -160,6 +164,8 @@ describe('claude edge cases', () => {
     expect(result).toEqual(askResponse);
     expect(played.asked[0]?.headers.get('x-api-key')).toBe(apiKey);
     expect(played.asked[0]?.headers.get('anthropic-version')).toBe('2023-06-01');
+    // 180 input * $2/1M + 60 output * $10/1M + 1 web_search * $0.01 = 10,960 micros.
+    expect(made.cost()).toBe(10_960);
     expect(played.left()).toEqual([]);
   });
 
@@ -177,10 +183,34 @@ describe('claude edge cases', () => {
       ],
     };
     const fetch = (async () => Response.json(withToolError)) as typeof globalThis.fetch;
-    const result = await runWith(fetch)((context) =>
+    const result = await runWith(fetch).run((context) =>
       connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
     );
     expect(result).toEqual(withToolError);
+  });
+
+  test('prefers usage.server_tool_use.web_search_requests and skips cost when usage and searches are absent', async () => {
+    const withCount = {
+      model: 'claude-sonnet-5-6',
+      content: [{ type: 'text', text: 'Answer.' }],
+      usage: { input_tokens: 100, output_tokens: 50, server_tool_use: { web_search_requests: 2 } },
+    };
+    const first = runWith((async () => Response.json(withCount)) as typeof globalThis.fetch);
+    await first.run((context) =>
+      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
+    );
+    // 100 * 2 + 50 * 10 + 2 * 10,000 = 20,700 micros.
+    expect(first.made.cost()).toBe(20_700);
+
+    const second = runWith((async () =>
+      Response.json({
+        model: 'claude-sonnet-5-6',
+        content: [{ type: 'text', text: 'Answer.' }],
+      })) as typeof globalThis.fetch);
+    await second.run((context) =>
+      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
+    );
+    expect(second.made.cost()).toBeNull();
   });
 
   test.each([
@@ -203,9 +233,9 @@ describe('claude edge cases', () => {
   ] as const)('maps HTTP %i error to %s without leaking key', async (status, body, expectedKind) => {
     const fetch = (async () =>
       Response.json(body, { status, headers: { 'retry-after': '120' } })) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe(expectedKind);
     expect((error as ConnectorError).message).not.toContain(apiKey);
@@ -214,16 +244,16 @@ describe('claude edge cases', () => {
   test('rejects empty content array as unexpected_answer', async () => {
     const fetch = (async () =>
       Response.json({ model: 'claude-sonnet-5-6', content: [] })) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe('unexpected_answer');
   });
 
   test('external_id hashes api_key instead of exposing it', async () => {
     const played = replay(modelsRecording('connect hash'));
-    const grant = await runWith(played.fetch)((context) =>
+    const grant = await runWith(played.fetch).run((context) =>
       connector.connect.kind === 'key'
         ? connector.connect.accept(context, { values: { api_key: apiKey }, can_write: false })
         : Promise.reject(new Error('Expected key connect')),

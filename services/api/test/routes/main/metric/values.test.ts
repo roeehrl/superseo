@@ -820,6 +820,57 @@ describe('shares of AI answers', () => {
       not_compared_because: 'engine_release',
     });
   }, 60_000);
+
+  test('auto-splits cloud and runner answers instead of pooling them', async () => {
+    const { buildPromptSet, buildSampleRound } = await import('@superseo/testing/builders/search_answers');
+    const product = await oldProduct(app);
+    const asked = await prompts(app, product.id, 1);
+    const set = await buildPromptSet(app.build, {
+      org_id,
+      product_id: product.id,
+      setting: { set: app.build.next() },
+    });
+    const round = await buildSampleRound(app.build, {
+      org_id,
+      product_id: product.id,
+      prompt_set_id: set.id,
+    });
+    const at = new Date('2027-01-05T10:00:00Z');
+    for (const [place, hits] of [
+      ['cloud', 6],
+      ['runner', 2],
+    ] as const) {
+      for (let i = 0; i < 8; i += 1) {
+        await app.build.row('samples', {
+          org_id,
+          product_id: product.id,
+          kind: 'ai_answer',
+          state: 'ok',
+          engine: 'chatgpt',
+          interface: 'consumer',
+          prompt_id: asked[0]?.id ?? '',
+          round_id: round.id,
+          run_no: i + 1 + (place === 'runner' ? 8 : 0),
+          in_headline: true,
+          named: i < hits,
+          named_first: false,
+          reader_version: 'v1',
+          setting: { country: 'US', place },
+          asked_at: at,
+          sampled_at: at,
+        });
+      }
+    }
+    const read = await app.as.viewer.ok('metric.query', {
+      product_id: product.id,
+      metrics: ['answers.named'],
+    });
+    expect(read.items).toHaveLength(2);
+    expect(read.items.map((item) => [item.dimensions.place, item.count, item.base])).toEqual([
+      ['cloud', 6, 8],
+      ['runner', 2, 8],
+    ]);
+  });
 });
 
 describe('metric.query', () => {
@@ -1069,6 +1120,126 @@ describe('metric.lineage', () => {
     });
     expect(share.records).toHaveLength(8);
     expect(share.records.filter(({ value }) => value === 1)).toHaveLength(3);
+  });
+
+  test('keeps answer lineage cells split by country and place, and includes pass-1 matches in answers.named', async () => {
+    const { buildPromptSet, buildSampleRound } = await import('@superseo/testing/builders/search_answers');
+    const product = await oldProduct(app);
+    const [promptRow] = await prompts(app, product.id, 1);
+    const promptId = promptRow?.id ?? '';
+    const set = await buildPromptSet(app.build, {
+      org_id,
+      product_id: product.id,
+      setting: { set: app.build.next() },
+    });
+    const round = await buildSampleRound(app.build, {
+      org_id,
+      product_id: product.id,
+      prompt_set_id: set.id,
+    });
+    const day = new Date('2027-01-05T12:00:00Z');
+    const makeSample = (place: string, country: string, named: boolean, pass2: boolean) =>
+      buildSample(app.build, {
+        org_id,
+        product_id: product.id,
+        prompt_id: promptId,
+        round_id: round.id,
+        kind: 'ai_answer',
+        engine: 'claude',
+        state: 'ok',
+        in_headline: true,
+        interface: 'consumer',
+        setting: JSON.stringify({ country, place, language: 'en' }),
+        sampled_at: day,
+        named,
+        named_first: pass2 ? named : null,
+        reader_version: pass2 ? 'v1' : null,
+      });
+
+    // 4 cloud + 4 runner on the same prompt/engine/country: each place cell is thin (< 6), never merged into 8.
+    const thinProduct = await oldProduct(app);
+    const [thinPromptRow] = await prompts(app, thinProduct.id, 1);
+    const thinPrompt = thinPromptRow?.id ?? '';
+    const thinSet = await buildPromptSet(app.build, {
+      org_id,
+      product_id: thinProduct.id,
+      setting: { set: app.build.next() },
+    });
+    const thinRound = await buildSampleRound(app.build, {
+      org_id,
+      product_id: thinProduct.id,
+      prompt_set_id: thinSet.id,
+    });
+    for (const place of ['cloud', 'runner']) {
+      for (let i = 0; i < 4; i += 1) {
+        await buildSample(app.build, {
+          org_id,
+          product_id: thinProduct.id,
+          prompt_id: thinPrompt,
+          round_id: thinRound.id,
+          kind: 'ai_answer',
+          engine: 'claude',
+          state: 'ok',
+          in_headline: true,
+          interface: 'consumer',
+          setting: JSON.stringify({ country: 'US', place, language: 'en' }),
+          sampled_at: day,
+          named: true,
+          named_first: true,
+          reader_version: 'v1',
+        });
+      }
+    }
+    // Without place, metric.lineage refuses to pool cloud and runner.
+    await expect(
+      app.as.viewer.refused('metric.lineage', { metric: 'answers.named', product_id: thinProduct.id }),
+    ).resolves.toMatchObject({ reason: 'invalid', field: 'dimensions' });
+    // Each place cell has only 4 runs (< 6), so neither returns samples.
+    for (const place of ['cloud', 'runner']) {
+      const thinLineage = await app.as.viewer.ok('metric.lineage', {
+        metric: 'answers.named',
+        product_id: thinProduct.id,
+        dimensions: { country: 'US', place },
+      });
+      expect(thinLineage.records).toEqual([]);
+    }
+
+    // 6 cloud (2 without pass 2) + 6 runner (different country DE): querying US/cloud returns only those 6.
+    for (let i = 0; i < 6; i += 1) await makeSample('cloud', 'US', i < 3, i < 4);
+    for (let i = 0; i < 6; i += 1) await makeSample('runner', 'DE', i < 5, true);
+
+    const cloudNamed = await app.as.viewer.ok('metric.lineage', {
+      metric: 'answers.named',
+      product_id: product.id,
+      dimensions: { country: 'US', place: 'cloud' },
+    });
+    expect(cloudNamed.records).toHaveLength(6);
+    expect(cloudNamed.records.filter(({ value }) => value === 1)).toHaveLength(3);
+    expect(
+      cloudNamed.records.every(
+        ({ dimensions }) => dimensions.country === 'US' && dimensions.place === 'cloud',
+      ),
+    ).toBe(true);
+
+    // answers.named_first requires pass 2, leaving only 4 cloud samples (thin < 6).
+    const cloudFirst = await app.as.viewer.ok('metric.lineage', {
+      metric: 'answers.named_first',
+      product_id: product.id,
+      dimensions: { country: 'US', place: 'cloud' },
+    });
+    expect(cloudFirst.records).toEqual([]);
+
+    const runnerNamed = await app.as.viewer.ok('metric.lineage', {
+      metric: 'answers.named',
+      product_id: product.id,
+      dimensions: { country: 'DE', place: 'runner' },
+    });
+    expect(runnerNamed.records).toHaveLength(6);
+    expect(
+      runnerNamed.records.every(
+        ({ dimensions }) => dimensions.country === 'DE' && dimensions.place === 'runner',
+      ),
+    ).toBe(true);
   });
 
   test('refuses a reference that is none, one that comes with a window, and a number of no product', async () => {

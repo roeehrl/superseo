@@ -72,6 +72,6 @@ export default defineAgentType({
       notProviders: writer === null ? [] : [writer],
     };
   },
-  phases: () => [{ task: 'reviewer.check', tools: 'none', result: 'review' }],
+  phases: () => [{ task: 'reviewer.check', tools: 'none', result: 'review', mayShadow: true }],
   results: { review: resultOf({ schema: reviewSchema }) },
 });

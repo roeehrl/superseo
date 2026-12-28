@@ -158,6 +158,12 @@ export default screenWords('Onboard4Plan', {
   'footer.totals': '{accepted} accepted · {disputed} disputed · {open} open',
   'footer.note':
     'Accepting starts nothing outward. Each post, email, and pull request waits for its own approval unless you give a standing approval in step 5.',
+  'planning.title': 'The Planner is building the first plan',
+  'planning.will_tell': 'You will be told when the plan is ready to review.',
+  'planning.open_run': 'Open run',
+  'planning.state': 'Planner run: {state}',
+  'planning.replan': 'Plan again',
+  'items.playbook': 'Playbook {key} v{version}',
   not_found: 'This product could not be found.',
   back_products: 'Back to Products',
 });

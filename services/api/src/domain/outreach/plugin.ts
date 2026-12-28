@@ -100,7 +100,10 @@ async function languageOf(trx: Trx, { org_id, address }: Token): Promise<string 
 
 /** What the functions that a sorted reply uses take of their context. The platform is the caller here. */
 const contextOf = ({ call, trx, orgId, now }: Act): WriteContext =>
-  ({ trx, orgId, now, port: call }) as Pick<WriteContext, 'trx' | 'orgId' | 'now' | 'port'> as WriteContext;
+  ({ trx, orgId, now, port: call, emit: call.emit }) as Pick<
+    WriteContext,
+    'trx' | 'orgId' | 'now' | 'port' | 'emit'
+  > as WriteContext;
 
 const message: Sorted = { reply_kind: null, reply_detail: null, is_complaint: false };
 const optOutMessage: Sorted = { ...message, reply_kind: 'unsubscribe' };

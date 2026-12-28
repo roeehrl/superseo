@@ -61,6 +61,16 @@ conforms('main', 'sample', () => app, {
       sample_id: (await answer(app, product.id, { prompt_id: ids[0] ?? '', round_id: round.id })).id,
     };
   },
+  'sample.verdict_set': async (app) => {
+    const { product, set, ids } = await released(app);
+    const round = await closedRound(app, set, 3);
+    return {
+      sample_id: (await answer(app, product.id, { prompt_id: ids[0] ?? '', round_id: round.id })).id,
+      named: true,
+      named_first: false,
+      note: 'Verified by hand',
+    };
+  },
   'sample.share': product,
   'sample.source_list': product,
   'sample.source_get': source,

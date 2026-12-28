@@ -188,6 +188,39 @@ const makers: Record<string, () => Promise<Told>> = {
     const { id } = await mailbox({ state: 'paused_itself', state_reason: 'bounce_rate' });
     return { kind: 'mailbox', id, state: 'paused_itself', says: 'codonic.dev' };
   },
+  'mailbox.health_warned': async () => {
+    const { id } = await mailbox({ state: 'sending', state_reason: null });
+    return {
+      kind: 'mailbox',
+      id,
+      state: 'sending',
+      params: { level: 1, reason: '1 hard bounce in a day' },
+      says: 'codonic.dev',
+    };
+  },
+  'linkedin.comments_check': async () => {
+    const { org_id, product, place, account, build } = world;
+    const linkedin = await build.row('venues', {
+      network: 'linkedin',
+      name: 'LinkedIn',
+      url: 'https://www.linkedin.com',
+      hosts: ['linkedin.com'],
+    });
+    const made = await build.row('placements', {
+      org_id,
+      product_id: product.id,
+      venue_id: linkedin.id ?? place.id,
+      account_id: account.id,
+      url: `https://www.linkedin.com/posts/${build.next()}`,
+      route: 'by_hand',
+      posted_by_kind: 'person',
+      posted_at: build.at(),
+      state: 'live',
+      verified_by: 'person',
+      live_verified_at: build.at(),
+    });
+    return { kind: 'placement', id: made.id, state: 'live', says: 'LinkedIn' };
+  },
   'mailbox.access_lost': async () => {
     const { id } = await mailbox({ state: 'reconnect_needed' });
     return { kind: 'mailbox', id, state: 'reconnect_needed', says: 'codonic.dev' };

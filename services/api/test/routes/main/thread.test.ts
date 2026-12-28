@@ -91,6 +91,8 @@ describe('thread.list', () => {
         handled: 1,
         closed: 0,
       },
+      complaint: 0,
+      hostile: 0,
     });
     const only = async (input: object) => (await list(input)).items.map(({ id }) => id);
     expect(await only({ kinds: ['unsubscribe'] })).toEqual([ids[0]]);

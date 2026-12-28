@@ -8,14 +8,14 @@
     "answer": "{\"items\":[{\"item_id\":\"b1a70000-0003-4000-8000-000000000009\",\"audience_id\":null,\"venue_id\":\"e7000000-0000-4000-8000-b9ea720c2da5\",\"route\":\"api\",\"text_tier\":\"assisted_draft\",\"standing_kind\":\"post_api\",\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-47ef2502e7b6\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[],\"lead_time_days\":0,\"effort_minutes\":10,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":false,\"after\":[],\"open_question\":null,\"title\":\"A post for 0.9 on Bluesky\",\"detail\":\"Announce release 0.9 on the project's own account there.\",\"surface\":\"communities\",\"reasoning\":\"The person wants no more posts on Mastodon. Bluesky offers an official way to post, and the account is in good standing.\",\"how_we_will_know\":\"Visits by the tagged link of the post.\"},{\"item_id\":null,\"audience_id\":null,\"venue_id\":\"e7000000-0000-4000-8000-e3e3ce5f6ffe\",\"route\":\"api\",\"text_tier\":\"assisted_draft\",\"standing_kind\":\"post_api\",\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-47ef2502e7b6\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[],\"lead_time_days\":0,\"effort_minutes\":10,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":false,\"after\":[],\"open_question\":null,\"title\":\"A question to the followers on Mastodon\",\"detail\":\"Ask on Mastodon what people want from 0.9.\",\"surface\":\"communities\",\"reasoning\":\"The person wants no more posts on Mastodon. Bluesky offers an official way to post, and the account is in good standing.\",\"how_we_will_know\":\"Visits by the tagged link of the post.\"}],\"withdrawn\":[],\"left_out\":[],\"research_needed\":[]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

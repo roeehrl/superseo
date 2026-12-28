@@ -45,6 +45,18 @@
             }
           },
           {
+            "name": "is_complaint",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          {
+            "name": "is_hostile",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          {
             "name": "states",
             "in": "query",
             "required": false,
@@ -690,7 +702,9 @@
                                     "closed"
                                   ],
                                   "additionalProperties": false
-                                }
+                                },
+                                "complaint": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "hostile": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                               },
                               "required": ["all", "by_kind", "not_sorted", "by_state"],
                               "additionalProperties": false

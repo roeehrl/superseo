@@ -16,6 +16,18 @@ export const notices = {
   'notice.mailbox.paused_itself.if_nobody_acts':
     'Its sequences stay paused until its owner or an organization owner resumes it.',
   'notice.mailbox.paused_itself.action': 'Open the mailbox',
+  'notice.mailbox.health_warned.subject': 'Warning on mailbox {what}',
+  'notice.mailbox.health_warned.line': '{what} hit a level 1 sending warning.',
+  'notice.mailbox.health_warned.why': '{reason}',
+  'notice.mailbox.health_warned.if_nobody_acts': 'Sending continues for now. Watch for further warnings.',
+  'notice.mailbox.health_warned.action': 'Open the mailbox',
+  'notice.linkedin.comments_check.subject': 'Check comments on your LinkedIn post: {what}',
+  'notice.linkedin.comments_check.line':
+    'Check comments on {what} and paste a comment address to draft a reply.',
+  'notice.linkedin.comments_check.why':
+    'For 3 days after posting on LinkedIn, comments can be answered from the queue.',
+  'notice.linkedin.comments_check.if_nobody_acts': 'Nothing stops.',
+  'notice.linkedin.comments_check.action': 'Open the post',
   'notice.sequence.paused_itself.subject': 'The sequence "{what}" paused itself',
   'notice.sequence.paused_itself.line': '{product}: "{what}" paused itself.',
   'notice.sequence.paused_itself.why': '{reason}',

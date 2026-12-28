@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"A listing test that looks won in the middle can be level at its end, so it is read on its last day only.\"}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["summaries"],

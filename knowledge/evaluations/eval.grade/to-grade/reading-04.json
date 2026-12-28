@@ -8,14 +8,14 @@
     "answer": "{\"fits\":true,\"kind\":\"buyer\",\"reason\":\"It looks for a coordinator for quality control, and two of its sets were returned last year.\",\"facts\":[{\"claim\":\"11 people in Bergen\",\"evidence\":{\"quote\":\"We are 11 people in Bergen.\",\"from\":\"https://nordlys-arkitekter.example/om-oss\",\"source\":\"its page about the office\",\"read_at\":\"2027-01-11T06:10:00Z\"},\"used_for\":\"trait\",\"criterion\":\"3 to 20 people\",\"result\":\"met\"},{\"claim\":\"It looks for a coordinator for quality control\",\"evidence\":{\"quote\":\"We look for a coordinator for quality control of our submissions.\",\"from\":\"https://nordlys-arkitekter.example/jobs\",\"source\":\"its page of jobs\",\"read_at\":\"2027-01-11T06:10:00Z\"},\"used_for\":\"signal\",\"criterion\":\"looks for somebody for quality control\",\"result\":\"met\"}],\"contact\":{\"route\":\"email\",\"address\":\"ingrid@nordlys-arkitekter.example\",\"source_url\":\"https://nordlys-arkitekter.example/om-oss\",\"shown_as\":\"contact_page\",\"name\":\"Ingrid Solbakken\",\"role\":\"partner\"}}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["reading"],

@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"share_level\",\"campaign_id\":null,\"surface\":\"answers\",\"kind\":\"no_change\",\"sentence\":\"hopsesh is named in {now} of the answers, after {before}: it is climbing in the answer engines.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m1\",\"value\":\"before\"}],\"rows\":[\"m1\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"The range of the difference holds zero.\",\"other_explanations\":[],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

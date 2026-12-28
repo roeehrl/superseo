@@ -64,6 +64,10 @@ const read = (site: Site) => readCrawl(world.app.main.api.ports.files, org_id, s
 const fetchedSince = (from: number, site: Site) =>
   world.browser.fetched.slice(from).map((url) => url.replace(site.origin, ''));
 
+const self = (site: Site, path: string) => ({
+  head: `<link rel="canonical" href="${site.at(path)}">`,
+});
+
 /** A home page, a price page that no sitemap names, and two guides that only the sitemap names. */
 async function smallSite() {
   const site = await world.site();
@@ -73,10 +77,13 @@ async function smallSite() {
     sitemap([site.at('/')], [site.at('/guides/one'), '2027-01-02'], [site.at('/guides/two')]),
     { content_type: 'application/xml' },
   );
-  site.serve('/', html('Pad', `${words('Home')}<a href="/private/x">x</a><a href="/file.pdf">pdf</a>`));
+  site.serve(
+    '/',
+    html('Pad', `${words('Home')}<a href="/private/x">x</a><a href="/file.pdf">pdf</a>`, self(site, '/')),
+  );
   site.serve('/pricing', html('Prices', words('Price')));
-  site.serve('/guides/one', html('One', words('First')));
-  site.serve('/guides/two', html('Two', words('Second')));
+  site.serve('/guides/one', html('One', words('First'), self(site, '/guides/one')));
+  site.serve('/guides/two', html('Two', words('Second'), self(site, '/guides/two')));
   return site;
 }
 
@@ -259,6 +266,7 @@ describe('the days after', () => {
       html(
         'Pad',
         `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+        self(site, '/'),
       ),
     );
     await toTheEnd(site);
@@ -285,8 +293,8 @@ describe('the days after', () => {
       ),
       { content_type: 'application/xml' },
     );
-    site.serve('/guides/one', html('One', words('Rewritten')));
-    site.serve('/guides/three', html('Three', words('Third')));
+    site.serve('/guides/one', html('One', words('Rewritten'), self(site, '/guides/one')));
+    site.serve('/guides/three', html('Three', words('Third'), self(site, '/guides/three')));
     const from = world.browser.fetched.length;
     await later(minute * 60);
     expect(await toTheEnd(site)).toMatchObject([{ outcome: 'done' }]);
@@ -385,8 +393,10 @@ describe('the crawl of the next week', () => {
       html(
         'Pad',
         `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+        self(site, '/'),
       ),
     );
+    site.serve('/pricing', html('Prices', words('Price'), self(site, '/pricing')));
     await toTheEnd(site);
     site.gone('/guides/one', 410);
     world.browser.serve(
@@ -403,7 +413,7 @@ describe('the crawl of the next week', () => {
     expect(first).toMatchObject({ outcome: 'waits' });
     expect((await rowsOf(site)).get('/guides/one')?.state).toBe('new');
     // One of the two is back an hour later.
-    site.serve('/guides/one', html('One', words('First')));
+    site.serve('/guides/one', html('One', words('First'), self(site, '/guides/one')));
     await later(60 * minute);
     expect(await world.work(kind)).toMatchObject([{ outcome: 'done' }]);
     const rows = await rowsOf(site);
@@ -465,6 +475,7 @@ describe('the crawl of the next week', () => {
       html(
         'Pad',
         `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+        self(site, '/'),
       ),
     );
     await toTheEnd(site);
@@ -484,7 +495,7 @@ describe('the crawl of the next week', () => {
     expect(rows.get('/pricing')).toMatchObject({ state: 'needs_refresh', kind: 'product' });
     expect(rows.get('/guides/two')?.state).toBe('ok');
     expect(rows.get('/')?.state).toBe('ok');
-    site.serve('/guides/one', html('One', words('Rewritten')));
+    site.serve('/guides/one', html('One', words('Rewritten'), self(site, '/guides/one')));
     await later(7 * day);
     await toTheEnd(site);
     expect((await rowsOf(site)).get('/guides/one')).toMatchObject({ state: 'ok', state_reason: '' });
@@ -1089,7 +1100,9 @@ describe('crawlFindings integration', () => {
     }>`
       select "check", result, state, template from audit_findings
       where product_id = ${site.product_id} order by "check", template`);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ check: 'size', result: 'fail', state: 'open' });
+    expect(rows).toEqual([
+      { check: 'redirects', result: 'pass', state: 'open', template: 'https://www.example.com/page/' },
+      { check: 'size', result: 'fail', state: 'open', template: 'https://www.example.com/page/' },
+    ]);
   });
 });

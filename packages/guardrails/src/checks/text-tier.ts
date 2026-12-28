@@ -12,12 +12,15 @@ import { distanceFrom } from '../text/measure.ts';
  */
 export function tierOf(
   input: Pick<CheckInput, 'venue' | 'override'> & {
-    readonly draft?: Pick<CheckInput['draft'], 'is_reply' | 'in_own_channel_thread'>;
+    readonly draft?: Pick<CheckInput['draft'], 'is_reply' | 'in_own_channel_thread'> & {
+      readonly route?: CheckInput['draft']['route'];
+    };
     readonly account?: Pick<NonNullable<CheckInput['account']>, 'is_brand_account'> | null;
   },
 ): TextTier {
   const { venue, override } = input;
-  if (override.autopost) return 'draft_ok';
+  if (override.autopost && input.draft?.route !== 'by_hand' && venue.verify_state !== 'unverified')
+    return 'draft_ok';
   const onOwnChannel =
     venue.own_channel_tier != null &&
     input.account?.is_brand_account === true &&

@@ -8,14 +8,14 @@
     "answer": "Jonas wrote on Monday 11 January at 16:40. He asks whether MrFix reads IFC as well or only PDF, and says that they are twelve and work in several tools. Our fact sheet names PDF only, so an answer cannot promise IFC.\n\nHe also asks for the names of the other studios we wrote to. I would not send those."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

@@ -41,10 +41,10 @@ and required role are read from the route table when the server starts (G3).
 | `name` | `group.verb`, such as `draft.save` or `outreach.sequence_start` |
 | `effect` | `READ`, `WRITE` or `DANGER` |
 | `sentence` | One sentence an agent can choose by |
-| `release` | `none`, `confirm` or `person` (§3). Derived from the effect unless the line says `person` |
+| `release` | `none`, `confirm`, `person` or `by_state` (§3). Derived from the effect unless the line says `person` or `by_state` |
 | `agents` | `yes`, or `never` with the screen where the person does it (§4) |
-| `show` | The screen and parameters where the work and its result are seen (§11) |
-| `subject` | The observability subject the answer belongs to, if any ([05-apps.md](05-apps.md) §4) |
+| `show` | On the operation contract: the screen and parameters where the work and its result are seen (§11) |
+| `subjects` | On the operation contract: the observability subjects the answer belongs to, if any ([05-apps.md](05-apps.md) §4) |
 
 Groups in the main registry:
 
@@ -74,7 +74,7 @@ the platform owner approves a `person` line of this registry, `research`, `worke
 for the platform's own team, and `mcp` for agent logins on the admin server and the admin
 registry itself.
 
-Routes a plain call cannot carry go in the second list with the tool that covers each (G3):
+Routes a plain call cannot carry go in the second list (`other-routes.ts`, 20 entries covering streams, uploads, downloads, callbacks and webhooks) with the tool or endpoint that covers each (G3):
 
 | Route | Covered by |
 |---|---|
@@ -114,7 +114,7 @@ standing approval whose scope the item is inside**. No agent can give either kin
   that waits, and stops an approved item that has not left yet.
 - A request for one item is never decided by default. When nobody answers, it expires
   (D61, [28-running-alone.md](28-running-alone.md) §4).
-- An approval expires, by default after 7 days, and a changed draft needs a new one. Saving a
+- An approval expires, by default after 7 days, and a changed draft needs a new one. **Decided (D64):** saving a
   newer version does not cancel an open request: the request stays bound to its exact version
   and says that a newer one exists, and asking for approval of the newer version withdraws it
   ([21-state-machines.md](21-state-machines.md) §6).
@@ -191,14 +191,13 @@ their lines in chapter 20.
 | A by-hand site where the platform may post as the person (D60) | `venue.autopost_set` | 28 §3 |
 | Until when it runs alone, the weekly review, and the notices that reach a person | `queue.runway_get`, `weekly.get`, `weekly.close`, the `notification` group | 28 §6 to §8 |
 
-## 4. Named exceptions to parity  (Decided, D34, D59, D60, D62)
+## 4. Named exceptions to parity  (Decided, D34, D59, D60, D62, D63)
 
 Each has a registry line with `agents: never`. The tool answers with the reason and the link
-to the screen (G4, "credentials never go to an agent"). The hand-off row and the mailbox row
-are not part of D34. The hand-off row follows from the browser notes, where such a step is
-held for the user. The mailbox row is **Proposed**, and the owner is asked to confirm it
-([06-phases.md](06-phases.md) §3). The standing approval row is D59, and the last row is D60
-and D62.
+to the screen (G4, "credentials never go to an agent"). The hand-off row is not part of D34;
+it follows from the browser notes, where such a step is held for the user. The mailbox row is
+**Decided (D63)** ([06-phases.md](06-phases.md) §3). The standing approval row is D59, and the
+last row is D60 and D62.
 
 | Operation | Why |
 |---|---|
@@ -343,8 +342,8 @@ work: the agents go on with every other item (28 §4).
   or answers with anything but a success. From the first failed try the webhook is shown as
   `failing`. When one delivery has failed all 12 times, the webhook pauses itself and the
   person who made it is told, with the last answer the address gave. Nothing more is sent
-  to it. Resuming is by a person: an admin calls `event.webhook_resume`, on Data. Sending
-  then starts with the next event. What was missed is not sent in a burst: it is read with
+  to it. Resuming is done by calling `event.webhook_resume`, on Data (by an admin or an
+  Administer-level coding agent). Sending then starts with the next event. What was missed is not sent in a burst: it is read with
   `event.list` from the last event number that arrived, inside the 14 days that events are
   kept. The events are `webhook.failing`, `webhook.paused_itself` and `webhook.resumed`
   ([21-state-machines.md](21-state-machines.md) §25).
@@ -417,7 +416,7 @@ The guidelines' nine steps, in SuperSEO's terms. The phase plan is in
 
 | Step | Contents |
 |---|---|
-| 1 | The main endpoint, off by default. In-process route calls as the caller. API tokens |
+| 1 | The main endpoint, on by default (`MCP=on`; switched off with `MCP=off`). In-process route calls as the caller. API tokens |
 | 2 | The registry with effects and release, the catalog and the three call tools, the parity test |
 | 3 | OAuth with the approval page, levels and the organization picker. Agent logins, the audit form, the call log |
 | 4 | The event hub, wait and watch, the overview, approvals as `pending_approval`, the release step with `released` under a standing approval, the first workflow tools, the instructions |

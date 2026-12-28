@@ -1,6 +1,7 @@
 /** Control: `/agents/control`. Chapter 18b section 2.5. */
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { runwayEvents } from '@superseo/screens/records';
 import { Button, MainAside, PageHead, Stack } from '@superseo/ui';
 import { useState } from 'react';
 import { BudgetsCard, DirectivesCard, LedgerCard, QuotasCard, ShowingLevelCard } from './parts/finance.tsx';
@@ -21,7 +22,7 @@ function Control() {
     params.ledger !== null && ledgerGroupValues.includes(params.ledger) ? params.ledger : 'agent_type';
   const ledgerRange = parseLedgerRange(params.range, clock.now());
 
-  const runwayRead = useRead('queue.runway_get', {}, { events: ['standing.*', 'pause.*', 'product.*'] });
+  const runwayRead = useRead('queue.runway_get', {}, { events: runwayEvents });
   const standingsRead = useReadPages('standing.list', { limit: 100 }, { events: ['standing.*'] });
   useEveryPage(standingsRead);
 

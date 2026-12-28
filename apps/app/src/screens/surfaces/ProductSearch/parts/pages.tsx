@@ -69,6 +69,26 @@ const kindWords = {
   other: 'productSearch.kind.other',
 } as const;
 
+type LadderRung =
+  | { readonly step: 1; readonly key: 'productSearch.pages.rung_indexed' }
+  | { readonly step: 2; readonly key: 'productSearch.pages.rung_impressions' }
+  | { readonly step: 3; readonly key: 'productSearch.pages.rung_top20' }
+  | { readonly step: 4; readonly key: 'productSearch.pages.rung_clicks' };
+
+/** 6-rung search ladder (09 §7): indexed, impressions, top 20, clicks (branded & links are product-level). */
+function pageRungOf(row: SitePage): LadderRung | null {
+  const nums = row.numbers;
+  if (nums !== null && nums.clicks > 0) return { step: 4, key: 'productSearch.pages.rung_clicks' };
+  if (nums !== null && nums.position !== null && nums.position <= 20) {
+    return { step: 3, key: 'productSearch.pages.rung_top20' };
+  }
+  if (nums !== null && nums.impressions > 0) {
+    return { step: 2, key: 'productSearch.pages.rung_impressions' };
+  }
+  if (row.index.is_indexed === true) return { step: 1, key: 'productSearch.pages.rung_indexed' };
+  return null;
+}
+
 function PageDrawer({
   pageId,
   window,
@@ -433,14 +453,17 @@ export function PagesSection({
   productId,
   window,
   pages,
+  isArchived,
   onDone,
 }: {
   productId: string;
   window: string;
   pages: ReturnType<typeof useReadPages<'source.page_list'>>;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productSearch.archived.about') : undefined;
   const [openPageId, setOpenPageId] = useState<string | null>(null);
   const [editingSet, setEditingSet] = useState<PageSet | null | 'new'>(null);
 
@@ -504,6 +527,22 @@ export function PagesSection({
                       ),
                   },
                   {
+                    key: 'rung',
+                    head: t('productSearch.pages.rung'),
+                    cell: (row) => {
+                      const rung = pageRungOf(row);
+                      return rung === null ? (
+                        <Text size="small" tone="faint">
+                          {t('productSearch.pages.rung_none')}
+                        </Text>
+                      ) : (
+                        <Chip state={rung.step >= 4 ? 'fair' : rung.step >= 2 ? 'sea' : 'plain'}>
+                          {t('productSearch.pages.rung_step', { step: rung.step, label: t(rung.key) })}
+                        </Chip>
+                      );
+                    },
+                  },
+                  {
                     key: 'findings',
                     head: t('productSearch.pages.findings'),
                     numeric: true,
@@ -547,6 +586,8 @@ export function PagesSection({
             label={t('productSearch.sets.new')}
             icon="plus"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             onPress={() => setEditingSet('new')}
             anchor="new-page-set"
           />
@@ -586,6 +627,8 @@ export function PagesSection({
                         label={t('productSearch.sets.edit')}
                         name={t('productSearch.sets.edit_one', { name: row.name })}
                         size="small"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         onPress={() => setEditingSet(row)}
                         anchor={`set-edit-${row.id}`}
                       />

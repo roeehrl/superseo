@@ -32,7 +32,7 @@ import { checkMechanical } from './checks/mechanical.ts';
 import { checkNearDuplicate, comparable, repeatedLines, textToEmbed } from './checks/near-duplicate.ts';
 import { checkNeverSay } from './checks/never-say.ts';
 import { checkPacing } from './checks/pacing.ts';
-import { checkReviewer } from './checks/reviewer.ts';
+import { checkReviewer, loadPlatformLayers, type SystemBlock } from './checks/reviewer.ts';
 import { checkRulebook } from './checks/rulebook.ts';
 import { checkTextTier } from './checks/text-tier.ts';
 import type { AuthorKind, CheckInput } from './input.ts';
@@ -581,11 +581,15 @@ export function createGuardrails(parts: GuardrailParts): Guardrails {
     });
   }
 
-  async function review(input: CheckInput, orgId: string): Promise<Finding> {
+  async function review(
+    input: CheckInput,
+    orgId: string,
+    platformLayers?: readonly SystemBlock[],
+  ): Promise<Finding> {
     if (!holdsProse(input)) return finding('reviewer', [], { note: 'A brief holds no prose to read.' });
     const unreadable = input.unreadable.reviewer;
     return unreadable === undefined
-      ? checkReviewer(input, model, orgId)
+      ? checkReviewer(input, model, orgId, platformLayers)
       : couldNotRun('reviewer', unreadable);
   }
 
@@ -597,6 +601,7 @@ export function createGuardrails(parts: GuardrailParts): Guardrails {
       const of = await subject(call, id);
       const input = await load(call, of);
       const brief = await readBrief(call.trx, { taskId: of.task_id, title: of.title });
+      const platformLayers = await loadPlatformLayers(call.trx);
       const reviewed = await call.trx
         .selectFrom('guardrail_checks')
         .select('provider')
@@ -609,6 +614,7 @@ export function createGuardrails(parts: GuardrailParts): Guardrails {
         brief: { ...brief, answered: [...brief.answered, ...answered] },
         scope,
         notProvider: of.author_provider ?? reviewed?.provider ?? null,
+        platformLayers,
       };
     });
     return readAgain(model, about);
@@ -638,12 +644,14 @@ export function createGuardrails(parts: GuardrailParts): Guardrails {
       await open((call) => store(call, id, found, round, productId));
     }
     // The Reviewer reads only a text in which nothing else was found to be wrong.
-    const isClean = await open(async (call) => {
+    const gate = await open(async (call) => {
       const rows = await readRows(call, id);
-      return firstSeven.every((key) => letsText(key, rows.get(key)?.result));
+      const isClean = firstSeven.every((key) => letsText(key, rows.get(key)?.result));
+      const platformLayers = isClean && taken.open.has('reviewer') ? await loadPlatformLayers(call.trx) : [];
+      return { isClean, platformLayers };
     });
-    if (taken.open.has('reviewer') && isClean) {
-      const found = await review(input, orgId);
+    if (taken.open.has('reviewer') && gate.isClean) {
+      const found = await review(input, orgId, gate.platformLayers);
       await open((call) => store(call, id, found, round, productId));
     }
     await open((call) => settle(call, id, reason));

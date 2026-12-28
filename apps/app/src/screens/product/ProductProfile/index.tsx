@@ -52,6 +52,7 @@ function OneProduct({ product }: { product: Product }) {
   const hasFacts = useEveryPage(facts);
   const hasNeverSay = useEveryPage(neverSay);
   useEveryPage(sources);
+  const isArchived = product.state === 'archived';
   const learn = useAct('product.learn', {
     refresh: ['product.profile_get', 'product.list'],
     onDone: () => go('Onboard2Learning', { product: product.key }),
@@ -114,6 +115,8 @@ function OneProduct({ product }: { product: Product }) {
               input={of}
               label={t('productProfile.learn')}
               icon="refresh"
+              disabled={isArchived}
+              reason={isArchived ? t('productProfile.archived.about') : undefined}
               anchor="learn"
             />
             {waiting.length === 0 ? null : (
@@ -128,6 +131,11 @@ function OneProduct({ product }: { product: Product }) {
           </>
         }
       />
+      {isArchived ? (
+        <Note state="watch" title={t('productProfile.archived.title')} anchor="archived-readonly">
+          {t('productProfile.archived.about')}
+        </Note>
+      ) : null}
       {version === null ? null : (
         <Note
           icon="history"
@@ -158,7 +166,7 @@ function OneProduct({ product }: { product: Product }) {
               product={product}
               read={data}
               outside={profile.outside}
-              isOld={version !== null}
+              isOld={version !== null || isArchived}
               facts={waiting}
               neverSay={neverSay.items.filter(({ state }) => state === 'proposed')}
               isWhole={hasFacts && hasNeverSay}
@@ -184,6 +192,7 @@ function OneProduct({ product }: { product: Product }) {
                   questions={open_questions}
                   answered={answered}
                   outside={newest.outside}
+                  isArchived={isArchived}
                   onDone={tell}
                 >
                   <Text size="small" tone="dim">

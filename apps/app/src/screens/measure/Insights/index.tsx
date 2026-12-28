@@ -3,7 +3,7 @@ import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { dayIn } from '@superseo/screens/records';
-import { useProducts } from '@superseo/screens/shell';
+import { useAllProducts } from '@superseo/screens/shell';
 import { Button, Chip, Empty, Grow, Note, PageHead, Panel, Row, Segments, Stack, Text } from '@superseo/ui';
 import { useMemo, useState } from 'react';
 import { BottomCards } from './parts/bottom.tsx';
@@ -31,7 +31,7 @@ function InsightsScreen() {
   const [remindInsight, setRemindInsight] = useState<InsightRow | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
 
-  const productsRead = useProducts();
+  const productsRead = useAllProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
 
   const activeProduct = params.product === null ? undefined : products.find((p) => p.key === params.product);

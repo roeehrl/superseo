@@ -253,6 +253,7 @@ export function QueriesSection({
   groupId,
   onSelectGroup,
   pages,
+  isArchived,
   onDone,
 }: {
   productId: string;
@@ -261,9 +262,11 @@ export function QueriesSection({
   groupId: string | null;
   onSelectGroup: (next: string | null) => void;
   pages: readonly SitePage[];
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productSearch.archived.about') : undefined;
   const [editing, setEditing] = useState<QueryGroup | null>(null);
   const [addingTracked, setAddingTracked] = useState(false);
 
@@ -443,6 +446,8 @@ export function QueriesSection({
                         label={t('productSearch.groups.edit')}
                         name={t('productSearch.groups.edit_one', { label: row.label })}
                         size="small"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         onPress={() => setEditing(row)}
                         anchor={`group-edit-${row.id}`}
                       />
@@ -472,6 +477,8 @@ export function QueriesSection({
             label={t('productSearch.tracked.add')}
             icon="plus"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             onPress={() => setAddingTracked(true)}
             anchor="add-tracked-query"
           />
@@ -541,6 +548,8 @@ export function QueriesSection({
                         label={t('productSearch.tracked.remove')}
                         name={t('productSearch.tracked.remove_one', { query: row.text })}
                         size="small"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         elsewhere
                         anchor={`tracked-remove-${row.id}`}
                       />

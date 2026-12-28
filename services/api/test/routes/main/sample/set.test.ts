@@ -1,5 +1,6 @@
 /** The versions of a set, and what a person's yes does to one. Chapter 10 section 5.1, chapter 21 section 18. */
 import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
+import { buildApiToken } from '@superseo/testing/builders/access';
 import { buildApproval } from '@superseo/testing/builders/draft';
 import { buildBudget } from '@superseo/testing/builders/knowledge_agents';
 import { buildLead, buildLeadPerson } from '@superseo/testing/builders/outreach';
@@ -731,5 +732,42 @@ describe('sample.set_get', () => {
     expect(await can()).toBe(true);
     await closedRound(app, set, 1);
     expect(await can()).toBe(false);
+  });
+
+  test('a script token sets created_by_agent without a login id', async () => {
+    const product = await aProduct(app);
+    const secret = `script.set-agent-${app.build.next()}`;
+    await buildApiToken(app.build, secret, {
+      kind: 'script',
+      label: 'Prompt script token',
+      identity_id: people.dana.identityId,
+      org_id,
+      level: 'operate',
+    });
+    const identified = await app.main.api.identify({ kind: 'token', value: secret });
+    if (identified.server !== 'main') throw new Error('Expected main server caller');
+    const scriptCaller = app.caller(identified as Parameters<TestApp['caller']>[0]);
+    const added = await scriptCaller.ok('sample.prompt_add', {
+      product_id: product.id,
+      setting: us,
+      text: 'best tool to review plans written by a script token',
+      need: 'Review plans automatically',
+      kind: 'best_of',
+    });
+    const created = await app.find('prompt_sets', added.next.prompt_set_id);
+    expect(created).toMatchObject({ created_via_login_id: null, created_by_agent: true });
+    // Asking for release afterwards does not clear created_by_agent; withdrawing a waiting set preserves it.
+    await asked(app.as.member, { product_id: product.id, prompt_set_id: added.next.prompt_set_id });
+    await app.as.member.ok('sample.prompt_add', {
+      product_id: product.id,
+      setting: us,
+      text: 'second prompt added by a member after script token',
+      need: 'Keep agent authorship flag',
+      kind: 'how_to',
+    });
+    expect(await app.find('prompt_sets', added.next.prompt_set_id)).toMatchObject({
+      created_via_login_id: null,
+      created_by_agent: true,
+    });
   });
 });

@@ -146,6 +146,9 @@ export const planItemSchema = z.strictObject({
   after: z.array(z.strictObject({ title: z.string(), item_id: idSchema.nullable() })),
   facts_needed: z.array(factNeededSchema),
   knowledge_item_ids: z.array(idSchema),
+  /** Playbook row key and version cited by this plan item, when derived from a playbook row. */
+  playbook_key: z.string().nullable(),
+  playbook_row_version: z.int().positive().nullable(),
   lesson_ids: z.array(idSchema),
   tasks: z.strictObject({ total: count, open: count, done: count }),
   proposed: proposedSchema,
@@ -237,6 +240,8 @@ export const planKnowledgeSchema = z.strictObject({
   is_retired: z.boolean(),
   /** The organization said that it does not use it, after the item was proposed. */
   is_vetoed: z.boolean(),
+  /** True when the knowledge item is overdue for verification. */
+  is_stale: z.boolean(),
   /** Items of this plan that rest on it, without those that were disputed or withdrawn. */
   items: count,
 });

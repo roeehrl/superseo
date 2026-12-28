@@ -1,6 +1,6 @@
 /** Day-by-day search report chart (dual axis for clicks and impressions) and dated marks. 18a §10.1. */
 import { Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
 import { Card, Chip, type Kpi, Kpis, Note, Row, Stack, Text, useTheme, Way } from '@superseo/ui';
 import {
@@ -23,7 +23,7 @@ import {
 } from '@superseo/ui/charts';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { toMillis } from './shared.tsx';
+import { toMillis, toScreenWindow } from './shared.tsx';
 
 const { useRead, useGo } = screenHooks('ProductSearch');
 
@@ -330,6 +330,7 @@ function DualAxisChart({
 
 export function DayByDay({ productId, productKey, window, report }: DayByDayProps) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const go = useGo();
   const data: Report | null = report.state === 'ready' ? report.data : null;
   const from = data?.window?.from;
@@ -421,13 +422,15 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                     label: t('productSearch.chart.ctr'),
                     value:
                       !underFloor && totals.click_rate !== null ? format.percent(totals.click_rate, 1) : '—',
-                    source: t('productSearch.chart.kpi_ctr_note'),
+                    source: underFloor
+                      ? t('productSearch.chart.under_floor')
+                      : t('productSearch.chart.kpi_ctr_note'),
                   },
                   {
                     key: 'position',
                     label: t('productSearch.chart.position'),
                     value:
-                      !underFloor && totals.position !== null
+                      totals.position !== null
                         ? format.number(totals.position, { maximumFractionDigits: 1 })
                         : '—',
                     source: t('productSearch.chart.kpi_position_note'),
@@ -449,9 +452,10 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                 ];
 
           const funnelLabel = t('productSearch.chart.funnel_step');
+          const lineageWindow = toScreenWindow(window, rep.window, clock.now().getTime());
           const surveyHref = go.to('NumberLineage', {
             product: productKey,
-            window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
+            window: lineageWindow,
           });
 
           return (
@@ -570,7 +574,7 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                 from={[{ source: rep.source, through: rep.window?.to ?? null }]}
                 lineage={{
                   product: productKey,
-                  window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
+                  window: lineageWindow,
                 }}
               />
             </Stack>

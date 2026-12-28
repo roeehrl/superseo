@@ -1,6 +1,6 @@
 /** Aside cards for Numbers: small-number rule, source retention, metric catalog, value lookup, and manual entries. */
 import { ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -199,6 +199,8 @@ export function CatalogAndActionsCard({
 
 function CatalogModal({ onClose, window }: { onClose: () => void; window: NumbersWindow }) {
   const { t } = useWords();
+  const { clock } = useEngine();
+  const nowMs = clock.now().getTime();
   useHold('dialog', true);
   const go = useGo();
   const list = useReadPages('metric.list', { limit: 20 }, { events: [], idOf: ({ key }) => key });
@@ -227,7 +229,10 @@ function CatalogModal({ onClose, window }: { onClose: () => void; window: Number
                     </Text>
                   </Stack>
                   <Link
-                    href={go.to('NumberLineage', { metric: def.key, window: narrowWindow(window) })}
+                    href={go.to('NumberLineage', {
+                      metric: def.key,
+                      window: narrowWindow(window, null, nowMs),
+                    })}
                     size="small"
                   >
                     {t('numbers.catalog.inspect')}
@@ -252,6 +257,8 @@ function LookupModal({
   window: NumbersWindow;
 }) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
+  const nowMs = clock.now().getTime();
   useHold('dialog', true);
   const go = useGo();
   const [metricKey, setMetricKey] = useState('search.clicks');
@@ -328,7 +335,7 @@ function LookupModal({
                   href={go.to('NumberLineage', {
                     metric: val.metric,
                     ...(selectedProduct ? { product: selectedProduct.key } : {}),
-                    window: narrowWindow(window),
+                    window: narrowWindow(window, val.window, nowMs),
                   })}
                   size="small"
                 >

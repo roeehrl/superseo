@@ -125,14 +125,18 @@ function runWith(fetch: typeof globalThis.fetch, cred: Record<string, unknown> =
     connector,
     { orgId: 'a0000000-0000-4000-8000-000000000000', credential: cred },
   );
-  return <Result>(work: (context: typeof made.context) => Promise<Result>) =>
-    drive(clock, work(made.context));
+  return {
+    made,
+    run: <Result>(work: (context: typeof made.context) => Promise<Result>) =>
+      drive(clock, work(made.context)),
+  };
 }
 
 describe('gemini edge cases', () => {
-  test('sends api_key in x-goog-api-key header, never in URL query', async () => {
+  test('sends api_key in x-goog-api-key header, never in URL query, and records cost in micros', async () => {
     const played = replay(askRecording('verify header auth'));
-    const result = await runWith(played.fetch)((context) =>
+    const { made, run } = runWith(played.fetch);
+    const result = await run((context) =>
       connector.reads.ask?.run(context, {
         prompt: 'best software to check architectural drawings',
         country: 'US',
@@ -142,6 +146,8 @@ describe('gemini edge cases', () => {
     expect(result).toEqual(askResponse);
     expect(played.asked[0]?.headers.get('x-goog-api-key')).toBe(apiKey);
     expect(played.asked[0]?.request.url).not.toContain(apiKey);
+    // 25 * $0.30/1M + 40 * $2.50/1M + 1 grounded request * $0.035 = 35,107.5 -> 35,108 micros.
+    expect(made.cost()).toBe(35_108);
     expect(played.left()).toEqual([]);
   });
 
@@ -158,9 +164,9 @@ describe('gemini edge cases', () => {
         },
         { status: 400 },
       )) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe('credential_refused');
     expect((error as ConnectorError).code).toBe('API_KEY_INVALID');
@@ -181,12 +187,23 @@ describe('gemini edge cases', () => {
         },
         { status: 429, headers: { date } },
       )) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe('rate_limited');
     expect((error as ConnectorError).retry_at?.toISOString()).toBe('2026-12-27T12:01:30.000Z');
+  });
+
+  test('reports no cost when usageMetadata and webSearchQueries are absent', async () => {
+    const fetch = (async () =>
+      Response.json({
+        modelVersion: 'gemini-2.5-flash',
+        candidates: [{ content: { parts: [{ text: 'Answer.' }] } }],
+      })) as typeof globalThis.fetch;
+    const { made, run } = runWith(fetch);
+    await run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }));
+    expect(made.cost()).toBeNull();
   });
 
   test('rejects invalid model names to prevent path traversal', () => {
@@ -197,16 +214,16 @@ describe('gemini edge cases', () => {
   test('rejects empty candidates array as unexpected_answer', async () => {
     const fetch = (async () =>
       Response.json({ modelVersion: 'gemini-2.5-flash', candidates: [] })) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe('unexpected_answer');
   });
 
   test('external_id hashes api_key instead of exposing it', async () => {
     const played = replay(modelsRecording('connect hash'));
-    const grant = await runWith(played.fetch)((context) =>
+    const grant = await runWith(played.fetch).run((context) =>
       connector.connect.kind === 'key'
         ? connector.connect.accept(context, { values: { api_key: apiKey }, can_write: false })
         : Promise.reject(new Error('Expected key connect')),

@@ -328,6 +328,7 @@ function NumbersScreen() {
 
                   <CollectorsCard
                     sourcesRead={sourcesRead}
+                    products={products}
                     onOpenPaid={() => setPaidOpen(true)}
                     onDone={(msg) => setTold(msg)}
                   />

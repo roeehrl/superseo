@@ -81,8 +81,8 @@ export async function waitsFor(
     at: new Date(nextSendingTime(nextDay(now, org_zone), zone, hours).getTime() + uneven * opening),
     because,
   });
-  // Count every outbound message from this mailbox today (sequence steps, single notes, and approved reply answers).
-  // Reply answers themselves are never held back by `waitsFor`, per chapter 23 section 17.
+  // Count sequence steps and single notes sent from this mailbox today, excluding approved reply answers
+  // (which have no `sequence_message_id` and follow an inbound message on the same thread) per 14 §4.3 & 23 §17.
   const { rows: sent } = await sql<{ at: Date; is_new_person: boolean; sequence_id: string | null }>`
     select m.happened_at as at, x.sequence_id, coalesce(x.position = 1 and not exists (select from mail_messages o
         where o.org_id = m.org_id and o.sequence_message_id = m.sequence_message_id
@@ -92,7 +92,16 @@ export async function waitsFor(
       left join sequence_messages x on x.org_id = m.org_id and x.id = m.sequence_message_id
     where m.org_id = ${orgId} and t.mailbox_id = ${mailbox_id} and m.direction = 'outbound'
       and m.happened_at > ${now}::timestamptz - interval '2 days'
-      and (m.happened_at at time zone ${org_zone})::date = ${day}::date`.execute(trx);
+      and (m.happened_at at time zone ${org_zone})::date = ${day}::date
+      and not (
+        m.sequence_message_id is null
+        and exists (
+          select 1 from mail_messages i
+          where i.org_id = m.org_id and i.thread_id = m.thread_id
+            and i.direction = 'inbound'
+            and (i.happened_at, i.id) < (m.happened_at, m.id)
+        )
+      )`.execute(trx);
   const cap = Math.min(pace.cap_today, (await planLimit(trx, orgId, 'emails_a_day')) ?? Infinity);
   if (sent.length >= cap) return tomorrow('The mailbox sent what it may today');
 

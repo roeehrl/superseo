@@ -2,12 +2,11 @@
 import { ActButton } from '@superseo/screens/answer';
 import type { Act } from '@superseo/screens/data';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
-import { ActorName, RouteMark, TierMark } from '@superseo/screens/records';
+import { ActorName, RouteMark, TierMark, UrgencyMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
   Card,
-  Chip,
   Cols,
   Facts,
   Field,
@@ -281,7 +280,7 @@ export function RequestCard({
       anchor={`approval-${id}`}
       actions={
         <Stack gap={2}>
-          <Chip state="magenta">{t('approvals.card.waits')}</Chip>
+          <UrgencyMark urgency="needs_you" />
           {expires_at === null ? null : (
             <Mono size="tiny" tone="faint">
               {t('approvals.card.expires', { at: format.day(expires_at) })}

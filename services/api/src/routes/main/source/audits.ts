@@ -19,6 +19,7 @@ import {
   mustBeThere,
   runningAudit,
   type SitePage,
+  type Source,
   showAudit,
   showFindings,
   showProduct,
@@ -86,11 +87,148 @@ const words: Readonly<Record<AuditEngine, string>> = {
   stores: 'stores',
 };
 
+/** Normalizes a page URL for matching stored site pages to the source URL. */
+function pageKey(raw: string): string {
+  if (!URL.canParse(raw)) return raw.trim().toLowerCase().replace(/\/+$/, '');
+  const parsed = new URL(raw);
+  const path = parsed.pathname.replace(/\/+$/, '') || '/';
+  return `${parsed.origin.toLowerCase()}${path.toLowerCase()}`;
+}
+
+/** Reads optional repository metadata keys persisted on `product_sources.learned` or snapshots. */
+async function repositoryMetadataOf(ctx: ReadContext, source: Pick<Source, 'id' | 'product_id' | 'learned'>) {
+  const learned = (source.learned ?? {}) as Record<string, unknown>;
+  const installRow = await ctx.trx
+    .selectFrom('install_paths')
+    .select((eb) => eb.fn.countAll<string>().as('count'))
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', source.product_id)
+    .where('install_line', '!=', '')
+    .executeTakeFirst();
+  const releaseRow = await ctx.trx
+    .selectFrom('metric_snapshots')
+    .select('dimensions')
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', source.product_id)
+    .where('metric_key', '=', 'github.release_downloads')
+    .orderBy('day', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  const releaseDims = (releaseRow?.dimensions ?? {}) as Record<string, unknown>;
+  const releaseTag =
+    typeof learned.last_release_tag === 'string'
+      ? learned.last_release_tag
+      : releaseDims.draft !== true &&
+          releaseDims.prerelease !== true &&
+          typeof releaseDims.release === 'string'
+        ? releaseDims.release
+        : undefined;
+  const topics = Array.isArray(learned.topics)
+    ? learned.topics.filter((one): one is string => typeof one === 'string')
+    : undefined;
+  const communityFiles = Array.isArray(learned.community_files)
+    ? learned.community_files.filter((one): one is string => typeof one === 'string')
+    : undefined;
+  const metadata = {
+    install_paths_count: Number(installRow?.count ?? 0),
+    ...(typeof learned.description === 'string' || learned.description === null
+      ? { description: learned.description }
+      : {}),
+    ...(typeof learned.homepage === 'string' || learned.homepage === null
+      ? { homepage: learned.homepage }
+      : {}),
+    ...(topics === undefined ? {} : { topics }),
+    ...(typeof learned.has_social_preview === 'boolean' || learned.has_social_preview === null
+      ? { has_social_preview: learned.has_social_preview }
+      : {}),
+    ...(releaseTag === undefined ? {} : { last_release_tag: releaseTag }),
+    ...(typeof learned.last_release_notes === 'string' || learned.last_release_notes === null
+      ? { last_release_notes: learned.last_release_notes }
+      : {}),
+    ...(typeof learned.good_first_issues === 'number' || learned.good_first_issues === null
+      ? { good_first_issues: learned.good_first_issues }
+      : {}),
+    ...(typeof learned.readme_path === 'string' && learned.readme_path.length > 0
+      ? { readme_path: learned.readme_path }
+      : {}),
+    ...(typeof learned.licence_path === 'string' && learned.licence_path.length > 0
+      ? { licence_path: learned.licence_path }
+      : {}),
+    ...(communityFiles === undefined ? {} : { community_files: communityFiles }),
+  };
+  return metadata;
+}
+
+/** Supplies stored site_pages, venue_listings booleans, and repository metadata matching the Auditor brief schema. */
+async function auditBrief(
+  ctx: ReadContext,
+  source: Pick<Source, 'id' | 'product_id' | 'kind' | 'url' | 'indexnow_key' | 'learned'>,
+  engine: AuditEngine | undefined,
+) {
+  const base: Record<string, unknown> = { source_id: source.id, engine };
+  if (source.kind === 'site' && (engine === 'search' || engine === 'answers')) {
+    const stored = await ctx.trx
+      .selectFrom('site_pages')
+      .select([
+        'url',
+        'title',
+        'kind',
+        'language',
+        'canonical_url',
+        'google_canonical_url',
+        'index_state',
+        'content_hash',
+        'lastmod_declared',
+      ])
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', source.product_id)
+      .where('source_id', '=', source.id)
+      .where('state', '!=', 'retired')
+      .orderBy('url')
+      .execute();
+    const homeKey = source.url === null ? null : pageKey(source.url);
+    const pages = stored.map((page) => ({
+      url: page.url,
+      is_home: homeKey !== null && pageKey(page.url) === homeKey,
+      title: page.title === '' ? null : page.title,
+      html_lang: page.language,
+      canonical_url: page.canonical_url,
+      google_canonical_url: page.google_canonical_url,
+      index_state: page.index_state,
+      content_hash: page.content_hash,
+      lastmod_declared: page.lastmod_declared?.toISOString() ?? null,
+      is_tool: page.kind === 'tool',
+    }));
+    if (pages.length > 0) base.pages = pages;
+    if (engine === 'search') base.indexnow_key = source.indexnow_key;
+  }
+  if (engine === 'answers') {
+    const listings = await ctx.trx
+      .selectFrom('venue_listings as vl')
+      .innerJoin('venues as v', 'v.id', 'vl.venue_id')
+      .select(['vl.kind', 'vl.state', 'v.network'])
+      .where('vl.org_id', '=', ctx.orgId)
+      .where('vl.product_id', '=', source.product_id)
+      .execute();
+    const registries = listings.filter(({ kind }) => kind === 'registry');
+    const curated = listings.filter(({ kind }) => kind === 'curated_list');
+    const mcp = listings.filter(({ network }) => network === 'mcp_registry');
+    if (registries.length > 0) base.registries_listed = registries.some(({ state }) => state === 'listed');
+    if (curated.length > 0) base.curated_listed = curated.some(({ state }) => state === 'listed');
+    if (mcp.length > 0) base.mcp_listed = mcp.some(({ state }) => state === 'listed');
+  }
+  if (source.kind === 'repository' && (engine === 'oss' || engine === 'answers')) {
+    base.repository_metadata = await repositoryMetadataOf(ctx, source);
+  }
+  return base;
+}
+
 export default mainPart(contracts, {
   'source.audit_start': {
     async acts_on(ctx, input) {
       const source = await findSource(ctx, input.source_id);
       const engine = input.engine ?? enginesOf[source.kind]?.[0];
+      const brief = await auditBrief(ctx, source, engine);
       return {
         product_id: source.product_id,
         record: { kind: 'product_source', id: source.id },
@@ -102,7 +240,7 @@ export default mainPart(contracts, {
             campaignId: null,
             parentRunId: null,
             trigger: ctx.caller.kind === 'platform_agent' ? 'parent' : 'person',
-            brief: { source_id: source.id, engine },
+            brief,
             mode: null,
             becomes: null,
             venueId: null,
@@ -141,7 +279,7 @@ export default mainPart(contracts, {
       const started = await ctx.call('run.start', {
         agent_type: 'auditor',
         product_id: source.product_id,
-        brief: { source_id: source.id, engine },
+        brief: await auditBrief(ctx, source, engine),
       });
       // What makes a start wait makes this wait too, before it runs. So this is the trial of the pipeline before it
       // asks a person: nothing refused, all is undone, and nobody reads the answer.

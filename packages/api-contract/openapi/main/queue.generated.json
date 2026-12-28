@@ -853,6 +853,18 @@
                                                 "required": ["id", "title"],
                                                 "additionalProperties": false
                                               }
+                                            },
+                                            "thread_id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "agent_id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
                                             }
                                           },
                                           "required": [

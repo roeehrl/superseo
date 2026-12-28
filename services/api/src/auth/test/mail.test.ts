@@ -223,6 +223,10 @@ test('renders sign-in, member invitation, customer invitation, and staff mails i
   for (const [name, pair] of Object.entries(mails)) {
     expect(pair.en.html, `${name}:en-dir`).toContain('<html lang="en" dir="ltr">');
     expect(pair.pseudo.html, `${name}:pseudo-dir`).toContain('<html lang="pseudo" dir="rtl">');
+    expect(pair.en.html, `${name}:button-style`).toContain('display:inline-block');
+    expect(pair.en.html, `${name}:tokens`).not.toContain('#1c1c1c');
+    expect(pair.en.html, `${name}:tokens`).not.toContain('#ffffff');
+    expect(pair.en.html, `${name}:brand`).toContain('Super<b style=');
     expect(untranslated(pair.pseudo.subject), `${name}:subject`).toBe('');
     const bodyWithoutUrl = pair.pseudo.text.replace(/https?:\/\/\S+/g, '');
     expect(untranslated(bodyWithoutUrl), `${name}:text`).toBe('');

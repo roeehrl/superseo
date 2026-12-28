@@ -356,7 +356,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
       return void (await refuse(intent, 'unsupported', `This page does not know the screen ${String(name)}`));
     const now = session.get();
     const role = now.state === 'signed_in' ? now.person.role : null;
-    if (!screen.agent_may_show)
+    if (!screen.agent_may_show || screen.name === 'BrowserSession')
       return void (await refuse(intent, 'forbidden', `No agent may show ${screen.name}`));
     if (!roleReaches(app.server, role, screen.role))
       return void (await refuse(intent, 'forbidden', `${screen.name} needs the role ${screen.role}`));
@@ -493,7 +493,10 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
     subscribe: store.subscribe,
     viewId: () => view?.id ?? null,
     show(screen, place) {
-      const next = screen === null || !screen.registers_view ? null : { screen, place };
+      const next =
+        screen === null || !screen.registers_view || screen.name === 'BrowserSession'
+          ? null
+          : { screen, place };
       if (pathOf(next) !== pathOf(open)) {
         clear();
         change({ waiting: null });

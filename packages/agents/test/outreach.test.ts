@@ -411,4 +411,52 @@ describe('the Outreach agent', () => {
     expect(request?.tools ?? []).toEqual([]);
     expect(request?.system.map(({ text }) => text).join('')).not.toContain('customer list');
   });
+
+  it('withholds an answer draft and asks in chat when a requested fact is missing from the fact sheet', async () => {
+    const thread_id = id();
+    types.answers({
+      'lead.get': lead,
+      'thread.get': () =>
+        ok({ id: thread_id }, { outside: [outside('mail', 'Do you offer HIPAA compliance?', 'reply')] }),
+      'chat.thread_open': { thread_id: id() },
+      'task.create': { id: id() },
+    });
+    types.world.script('outreach.write', {
+      output: {
+        email: {
+          subject: null,
+          body: 'We can discuss compliance.',
+          personal_line: null,
+          lead_fact_id: null,
+          opt_out_line: '',
+          follow_ups: [],
+          language: 'en',
+          claims: [],
+          claims_left_out: [],
+          notes: '',
+        },
+        why_not: 'No confirmed fact states HIPAA compliance.',
+        missing_facts: ['HIPAA compliance status'],
+      },
+    });
+    await types.run('outreach', { lead_id, thread_id, writes: 'answer' }, 'write');
+    expect(types.world.made('thread.reply_draft')).toHaveLength(0);
+    expect(types.inputs('chat.thread_open')).toMatchObject([
+      {
+        product_id: types.world.productId,
+        anchor_kind: 'lead',
+        anchor_id: lead_id,
+        subject: 'missing_facts',
+        body: expect.stringContaining('HIPAA compliance status'),
+      },
+    ]);
+    expect(types.inputs('task.create')).toMatchObject([
+      {
+        product_id: types.world.productId,
+        kind: 'outreach.reply',
+        group: 'unblock',
+        record: { kind: 'mail_thread', id: thread_id },
+      },
+    ]);
+  });
 });

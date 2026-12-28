@@ -125,6 +125,10 @@
                                     ]
                                   },
                                   "paused": { "type": "boolean" },
+                                  "paused_by": { "type": ["string", "null"] },
+                                  "paused_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
                                   "waits": {
                                     "type": "object",
                                     "properties": {
@@ -182,6 +186,8 @@
                                   "state_changed_at",
                                   "onboarding",
                                   "paused",
+                                  "paused_by",
+                                  "paused_at",
                                   "waits",
                                   "created_at"
                                 ],
@@ -311,6 +317,10 @@
                               ]
                             },
                             "paused": { "type": "boolean" },
+                            "paused_by": { "type": ["string", "null"] },
+                            "paused_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
                             "waits": {
                               "type": "object",
                               "properties": {
@@ -956,6 +966,8 @@
                             "state_changed_at",
                             "onboarding",
                             "paused",
+                            "paused_by",
+                            "paused_at",
                             "waits",
                             "created_at",
                             "traits",
@@ -1128,6 +1140,10 @@
                                   ]
                                 },
                                 "paused": { "type": "boolean" },
+                                "paused_by": { "type": ["string", "null"] },
+                                "paused_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "waits": {
                                   "type": "object",
                                   "properties": {
@@ -1350,6 +1366,8 @@
                                 "state_changed_at",
                                 "onboarding",
                                 "paused",
+                                "paused_by",
+                                "paused_at",
                                 "waits",
                                 "created_at",
                                 "traits",
@@ -2259,6 +2277,10 @@
                               ]
                             },
                             "paused": { "type": "boolean" },
+                            "paused_by": { "type": ["string", "null"] },
+                            "paused_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
                             "waits": {
                               "type": "object",
                               "properties": {
@@ -2471,6 +2493,8 @@
                             "state_changed_at",
                             "onboarding",
                             "paused",
+                            "paused_by",
+                            "paused_at",
                             "waits",
                             "created_at",
                             "traits",
@@ -4091,6 +4115,10 @@
                                   ]
                                 },
                                 "paused": { "type": "boolean" },
+                                "paused_by": { "type": ["string", "null"] },
+                                "paused_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "waits": {
                                   "type": "object",
                                   "properties": {
@@ -4313,6 +4341,8 @@
                                 "state_changed_at",
                                 "onboarding",
                                 "paused",
+                                "paused_by",
+                                "paused_at",
                                 "waits",
                                 "created_at",
                                 "traits",
@@ -4583,6 +4613,10 @@
                                   ]
                                 },
                                 "paused": { "type": "boolean" },
+                                "paused_by": { "type": ["string", "null"] },
+                                "paused_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "waits": {
                                   "type": "object",
                                   "properties": {
@@ -4805,6 +4839,8 @@
                                 "state_changed_at",
                                 "onboarding",
                                 "paused",
+                                "paused_by",
+                                "paused_at",
                                 "waits",
                                 "created_at",
                                 "traits",
@@ -4968,6 +5004,10 @@
                                   ]
                                 },
                                 "paused": { "type": "boolean" },
+                                "paused_by": { "type": ["string", "null"] },
+                                "paused_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "waits": {
                                   "type": "object",
                                   "properties": {
@@ -5190,6 +5230,8 @@
                                 "state_changed_at",
                                 "onboarding",
                                 "paused",
+                                "paused_by",
+                                "paused_at",
                                 "waits",
                                 "created_at",
                                 "traits",
@@ -5360,6 +5402,10 @@
                                   ]
                                 },
                                 "paused": { "type": "boolean" },
+                                "paused_by": { "type": ["string", "null"] },
+                                "paused_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "waits": {
                                   "type": "object",
                                   "properties": {
@@ -5582,6 +5628,8 @@
                                 "state_changed_at",
                                 "onboarding",
                                 "paused",
+                                "paused_by",
+                                "paused_at",
                                 "waits",
                                 "created_at",
                                 "traits",
@@ -5749,6 +5797,10 @@
                               ]
                             },
                             "paused": { "type": "boolean" },
+                            "paused_by": { "type": ["string", "null"] },
+                            "paused_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
                             "waits": {
                               "type": "object",
                               "properties": {
@@ -5961,6 +6013,8 @@
                             "state_changed_at",
                             "onboarding",
                             "paused",
+                            "paused_by",
+                            "paused_at",
                             "waits",
                             "created_at",
                             "traits",

@@ -112,6 +112,9 @@ export default screenWords('AdminRecords', {
   'security.kind_standing_release_invalid': 'Standing release invalid',
   'security.kind_failed_sign_ins': 'Failed sign-ins',
   'security.kind_runner_new_address': 'Runner new address',
+  'security.kind_runner_two_connections': 'Runner two connections',
+  'security.kind_runner_key_changed': 'Runner key changed',
+  'security.kind_runner_release_refused': 'Runner release refused',
   'security.kind_admin_name_public': 'Admin name public',
   'security.kind_secret_in_log': 'Secret in log',
 

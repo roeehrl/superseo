@@ -194,6 +194,7 @@ export function ScheduleAndRounds({
   schedule,
   setInfo,
   rounds,
+  isArchived,
   onDone,
 }: {
   productId: string;
@@ -201,9 +202,11 @@ export function ScheduleAndRounds({
   schedule: ReturnType<typeof useRead<'sample.schedule_get'>>;
   setInfo: ReturnType<typeof useRead<'sample.set_get'>>;
   rounds: ReturnType<typeof useReadPages<'sample.round_list'>>;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productAIAnswers.archived.about') : undefined;
   const go = useGo();
   const [editing, setEditing] = useState(false);
   const [openRound, setOpenRound] = useState<Round | null>(null);
@@ -233,6 +236,8 @@ export function ScheduleAndRounds({
               <Button
                 label={t('productAIAnswers.schedule.edit')}
                 size="small"
+                disabled={isArchived}
+                reason={archivedReason}
                 onPress={() => setEditing(true)}
                 anchor="edit-schedule"
               />
@@ -320,6 +325,8 @@ export function ScheduleAndRounds({
                           input={{ product_id: productId, prompt_set_id: nextSet.id }}
                           label={t('productAIAnswers.schedule.release', { version: nextSet.version })}
                           size="small"
+                          disabled={isArchived}
+                          reason={archivedReason}
                           elsewhere
                           anchor="release-next-set"
                         />

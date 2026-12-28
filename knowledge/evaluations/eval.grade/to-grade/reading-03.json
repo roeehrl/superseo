@@ -8,14 +8,14 @@
     "answer": "No. The answer to Marit is a draft and waits for your yes since 09:24 UTC today. Nothing was sent to her today."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

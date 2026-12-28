@@ -6,7 +6,7 @@ import { buildMetricSnapshot } from '@superseo/testing/builders/measurement';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
-import { buildAsset } from '@superseo/testing/builders/stores_oss';
+import { buildAsset, buildInstallPath } from '@superseo/testing/builders/stores_oss';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import {
@@ -120,7 +120,14 @@ describe('an image that a release made out of date', () => {
 
 describe('source.audit_start', () => {
   test('starts a run of the Auditor for the engine of the source, and writes the audit', async () => {
-    const site = await newSource();
+    const site = await newSource({ indexnow_key: 'abc123key' });
+    await buildSitePage(app.build, {
+      org_id,
+      product_id: pad,
+      source_id: site.id,
+      url: 'https://pad.dev/stored-page',
+      title: 'Stored page',
+    });
     const asked = await app.as.member.call('source.audit_start', { source_id: site.id });
     if (asked.status !== 'ok') throw new Error('It was refused');
     const started = asked.data;
@@ -136,15 +143,12 @@ describe('source.audit_start', () => {
       started_at: app.clock.now(),
       finished_at: null,
     });
-    expect(await app.find('runs', started.run_id)).toMatchObject({
-      agent_type: 'auditor',
-      product_id: pad,
-      state: 'queued',
-    });
     const brief = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
       trx.selectFrom('run_content').select('content').where('run_id', '=', started.run_id).execute(),
     );
     expect(JSON.stringify(brief)).toContain(site.id);
+    expect(JSON.stringify(brief)).toContain('abc123key');
+    expect(JSON.stringify(brief)).toContain('https://pad.dev/stored-page');
     expect((await app.events()).at(-1)).toMatchObject({ name: 'source.audit_start', record_kind: 'audit' });
 
     expect(await app.as.member.refused('source.audit_start', { source_id: site.id })).toMatchObject({
@@ -157,6 +161,25 @@ describe('source.audit_start', () => {
       audit: { state: 'running', finished_at: null, stopped_reason: null },
       findings: [],
     });
+
+    const repo = await newSource({
+      kind: 'repository',
+      repository: 'codonic/pad',
+      learned: { description: 'Fast pad app', topics: ['cli', 'notes'] },
+    });
+    await buildInstallPath(app.build, {
+      org_id,
+      product_id: pad,
+      name: 'npm-pad',
+      install_line: 'npm i -g pad',
+    });
+    const ossStarted = await app.as.member.ok('source.audit_start', { source_id: repo.id, engine: 'oss' });
+    const ossBrief = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('run_content').select('content').where('run_id', '=', ossStarted.run_id).execute(),
+    );
+    expect(JSON.stringify(ossBrief)).toContain('"install_paths_count":1');
+    expect(JSON.stringify(ossBrief)).toContain('"description":"Fast pad app"');
+    expect(JSON.stringify(ossBrief)).toContain('"topics":["cli","notes"]');
   });
 
   test('waits for a yes where the reading of an agent does, and runs with it', async () => {

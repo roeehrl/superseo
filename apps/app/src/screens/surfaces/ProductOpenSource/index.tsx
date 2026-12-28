@@ -1,7 +1,7 @@
 /** ProductOpenSource: `/p/:product/oss`. Chapter 18a section 10.7. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import { useEveryPage, useWhyNot } from '@superseo/screens/data';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { MissingNumber, Outside, TierMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
@@ -9,6 +9,7 @@ import {
   Card,
   Chip,
   Empty,
+  Facts,
   Grow,
   Kpis,
   List,
@@ -20,6 +21,7 @@ import {
   Stack,
   Table,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { Chart } from '@superseo/ui/charts';
 import { useState } from 'react';
@@ -63,9 +65,41 @@ function gateLabel(
   return { text: missingText(gate.needs ?? gate.says), tone: 'watch' };
 }
 
+function findGithubRepoUrl(addresses: readonly (string | null | undefined)[]): string | null {
+  for (const raw of addresses) {
+    if (!raw) continue;
+    const urlMatch = /https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/.exec(raw);
+    if (urlMatch !== null) return urlMatch[0];
+  }
+  return null;
+}
+
+function medianReleaseCadenceDays(starts: readonly string[]): number | null {
+  const days = [...new Set(starts)]
+    .map((d) => dayMs(d))
+    .filter((ms) => Number.isFinite(ms))
+    .sort((a, b) => a - b);
+  if (days.length < 2) return null;
+  const diffs: number[] = [];
+  for (let i = 1; i < days.length; i += 1) {
+    const prev = days[i - 1];
+    const curr = days[i];
+    if (prev !== undefined && curr !== undefined) {
+      diffs.push(Math.round((curr - prev) / 86_400_000));
+    }
+  }
+  diffs.sort((a, b) => a - b);
+  const mid = Math.floor(diffs.length / 2);
+  return diffs[mid] ?? null;
+}
+
 function OneProduct({ product }: { product: Product }) {
   const { t, format } = useWords();
+  const { clock, platform } = useEngine();
+  const { width } = useTheme();
   const go = useGo();
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productOpenSource.archived.about') : undefined;
   const [showRelease, setShowRelease] = useState(false);
   const [labelTask, setLabelTask] = useState<TaskRow | null>(null);
   const [showInstall, setShowInstall] = useState(false);
@@ -74,7 +108,7 @@ function OneProduct({ product }: { product: Product }) {
   const whyNotLabels = useWhyNot('source.label_set');
   const whyNotInstall = useWhyNot('source.install_save');
 
-  const metrics = useRead(
+  const metrics = useReadPages(
     'metric.query',
     {
       product_id: product.id,
@@ -83,16 +117,25 @@ function OneProduct({ product }: { product: Product }) {
       series: 'day',
       limit: 50,
     },
-    { events: ['product.*'] },
+    {
+      events: ['product.*'],
+      idOf: (row) => `${row.metric}|${row.lineage}|${JSON.stringify(row.dimensions)}`,
+    },
   );
+  useEveryPage(metrics);
   const annotations = useRead(
     'metric.annotation_list',
-    { product_id: product.id, limit: 20 },
+    { product_id: product.id, limit: 50 },
     { events: ['product.*'] },
   );
   const tasks = useReadPages(
     'task.list',
     { product_id: product.id, engine: 'oss', limit: 50 },
+    { events: ['task.*'] },
+  );
+  const launchTasks = useReadPages(
+    'task.list',
+    { product_id: product.id, kind: 'communities.launch_post', limit: 10 },
     { events: ['task.*'] },
   );
   const audit = useRead('source.audit_get', { product_id: product.id, engine: 'oss' }, { events: ['run.*'] });
@@ -104,11 +147,6 @@ function OneProduct({ product }: { product: Product }) {
   const drafts = useReadPages('draft.list', { product_id: product.id, limit: 50 }, { events: ['draft.*'] });
   useEveryPage(drafts);
 
-  const standings = useRead(
-    'standing.list',
-    { product_id: product.id, kinds: ['reply_api'], states: ['active'], limit: 20 },
-    { events: ['standing.*'] },
-  );
   const listings = useReadPages(
     'venue.listing_list',
     { product_id: product.id, limit: 50 },
@@ -130,20 +168,32 @@ function OneProduct({ product }: { product: Product }) {
     refresh: ['venue.listing_list'],
   });
 
-  const metricItems = metrics.state === 'ready' ? metrics.data.items : [];
+  const metricItems = metrics.items;
   const exactMetric = (key: string) => metricItems.find((item) => item.metric === key);
   const starsMetric = exactMetric('github.stars');
-  const clonersMetric = exactMetric('github.cloners');
+  const clonersDailyMetric = metricItems.find(
+    (item) => item.metric === 'github.cloners' && item.dimensions.span === 'day',
+  );
+  const clonersMetric =
+    metricItems.find((item) => item.metric === 'github.cloners' && item.dimensions.span !== 'day') ??
+    clonersDailyMetric;
+  const chartClonersMetric = clonersDailyMetric ?? clonersMetric;
   const visitorsMetric = exactMetric('github.visitors');
   const viewsMetric = exactMetric('github.views');
-  const referrersMetric = exactMetric('github.referrers');
+  const referrerRows = metricItems
+    .filter((item) => item.metric === 'github.referrers' && item.value !== null)
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+    .slice(0, 10);
   const installsMetric = exactMetric('pkg.downloads');
   const downloadsMetric = exactMetric('github.release_downloads');
+  const firstResponseMetric = exactMetric('github.first_response_hours');
+  const returning28dMetric = exactMetric('github.returning_people_28d');
+  const returning90dMetric = exactMetric('github.returning_people_90d');
 
   const starsSeries = (starsMetric?.series ?? []).flatMap((point) =>
     point.value === null ? [] : [{ x: dayMs(point.day), y: point.value, hollow: point.is_provisional }],
   );
-  const clonersSeries = (clonersMetric?.series ?? []).flatMap((point) =>
+  const clonersSeries = (chartClonersMetric?.series ?? []).flatMap((point) =>
     point.value === null ? [] : [{ x: dayMs(point.day), y: point.value, hollow: point.is_provisional }],
   );
 
@@ -159,7 +209,45 @@ function OneProduct({ product }: { product: Product }) {
 
   const auditSourceId = audit.state === 'ready' ? (audit.data.audit?.source_id ?? null) : null;
   const auditEstimate = audit.state === 'ready' ? audit.data.estimate.cost_micros : null;
-  const hasReplyStanding = standings.state === 'ready' && standings.data.items.length > 0;
+
+  const repoUrl = findGithubRepoUrl([
+    ...findings.items.map((f) => f.address),
+    ...(audit.state === 'ready' ? audit.data.findings.map((f) => f.address) : []),
+    ...listings.items.map((l) => l.url),
+    ...findings.outside.map((o) => o.source),
+  ]);
+  const readmeOutside = findings.outside.find((entry) => {
+    const readmeFinding = findings.items.find(
+      (f) => f.check === 'readme_first_screen' || f.check === 'readme_install',
+    );
+    if (readmeFinding === undefined) return false;
+    return (
+      entry.source.startsWith(`finding ${readmeFinding.id}`) || entry.source === `finding:${readmeFinding.id}`
+    );
+  });
+  const topicsFinding = findings.items.find((f) => f.check === 'topics' || f.check === 'package_metadata');
+  const socialPreviewFinding = findings.items.find(
+    (f) => f.check === 'social_preview' || f.check === 'og_image',
+  );
+  const releaseStarts =
+    annotations.state === 'ready'
+      ? annotations.data.items.filter((a) => a.kind === 'release').map((a) => a.starts_on)
+      : [];
+  const cadenceDays = medianReleaseCadenceDays(releaseStarts);
+  const trafficLastDay = clonersMetric?.last_day ?? visitorsMetric?.last_day ?? viewsMetric?.last_day ?? null;
+  const nowDayMs = dayMs(clock.now().toISOString().slice(0, 10));
+  const trafficAgeDays =
+    trafficLastDay !== null ? Math.max(0, Math.floor((nowDayMs - dayMs(trafficLastDay)) / 86_400_000)) : null;
+  const trafficHealth =
+    trafficLastDay === null
+      ? 'missing'
+      : trafficAgeDays !== null && trafficAgeDays >= 1
+        ? 'at_risk'
+        : 'healthy';
+  const showHnDraft =
+    drafts.items.find((d) => d.kind === 'brief' && /show hn|launch/i.test(d.title)) ??
+    drafts.items.find((d) => d.kind === 'brief') ??
+    null;
 
   const draftByTask = new Map<string, DraftRow>();
   for (const draft of drafts.items) {
@@ -167,6 +255,24 @@ function OneProduct({ product }: { product: Product }) {
   }
   const releaseTasks = tasks.items.filter((task) => releaseTaskKinds.has(task.kind));
   const issueTasks = tasks.items.filter((task) => !releaseTaskKinds.has(task.kind));
+  const launchTask =
+    launchTasks.items[0] ?? releaseTasks[0] ?? tasks.items.find((task) => task.campaign_id !== null) ?? null;
+  const launchDetail = useRead('task.get', launchTask !== null ? { task_id: launchTask.id } : null, {
+    events: ['task.*'],
+  });
+  const launchGateKeys = ['release_tagged', 'demo_recorded', 'install_tested'] as const;
+  const launchGateWords = {
+    release_tagged: 'productOpenSource.repo.launch_gate_release_tagged',
+    demo_recorded: 'productOpenSource.repo.launch_gate_demo_recorded',
+    install_tested: 'productOpenSource.repo.launch_gate_install_tested',
+  } as const;
+  const launchGates =
+    launchDetail.state === 'ready'
+      ? launchGateKeys.flatMap((key) => {
+          const found = launchDetail.data.gates.find((g) => g.key === key);
+          return found === undefined ? [] : [found];
+        })
+      : [];
 
   const title =
     starsMetric?.value !== null &&
@@ -196,6 +302,16 @@ function OneProduct({ product }: { product: Product }) {
         actions={
           <>
             <Button
+              label={t('productOpenSource.action.open_github')}
+              icon="open"
+              disabled={repoUrl === null}
+              reason={repoUrl === null ? t('productOpenSource.action.open_github_missing') : undefined}
+              onPress={() => {
+                if (repoUrl !== null) void platform.outside.open(repoUrl);
+              }}
+              anchor="open-github"
+            />
+            <Button
               label={t('productOpenSource.action.readiness')}
               icon="pulse"
               href={go.to('AgentReadiness', { product: product.key })}
@@ -222,6 +338,12 @@ function OneProduct({ product }: { product: Product }) {
           </>
         }
       />
+
+      {isArchived ? (
+        <Note state="watch" title={t('productOpenSource.archived.title')} anchor="archived-readonly">
+          {t('productOpenSource.archived.about')}
+        </Note>
+      ) : null}
 
       <Kpis
         items={[
@@ -279,6 +401,35 @@ function OneProduct({ product }: { product: Product }) {
                 : '–',
             source: kpiSourceOf(downloadsMetric),
           },
+          {
+            key: 'first_response',
+            label: t('productOpenSource.kpi.first_response_hours'),
+            value:
+              firstResponseMetric?.value !== null && firstResponseMetric?.value !== undefined
+                ? t('productOpenSource.kpi.hours_value', {
+                    hours: format.number(firstResponseMetric.value, { maximumFractionDigits: 1 }),
+                  })
+                : '–',
+            source: kpiSourceOf(firstResponseMetric),
+          },
+          {
+            key: 'returning_28d',
+            label: t('productOpenSource.kpi.returning_28d'),
+            value:
+              returning28dMetric?.value !== null && returning28dMetric?.value !== undefined
+                ? format.number(returning28dMetric.value)
+                : '–',
+            source: kpiSourceOf(returning28dMetric),
+          },
+          {
+            key: 'returning_90d',
+            label: t('productOpenSource.kpi.returning_90d'),
+            value:
+              returning90dMetric?.value !== null && returning90dMetric?.value !== undefined
+                ? format.number(returning90dMetric.value)
+                : '–',
+            source: kpiSourceOf(returning90dMetric),
+          },
         ]}
       />
 
@@ -293,8 +444,8 @@ function OneProduct({ product }: { product: Product }) {
               <Button
                 label={t('productOpenSource.release.notes_action')}
                 size="small"
-                disabled={whyNotRelease !== null}
-                reason={whyNotRelease ?? undefined}
+                disabled={isArchived || whyNotRelease !== null}
+                reason={archivedReason ?? whyNotRelease ?? undefined}
                 onPress={() => setShowRelease(true)}
                 anchor="open-release-draft"
               />
@@ -383,14 +534,22 @@ function OneProduct({ product }: { product: Product }) {
                 },
               ],
             }}
-            form="drawing"
+            form={width === 'phone' ? 'words' : 'drawing'}
           />
         </Card>
       </MainAside>
 
-      <Card title={t('productOpenSource.chart.traffic_title')} level={2} anchor="traffic">
+      <Card
+        title={t(
+          clonersDailyMetric !== undefined
+            ? 'productOpenSource.chart.traffic_title_daily'
+            : 'productOpenSource.chart.traffic_title',
+        )}
+        level={2}
+        anchor="traffic"
+      >
         <Stack gap={16}>
-          {clonersMetric === undefined || clonersMetric.value === null ? (
+          {chartClonersMetric === undefined || chartClonersMetric.value === null ? (
             <MissingNumber
               gone={{
                 gap: 'not_connected',
@@ -400,7 +559,12 @@ function OneProduct({ product }: { product: Product }) {
             />
           ) : (
             <Chart
-              label={t('productOpenSource.chart.traffic_label', { product: product.name })}
+              label={t(
+                clonersDailyMetric !== undefined
+                  ? 'productOpenSource.chart.traffic_label_daily'
+                  : 'productOpenSource.chart.traffic_label',
+                { product: product.name },
+              )}
               series={[
                 {
                   id: 'cloners',
@@ -428,31 +592,165 @@ function OneProduct({ product }: { product: Product }) {
                 from: [
                   {
                     source: t('productOpenSource.chart.source_traffic'),
-                    date: clonersMetric.last_day ? format.day(clonersMetric.last_day) : undefined,
+                    date: chartClonersMetric.last_day ? format.day(chartClonersMetric.last_day) : undefined,
                   },
                 ],
               }}
-              form="drawing"
+              form={width === 'phone' ? 'words' : 'drawing'}
             />
           )}
           <Stack gap={6}>
+            <Row wrap gap={8} align="center">
+              <Text size="small" weight={600}>
+                {t('productOpenSource.chart.traffic_health')}
+              </Text>
+              <Chip
+                state={trafficHealth === 'healthy' ? 'fair' : trafficHealth === 'at_risk' ? 'foul' : 'plain'}
+              >
+                {trafficHealth === 'healthy'
+                  ? t('productOpenSource.chart.traffic_healthy')
+                  : trafficHealth === 'at_risk'
+                    ? t('productOpenSource.chart.traffic_at_risk', {
+                        days: format.number(trafficAgeDays ?? 0),
+                      })
+                    : t('productOpenSource.kpi.not_connected')}
+              </Chip>
+            </Row>
             <Text size="small" weight={600}>
               {t('productOpenSource.chart.referrers_title')}
             </Text>
-            {referrersMetric === undefined || referrersMetric.value === null ? (
+            {referrerRows.length === 0 ? (
               <Text size="small" tone="dim">
-                {referrersMetric === undefined
-                  ? t('productOpenSource.kpi.not_connected')
-                  : t('productOpenSource.chart.referrers_empty')}
+                {metricItems.some((item) => item.metric === 'github.referrers')
+                  ? t('productOpenSource.chart.referrers_empty')
+                  : t('productOpenSource.kpi.not_connected')}
               </Text>
             ) : (
-              <Text size="small">
-                {t('productOpenSource.chart.referrers_value', {
-                  value: format.number(referrersMetric.value),
-                })}
+              <Table
+                label={t('productOpenSource.chart.referrers_title')}
+                rows={referrerRows}
+                keyOf={(row) => row.lineage}
+                columns={[
+                  {
+                    key: 'referrer',
+                    head: t('productOpenSource.chart.referrers_col_site'),
+                    share: 2.2,
+                    cell: (row) => (
+                      <Text size="small" face="mono">
+                        {row.dimensions.referrer ?? row.dimensions.site ?? row.name}
+                      </Text>
+                    ),
+                  },
+                  {
+                    key: 'count',
+                    head: t('productOpenSource.chart.referrers_col_count'),
+                    numeric: true,
+                    share: 1,
+                    cell: (row) => format.number(row.value ?? 0),
+                  },
+                ]}
+              />
+            )}
+          </Stack>
+        </Stack>
+      </Card>
+
+      <Card title={t('productOpenSource.repo.title')} level={2} anchor="repo-presentation">
+        <Stack gap={12}>
+          <Facts
+            items={[
+              {
+                key: 'cadence',
+                term: t('productOpenSource.repo.cadence'),
+                value:
+                  cadenceDays !== null
+                    ? t('productOpenSource.repo.cadence_days', { days: format.number(cadenceDays) })
+                    : t('productOpenSource.repo.cadence_none'),
+              },
+              {
+                key: 'topics',
+                term: t('productOpenSource.repo.topics'),
+                value:
+                  topicsFinding !== undefined ? (
+                    <Chip state={resultChipState[topicsFinding.result]}>
+                      {t(resultWords[topicsFinding.result])}
+                    </Chip>
+                  ) : (
+                    t('productOpenSource.repo.not_checked')
+                  ),
+              },
+              {
+                key: 'social_preview',
+                term: t('productOpenSource.repo.social_preview'),
+                value:
+                  socialPreviewFinding !== undefined ? (
+                    <Chip state={resultChipState[socialPreviewFinding.result]}>
+                      {t(resultWords[socialPreviewFinding.result])}
+                    </Chip>
+                  ) : (
+                    t('productOpenSource.repo.not_checked')
+                  ),
+              },
+              {
+                key: 'launch_gates',
+                term: t('productOpenSource.repo.launch_gates'),
+                value:
+                  launchGates.length === 0 ? (
+                    t('productOpenSource.repo.launch_gates_none')
+                  ) : (
+                    <Row wrap gap={6}>
+                      {launchGates.map((gate) => {
+                        const labelKey =
+                          launchGateWords[gate.key as keyof typeof launchGateWords] ?? undefined;
+                        const label = labelKey !== undefined ? t(labelKey) : gate.says;
+                        return (
+                          <Chip
+                            key={gate.id}
+                            state={gate.state === 'met' ? 'fair' : gate.state === 'failed' ? 'foul' : 'watch'}
+                            anchor={`launch-gate-${gate.key}`}
+                          >
+                            {gate.state === 'met'
+                              ? `${label} · ${metText}`
+                              : `${label} · ${missingText(gate.needs || gate.says)}`}
+                          </Chip>
+                        );
+                      })}
+                    </Row>
+                  ),
+              },
+            ]}
+          />
+          <Stack gap={4}>
+            <Text size="small" weight={600}>
+              {t('productOpenSource.repo.readme_title')}
+            </Text>
+            {readmeOutside !== undefined ? (
+              <Outside text={readmeOutside} short />
+            ) : (
+              <Text size="small" tone="dim">
+                {t('productOpenSource.repo.readme_empty')}
               </Text>
             )}
           </Stack>
+          <Row wrap gap={8}>
+            {showHnDraft !== null ? (
+              <Button
+                label={t('productOpenSource.repo.show_hn_brief')}
+                size="small"
+                href={go.to('Brief', { draft: showHnDraft.id })}
+                anchor="show-hn-brief"
+              />
+            ) : (
+              <Button
+                label={t('productOpenSource.repo.show_hn_brief')}
+                size="small"
+                kind="ghost"
+                disabled
+                reason={t('productOpenSource.repo.show_hn_none')}
+                anchor="show-hn-brief"
+              />
+            )}
+          </Row>
         </Stack>
       </Card>
 
@@ -480,6 +778,8 @@ function OneProduct({ product }: { product: Product }) {
                     : t('productOpenSource.action.run_audit')
                 }
                 size="small"
+                disabled={isArchived}
+                reason={archivedReason}
                 anchor="run-audit"
                 elsewhere
               />
@@ -547,14 +847,18 @@ function OneProduct({ product }: { product: Product }) {
                             kind="ghost"
                             href={go.to('Draft', { draft: matchingDraft.id })}
                           />
-                          <ActButton
-                            act={openPr}
-                            input={{ draft_id: matchingDraft.id }}
-                            label={t('productOpenSource.action.open_pr')}
-                            size="small"
-                            anchor={`open-pr-${finding.id}`}
-                            elsewhere
-                          />
+                          {finding.pull_request === null && matchingDraft.route === 'pull_request' ? (
+                            <ActButton
+                              act={openPr}
+                              input={{ draft_id: matchingDraft.id }}
+                              label={t('productOpenSource.action.open_pr')}
+                              size="small"
+                              disabled={isArchived}
+                              reason={archivedReason}
+                              anchor={`open-pr-${finding.id}`}
+                              elsewhere
+                            />
+                          ) : null}
                         </Row>
                       ) : undefined
                     }
@@ -580,8 +884,8 @@ function OneProduct({ product }: { product: Product }) {
               <Button
                 label={t('productOpenSource.action.add_install')}
                 size="small"
-                disabled={whyNotInstall !== null}
-                reason={whyNotInstall ?? undefined}
+                disabled={isArchived || whyNotInstall !== null}
+                reason={archivedReason ?? whyNotInstall ?? undefined}
                 onPress={() => setShowInstall(true)}
                 anchor="add-install"
               />
@@ -641,6 +945,8 @@ function OneProduct({ product }: { product: Product }) {
                                 input={{ listing_id: listing.id }}
                                 label={t('productOpenSource.action.check_list')}
                                 size="small"
+                                disabled={isArchived}
+                                reason={archivedReason}
                                 anchor={`check-list-${listing.id}`}
                                 elsewhere
                               />
@@ -732,9 +1038,7 @@ function OneProduct({ product }: { product: Product }) {
           footer={
             <Row wrap gap={8}>
               <Text size="small" tone="dim">
-                {hasReplyStanding
-                  ? t('productOpenSource.issues.standing_yes')
-                  : t('productOpenSource.issues.standing_no')}
+                {t('productOpenSource.issues.standing_no')}
               </Text>
               <Grow />
               <Button
@@ -783,6 +1087,16 @@ function OneProduct({ product }: { product: Product }) {
                       },
                     },
                     {
+                      key: 'release',
+                      head: t('productOpenSource.issues.col_release'),
+                      text: () => t('productOpenSource.issues.standing_no'),
+                      cell: () => (
+                        <Text size="small" tone="dim">
+                          {t('productOpenSource.issues.standing_no')}
+                        </Text>
+                      ),
+                    },
+                    {
                       key: 'next',
                       head: t('productOpenSource.issues.col_next'),
                       quiet: true,
@@ -808,8 +1122,8 @@ function OneProduct({ product }: { product: Product }) {
                                 label={t('productOpenSource.action.set_labels')}
                                 size="small"
                                 kind="ghost"
-                                disabled={whyNotLabels !== null}
-                                reason={whyNotLabels ?? undefined}
+                                disabled={isArchived || whyNotLabels !== null}
+                                reason={archivedReason ?? whyNotLabels ?? undefined}
                                 onPress={() => setLabelTask(row)}
                                 anchor={`set-labels-${row.id}`}
                               />

@@ -128,13 +128,13 @@ function PhoneToday() {
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
+      <Reading read={runway}>
+        {(data) => <RunsAlone runway={data} notices={[...notices, ...asked]} products={all} />}
+      </Reading>
       <Stopped notices={stops} standing={standingRead} runway={runway} />
       <ListReading read={asks} loading={null} empty={null}>
         {() => null}
       </ListReading>
-      <Reading read={runway}>
-        {(data) => <RunsAlone runway={data} notices={[...notices, ...asked]} products={all} />}
-      </Reading>
       {standingRead.state === 'ready' ? <Proposed standing={standingRead.data} /> : null}
       <WentOut standing={standingRead} since={since} from={from} products={all} />
       {standing.state === 'ready' && standing.moreFault !== null ? (

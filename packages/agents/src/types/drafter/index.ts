@@ -158,8 +158,8 @@ export default defineAgentType({
       outside: task.outside,
       phases: [
         isBrief
-          ? { task: 'drafter.brief', tools: 'none', result: 'brief' }
-          : { task: 'drafter.write', result: 'proposal' },
+          ? { task: 'drafter.brief', tools: 'none', result: 'brief', mayShadow: true }
+          : { task: 'drafter.write', result: 'proposal', mayShadow: true },
       ],
       // A text that still breaks a rule is saved as it is: the eight checks flag it, and the draft goes round again.
       check: (name, value) => ({
@@ -172,7 +172,7 @@ export default defineAgentType({
       }),
     };
   },
-  phases: () => [{ task: 'drafter.write', result: 'proposal' }],
+  phases: () => [{ task: 'drafter.write', result: 'proposal', mayShadow: true }],
   results: {
     proposal: resultOf({ schema: proposalSchema, tokens: 8_000, record: save }),
     brief: resultOf({ schema: briefSchema, record: save }),

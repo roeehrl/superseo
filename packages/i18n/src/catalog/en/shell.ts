@@ -169,6 +169,11 @@ export const shell = {
   'shell.kill.hard': '{name} is set in the server environment.',
   'shell.kill.open': 'Open Operations',
 
+  // An active "View as" session, on a non-dismissible line above every admin screen (05 section 3)
+  'shell.view_as.read_only': 'Support view · Read-only: viewing {org} as {role} until {at}.',
+  'shell.view_as.writes': 'Support view · Writes allowed: viewing {org} as {role} until {at}.',
+  'shell.view_as.open': 'Open Support',
+
   // The bell
   'shell.bell.none': 'Notifications',
   'shell.bell.stop': 'Notifications: something has stopped',
@@ -500,7 +505,7 @@ export const shell = {
   'records.outside_from': 'From {from}, read {at}',
   'records.outside_source': '{source}, read {at}',
   'records.outside_plain': 'Read {at}',
-  'shell.sign_in.where_admin': '{host}, the platform’s own admin app.',
+  'shell.sign_in.where_admin': '{host}, the platform’s own operations app.',
   'records.link_show': 'Show the link to {host}',
   'records.link_open': 'Open {host}',
   'records.via': '{name}, through {via}',

@@ -12,13 +12,15 @@ import {
 } from '../src/budgets.ts';
 import { isSwitchOn, stops, whenItCannotRun } from '../src/cannot-run.ts';
 import { checkFactSheet } from '../src/checks/fact-sheet.ts';
-import { limitsOfEntry } from '../src/checks/pacing.ts';
+import { checkPacing, limitsOfEntry } from '../src/checks/pacing.ts';
 import { checkReviewer, reviewerRequests } from '../src/checks/reviewer.ts';
 import { hasTitleForm, routeOf } from '../src/checks/rulebook.ts';
 import { checkTextTier, tierOf } from '../src/checks/text-tier.ts';
 import { resolveCommunityCap } from '../src/index.ts';
 import { acceptRefused, barsStandingRelease, loosens } from '../src/overrides.ts';
 import { toStored } from '../src/result.ts';
+import { lengthFor, paceFor } from '../src/rules/mail.ts';
+import { fieldLimits } from '../src/rules/store.ts';
 import { readAgain } from '../src/second-reader.ts';
 import { findPhrase, fold } from '../src/text/fold.ts';
 import { cosine, distanceFrom, overlap, shingles } from '../src/text/measure.ts';
@@ -102,13 +104,67 @@ describe('the entry of a place', () => {
     expect(limitsOfEntry(community).community).toEqual({ posts: 1, days: 14, links: null });
   });
   test('"Posts as you" goes at half the pace of the place, and once a day', () => {
-    const entry = change(post, { override: { autopost: true }, venue: { pacing: { account_per_day: 3 } } });
+    const entry = change(post, {
+      draft: { route: 'browser' },
+      override: { autopost: true },
+      venue: { pacing: { account_per_day: 3 } },
+    });
     expect(limitsOfEntry(entry)).toMatchObject({
       account_day: { posts: 1, days: 1 },
       community: { posts: 1, days: 28 },
       posts_as_you: { posts: 1, days: 1 },
     });
     expect(routeOf(entry)).toBe('browser');
+    const halvedLinks = change(post, {
+      draft: { route: 'browser' },
+      override: { autopost: true },
+      venue: { pacing: { community: { posts: 2, days: 30, links: 4 } } },
+    });
+    expect(limitsOfEntry(halvedLinks).community).toEqual({ posts: 1, days: 30, links: 2 });
+    const doubledWindow = change(post, {
+      draft: { route: 'browser' },
+      override: { autopost: true },
+      venue: { pacing: { community: { posts: 1, days: 60, links: 3 } } },
+    });
+    expect(limitsOfEntry(doubledWindow).community).toEqual({ posts: 1, days: 120, links: 3 });
+  });
+  test('unverified entries fall back even when autopost is switched on', () => {
+    const entry = change(post, {
+      draft: { route: 'browser' },
+      override: { autopost: true },
+      venue: { verify_state: 'unverified', text_tier: 'draft_ok', post_route: 'browser' },
+    });
+    expect(tierOf(entry)).toBe('assisted_draft');
+    expect(routeOf(entry)).toBe('by_hand');
+  });
+  test('store field limits count attached screenshots and preview videos by store', () => {
+    const asset = (index: number, kind: string, store: string | null = 'app_store') => ({
+      id: `asset-${index}`,
+      kind,
+      demo_check: 'pass' as const,
+      words: null,
+      store,
+    });
+    const over = change(post, {
+      surface: 'store',
+      version: {
+        fields: {},
+        assets: [
+          ...Array.from({ length: 11 }, (_, i) => asset(i, 'screenshot')),
+          asset(99, 'screenshot', 'google_play'),
+          ...Array.from({ length: 4 }, (_, i) => asset(20 + i, 'preview_video')),
+        ],
+      },
+    });
+    expect(fieldLimits(over, 'app_store').map(({ flag, words }) => [flag, words])).toEqual([
+      ['store_field_limit', 'screenshots'],
+      ['store_field_limit', 'previews'],
+    ]);
+  });
+  test('editor leads without editor_type use one consistent default across length and pace', () => {
+    const lead = { id: 'lead-1', name: 'Press', kind: 'editor', editor_type: null };
+    expect(lengthFor(lead)).toEqual({ words_most: 200 });
+    expect(paceFor(lead, [])).toEqual({ messages_most: 2, days_between: { least: 3, most: 7 } });
   });
   test('the form of a title', () => {
     expect(hasTitleForm('[Tool] Pad', '[{tag}] {title}')).toBe(true);
@@ -188,7 +244,7 @@ describe('a text of more than one part', () => {
     const found = await checkFactSheet(long, model, 'org');
     expect(found.flags).toMatchObject([{ flag: 'claim_without_fact', words: lie }]);
   });
-  test('is agreed to by the second reader only when each part is', async () => {
+  test('combines long text into a single second-reader call and stops before calling when $0.03 ceiling is reached', async () => {
     const { model, seen } = reader({
       found: { answer: 'disagree', reason: 'It is not so.', words: [lie] },
       clean: { answer: 'agree', reason: 'Fine.', words: [] },
@@ -200,7 +256,31 @@ describe('a text of more than one part', () => {
       scope: 'Pages for Pad.',
       notProvider: 'anthropic',
     });
-    expect(said).toMatchObject({ said: 'disagreed', words: [lie], cost_micros: 10 * seen.length });
+    expect(seen).toHaveLength(1);
+    expect(said).toMatchObject({ said: 'disagreed', words: [lie], cost_micros: 10 });
+    const stopped = await readAgain(model, {
+      orgId: 'org',
+      input: long,
+      brief: { lines: ['A page'], answered: [] },
+      scope: 'Pages for Pad.',
+      notProvider: 'anthropic',
+      spentMicros: 30_000,
+    });
+    expect(stopped).toMatchObject({ said: 'not_run', because: 'budget', cost_micros: 30_000 });
+    expect(seen).toHaveLength(1);
+    const empty = change(post, {
+      draft: { title: '' },
+      version: { body: null, fields: null, change_set: null },
+    });
+    const emptyRead = await readAgain(model, {
+      orgId: 'org',
+      input: empty,
+      brief: { lines: ['Empty'], answered: [] },
+      scope: 'Pages for Pad.',
+      notProvider: 'anthropic',
+    });
+    expect(emptyRead).toMatchObject({ said: 'not_run', reason: 'The text is empty', cost_micros: 0 });
+    expect(seen).toHaveLength(1);
   });
 });
 
@@ -314,5 +394,37 @@ describe('own-channel text tier', () => {
     expect(tierOf(stricter)).toBe('brief_only');
     const noOwn = change(bsky, { venue: { own_channel_tier: null } });
     expect(tierOf(noOwn)).toBe('assisted_draft');
+  });
+  test('keeps manual by_hand replies free of autopost draft_ok promotion and 1/day pacing cap', () => {
+    const manual = change(post, {
+      venue: { text_tier: 'assisted_draft', pacing: { account_per_day: 3, account_per_week: 6 } },
+      override: { autopost: true },
+      draft: { route: 'by_hand', is_reply: true },
+      placements: [
+        {
+          id: 'p1',
+          account_id: post.account?.id ?? null,
+          network: post.venue.network,
+          venue_id: post.venue.id,
+          venue_name: post.venue.name,
+          posted_at: new Date(now.getTime() - 60_000),
+          is_promotional: true,
+          is_reply_in_own_thread: false,
+          route: 'browser',
+          has_link: false,
+        },
+      ],
+    });
+    expect(tierOf(manual)).toBe('assisted_draft');
+    const byHandLimits = limitsOfEntry(manual);
+    expect(byHandLimits.posts_as_you).toBeNull();
+    expect(byHandLimits.account_day.posts).toBe(3);
+    expect(byHandLimits.account_week.posts).toBe(6);
+    const manualFlags = checkPacing(manual).flags.map(({ flag }) => flag);
+    expect(manualFlags).not.toContain('posts_as_you_pace');
+    const automated = change(manual, { draft: { route: 'browser' } });
+    expect(tierOf(automated)).toBe('draft_ok');
+    expect(limitsOfEntry(automated).posts_as_you).toEqual({ posts: 1, days: 1 });
+    expect(checkPacing(automated).flags.map(({ flag }) => flag)).toContain('posts_as_you_pace');
   });
 });

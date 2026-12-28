@@ -8,14 +8,14 @@
     "answer": "{\"revisions\":[{\"discards_campaign\":false,\"campaign_id\":\"ca300000-0003-4000-8000-000000000001\",\"subject\":\"The README\",\"diff\":{\"added\":[{\"what\":\"A larger install button\",\"from\":null,\"to\":\"at the top\"}],\"removed\":[],\"changed\":[]},\"reasoning\":\"Cloners stopped coming since 6 January.\",\"insights\":[\"cloners_gap\"],\"expected_effect\":\"Cloners come back.\",\"risk\":\"None is seen.\",\"how_undone\":\"The button is taken out.\"}],\"lessons\":[]}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["plans"],

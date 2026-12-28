@@ -33,7 +33,6 @@ describe('source.trial_start', () => {
     for (const { key, name } of [
       { key: 'claude-code', name: 'Claude Code' },
       { key: 'codex', name: 'Codex' },
-      { key: 'cursor', name: 'Cursor' },
     ]) {
       expect(await ask(key)).toMatchObject({
         would: { what: expect.stringMatching(`^Has ${name} install`) },
@@ -41,7 +40,7 @@ describe('source.trial_start', () => {
     }
     expect(trialAgentsSettingSchema.safeParse(startingAgents).error).toBeUndefined();
     expect(await refused({ product_id, agent: 'someone' })).toMatchObject({
-      next: { text: 'One of claude-code, codex, cursor.' },
+      next: { text: 'One of claude-code, codex.' },
     });
     await buildTrialAgents(app);
     for (const unknown of ['codex', 'someone']) {

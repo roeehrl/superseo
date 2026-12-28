@@ -160,6 +160,8 @@ export default adminContracts('playbook', {
           product_type: playbookTypeSchema,
           /** How many products of all organizations read it. */
           products: count,
+          /** True for browser_extension, desktop_plugin, or appliance until a product of that type is registered. */
+          is_untried: z.boolean(),
           live_version: z.int().positive().nullable(),
           /** Versions with a won comparison that wait for a person to promote them. */
           waiting: z.array(z.int().positive()),

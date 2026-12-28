@@ -218,6 +218,12 @@ async function followMailbox(ctx: Following, row: ConnectionRow): Promise<void> 
     .where('state', '<>', 'removed')
     .executeTakeFirst();
   if (mailbox !== undefined) {
+    await ctx.trx
+      .updateTable('mailboxes')
+      .set({ consent_expires_at: row.grant_ends_at ?? (row.renews_itself ? null : row.access_ends_at) })
+      .where('org_id', '=', ctx.orgId)
+      .where('id', '=', mailbox.id)
+      .execute();
     if (mailbox.state !== 'reconnect_needed') return;
     // It goes on where it was, with no catching up (21 section 13).
     await ctx.transition({
@@ -269,7 +275,7 @@ async function followMailbox(ctx: Following, row: ConnectionRow): Promise<void> 
       domain,
       is_free_address: freeAddresses.has(domain),
       state: 'connecting',
-      consent_expires_at: row.renews_itself ? null : row.access_ends_at,
+      consent_expires_at: row.grant_ends_at ?? (row.renews_itself ? null : row.access_ends_at),
     })
     .execute();
   await ctx.created({ table: 'mailboxes', id, state: 'connecting' });

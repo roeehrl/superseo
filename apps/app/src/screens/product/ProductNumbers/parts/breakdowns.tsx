@@ -10,10 +10,31 @@ const { useGo } = screenHooks('ProductNumbers');
 
 export function StoresCard({ items }: { items: readonly MetricQueried[] }) {
   const { t, format } = useWords();
-  const findVal = (metric: string | null) => {
+  const findRow = (metric: string | null) => {
     if (metric === null) return null;
-    const row = items.find((one) => one.metric === metric && Object.keys(one.dimensions).length === 0);
-    return row?.value ?? null;
+    return items.find((one) => one.metric === metric && Object.keys(one.dimensions).length === 0) ?? null;
+  };
+  const renderCell = (metric: string | null) => {
+    const row = findRow(metric);
+    const val = row?.value ?? null;
+    if (val !== null) {
+      return (
+        <Text size="small" face="mono" tone="ink">
+          {format.number(val)}
+        </Text>
+      );
+    }
+    const label =
+      row?.state === 'withheld'
+        ? t('productNumbers.stores.under_5')
+        : row?.state === 'not_connected' || row?.state === 'turned_off'
+          ? t('productNumbers.stores.not_connected')
+          : t('productNumbers.stores.not_reported');
+    return (
+      <Text size="small" tone="faint">
+        {label}
+      </Text>
+    );
   };
   return (
     <Card
@@ -38,35 +59,13 @@ export function StoresCard({ items }: { items: readonly MetricQueried[] }) {
             key: 'apple',
             head: t('productNumbers.stores.col_apple'),
             numeric: true,
-            cell: (row) => {
-              const val = findVal(row.apple);
-              return (
-                <Text
-                  size="small"
-                  face={val === null ? undefined : 'mono'}
-                  tone={val === null ? 'faint' : 'ink'}
-                >
-                  {val === null ? t('productNumbers.stores.not_reported') : format.number(val)}
-                </Text>
-              );
-            },
+            cell: (row) => renderCell(row.apple),
           },
           {
             key: 'play',
             head: t('productNumbers.stores.col_play'),
             numeric: true,
-            cell: (row) => {
-              const val = findVal(row.play);
-              return (
-                <Text
-                  size="small"
-                  face={val === null ? undefined : 'mono'}
-                  tone={val === null ? 'faint' : 'ink'}
-                >
-                  {val === null ? t('productNumbers.stores.not_reported') : format.number(val)}
-                </Text>
-              );
-            },
+            cell: (row) => renderCell(row.play),
           },
         ]}
       />

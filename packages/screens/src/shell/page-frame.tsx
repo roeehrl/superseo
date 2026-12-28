@@ -21,6 +21,8 @@ export interface BareFrameLook {
   readonly flush?: boolean | undefined;
   /** At the end of the head, in small capitals: the host. */
   readonly end?: string | undefined;
+  /** What each onboarding step produced, shown under its label in the bare frame ladder. */
+  readonly stepNotes?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, string>>> | undefined;
 }
 interface PageFrame {
   readonly crumbs: WritableStore<readonly CrumbPart[] | null>;
@@ -66,13 +68,15 @@ export function usePhoneHead({ title, sub, trail }: PhoneHeadWords): void {
 }
 
 /** Of a page in the bare frame: `useBareFrame({ flush: true, end: 'superseo.example' })`. */
-export function useBareFrame({ flush, end }: BareFrameLook): void {
+export function useBareFrame({ flush, end, stepNotes }: BareFrameLook): void {
   const { bare } = useContext(Context);
+  const notesKey = JSON.stringify(stepNotes ?? null);
   // Before it is seen, so that the page does not move.
   useLayoutEffect(() => {
-    bare.set({ flush, end });
+    const parsedNotes = JSON.parse(notesKey) as BareFrameLook['stepNotes'] | null;
+    bare.set({ flush, end, ...(parsedNotes === null ? {} : { stepNotes: parsedNotes }) });
     return () => bare.set(null);
-  }, [bare, flush, end]);
+  }, [bare, flush, end, notesKey]);
 }
 
 export const usePageBare = () => useStore(useContext(Context).bare);

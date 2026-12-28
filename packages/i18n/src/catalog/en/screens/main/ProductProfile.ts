@@ -374,4 +374,6 @@ export default screenWords('ProductProfile', {
   'note.remove': 'Remove',
   'note.remove_name': 'Remove the note: {note}',
   'note.removed': 'The note is removed.',
+  'archived.title': 'This product is archived',
+  'archived.about': 'This profile is read-only while archived. Restore the product above to make changes.',
 });

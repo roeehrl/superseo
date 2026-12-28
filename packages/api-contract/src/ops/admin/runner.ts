@@ -54,7 +54,7 @@ export const runnerPolicySchema = z.strictObject({
   /** How long it is off before a session goes to the account's sign-in in the cloud. */
   cloud_after_minutes: z.int().min(1).max(1440),
   /** How long the pass of a session can be used, once. */
-  pass_seconds: z.int().min(10).max(600),
+  pass_seconds: z.int().min(10).max(60),
 });
 export type RunnerPolicy = z.infer<typeof runnerPolicySchema>;
 

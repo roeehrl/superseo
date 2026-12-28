@@ -1,4 +1,5 @@
 /** Aside cards & modals for ProductNumbers: collectors, gaps, add mark, and paid collection (DANGER). */
+import { routeWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading, NotRefreshed } from '@superseo/screens/answer';
 import type { Read, ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
@@ -36,15 +37,17 @@ const standingState = {
 export function CollectorsCard({
   sourcesRead,
   runsRead,
+  isArchived = false,
   onOpenPaid,
   onDone,
 }: {
   sourcesRead: ReadPages<DataOf<'main', 'metric.source_list'>>;
   runsRead: Read<DataOf<'main', 'metric.runs'>>;
+  isArchived?: boolean;
   onOpenPaid: () => void;
   onDone: (says: string) => void;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const collect = useAct('metric.collect', {
     refresh: ['metric.source_list', 'metric.runs', 'metric.query'],
@@ -78,6 +81,8 @@ export function CollectorsCard({
           <Button
             label={t('productNumbers.collectors.paid_button')}
             size="small"
+            disabled={isArchived}
+            reason={isArchived ? t('productNumbers.archived.about') : undefined}
             onPress={onOpenPaid}
             anchor="open-paid-collect"
           />
@@ -115,7 +120,7 @@ export function CollectorsCard({
                   <Stack key={one.id} gap={4} anchor={`collector-${one.id}`}>
                     <Row wrap gap={8}>
                       <Text weight={600}>{one.source_name}</Text>
-                      <RouteChip route={one.route}>{one.route}</RouteChip>
+                      <RouteChip route={one.route}>{routeWord(locale, one.route)}</RouteChip>
                       <Chip state={standingState[one.standing]}>{t(collectorStateKeys[one.standing])}</Chip>
                     </Row>
                     <Text size="small" tone="dim">
@@ -138,17 +143,28 @@ export function CollectorsCard({
                     ) : null}
                     <Row wrap gap={8}>
                       {one.needs === 'repair' ? (
-                        <Button
-                          label={t('productNumbers.open_session')}
-                          size="small"
-                          kind="ink"
-                          href={go.to('Connections', {})}
-                        />
+                        one.handoff_session_id !== null ? (
+                          <Button
+                            label={t('productNumbers.open_session')}
+                            size="small"
+                            kind="ink"
+                            href={go.to('BrowserSession', { session: one.handoff_session_id })}
+                          />
+                        ) : (
+                          <Button
+                            label={t('productNumbers.open_connections')}
+                            size="small"
+                            kind="ink"
+                            href={go.to('Connections', {})}
+                          />
+                        )
                       ) : null}
                       {one.is_paid ? (
                         <Button
                           label={t('productNumbers.collect_paid_action')}
                           size="small"
+                          disabled={isArchived}
+                          reason={isArchived ? t('productNumbers.archived.about') : undefined}
                           onPress={onOpenPaid}
                           anchor={`paid-${one.id}`}
                         />
@@ -160,6 +176,8 @@ export function CollectorsCard({
                             source: one.source_name,
                           })}
                           size="small"
+                          disabled={isArchived}
+                          reason={isArchived ? t('productNumbers.archived.about') : undefined}
                           elsewhere
                           anchor={`collect-${one.id}`}
                         />
@@ -178,6 +196,8 @@ export function CollectorsCard({
                         }
                         size="small"
                         kind="ghost"
+                        disabled={isArchived}
+                        reason={isArchived ? t('productNumbers.archived.about') : undefined}
                         elsewhere
                         anchor={`toggle-${one.id}`}
                       />
@@ -348,7 +368,7 @@ export function PaidCollectModal({
   sources: readonly MetricSource[];
   onDone: (says: string) => void;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   useHold('dialog', open);
   const paidSources = sources.filter((one) => one.is_paid && one.connection !== null);
   const [queriesText, setQueriesText] = useState('');
@@ -370,6 +390,9 @@ export function PaidCollectModal({
   });
 
   if (!open) return null;
+  const chosenConnId = String(form.field('connection_id').value ?? '');
+  const chosenSource =
+    paidSources.find((one) => one.connection?.id === chosenConnId) ?? paidSources[0] ?? null;
 
   return (
     <Modal
@@ -394,6 +417,19 @@ export function PaidCollectModal({
         <Text size="small" tone="dim">
           {t('productNumbers.paid.about')}
         </Text>
+        {chosenSource === null ? null : (
+          <Note
+            state={chosenSource.estimated_cost_micros !== null ? 'watch' : 'plain'}
+            anchor="paid-cost-estimate"
+            title={
+              chosenSource.estimated_cost_micros !== null
+                ? t('productNumbers.paid.estimate', {
+                    amount: format.money(chosenSource.estimated_cost_micros),
+                  })
+                : t('productNumbers.paid.estimate_unknown')
+            }
+          />
+        )}
         {paidSources.length === 0 ? (
           <Note state="watch" title={t('productNumbers.paid.no_connection')} />
         ) : (

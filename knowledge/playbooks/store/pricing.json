@@ -10,6 +10,7 @@
   "product_types": ["store_app"],
   "also_for": [],
   "needs": [],
+  "not_for": ["launched"],
   "phase": "before_launch",
   "route": "by_hand",
   "text_tier": null,

@@ -1,6 +1,8 @@
 /** The weekly review: `/review`. Chapter 18a section 8.9, chapter 28 section 7. */
+import { designPhrases } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { runwayEvents } from '@superseo/screens/records';
 import { Button, Cols, PageHead, Stack } from '@superseo/ui';
 import { After } from './parts/after.tsx';
 import { Decided } from './parts/decided.tsx';
@@ -14,8 +16,9 @@ import { OnlyYou } from './parts/yours.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('WeeklyReview');
 
-function useTitle(week: Week | null): string {
-  const { t } = useWords();
+function useTitle(week: Week | null, runsAloneUntil: string | null): string {
+  const { t, format, locale } = useWords();
+  if (runsAloneUntil !== null) return designPhrases(locale).runsAloneUntil(format.day(runsAloneUntil));
   if (week === null) return t('screen.WeeklyReview');
   const { went_out, decided_without } = week.counts;
   return [
@@ -43,13 +46,10 @@ function WeeklyReview() {
       'opportunity.*',
     ],
   });
-  const horizon = useRead(
-    'queue.runway_get',
-    {},
-    { events: ['standing.*', 'approval.*', 'task.*', 'pause.*', 'product.*'] },
-  );
+  const horizon = useRead('queue.runway_get', {}, { events: runwayEvents });
   const week = read.state === 'ready' ? read.data : null;
-  const title = useTitle(week);
+  const runsAloneUntil = horizon.state === 'ready' ? horizon.data.runs_alone_until : null;
+  const title = useTitle(week, runsAloneUntil);
   const first = week?.is_first === true ? week.first_full_review_on : null;
   return (
     <Stack gap={24}>

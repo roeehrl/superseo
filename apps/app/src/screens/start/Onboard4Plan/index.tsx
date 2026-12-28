@@ -1,16 +1,15 @@
 /** The first plan: `/p/[product]/setup/plan`. Chapter 18a section 7.5, section 14 row 38. */
-import { Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import { Button, Card, Col, Empty, Note, PageHead, ProductMark, Row, Stack, Text } from '@superseo/ui';
 import { productColor } from '@superseo/ui/tokens';
 import { PlanHero } from './parts/hero.tsx';
 import { PlanItemsBySurface } from './parts/items.tsx';
 import { LeftOutAndDefaults } from './parts/left-out.tsx';
-import { PlanSteps } from './parts/steps.tsx';
 
-const { useRead, useReadPages, useParams, useGo } = screenHooks('Onboard4Plan');
+const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Onboard4Plan');
 
 const noPlanKey = {
   planning: 'onboard4Plan.state.planning',
@@ -31,9 +30,13 @@ function Onboard4Plan() {
       ? (products.data.items.find((item) => item.key === params.product) ?? null)
       : null;
 
+  const productRead = useRead('product.get', productRow === null ? null : { product_id: productRow.id }, {
+    events: ['product.*'],
+  });
   const planRead = useRead('plan.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['plan_item.*', 'product.*'],
   });
+  const replan = useAct('plan.replan', { refresh: ['plan.get', 'product.list'] });
   const budgetRead = useRead('budget.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['budget.*'],
   });
@@ -49,11 +52,28 @@ function Onboard4Plan() {
   const chatsWay = go.way('Chats');
   const fullPlanWay = go.way('ProductPlan', { product: params.product });
 
+  const plan = planRead.state === 'ready' ? planRead.data : null;
+  const acceptedCount = plan?.counts.by_state.accepted ?? 0;
+  const disputedCount = plan?.counts.by_state.disputed ?? 0;
+  const openCount = plan?.counts.by_state.proposed ?? 0;
+  const isPlanned = productRow !== null && (productRow.state === 'planned' || acceptedCount > 0);
+  const isPlannerFailed =
+    plan?.planner_run?.state === 'failed' || plan?.planner_run?.state === 'stopped_budget';
+
+  useBareFrame({
+    stepNotes: {
+      1: t('onboard4Plan.step.1.note'),
+      2: t('onboard4Plan.step.2.note'),
+      3: t('onboard4Plan.step.3.note'),
+      4: t('onboard4Plan.step.4.note'),
+      5: t('onboard4Plan.step.5.note'),
+    },
+  });
+
   if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard4Plan')} />
-        <PlanSteps isPlanned={false} isFailed={false} />
         <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
@@ -70,13 +90,8 @@ function Onboard4Plan() {
     );
   }
 
-  const plan = planRead.state === 'ready' ? planRead.data : null;
-  const acceptedCount = plan?.counts.by_state.accepted ?? 0;
-  const disputedCount = plan?.counts.by_state.disputed ?? 0;
-  const openCount = plan?.counts.by_state.proposed ?? 0;
-  const isPlanned = productRow.state === 'planned' || acceptedCount > 0;
-  const isPlannerFailed =
-    plan?.planner_run?.state === 'failed' || plan?.planner_run?.state === 'stopped_budget';
+  const configuredMinutes =
+    productRead.state === 'ready' ? productRead.data.weekly_minutes : (plan?.totals.weekly_minutes ?? 0);
 
   const title =
     plan === null || plan.plan === null
@@ -106,31 +121,71 @@ function Onboard4Plan() {
         </Col>
       </Row>
 
-      <PlanSteps isPlanned={isPlanned} isFailed={isPlannerFailed} />
+      <ActAnswer
+        act={replan}
+        label={t('onboard4Plan.planning.replan')}
+        done={t('onboard4Plan.effort.replanned')}
+      />
 
       <Reading read={planRead}>
         {(data) => (
           <Stack gap={20}>
             {data.is_paused ? <Note state="watch" title={t('onboard4Plan.state.paused')} /> : null}
 
-            {isPlannerFailed && data.planner_run?.state_reason !== null ? (
-              <Note state="foul" title={t('onboard4Plan.state.failed')}>
-                {data.planner_run?.state_reason}
+            {isPlannerFailed ? (
+              <Note
+                state="foul"
+                title={t('onboard4Plan.state.failed')}
+                actions={
+                  <ActButton
+                    act={replan}
+                    input={{ product_id: productRow.id }}
+                    label={t('onboard4Plan.planning.replan')}
+                    size="small"
+                    kind="ink"
+                    anchor="replan-failed"
+                    elsewhere
+                  />
+                }
+              >
+                {data.planner_run?.state_reason ?? undefined}
               </Note>
             ) : null}
 
             {data.plan === null && data.no_plan !== null ? (
               <Card body="normal">
-                <Empty icon="clock">{t(noPlanKey[data.no_plan])}</Empty>
+                {data.no_plan === 'planning' && data.planner_run !== null ? (
+                  <Stack gap={12} anchor="planner-run">
+                    <Text weight={600}>{t('onboard4Plan.planning.title')}</Text>
+                    <Text size="small" tone="dim">
+                      {t('onboard4Plan.planning.state', { state: data.planner_run.state })}
+                    </Text>
+                    <Text size="small" tone="dim">
+                      {t('onboard4Plan.planning.will_tell')}
+                    </Text>
+                    <Row gap={8}>
+                      <Button
+                        label={t('onboard4Plan.planning.open_run')}
+                        size="small"
+                        icon="pulse"
+                        href={go.to('RunDetail', { run: data.planner_run.id })}
+                        anchor="open-planner-run"
+                      />
+                    </Row>
+                  </Stack>
+                ) : (
+                  <Empty icon="clock">{t(noPlanKey[data.no_plan])}</Empty>
+                )}
               </Card>
             ) : (
               <>
                 <PlanHero
+                  key={configuredMinutes}
                   productId={productRow.id}
                   productKey={params.product}
                   plan={data}
                   budgetRead={budgetRead}
-                  initialMinutes={data.totals.weekly_minutes}
+                  initialMinutes={configuredMinutes}
                 />
 
                 <PlanItemsBySurface

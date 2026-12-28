@@ -4,6 +4,7 @@
  *
  * A month's budget is what a decision has to fit. A day's budget holds the runs of the day back by itself.
  */
+import { answerSampling } from '@superseo/api-contract/manifest/metrics';
 import { sql } from 'kysely';
 import type { InOrg } from './in-org.ts';
 
@@ -21,12 +22,19 @@ export async function fitsBudgets(
   { productId, campaignId = null, costMicros = 0 }: Spending,
 ): Promise<boolean> {
   const { rows } = await sql<{ left: string }>`
-    select b.amount_micros - coalesce((
-      select sum(c.cost_micros) from model_calls c
-      where c.org_id = b.org_id
-        and c.created_at >= date_trunc('month', app.now() at time zone o.time_zone) at time zone o.time_zone
-        and (b.subject <> 'product' or c.product_id = b.product_id)
-        and (b.subject <> 'campaign' or c.campaign_id = b.campaign_id)), 0) as left
+    select b.amount_micros - (
+      coalesce((
+        select sum(c.cost_micros) from model_calls c
+        where c.org_id = b.org_id
+          and c.created_at >= date_trunc('month', app.now() at time zone o.time_zone) at time zone o.time_zone
+          and (b.subject <> 'product' or c.product_id = b.product_id)
+          and (b.subject <> 'campaign' or c.campaign_id = b.campaign_id)), 0)
+      + case when b.subject in ('organization', 'product') then coalesce((
+          select sum(s.cost_micros) from samples s
+          where s.org_id = b.org_id
+            and s.sampled_at >= date_trunc('month', app.now() at time zone o.time_zone) at time zone o.time_zone
+            and (b.subject <> 'product' or s.product_id = b.product_id)), 0) else 0 end
+    ) as left
     from budgets b join organizations o on o.id = b.org_id
     where b.org_id = ${at.orgId} and b.period = 'month' and (b.subject = 'organization'
       or (b.subject = 'product' and b.product_id = ${productId}::uuid)
@@ -82,17 +90,18 @@ interface PromptSetRow {
   readonly product_id: string;
   readonly version: number;
   readonly created_via_login_id: string | null;
+  readonly created_by_agent?: boolean;
 }
 
 /**
  * The released version that this one follows with the same engines, runs and pacing, or null. A first set
- * has none, and neither has a version that a person's coding agent wrote.
+ * has none, and neither has a version that a person's coding agent or script token wrote.
  */
 export async function releasedBefore(
   at: InOrg,
   set: PromptSetRow,
 ): Promise<{ id: string; approval_id: string } | null> {
-  if (set.created_via_login_id !== null) return null;
+  if (set.created_via_login_id !== null || set.created_by_agent === true) return null;
   const { rows } = await sql<{ id: string; approval_id: string | null; same: boolean }>`
     select p.id, p.approval_id, (p.engines @> n.engines and p.engines <@ n.engines
       and p.api_engines @> n.api_engines and p.api_engines <@ n.api_engines
@@ -177,7 +186,7 @@ export const decisionConditions: DecisionConditions = {
   async promptSet(at, set) {
     const before = await releasedBefore(at, set);
     if (before === null) return false;
-    const costMicros = await roundCost(at, set.id, before.id);
+    const costMicros = (await roundCost(at, set.id, before.id)) * answerSampling.rounds_per_block;
     return fitsBudgets(at, { productId: set.product_id, costMicros });
   },
 };

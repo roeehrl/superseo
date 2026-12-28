@@ -326,6 +326,9 @@ describe('what the level shows', () => {
     const made = await make();
     await setLevel('outcomes');
     expect(await seen(made)).toEqual(['used', 'pinned']);
+    const search = await app.as.viewer.ok('knowledge.search', { words: made.used.title, limit: 50 });
+    expect(idsOf(search)).toContain(made.used.id);
+    expect(idsOf(search)).not.toContain(made.fits.id);
     const read = hidden('shared_knowledge', 'read');
     const answer = await app.as.viewer.call('knowledge.get', { knowledge_item_id: made.used.id });
     expect(answer).toMatchObject({
@@ -702,9 +705,22 @@ describe('knowledge.search', () => {
     const wanted = [type.id, trait.id, has.id].sort();
     expect(await found()).toEqual(wanted);
     expect(await fits()).toEqual(wanted);
+    // An item excluded by `not_for` drops out of both search and `fits_your_products`.
+    const excluded = await make({ product_types: ['store_app'] });
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx
+        .updateTable('knowledge_items')
+        .set({ not_for: ['launched'] })
+        .where('id', '=', excluded.id)
+        .execute(),
+    );
+    await confirm(['ios', 'freemium', 'direct_download', 'launched']);
+    expect(await found()).not.toContain(excluded.id);
+    const listAfter = await list({ surface: 'stores', product_id: product.id });
+    expect(listAfter.items.find(({ id }) => id === excluded.id)?.fits_your_products).toBe(false);
     // With a type alone there is no product whose traits could be asked for.
     const forType = idsOf(await search({ words: word, product_type: 'store_app', limit: 50 })).sort();
-    expect(forType).toEqual([type.id, has.id, lacks.id, forAll.id].sort());
+    expect(forType).toEqual([type.id, has.id, lacks.id, forAll.id, excluded.id].sort());
   });
 
   test('gives the agent of a product what fits it, with its playbook key', async () => {

@@ -26,14 +26,16 @@ type Source = Selectable<CitedSources> & { readonly venue_name: string | null };
 const toSource = sql`o.org_id = c.org_id and o.product_id = c.product_id
   and (o.id = c.cited_source_id or (c.cited_source_id is null and o.url = c.url))`;
 
-/** How many answers of each prompt on each engine cite something. */
+/** How many answers of each prompt on each engine and place cite something. */
 type Citing = ReadonlyMap<string, ReadonlyMap<string, number>>;
-const cellOf = ({ prompt, engine }: { prompt: string; engine: string }): string => `${prompt} ${engine}`;
+const cellOf = ({ prompt, engine, place }: { prompt: string; engine: string; place: string }): string =>
+  `${prompt} ${engine} ${place}`;
 
 interface CitingRow {
   readonly what: string;
   readonly prompt: string;
   readonly engine: string;
+  readonly place: string;
   readonly answers: number;
 }
 
@@ -56,11 +58,12 @@ export async function readCiting(
   if (of.rounds.ids.length === 0) return new Map();
   const { rows } = await sql<CitingRow>`
     with ${judged(ctx.orgId, of)}
-    select o.${sql.ref(by)}::text as what, j.prompt_id as prompt, j.engine, count(distinct j.id)::integer as answers
+    select o.${sql.ref(by)}::text as what, j.prompt_id as prompt, j.engine,
+      coalesce(j.setting->>'place', '') as place, count(distinct j.id)::integer as answers
     from judged j join answer_citations c on c.org_id = j.org_id and c.sample_id = j.id
       and c.sampled_at = j.sampled_at
     join cited_sources o on ${toSource}
-    where j.is_good and j.interface = 'consumer' group by 1, 2, 3`.execute(ctx.trx);
+    where j.is_good and j.interface = 'consumer' group by 1, 2, 3, 4`.execute(ctx.trx);
   return citingOf(rows);
 }
 
@@ -99,7 +102,11 @@ async function readWorld(ctx: ReadContext, input: AskedFor): Promise<World> {
   const { setting } = await readVersions(ctx, input.product_id, input.setting);
   const { now } = await roundsOf(ctx, input.product_id, setting, windowAsked(input.window));
   const of = { product_id: input.product_id, setting, rounds: now, prompt_id: input.prompt_id };
-  const readings = (await readReadings(ctx, of)).filter(({ by }) => by === 'consumer');
+  const allConsumer = (await readReadings(ctx, of)).filter(({ by }) => by === 'consumer');
+  const places = [...new Set(allConsumer.map(({ place }) => place))].sort();
+  const primaryPlace = places.length > 1 ? (places.includes('runner') ? 'runner' : places[0]) : undefined;
+  const readings =
+    primaryPlace === undefined ? allConsumer : allConsumer.filter((one) => one.place === primaryPlace);
   const scope: Scope = {
     engine: input.engine ?? null,
     by: 'consumer',

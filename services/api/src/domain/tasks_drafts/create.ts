@@ -8,6 +8,7 @@ import type { ActsOn } from '@superseo/api-contract/ports';
 import { json, type Opportunities, type PlanItems } from '@superseo/db';
 import type { Selectable } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { raiseTask } from '../machines/raise-task.ts';
 import { addTaskMechanismChecks } from '../metrics/mechanism-checks.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { isInOwnThread, type Place, readPlace } from '../release/place.ts';
@@ -284,6 +285,9 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
   const venue_id = input.venue_id ?? item?.venue_id ?? opportunity?.venue_id ?? null;
   const place = venue_id === null ? null : await readPlace(ctx.trx, ctx.orgId, venue_id);
   if (venue_id !== null && place === null) throw refuse.notFound('place');
+  if (isPromotional(kind) && place?.self_promotion === 'banned') {
+    throw refuse.guardrail('rulebook', `${place.name} bans self-promotion.`);
+  }
   const answers = opportunity !== null || kind.endsWith('_reply');
   const account_id = input.account_id ?? null;
   if (account_id !== null)
@@ -460,6 +464,33 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
   }
 
   if (isUnread && venue_id !== null) await queueCheckOf(ctx, venue_id, 'launch');
+  if (
+    place?.rules_source === 'third_party' &&
+    venue_id !== null &&
+    [
+      'communities.community_post',
+      'communities.launch_post',
+      'communities.community_reply',
+      'communities.thread_reply',
+    ].includes(kind)
+  ) {
+    const existing = await ctx.trx
+      .selectFrom('placements')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('venue_id', '=', venue_id)
+      .limit(1)
+      .executeTakeFirst();
+    if (existing === undefined) {
+      await raiseTask(ctx.port, {
+        product_id: input.product_id,
+        kind: 'communities.venue_review',
+        title: `Read and paste the rules of ${place.name}`,
+        reason: `The rulebook entry for ${place.name} comes from a third party. Verify the sidebar rules before the first post.`,
+        record: { kind: 'venue', id: venue_id },
+      });
+    }
+  }
   const listing = listingKinds[kind];
   if (listing !== undefined && venue_id !== null) {
     await expectListing(ctx, { product_id: input.product_id, venue_id, kind: listing });

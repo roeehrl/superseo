@@ -290,6 +290,8 @@ export function FactSheet({
   const off = facts.filter((fact) => !isOnSheet(fact));
   const first = facts.find(({ state }) => state === 'proposed') ?? null;
   const replaced = first === null ? undefined : facts.find(({ id }) => id === first.replaces_fact_id);
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productProfile.archived.about') : undefined;
   const done = (says: string) => {
     setOpen(null);
     tell(says);
@@ -297,17 +299,24 @@ export function FactSheet({
   const buttons = (fact: Fact, isLarge: boolean) => (
     <Row wrap gap={6}>
       {fact.state !== 'proposed' ? null : (
-        <ActButton
-          act={confirm}
-          input={{ fact_id: fact.id }}
-          label={t('productProfile.fact.confirm')}
-          name={t('productProfile.fact.confirm_name', { fact: fact.statement })}
-          kind={isLarge ? 'primary' : 'plain'}
-          size="small"
-          icon="check"
-          anchor={`confirm-${fact.id}`}
-          elsewhere
-        />
+        <Row wrap gap={6} align="center">
+          <ActButton
+            act={confirm}
+            input={{ fact_id: fact.id }}
+            label={t('productProfile.fact.confirm')}
+            name={t('productProfile.fact.confirm_name', { fact: fact.statement })}
+            kind={isLarge ? 'primary' : 'plain'}
+            size="small"
+            icon="check"
+            disabled={isArchived}
+            reason={archivedReason}
+            anchor={`confirm-${fact.id}`}
+            elsewhere
+          />
+          <Text size="tiny" tone="faint">
+            {t('productProfile.person_only')}
+          </Text>
+        </Row>
       )}
       {isOnSheet(fact) ? (
         <Button
@@ -318,8 +327,8 @@ export function FactSheet({
           size="small"
           kind={isLarge ? 'plain' : 'ghost'}
           anchor={`change-${fact.id}`}
-          disabled={proposeWhyNot !== null}
-          reason={proposeWhyNot ?? undefined}
+          disabled={isArchived || proposeWhyNot !== null}
+          reason={archivedReason ?? proposeWhyNot ?? undefined}
           call={{ operation: 'fact.propose', input: { replaces_fact_id: fact.id } }}
           onPress={() => setOpen({ what: 'propose', fact })}
         />
@@ -331,8 +340,8 @@ export function FactSheet({
           size="small"
           kind={isLarge ? 'plain' : 'ghost'}
           anchor={`reject-${fact.id}`}
-          disabled={rejectWhyNot !== null}
-          reason={rejectWhyNot ?? undefined}
+          disabled={isArchived || rejectWhyNot !== null}
+          reason={archivedReason ?? rejectWhyNot ?? undefined}
           call={{ operation: 'fact.reject', input: { fact_id: fact.id } }}
           onPress={() => setOpen({ what: 'reject', fact })}
         />
@@ -345,6 +354,8 @@ export function FactSheet({
           name={t('productProfile.fact.retire_name', { fact: fact.statement })}
           size="small"
           kind="ghost"
+          disabled={isArchived}
+          reason={archivedReason}
           anchor={`retire-${fact.id}`}
           elsewhere
         />
@@ -384,6 +395,8 @@ export function FactSheet({
                 name={t('productProfile.fact.check_name', { fact: fact.statement })}
                 size="small"
                 kind="ghost"
+                disabled={isArchived}
+                reason={archivedReason}
                 anchor={`check-${fact.id}`}
                 elsewhere
               />
@@ -458,8 +471,8 @@ export function FactSheet({
             icon="plus"
             size="small"
             anchor="add-fact"
-            disabled={proposeWhyNot !== null}
-            reason={proposeWhyNot ?? undefined}
+            disabled={isArchived || proposeWhyNot !== null}
+            reason={archivedReason ?? proposeWhyNot ?? undefined}
             call={{ operation: 'fact.propose', input: { product_id: product.id } }}
             onPress={() => setOpen({ what: 'propose', fact: null })}
           />

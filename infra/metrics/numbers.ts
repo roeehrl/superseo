@@ -157,6 +157,14 @@ const worker: Numbers = {
     ['site', 'place'],
     'Those of them that met a challenge (challenge_count > 0). There for each pair of the number before, with 0',
   ),
+  browser_sessions_succeeded_day: gauge(
+    ['site', 'place'],
+    'Those of them that succeeded. There for each pair of browser_sessions_day, with 0',
+  ),
+  browser_sessions_false_completion_day: gauge(
+    ['site', 'place'],
+    'Those of them recorded as false completions (is_false_completion). There for each pair of browser_sessions_day, with 0',
+  ),
 
   // ------------------------------------------------------------------------------- model providers and spending
   model_calls_10m: gauge(

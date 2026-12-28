@@ -27,6 +27,83 @@ interface About {
   readonly product_id: string;
   readonly campaign_id: string;
   readonly subject: string;
+  readonly diff?: unknown;
+}
+
+/** Normalized URL or path token for matching page/listing targets across differently worded subjects. */
+function pageKeyOf(raw: string): string | null {
+  const trimmed = raw.trim().replace(/[.,;:!?)]+$/, '');
+  if (URL.canParse(trimmed)) {
+    const parsed = new URL(trimmed);
+    const path = parsed.pathname.replace(/\/+$/, '') || '/';
+    return `url:${parsed.hostname.toLowerCase()}${path.toLowerCase()}`;
+  }
+  if (/^\/[a-z0-9._-]+(?:\/[a-z0-9._-]*)*\/?$/i.test(trimmed)) {
+    return `path:${(trimmed.replace(/\/+$/, '') || '/').toLowerCase()}`;
+  }
+  return null;
+}
+
+/** Structured target keys embedded in a revision's subject or diff lines. */
+export function targetKeysOf(subject: string, diff?: unknown): Set<string> {
+  const keys = new Set<string>();
+  const subjectKey = pageKeyOf(subject);
+  if (subjectKey !== null) keys.add(subjectKey);
+  const urlMatches = subject.match(/https?:\/\/[^\s,;)"]+/gi) ?? [];
+  for (const match of urlMatches) {
+    const key = pageKeyOf(match);
+    if (key !== null) keys.add(key);
+  }
+  if (diff !== null && typeof diff === 'object') {
+    const candidate = diff as Partial<
+      Record<'added' | 'removed' | 'changed', readonly Record<string, unknown>[]>
+    >;
+    const lines = [
+      ...(Array.isArray(candidate.added) ? candidate.added : []),
+      ...(Array.isArray(candidate.removed) ? candidate.removed : []),
+      ...(Array.isArray(candidate.changed) ? candidate.changed : []),
+    ];
+    for (const line of lines) {
+      if (line.part === 'place' && typeof line.venue_id === 'string') keys.add(`place:${line.venue_id}`);
+      if (typeof line.task_id === 'string') keys.add(`task:${line.task_id}`);
+      if (typeof line.what === 'string') {
+        const lineUrls = line.what.match(/https?:\/\/[^\s,;)"]+/gi) ?? [];
+        for (const match of lineUrls) {
+          const key = pageKeyOf(match);
+          if (key !== null) keys.add(key);
+        }
+        const pathMatch = /(?:^|\s)(\/[a-z0-9._-]+(?:\/[a-z0-9._-]*)*)(?=\s|$)/i.exec(line.what);
+        if (pathMatch?.[1] !== undefined) {
+          const key = pageKeyOf(pathMatch[1]);
+          if (key !== null) keys.add(key);
+        }
+      }
+    }
+  }
+  return keys;
+}
+
+/** Structured target keys for one diff line, used to prevent two changes on one page/listing/task in a single diff. */
+export function lineTargetsOf(line: {
+  readonly what: string;
+  readonly part: string;
+  readonly venue_id: string | null;
+  readonly task_id: string | null;
+}): string[] {
+  const keys = new Set<string>();
+  if (line.task_id !== null) keys.add(`task:${line.task_id}`);
+  if (line.part === 'place' && line.venue_id !== null) keys.add(`place:${line.venue_id}`);
+  const lineUrls = line.what.match(/https?:\/\/[^\s,;)"]+/gi) ?? [];
+  for (const match of lineUrls) {
+    const key = pageKeyOf(match);
+    if (key !== null) keys.add(key);
+  }
+  const pathMatch = /(?:^|\s)(\/[a-z0-9._-]+(?:\/[a-z0-9._-]*)*)(?=\s|$)/i.exec(line.what);
+  if (pathMatch?.[1] !== undefined) {
+    const key = pageKeyOf(pathMatch[1]);
+    if (key !== null) keys.add(key);
+  }
+  return [...keys];
 }
 
 /** What the subject of a setting is called. These belong to a campaign, and each campaign has its own. */
@@ -39,13 +116,14 @@ const setting =
  */
 const isShared = (subject: string): boolean => !setting.test(sameWords(subject));
 
-/** Revisions that changed the same subject in the last 28 days, or are being applied to it. */
+/** Revisions that changed the same subject or structured target in the last 28 days, or are being applied to it. */
 export async function changedLately(ctx: ReadContext, about: About) {
   const rows = await ctx.trx
     .selectFrom('revisions')
     .select([
       'id',
       'subject',
+      'diff',
       'campaign_id',
       sql<Date>`coalesce(applied_at, defaulted_at, decided_at, updated_at)`.as('at'),
     ])
@@ -57,11 +135,18 @@ export async function changedLately(ctx: ReadContext, about: About) {
     )
     .$if(about.id !== null, (query) => query.where('id', '!=', about.id ?? ''))
     .execute();
-  return rows.filter(
-    (row) =>
+  const wantedTargets = targetKeysOf(about.subject, about.diff);
+  return rows.filter((row) => {
+    if (
       sameWords(row.subject) === sameWords(about.subject) &&
-      (row.campaign_id === about.campaign_id || isShared(about.subject)),
-  );
+      (row.campaign_id === about.campaign_id || isShared(about.subject))
+    ) {
+      return true;
+    }
+    if (wantedTargets.size === 0) return false;
+    const heldTargets = targetKeysOf(row.subject, row.diff);
+    return [...wantedTargets].some((key) => heldTargets.has(key));
+  });
 }
 
 async function rulebook(ctx: ReadContext, diff: RevisionDiff): Promise<Check> {
@@ -144,10 +229,11 @@ async function factSheet(ctx: ReadContext, diff: RevisionDiff): Promise<Check> {
 }
 
 export async function checksOf(ctx: ReadContext, about: About, diff: RevisionDiff): Promise<Check[]> {
+  const withDiff = about.diff === undefined ? { ...about, diff } : about;
   return [
     await rulebook(ctx, diff),
-    await oneChange(ctx, about),
-    await budget(ctx, about),
+    await oneChange(ctx, withDiff),
+    await budget(ctx, withDiff),
     await factSheet(ctx, diff),
   ];
 }

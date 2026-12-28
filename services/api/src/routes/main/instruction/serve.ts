@@ -122,6 +122,7 @@ export default mainPart(contracts, {
     },
     async run(ctx, { version_id }) {
       const found = await holdVersion(ctx, version_id);
+      if (found.layer.layer === 'organization') ctx.needRole('admin');
       checkEarlier(found);
       return serve(ctx, found);
     },

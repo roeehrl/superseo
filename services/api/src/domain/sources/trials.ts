@@ -65,7 +65,7 @@ export const startingAgents: readonly TrialAgent[] = [
     key_variable: 'CURSOR_API_KEY',
     key_of: 'Cursor',
     model: '',
-    is_enabled: true,
+    is_enabled: false,
   },
 ];
 

@@ -192,39 +192,38 @@ function Approvals() {
         {sentBack === null ? null : <Text>{t('approvals.send_back.done', { title: sentBack })}</Text>}
       </Announce>
       <Stack gap={8}>
-        <Tabs
-          label={t('screen.Approvals')}
-          flat
-          current={state}
-          items={[
-            ...order.map((one) => ({
-              key: one,
-              label: t(tabs[one]),
-              href: go.to('Approvals', { state: one, product: key ?? undefined }),
-              anchor: `tab-${one}`,
-              count:
-                summary === null ? undefined : format.number(summary[one === 'pending' ? 'waiting' : one]),
-            })),
-            {
-              key: 'standing',
-              label: t('approvals.tab.standing'),
-              href: go.to('StandingApprovals', { product: key ?? undefined }),
-              anchor: 'tab-standing',
-              count:
-                counts === null ? undefined : format.number(counts.active + counts.paused + counts.proposed),
-            },
-          ]}
-        />
-        <Row wrap gap={12} justify="spread">
-          <Text size="small" tone="faint">
-            {summary === null ? '' : t('approvals.window', { day: format.day(noonOf(summary.since)) })}
-          </Text>
+        <Row wrap gap={8} align="center">
+          <Tabs
+            label={t('screen.Approvals')}
+            flat
+            current={state}
+            items={[
+              ...order.map((one) => ({
+                key: one,
+                label: t(tabs[one]),
+                href: go.to('Approvals', { state: one, product: key ?? undefined }),
+                anchor: `tab-${one}`,
+                count:
+                  summary === null ? undefined : format.number(summary[one === 'pending' ? 'waiting' : one]),
+              })),
+              {
+                key: 'standing',
+                label: t('approvals.tab.standing'),
+                href: go.to('StandingApprovals', { product: key ?? undefined }),
+                anchor: 'tab-standing',
+                count: counts === null ? undefined : format.number(counts.active),
+              },
+            ]}
+          />
           {counts === null || counts.proposed === 0 ? null : (
             <Text size="small" tone="magenta" anchor="standing-proposed">
               {t('approvals.tab.proposed', { count: counts.proposed })}
             </Text>
           )}
         </Row>
+        <Text size="small" tone="faint">
+          {summary === null ? '' : t('approvals.window', { day: format.day(noonOf(summary.since)) })}
+        </Text>
       </Stack>
       {products.state === 'ready' && products.data.items.length > 1 ? (
         <Row wrap>

@@ -26,7 +26,7 @@ function readConfigOrStop() {
 
 const config = readConfigOrStop();
 const { release, profiles, work } = config;
-const log = createLog({ level: config.level, clock: systemClock, fields: { program: 'broker', release } });
+const log = createLog({ level: config.level, clock: systemClock, fields: { service: 'broker', release } });
 const programs = programsWith(config.chromium);
 const problems = await problemsOfMachine({ programs, work, volume: profiles });
 if (problems.length > 0) {

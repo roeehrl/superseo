@@ -7,6 +7,7 @@ import { Outside } from '@superseo/screens/records';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Col,
   Empty,
@@ -21,6 +22,32 @@ import {
 } from '@superseo/ui';
 
 const { useForm, useGo } = screenHooks('Onboard3Profile');
+
+/** Playbook trait vocabulary from 08-playbooks.md §1. */
+const knownTraits = [
+  'free',
+  'freemium',
+  'paid',
+  'ios',
+  'android',
+  'mac',
+  'windows',
+  'web',
+  'store',
+  'direct_download',
+  'package_manager',
+  'self_hosted',
+  'open_licence',
+  'source_available',
+  'closed',
+  'has_site',
+  'audio_plugin',
+  'agent_tool',
+  'one_profession',
+  'hr_buyer',
+  'via_partners',
+  'launched',
+] as const;
 
 type Profile = NonNullable<DataOf<'main', 'product.profile_get'>['profile']>;
 type AudiencePage = DataOf<'main', 'audience.list'>;
@@ -60,10 +87,12 @@ export function ProfileCard({
       product_id: productId,
       one_line: profile.one_line,
       description: profile.description,
+      traits: [...profile.traits],
     },
     source: {
       one_line: profile.one_line,
       description: profile.description,
+      traits: [...profile.traits],
     },
     record: `${productId}:${profile.id}`,
     sourceBy: profile.saved.by?.name,
@@ -71,6 +100,16 @@ export function ProfileCard({
   });
   const oneLine = form.field('one_line');
   const description = form.field('description');
+  const traitsField = form.field('traits');
+  const selectedTraits = traitsField.value ?? [];
+  const allTraits = [...new Set<string>([...knownTraits, ...profile.traits, ...selectedTraits])];
+  const toggleTrait = (trait: string, next: boolean) => {
+    traitsField.onChange(
+      next
+        ? [...new Set([...selectedTraits, trait])]
+        : selectedTraits.filter((existing) => existing !== trait),
+    );
+  };
   const runWay = runId !== null ? go.way('RunDetail', { run: runId }) : null;
 
   const oneLineFrom = formatWrittenFrom(profile.one_line_from, sourceNames);
@@ -108,6 +147,7 @@ export function ProfileCard({
             labels={{
               one_line: t('onboard3Profile.profile.one_line'),
               description: t('onboard3Profile.profile.description'),
+              traits: t('onboard3Profile.profile.traits'),
             }}
           />
         ) : null}
@@ -142,6 +182,24 @@ export function ProfileCard({
             onChange={description.onChange}
             rows={4}
           />
+        </Field>
+        <Field
+          label={t('onboard3Profile.profile.traits')}
+          hint={t('onboard3Profile.profile.traits_hint')}
+          error={traitsField.error}
+          group
+        >
+          <Row wrap gap={12}>
+            {allTraits.map((trait) => (
+              <Checkbox
+                key={trait}
+                label={trait.replaceAll('_', ' ')}
+                checked={selectedTraits.includes(trait)}
+                onChange={(checked) => toggleTrait(trait, checked)}
+                anchor={`profile-trait-${trait}`}
+              />
+            ))}
+          </Row>
         </Field>
         <Row>
           <ActButton

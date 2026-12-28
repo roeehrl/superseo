@@ -67,6 +67,24 @@ export async function recordResult(ctx: WriteContext, input: Input): Promise<'re
     );
   }
   const dates = checkDates(ctx, row, input);
+  if (input.verdict === 'better' || input.verdict === 'worse') {
+    const disturbed = await ctx.trx
+      .selectFrom('annotations')
+      .select('starts_on')
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', row.product_id)
+      .where('kind', '=', 'experiment_disturbed')
+      .where('subject', '=', `store_experiment:${row.id}`)
+      .orderBy('starts_on')
+      .limit(1)
+      .executeTakeFirst();
+    if (disturbed !== undefined) {
+      throw refuse.invalid(
+        'verdict',
+        `The listing was changed outside the platform on ${disturbed.starts_on} while the experiment ran, so its result cannot be recorded as ${input.verdict}. Record it with verdict 'none'.`,
+      );
+    }
+  }
   if (input.file_id !== undefined) await checkScreenshot(ctx, input.file_id, row.product_id);
   const runsOn = input.verdict === 'none' && row.state === 'running' && dates.today < dates.most;
   // Nothing can be added to a result, so its evidence comes with it (15 section 10, 27 section 9).

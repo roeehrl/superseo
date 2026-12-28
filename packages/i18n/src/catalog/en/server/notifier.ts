@@ -7,6 +7,7 @@
  */
 import { type AnyLocale, type Locale, localeEntry, pseudoLocale, sourceLocale } from '../../../locales.ts';
 import { pseudoIcuText } from '../../../pseudo.ts';
+import { words } from '../words.ts';
 
 const paused = 'Nothing is resumed by default: it stays stopped until a person acts.';
 const decided =
@@ -32,6 +33,20 @@ export const notifierEn = {
     'It passed a level that stops it: {cause}. No email leaves from it until its owner or an owner of the organization resumes it. Replies are still read.',
   'notice.mailbox.paused_itself.if_nobody_acts': `${paused} People in its sequences keep their place.`,
   'notice.mailbox.paused_itself.action': 'Look at the messages behind it, then resume the mailbox.',
+
+  'notice.mailbox.health_warned.subject': 'Warning: check the mailbox {address}',
+  'notice.mailbox.health_warned.line': 'The mailbox {address} crossed a level 1 sending warning.',
+  'notice.mailbox.health_warned.why': 'Warning detail: {cause}.',
+  'notice.mailbox.health_warned.if_nobody_acts':
+    'Sending continues, but further warnings can pause the mailbox automatically.',
+  'notice.mailbox.health_warned.action': 'Review the mailbox health on Mailboxes.',
+
+  'notice.linkedin.comments_check.subject': 'Check comments on LinkedIn: {title}',
+  'notice.linkedin.comments_check.line':
+    'Your LinkedIn post {title} went up recently. Check comments and paste a comment URL to get a draft reply.',
+  'notice.linkedin.comments_check.why': 'LinkedIn comments are not fetched automatically.',
+  'notice.linkedin.comments_check.if_nobody_acts': 'Nothing stops.',
+  'notice.linkedin.comments_check.action': 'Open the post or add a comment opportunity.',
 
   'notice.sequence.paused_itself.subject': 'Stopped: the sequence “{name}” paused itself, {since, datetime}',
   'notice.sequence.paused_itself.line': 'The sequence “{name}” for {product} has stopped.',
@@ -288,8 +303,8 @@ export const notifierEn = {
   moment: '{at, datetime}',
 
   // Around every email
-  'mail.chip.stop': 'Something stopped',
-  'mail.chip.needs_you': 'Your yes is asked',
+  'mail.chip.stop': words['urgency.stop'],
+  'mail.chip.needs_you': words['urgency.needs_you'],
   'mail.open': 'Open it',
   'mail.leave': 'Or leave it until a date',
   'mail.standing': 'See the standing approval',

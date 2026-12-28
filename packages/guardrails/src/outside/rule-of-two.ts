@@ -85,4 +85,6 @@ export type Decision = 'person' | 'automatic' | 'default';
 export const mayAccept = (
   proposal: { target: 'fact' | 'never_say' | 'instruction' | 'knowledge'; from_outside: boolean },
   by: Decision,
-): boolean => by === 'person' || (!proposal.from_outside && proposal.target !== 'fact');
+): boolean =>
+  by === 'person' ||
+  (!proposal.from_outside && proposal.target !== 'fact' && proposal.target !== 'never_say');

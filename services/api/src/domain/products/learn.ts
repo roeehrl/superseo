@@ -1,6 +1,6 @@
 /** Registering a product, and starting the Learner on it. Chapter 21 section 2, chapter 18a section 7. */
 import { pausedBy } from '@superseo/agents';
-import { startRun } from '@superseo/agents/runs';
+import { changedSourceBudgetMicros, startRun } from '@superseo/agents/runs';
 import { refuse } from '@superseo/api-contract/ops';
 import type { ProductType } from '@superseo/api-contract/ops/main/product';
 import { sql } from 'kysely';
@@ -103,7 +103,7 @@ export async function costOfLearning(
       mode: null,
       becomes: null,
       venueId: null,
-      budgetMicros: null,
+      budgetMicros: sourceId === undefined ? null : changedSourceBudgetMicros,
       startedBy: startedBy(ctx),
       traceContext: ctx.traceContext ?? null,
     }),
@@ -165,6 +165,7 @@ export async function learn(
     agent_type: 'learner',
     product_id: product.id,
     brief: briefOf(sourceId),
+    ...(sourceId === undefined ? {} : { budget_micros: changedSourceBudgetMicros }),
   });
   // What makes a start wait makes `product.learn` wait too, before it runs (`costOfLearning`). So this is the
   // trial of the pipeline before it asks a person: nothing refused, all is undone, and nobody reads the answer.

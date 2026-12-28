@@ -5,6 +5,7 @@ import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Col,
   Facts,
@@ -134,10 +135,21 @@ function Stops({ rules }: { rules: readonly string[] }) {
   );
 }
 
-function Recipients({ payload, preview }: { payload: SequencePayload; preview: Preview | null }) {
+function Recipients({
+  payload,
+  preview,
+  selectedPersonIds,
+  onTogglePerson,
+}: {
+  payload: SequencePayload;
+  preview: Preview | null;
+  selectedPersonIds?: readonly string[];
+  onTogglePerson?: (personId: string, checked: boolean) => void;
+}) {
   const { t, format } = useWords();
   const go = useGo();
   const { people, sequence_id } = payload;
+  const selectable = selectedPersonIds !== undefined && onTogglePerson !== undefined;
   const firstOf = (address: string) =>
     preview?.messages.find(({ to, position }) => to === address && position === 1)?.planned_at ?? null;
   return (
@@ -151,6 +163,11 @@ function Recipients({ payload, preview }: { payload: SequencePayload; preview: P
           </Link>
         }
       />
+      {selectable ? (
+        <Note state="magenta" anchor="new-person-note">
+          {t('approvalDetail.recipients.new_person_note')}
+        </Note>
+      ) : null}
       <Card label={t('approvalDetail.recipients.title', { count: people.length })} body="flush">
         <Table
           label={t('approvalDetail.recipients.title', { count: people.length })}
@@ -158,6 +175,23 @@ function Recipients({ payload, preview }: { payload: SequencePayload; preview: P
           keyOf={({ person_id }) => person_id}
           anchorOf={({ person_id }) => `recipient-${person_id}`}
           columns={[
+            ...(selectable
+              ? [
+                  {
+                    key: 'include',
+                    head: t('approvalDetail.recipients.include'),
+                    cell: ({ person_id, name }: SequencePayload['people'][number]) => (
+                      <Checkbox
+                        label={name}
+                        checked={selectedPersonIds.includes(person_id)}
+                        onChange={(checked) => onTogglePerson(person_id, checked)}
+                        anchor={`select-recipient-${person_id}`}
+                      />
+                    ),
+                    share: 1.5,
+                  },
+                ]
+              : []),
             {
               key: 'lead',
               head: t('approvalDetail.recipients.lead'),
@@ -333,16 +367,41 @@ function EmailsADay({ preview }: { preview: Preview }) {
   );
 }
 
-function WithPreview({ payload, read }: { payload: SequencePayload; read: Read<Preview> }) {
+function WithPreview({
+  payload,
+  read,
+  selectedPersonIds,
+  onTogglePerson,
+}: {
+  payload: SequencePayload;
+  read: Read<Preview>;
+  selectedPersonIds?: readonly string[];
+  onTogglePerson?: (personId: string, checked: boolean) => void;
+}) {
   return (
     <>
-      <Recipients payload={payload} preview={read.state === 'ready' ? read.data : null} />
+      <Recipients
+        payload={payload}
+        preview={read.state === 'ready' ? read.data : null}
+        {...(selectedPersonIds === undefined ? {} : { selectedPersonIds })}
+        {...(onTogglePerson === undefined ? {} : { onTogglePerson })}
+      />
       <Reading read={read}>{(preview) => <EmailsADay preview={preview} />}</Reading>
     </>
   );
 }
 
-export function Sequence({ request, payload }: { request: Request; payload: SequencePayload }) {
+export function Sequence({
+  request,
+  payload,
+  selectedPersonIds,
+  onTogglePerson,
+}: {
+  request: Request;
+  payload: SequencePayload;
+  selectedPersonIds?: readonly string[];
+  onTogglePerson?: (personId: string, checked: boolean) => void;
+}) {
   // Once it was decided, the plan of today is no longer the one that was asked for.
   const read = useRead(
     'outreach.sequence_preview',
@@ -353,7 +412,12 @@ export function Sequence({ request, payload }: { request: Request; payload: Sequ
     <Stack>
       <Emails payload={payload} />
       <Stops rules={payload.stop_rules} />
-      <WithPreview payload={payload} read={read} />
+      <WithPreview
+        payload={payload}
+        read={read}
+        {...(selectedPersonIds === undefined ? {} : { selectedPersonIds })}
+        {...(onTogglePerson === undefined ? {} : { onTogglePerson })}
+      />
     </Stack>
   );
 }

@@ -68,7 +68,11 @@ function blockOf(
 ): Block {
   const entry = entryOfNumber(given.layer);
   const isOwn = source !== undefined && source.layer.org_id !== null;
-  const left = isOwn ? conflictsOf(source.version).filter(({ against }) => against === 'safety_layers') : [];
+  const left = isOwn
+    ? conflictsOf(source.version).filter(
+        ({ against }) => against === 'safety_layers' || against === 'rulebook',
+      )
+    : [];
   return {
     layer: entry.number,
     name: entry.name,

@@ -66,7 +66,7 @@ interface Row extends VersionRow {
   readonly version_id: string;
 }
 
-/** An item that the conflict check found against a locked rule is left out: the locked rule wins. */
+/** An item that the conflict check found against a locked rule or the rulebook is left out. */
 function itemsOf(row: VersionRow): InstructionItem[] {
   const items = z.array(instructionItemSchema).parse(row.items);
   if (row.locked) return items;
@@ -74,7 +74,10 @@ function itemsOf(row: VersionRow): InstructionItem[] {
   const against = new Set(
     conflicts.flatMap((entry) => {
       const conflict = instructionConflictSchema.safeParse(entry);
-      return conflict.success && conflict.data.against === 'safety_layers' ? [conflict.data.item_id] : [];
+      return conflict.success &&
+        (conflict.data.against === 'safety_layers' || conflict.data.against === 'rulebook')
+        ? [conflict.data.item_id]
+        : [];
     }),
   );
   return items.filter(({ id }) => !against.has(id));

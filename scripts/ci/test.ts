@@ -51,9 +51,15 @@ export const parts: Readonly<Record<string, Part>> = {
     shards: 1,
     when: 'change',
   },
+  app: {
+    name: 'Main app screens',
+    packages: ['apps/app'],
+    shards: 4,
+    when: 'change',
+  },
   screens: {
     name: 'Screens',
-    packages: ['packages/ui', 'packages/screens', 'apps/app', 'apps/admin'],
+    packages: ['packages/ui', 'packages/screens', 'apps/admin'],
     shards: 1,
     when: 'change',
   },

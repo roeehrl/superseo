@@ -100,7 +100,12 @@ export async function buildSharedRecord(ctx: ReadContext, lesson: LessonRow): Pr
         ? null
         : {
             knowledge_item_id: lesson.knowledge_item_id,
-            says: direction === null ? null : direction === 'helped' ? 'supports' : 'contradicts',
+            says:
+              direction === null || direction === 'no_effect'
+                ? null
+                : direction === 'helped'
+                  ? 'supports'
+                  : 'contradicts',
           },
   };
 }

@@ -8,14 +8,14 @@
     "answer": "Two answers to low reviews of Pad are being prepared: the crash at the start is repaired in 2.4, and for the lag 2.4 has a steady mode. The third review asks for tilt on Android and is answered without a word on plans.\n\nTilt on Android is planned."
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["summaries"],

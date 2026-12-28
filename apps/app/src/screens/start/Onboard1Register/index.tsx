@@ -2,8 +2,8 @@
 
 import type { Refusal } from '@superseo/api-contract/primitives';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { type DataOf, defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { type DataOf, defineScreen, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import {
   AgentBadge,
   Button,
@@ -27,7 +27,6 @@ import {
 import { productColor } from '@superseo/ui/tokens';
 import { useEffect, useRef, useState } from 'react';
 import { type CheckedLink, DraftLinksCard, RegisteredSourcesCard, splitLinks } from './parts/links.tsx';
-import { OnboardSteps } from './parts/steps.tsx';
 import { type ProductType, TypePicker } from './parts/type-picker.tsx';
 
 const { useRead, useAct, useGo } = screenHooks('Onboard1Register');
@@ -72,6 +71,30 @@ function Onboard1Register() {
   const [likelyBecause, setLikelyBecause] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [registered, setRegistered] = useState<Registered | null>(null);
+  const [leavingTo, setLeavingTo] = useState<string | null>(null);
+
+  const isDirty =
+    registered === null &&
+    leavingTo === null &&
+    (name.trim() !== '' ||
+      draftInput.trim() !== '' ||
+      checkedLinks.length > 0 ||
+      selectedType !== null ||
+      note.trim() !== '');
+  useHold('dirty', isDirty);
+  useBareFrame({
+    stepNotes: {
+      1: t('onboard1Register.step.1.note'),
+      2: t('onboard1Register.step.2.note'),
+      3: t('onboard1Register.step.3.note'),
+      4: t('onboard1Register.step.4.note'),
+      5: t('onboard1Register.step.5.note'),
+    },
+  });
+
+  useEffect(() => {
+    if (leavingTo !== null) go('Onboard2Learning', { product: leavingTo });
+  }, [leavingTo, go]);
 
   const checkRead = useRead(
     'product.links_check',
@@ -108,7 +131,7 @@ function Onboard1Register() {
     refresh: ['product.list'],
     onDone: (data) => {
       if (data.run_id !== null) {
-        go('Onboard2Learning', { product: data.product.key });
+        setLeavingTo(data.product.key);
       } else {
         setRegistered(data);
       }
@@ -279,8 +302,6 @@ function Onboard1Register() {
         sub={t('onboard1Register.sub')}
         actions={<Button label={t('onboard1Register.save_and_leave')} {...productsWay} />}
       />
-
-      <OnboardSteps current={1} />
 
       <ActAnswer
         act={register}

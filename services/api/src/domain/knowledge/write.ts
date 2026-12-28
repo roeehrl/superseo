@@ -83,8 +83,12 @@ export async function wholeOf(ctx: ReadContext, item: ItemRow): Promise<Knowledg
 }
 
 const columnsOf = (values: Partial<KnowledgeContent>) => {
-  const { gates, ...rest } = values;
-  return { ...rest, ...(gates === undefined ? {} : { gates: stored(gates) }) };
+  const { gates, not_for, ...rest } = values;
+  return {
+    ...rest,
+    ...(not_for === undefined ? {} : { not_for }),
+    ...(gates === undefined ? {} : { gates: stored(gates) }),
+  };
 };
 
 /** A page that stays keeps its row, and with it the name under which its words are quoted. */
@@ -162,7 +166,13 @@ export async function addItem(
   const itemId = ctx.ids.next();
   await ctx.trx
     .insertInto('knowledge_items')
-    .values({ ...values, id: itemId, gates: stored(values.gates), created_at: ctx.now })
+    .values({
+      ...values,
+      not_for: values.not_for ?? [],
+      id: itemId,
+      gates: stored(values.gates),
+      created_at: ctx.now,
+    })
     .execute();
   await ctx.created({ table: 'knowledge_items', id: itemId, state: 'live', event: 'knowledge.changed' });
   const after = { ...values, sources: inOrder(sources) };

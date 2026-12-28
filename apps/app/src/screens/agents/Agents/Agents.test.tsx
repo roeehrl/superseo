@@ -287,6 +287,8 @@ const answers: Answers<'main'> = {
         state_changed_at: dayStart,
         onboarding: null,
         paused: false,
+        paused_by: null,
+        paused_at: null,
         waits: { tasks: 1, approvals: 1, handoffs: 0, questions: 0, decisions: 0, total: 2 },
         created_at: '2026-12-01T00:00:00.000Z',
       },

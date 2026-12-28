@@ -122,19 +122,15 @@ async function competitors(trx: Trx, of: Of, source: string, days: Days): Promis
   return groups;
 }
 
-/** The marks in which one of these days begins or ends: what goes on all the time explains no change. */
+/** The marks overlapping these days, including open-ended annotations that started before the window. */
 const marksOf = (trx: Trx, { orgId, productId }: Of, { from, to }: Days): Promise<Mark[]> =>
   trx
     .selectFrom('annotations')
     .selectAll()
     .where((eb) => eb.or([eb('org_id', '=', orgId), eb('org_id', 'is', null)]))
     .where((eb) => eb.or([eb('product_id', 'is', null), eb('product_id', '=', productId)]))
-    .where((eb) =>
-      eb.or([
-        eb.and([eb('starts_on', '>=', from), eb('starts_on', '<=', to)]),
-        eb.and([eb('ends_on', '>=', from), eb('ends_on', '<=', to)]),
-      ]),
-    )
+    .where('starts_on', '<=', to)
+    .where((eb) => eb.or([eb('ends_on', 'is', null), eb('ends_on', '>=', from)]))
     .execute();
 
 const placeOf = (counted: { weighted: string | number | null; positioned: string | number } | undefined) =>
@@ -182,7 +178,7 @@ async function retiredOn(trx: Trx, { orgId, productId }: Of): Promise<Map<string
         select distinct on (s.id) s.id, v.facts_used from site_pages s
           join placements p on p.org_id = s.org_id and p.product_id = s.product_id and p.state = 'live'
           join draft_versions v on v.org_id = p.org_id and v.id = p.draft_version_id
-        where s.org_id = ${orgId} and s.product_id = ${productId} and s.state = 'competing'
+        where s.org_id = ${orgId} and p.product_id = ${productId} and s.state <> 'retired' and not s.left_alone
           and ${changesPageInSql}
         order by s.id, p.posted_at desc, p.id desc) newest
       cross join lateral jsonb_array_elements(newest.facts_used) as u (used)
@@ -276,6 +272,53 @@ async function judge(call: PortCall<Trx>, of: Of, block: Days): Promise<void> {
     if (refresh !== null) await toState(call, page.id, ['new', 'ok', 'weak'], 'needs_refresh', refresh);
     else if (weak) await toState(call, page.id, ['new', 'ok'], 'weak', why.weak);
   }
+  if (isCovered) await freezeSilentPilots(call, of, source, [first, before, now], all.from);
+}
+
+/** Freezes pilot page sets whose pages had zero impressions across three full 28-day windows (09 §5.2). */
+async function freezeSilentPilots(
+  call: PortCall<Trx>,
+  of: Of,
+  _source: string,
+  windows: readonly Map<string, { impressions: string | number }>[],
+  windowStart: string,
+): Promise<void> {
+  const pilots = await call.trx
+    .selectFrom('page_sets')
+    .select(['id', 'pilot_started_at'])
+    .where('org_id', '=', of.orgId)
+    .where('product_id', '=', of.productId)
+    .where('state', '=', 'pilot')
+    .where('pilot_started_at', 'is not', null)
+    .orderBy('id')
+    .execute();
+  for (const pilot of pilots) {
+    if (pilot.pilot_started_at === null) continue;
+    if (pilot.pilot_started_at.toISOString().slice(0, 10) > windowStart) continue;
+    const setPages = await call.trx
+      .selectFrom('site_pages')
+      .select('url')
+      .where('org_id', '=', of.orgId)
+      .where('product_id', '=', of.productId)
+      .where('page_set_id', '=', pilot.id)
+      .where('state', '!=', 'retired')
+      .execute();
+    if (setPages.length === 0) continue;
+    const silent = setPages.every((page) =>
+      windows.every((blk) => Number(blk.get(page.url)?.impressions ?? 0) === 0),
+    );
+    if (!silent) continue;
+    await moveRow(call.trx, {
+      table: 'page_sets',
+      id: pilot.id,
+      orgId: of.orgId,
+      from: ['pilot'],
+      to: 'frozen',
+      set: { frozen_at: call.clock.now() },
+      now: call.clock.now(),
+      operation: call.operation,
+    });
+  }
 }
 
 /** The pages that say this fact, because a change of them that is live rests on it. */
@@ -288,7 +331,16 @@ async function refreshSaying(call: PortCall<Trx>, orgId: string, fact: Changed['
     where s.org_id = ${orgId} and not s.left_alone and v.facts_used @> ${holds}::jsonb and ${changesPageInSql}
     order by s.id`.execute(call.trx);
   const reason = `${why.fact}: ${String(fact.statement)}`;
-  for (const { id } of rows) await toState(call, id, ['new', 'ok', 'weak'], 'needs_refresh', reason);
+  for (const { id } of rows) {
+    await toState(call, id, ['new', 'ok', 'weak'], 'needs_refresh', reason);
+    await call.trx
+      .updateTable('site_pages')
+      .set({ state_reason: reason, updated_at: call.clock.now() })
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .where('state', '=', 'needs_refresh')
+      .execute();
+  }
 }
 
 /** A change of a page is live: a refresh that its age, a fact or a source asked for is made. */

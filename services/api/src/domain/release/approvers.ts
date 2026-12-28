@@ -105,6 +105,25 @@ export async function mayNotApprove(
       : 'member';
   const least = own === ('signed_in' as string) || own === 'viewer' ? 'member' : own;
   if (!reaches(least)) return { needs: least, text: `This needs the role ${least}.` };
+  // A GitHub member-token reply always requires the authorizing maintainer regardless of org approver_rule.
+  if (about.account_id !== null) {
+    const githubAccount = await trx
+      .selectFrom('accounts as a')
+      .innerJoin('venues as v', 'v.id', 'a.venue_id')
+      .select(['a.owner_id', 'a.github_login'])
+      .where('a.org_id', '=', orgId)
+      .where('a.id', '=', about.account_id)
+      .where('v.network', '=', 'github')
+      .executeTakeFirst();
+    if (githubAccount?.owner_id != null && githubAccount.github_login !== null) {
+      return githubAccount.owner_id === member.id
+        ? null
+        : {
+            needs: 'account owner',
+            text: 'Only the authorizing maintainer may approve a GitHub reply under their account.',
+          };
+    }
+  }
   const rule = under ?? (await approverRule(trx, orgId));
   if (rule === 'any_member') return null;
   if (rule === 'account_owner') {

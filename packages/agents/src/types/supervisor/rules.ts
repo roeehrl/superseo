@@ -9,11 +9,17 @@
  */
 import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import type { Rule, RunAbout, RunKit, TurnDefinition } from '../../define.ts';
-import { findingsOf } from '../planner/index.ts';
+import { findingsOf, passedChecksOf } from '../planner/index.ts';
 import { daysFrom, numberOf, type Row, read, readAll, rowOf, rowsOf, textOf } from '../shared.ts';
 import { recordedIn } from './captures.ts';
 import { hands } from './hands.ts';
-import { answersByItself, planInsideCaps, proposeStanding } from './standing.ts';
+import {
+  answersByItself,
+  ensureStarterExamples,
+  planInsideCaps,
+  proposeStanding,
+  proposeStarterStandings,
+} from './standing.ts';
 
 /** A draft goes back to the Drafter so often, and then to the person. */
 const mostRounds = 2;
@@ -134,9 +140,15 @@ const planWhenAllAreBack: Rule = async (event, about, kit) => {
     return 'settled';
   const of = { product_id: about.productId };
   const product = (await read(kit, 'product.get', of))?.data ?? null;
-  if (textOf(product, 'state') !== 'planning') return 'settled';
-  // Its first item moves the product on. With none, only its result says what it turned down and what it lacks.
-  if (ended.agent_type === 'planner') return ended.state === 'done' ? 'model' : 'settled';
+  const productState = textOf(product, 'state');
+  // The first proposed item moves the product to plan_proposed before Planner run.done arrives (08 §2).
+  if (ended.agent_type === 'planner') {
+    if (ended.state !== 'done') return 'settled';
+    if (productState !== 'planning' && productState !== 'plan_proposed') return 'settled';
+    await proposeStarterStandings(event, about, kit);
+    return 'model';
+  }
+  if (productState !== 'planning') return 'settled';
   const since = textOf(product, 'state_changed_at');
   const listed = await readAll(kit, 'run.list', {
     ...of,
@@ -155,7 +167,14 @@ const planWhenAllAreBack: Rule = async (event, about, kit) => {
     results.push(whole?.result);
   }
   const hand = hands(kit);
-  await hand.call('run.start', start(about, 'planner', { findings: findingsOf(results) }));
+  await hand.call(
+    'run.start',
+    start(about, 'planner', {
+      findings: findingsOf(results),
+      passed_checks: passedChecksOf(results),
+      today: event.at.slice(0, 10),
+    }),
+  );
   return hand.verdict;
 };
 
@@ -163,7 +182,10 @@ const replan: Rule = async (event, about, kit) => {
   const item = (await read(kit, 'plan.item_get', { item_id: event.record.id }))?.data ?? null;
   const reason = textOf(item, 'dispute_reason') ?? 'No reason was given.';
   const hand = hands(kit);
-  await hand.call('run.start', start(about, 'planner', { disputed: { item_id: event.record.id, reason } }));
+  await hand.call(
+    'run.start',
+    start(about, 'planner', { disputed: { item_id: event.record.id, reason }, today: event.at.slice(0, 10) }),
+  );
   return hand.verdict;
 };
 
@@ -314,29 +336,80 @@ const keepTheNo: Rule = async (event, about, kit) => {
   return hand.verdict;
 };
 
-/** What had not left was cancelled. Each item is asked for again, and then the model plans the other scopes. */
-const askAgain: Rule = async (event, _about, kit) => {
+/** What had not left was cancelled by this pause or end. Re-request only those rows, then hand off to the model. */
+const askAgain: Rule = async (event, about, kit) => {
   const listed = await readAll(kit, 'standing.release_list', {
     standing_approval_id: event.record.id,
     state: 'cancelled',
   });
-  for (const item of listed) {
+  const expectedPrefix =
+    event.name === 'standing.paused' ? 'Its standing approval was paused:' : 'Its standing approval ended:';
+  const rawIds = event.params.cancelled_approval_ids;
+  const eventIds = Array.isArray(rawIds)
+    ? new Set(rawIds.filter((id): id is string => typeof id === 'string' && id !== ''))
+    : null;
+  const eventAtMs = Date.parse(event.at);
+  const eventReason = textOf(event.params, 'reason');
+  const cancelledByThisEvent = (item: Row): boolean => {
+    const itemId = textOf(item, 'id');
+    if (eventIds !== null) return itemId !== null && eventIds.has(itemId);
+    const cancelled = rowOf(item, 'cancelled');
+    if (cancelled === null) return false;
+    const reason = textOf(cancelled, 'reason') ?? '';
+    if (!reason.startsWith(expectedPrefix)) return false;
+    if (eventReason !== null && reason !== `${expectedPrefix} ${eventReason}`) return false;
+    const cancelledAt = textOf(cancelled, 'at');
+    if (cancelledAt === null || !Number.isFinite(eventAtMs)) return false;
+    const cancelledAtMs = Date.parse(cancelledAt);
+    return Number.isFinite(cancelledAtMs) && Math.abs(cancelledAtMs - eventAtMs) <= 5_000;
+  };
+  const refusals: string[] = [];
+  const callChecked = async (
+    operation: 'outreach.sequence_start' | 'thread.reply_send' | 'outreach.note_send' | 'approval.request',
+    input: Row,
+    label: string,
+  ) => {
+    const answer = await kit.call(operation, input);
+    if (answer.status === 'refused') {
+      const detail = answer.refusal.next?.text ?? '';
+      refusals.push(
+        `${operation} (${label}): ${answer.refusal.reason}${detail === '' ? '' : ` - ${detail}`}`,
+      );
+    }
+  };
+  for (const item of listed.filter(cancelledByThisEvent)) {
     const { draft_version_id, account_id = null, route = null } = item;
     const record = rowOf(item, 'record');
-    if (record?.kind === 'sequence') await kit.call('outreach.sequence_start', { sequence_id: record.id });
-    else if (draft_version_id == null) continue;
-    else if (record?.kind === 'mail_thread')
-      await kit.call('thread.reply_send', { thread_id: record.id, draft_version_id });
-    else if (record?.kind === 'lead_person') await kit.call('outreach.note_send', { draft_version_id });
-    else {
+    const itemId = textOf(item, 'id') ?? String(draft_version_id ?? record?.id ?? 'item');
+    if (record?.kind === 'sequence') {
+      await callChecked('outreach.sequence_start', { sequence_id: record.id }, itemId);
+    } else if (draft_version_id == null) {
+    } else if (record?.kind === 'mail_thread') {
+      await callChecked('thread.reply_send', { thread_id: record.id, draft_version_id }, itemId);
+    } else if (record?.kind === 'lead_person') {
+      await callChecked('outreach.note_send', { draft_version_id }, itemId);
+    } else {
       const venue_id = textOf(item, 'venue_id');
-      await kit.call('approval.request', {
-        draft_version_id,
-        ...(venue_id === null ? {} : { venue_id }),
-        account_id,
-        route,
-      });
+      await callChecked(
+        'approval.request',
+        {
+          draft_version_id,
+          ...(venue_id === null ? {} : { venue_id }),
+          account_id,
+          route,
+        },
+        itemId,
+      );
     }
+  }
+  if (refusals.length > 0) {
+    await kit.call('agent.note_save', {
+      product_id: about.productId,
+      body: `Re-requesting items after ${event.name} on ${event.record.id} had refusal(s): ${refusals.join('; ')}`.slice(
+        0,
+        2_000,
+      ),
+    });
   }
   return 'model';
 };
@@ -547,6 +620,30 @@ const learn: Rule = async (_event, about, kit) => {
 };
 const byModel: Rule = async () => 'model';
 
+const planChangingWords = /\b(?:plan|surface|channel|audience|venue|route|campaign|scope|discard)\b/i;
+
+/** Starts the Planner when an accepted revision discards a campaign or changes plan-level scope (08 §2). */
+const revisionAccepted: Rule = async (event, about, kit) => {
+  const revision = (await read(kit, 'revision.get', { revision_id: event.record.id }))?.data ?? null;
+  if (revision !== null) {
+    const diff = rowOf(revision, 'diff');
+    const entries = [...rowsOf(diff, 'added'), ...rowsOf(diff, 'removed'), ...rowsOf(diff, 'changed')];
+    const changesPlan =
+      revision.discards_campaign === true ||
+      entries.some((entry) => planChangingWords.test(textOf(entry, 'what') ?? ''));
+    if (changesPlan) {
+      const subject = textOf(revision, 'subject') ?? 'campaign';
+      const reasoning = textOf(revision, 'reasoning') ?? '';
+      const summary = `Revision ${event.record.id} (${subject})${reasoning === '' ? '' : `: ${reasoning.slice(0, 300)}`}`;
+      await hands(kit).call(
+        'run.start',
+        start(about, 'planner', { revision: summary, today: event.at.slice(0, 10) }),
+      );
+    }
+  }
+  return 'model';
+};
+
 export const rules: TurnDefinition['rules'] = {
   'product.registered': learn,
   'source.add': learnSource,
@@ -579,12 +676,135 @@ export const rules: TurnDefinition['rules'] = {
   'decision.undone': takeBack,
   'placement.recorded': startWatching,
   'thread.reply_sorted': afterReply,
-  'revision.accepted': byModel,
+  'revision.accepted': revisionAccepted,
 };
 
 /**
+ * Forms, enrolls, previews, and starts the next wave of an active `email_first` standing approval once its
+ * prior wave has started its last person (14 §6.7, §9, §17).
+ */
+async function formNextEmailWaves(about: RunAbout, kit: RunKit): Promise<void> {
+  if (about.productId === null) return;
+  const of = { product_id: about.productId };
+  const activeEmailFirst = (
+    await readAll(kit, 'standing.list', { ...of, kinds: ['email_first'], states: ['active'] })
+  ).filter((one) => one.state === 'active' && one.kind === 'email_first');
+  for (const standing of activeEmailFirst) {
+    const scope = rowOf(standing, 'scope');
+    const campaignId = textOf(scope, 'campaign_id');
+    const leadKind = textOf(scope, 'lead_kind');
+    const mailboxId = textOf(standing, 'mailbox_id');
+    if (campaignId === null || (leadKind !== 'buyer' && leadKind !== 'partner')) continue;
+    const sequences = (
+      await readAll(kit, 'outreach.sequence_list', { ...of, campaign_id: campaignId })
+    ).filter(
+      (one) =>
+        textOf(one, 'lead_kind') === leadKind &&
+        (mailboxId === null || textOf(rowOf(one, 'mailbox'), 'id') === mailboxId),
+    );
+    const hasPendingOrIncomplete = sequences.some((one) => {
+      const state = textOf(one, 'state');
+      if (state === 'draft' || state === 'waiting_for_approval') return true;
+      if (state !== 'running') return false;
+      const people = rowOf(one, 'people');
+      const all = numberOf(people, 'all') ?? 0;
+      const writtenTo = numberOf(people, 'written_to') ?? 0;
+      return all === 0 || writtenTo < all;
+    });
+    if (hasPendingOrIncomplete) continue;
+    const prior = sequences
+      .filter((one) => {
+        const people = rowOf(one, 'people');
+        const all = numberOf(people, 'all') ?? 0;
+        const writtenTo = numberOf(people, 'written_to') ?? 0;
+        return all > 0 && writtenTo >= all;
+      })
+      .toSorted((a, b) =>
+        (textOf(rowOf(b, 'created'), 'at') ?? '').localeCompare(textOf(rowOf(a, 'created'), 'at') ?? ''),
+      )[0];
+    const priorId = textOf(prior, 'id');
+    if (priorId === null) continue;
+    const priorDetail = (await read(kit, 'outreach.sequence_get', { sequence_id: priorId }))?.data ?? null;
+    const stepTexts = rowsOf(priorDetail, 'step_texts');
+    if (stepTexts.length === 0) continue;
+    const audienceId = textOf(rowOf(scope, 'audience_rule'), 'audience_id');
+    const caps = rowOf(standing, 'caps');
+    const waveLimit = Math.max(1, Math.min(50, numberOf(caps, 'per_week') ?? 50));
+    const leads = (
+      await readAll(kit, 'lead.list', {
+        ...of,
+        campaign_id: campaignId,
+        kinds: [leadKind],
+        stages: ['qualified'],
+      })
+    )
+      .filter((lead) => {
+        if (textOf(lead, 'stage') !== 'qualified') return false;
+        if (textOf(lead, 'snoozed_until') !== null) return false;
+        if (audienceId !== null) {
+          const leadAudienceId = textOf(rowOf(lead, 'audience'), 'id');
+          if (leadAudienceId !== null && leadAudienceId !== audienceId) return false;
+        }
+        return true;
+      })
+      .slice(0, waveLimit);
+    if (leads.length === 0) continue;
+    const optOutLine = textOf(priorDetail, 'opt_out_line');
+    const made = await kit.call(
+      'outreach.sequence_create',
+      {
+        ...of,
+        campaign_id: campaignId,
+        lead_kind: leadKind,
+        ...(mailboxId === null ? {} : { mailbox_id: mailboxId }),
+        ...(optOutLine === null ? {} : { opt_out_line: optOutLine }),
+        language: textOf(priorDetail, 'language') ?? 'en',
+        facts_used: rowsOf(priorDetail, 'facts_used'),
+        claims_left_out: rowsOf(priorDetail, 'claims_left_out'),
+        note: `Next wave formed from standing approval ${textOf(standing, 'id') ?? ''}.`,
+        steps: stepTexts.map((step, index) => ({
+          position: numberOf(step, 'position') ?? index + 1,
+          subject: textOf(step, 'subject'),
+          body: textOf(step, 'body') ?? '',
+          wait_days: numberOf(step, 'wait_days') ?? 0,
+        })),
+        run_id: about.runId,
+      },
+      { mayRefuse: true },
+    );
+    if (made.status !== 'ok') continue;
+    const sequenceId = textOf(made.data as Row, 'id');
+    if (sequenceId === null) continue;
+    const enrolled = await kit.call(
+      'outreach.sequence_enroll',
+      {
+        sequence_id: sequenceId,
+        people: leads.flatMap((lead) => {
+          const leadId = textOf(lead, 'id');
+          return leadId === null ? [] : [{ lead_id: leadId }];
+        }),
+      },
+      { mayRefuse: true },
+    );
+    if (enrolled.status !== 'ok' || (numberOf(enrolled.data as Row, 'people_in_it') ?? 0) === 0) continue;
+    const preview = (await read(kit, 'outreach.sequence_preview', { sequence_id: sequenceId }))?.data ?? null;
+    if (preview?.may_start !== true) continue;
+    const fingerprint = textOf(preview, 'fingerprint');
+    await kit.call(
+      'outreach.sequence_start',
+      {
+        sequence_id: sequenceId,
+        ...(fingerprint === null ? {} : { fingerprint }),
+      },
+      { mayRefuse: true },
+    );
+  }
+}
+
+/**
  * Before the daily turn asks its model: where the Orchestrator lowered the product's share, what may leave by
- * itself is made as much stricter. The line refuses anything looser.
+ * itself is made as much stricter. The line refuses anything looser. Also finishes starter example drafts once
+ * tasks exist and forms the next `email_first` wave once the prior wave has started its last person.
  */
 export const daily = async (_schedule: string, about: RunAbout, kit: RunKit) => {
   const of = { product_id: about.productId };
@@ -593,24 +813,26 @@ export const daily = async (_schedule: string, about: RunAbout, kit: RunKit) => 
   const share = rowsOf(agent, 'directives').find(({ kind }) => kind === 'budget_share');
   const payload = rowOf(share, 'payload');
   const [now, before] = [numberOf(payload, 'share'), numberOf(payload, 'previous_share')];
-  if (share === undefined || now === null || before === null || before <= 0 || now >= before)
-    return 'model' as const;
-  const setAt = Date.parse(String(share.created_at));
-  for (const row of await readAll(kit, 'standing.list', { ...of, states: ['active'] })) {
-    // Once for one directive.
-    if (Date.parse(textOf(row, 'tightened_at') ?? textOf(row, 'given_at') ?? '') >= setAt) continue;
-    const caps = rowOf(row, 'caps');
-    const nextCaps: Record<string, number> = {};
-    for (const name of ['per_day', 'per_week'] as const) {
-      const held = numberOf(caps, name);
-      if (held !== null) nextCaps[name] = Math.max(1, Math.floor((held * now) / before));
+  if (share !== undefined && now !== null && before !== null && before > 0 && now < before) {
+    const setAt = Date.parse(String(share.created_at));
+    for (const row of await readAll(kit, 'standing.list', { ...of, states: ['active'] })) {
+      // Once for one directive.
+      if (Date.parse(textOf(row, 'tightened_at') ?? textOf(row, 'given_at') ?? '') >= setAt) continue;
+      const caps = rowOf(row, 'caps');
+      const nextCaps: Record<string, number> = {};
+      for (const name of ['per_day', 'per_week'] as const) {
+        const held = numberOf(caps, name);
+        if (held !== null) nextCaps[name] = Math.max(1, Math.floor((held * now) / before));
+      }
+      if (Object.keys(nextCaps).length === 0) continue;
+      await kit.call('standing.tighten', {
+        standing_approval_id: row.id,
+        caps: nextCaps,
+        reason: "The product's share of the budget was lowered.",
+      });
     }
-    if (Object.keys(nextCaps).length === 0) continue;
-    await kit.call('standing.tighten', {
-      standing_approval_id: row.id,
-      caps: nextCaps,
-      reason: "The product's share of the budget was lowered.",
-    });
   }
+  await ensureStarterExamples(about, kit);
+  await formNextEmailWaves(about, kit);
   return 'model' as const;
 };

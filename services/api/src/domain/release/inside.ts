@@ -51,6 +51,7 @@ function matches(person: Person, scope: StandingScope<'email_first'>, now: Date)
   return (
     !person.removed &&
     person.email !== null &&
+    person.email_check === 'ok' &&
     person.lead_kind === scope.lead_kind &&
     person.audience_id === audience_id &&
     person.campaign_id === scope.campaign &&
@@ -84,17 +85,31 @@ async function ruleStands(
 async function inAnotherSequence(
   trx: Trx,
   orgId: string,
-  personIds: readonly string[],
+  people: readonly Person[],
   sequenceId: string | null,
 ): Promise<boolean> {
+  const personIds = people.map((person) => person.id);
+  const emails = [
+    ...new Set(
+      people.flatMap((person) => (person.email === null ? [] : [person.email.trim().toLowerCase()])),
+    ),
+  ];
   const other = await trx
     .selectFrom('sequence_enrollments as enrolled')
     .innerJoin('sequences as sequence', (join) =>
       join.onRef('sequence.id', '=', 'enrolled.sequence_id').onRef('sequence.org_id', '=', 'enrolled.org_id'),
     )
+    .leftJoin('lead_people as lp', (join) =>
+      join.onRef('lp.id', '=', 'enrolled.lead_person_id').onRef('lp.org_id', '=', 'enrolled.org_id'),
+    )
     .select('enrolled.id')
     .where('enrolled.org_id', '=', orgId)
-    .where('enrolled.lead_person_id', 'in', [...personIds])
+    .where((eb) =>
+      eb.or([
+        eb('enrolled.lead_person_id', 'in', personIds),
+        ...(emails.length === 0 ? [] : [eb(eb.fn('lower', [eb.fn('btrim', ['lp.email'])]), 'in', emails)]),
+      ]),
+    )
     .where('enrolled.state', 'in', ['scheduled', 'waiting', 'held'])
     .where('sequence.state', 'in', ['waiting_for_approval', 'running', 'paused_itself', 'paused'])
     .$if(sequenceId !== null, (query) => query.where('enrolled.sequence_id', '!=', sequenceId))
@@ -128,12 +143,7 @@ async function firstEmailInside(
   }
   return (
     (await ruleStands(trx, orgId, scope.audience_rule)) &&
-    !(await inAnotherSequence(
-      trx,
-      orgId,
-      people.map((person) => person.id),
-      sequence?.id ?? null,
-    ))
+    !(await inAnotherSequence(trx, orgId, people, sequence?.id ?? null))
   );
 }
 
@@ -243,6 +253,8 @@ export async function isInside(
   ) {
     return false;
   }
+  // Nothing leaves under a standing approval of any kind while its rulebook entry is unverified (16 §12).
+  if (facts.place?.verify_state === 'unverified') return false;
   // As with a mail and a review: a reply that nobody sorted may be a hostile one.
   if (facts.conversation === 'unsorted') return false;
   if (facts.task_kind !== null && !entry.task_kinds.includes(facts.task_kind)) return false;

@@ -38,6 +38,8 @@ export interface HttpRequest<Answer> {
   readonly repeat?: 'safe' | 'once';
   /** False: it is sent without the credential, as the request that fetches a token is. */
   readonly authorize?: boolean;
+  /** True: counts toward provider limits marked `writes_only`. */
+  readonly writes_content?: true;
   readonly timeout_ms?: number;
   readonly max_bytes?: number;
 }
@@ -109,7 +111,7 @@ export interface HttpOptions {
   readonly authorize?: (request: OutgoingRequest) => void | Promise<void>;
   readonly readError?: (answer: FailedAnswer) => ReadError | null;
   /** Waits for the provider's pace. Called before every request, also a repeated one. */
-  readonly pace?: (signal?: AbortSignal) => Promise<void>;
+  readonly pace?: (signal?: AbortSignal, kind?: 'all' | 'write') => Promise<void>;
   /** Given every answer as it came, before anything reads it. What it throws ends the call. */
   readonly keep?: (exchange: Exchange) => Promise<void>;
   /** Told of every request that goes out with the credential, a repeated one too: what a quota counts. */
@@ -302,7 +304,7 @@ export function createHttp(options: HttpOptions): Http {
   }
 
   async function once(request: HttpRequest<unknown>, url: URL, safe: boolean): Promise<HttpAnswer<unknown>> {
-    await pace?.(signal);
+    await pace?.(signal, request.writes_content === true ? 'write' : 'all');
     if (request.authorize !== false) {
       options.sent?.({ method: request.method ?? 'GET', url, json: request.json });
     }

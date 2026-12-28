@@ -244,7 +244,7 @@ describe('AdminRulebook', () => {
     // Mastodon row is both provisional and overdue — neither hides the other!
     const mastodonRow = page.getByTestId(`venue-${mastodonId}`);
     expect(within(mastodonRow).getByText('Provisional')).not.toBeNull();
-    expect(within(mastodonRow).getByText('Overdue')).not.toBeNull();
+    expect(within(mastodonRow).getByText('Due for re-check')).not.toBeNull();
 
     // 30d/90d breakdown in ScheduleCard
     const schedule = page.getByTestId('schedule');

@@ -18,7 +18,8 @@ export const appliesTo = (
 ): RawBuilder<boolean> => sql`(
   (${type} is null or k.product_types = '{}' or ${type} = any (k.product_types)
     or coalesce(k.also_for && ${traits}, false))
-  and coalesce(k.needs <@ ${traits}, true))`;
+  and coalesce(k.needs <@ ${traits}, true)
+  and not coalesce(k.not_for && ${traits}, false))`;
 
 /**
  * The traits of a product `p`, from its confirmed profile (08 section 1). With none confirmed it has none that is
@@ -56,6 +57,7 @@ interface Asked {
   readonly vector: readonly number[] | null;
   readonly limit: number;
   readonly textScope?: 'none' | 'summary' | 'all';
+  readonly effectiveWithinDays?: number | null | undefined;
 }
 
 /** What is pinned first, then the nearest. A vetoed or a retired item is never given. */
@@ -71,7 +73,9 @@ export async function searchItems(
     words,
     limit,
     textScope = 'all',
+    effectiveWithinDays = null,
   } = asked;
+  const today = ctx.now.toISOString().slice(0, 10);
   const vector = asked.vector === null || textScope !== 'all' ? null : `[${asked.vector.join(',')}]`;
   // The vectors of two models cannot be compared, also where their lengths agree.
   const model =
@@ -80,19 +84,23 @@ export async function searchItems(
     vector === null
       ? sql`null::float8`
       : sql`case when k.embedding_model = ${model} then k.embedding operator(public.<=>) ${vector}::public.vector end`;
+  const org = sql`${ctx.orgId}::uuid`;
+  // At `outcomes` level, only items used by this organization's active plans may match on title/summary.
+  const usedByOrg = sql`exists (select from plan_items i where i.org_id = ${org}
+    and i.knowledge_item_ids @> array[k.id] and i.state not in ('disputed', 'withdrawn')
+    and (${productId}::uuid is null or i.product_id = ${productId}::uuid))`;
   const text =
     textScope === 'all'
       ? sql`to_tsvector('simple', k.title || ' ' || k.summary || ' ' || k.statement || ' ' || k.works_when)`
-      : textScope === 'summary'
-        ? sql`to_tsvector('simple', k.title || ' ' || k.summary)`
-        : null;
+      : sql`to_tsvector('simple', k.title || ' ' || k.summary)`;
   // Any of the words counts, and the items that match more of them come first.
   const terms = words.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const rankExpr =
-    text === null || terms.length === 0
+    terms.length === 0
       ? sql`0::real`
-      : sql`ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')}))`;
-  const org = sql`${ctx.orgId}::uuid`;
+      : textScope === 'none'
+        ? sql`case when ${usedByOrg} then ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')})) else 0::real end`
+        : sql`ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')}))`;
   const said = (word: 'pin' | 'veto') => sql`exists (select from org_knowledge_prefs f where f.org_id = ${org}
     and f.item_id = k.id and f.kind = ${word} and (f.product_id is null or f.product_id = ${productId}::uuid))`;
   const { rows } = await sql<{ id: string; pinned: boolean }>`
@@ -106,6 +114,8 @@ export async function searchItems(
       where k.state <> 'retired'
         and (${surface}::text is null or k.surface = ${surface}::text)
         and (${kind}::text is null or k.kind = ${kind}::text)
+        and (${effectiveWithinDays}::int is null or (k.kind = 'dated_change' and k.effective_on is not null
+          and k.effective_on >= ${today}::date and k.effective_on <= ${today}::date + ${effectiveWithinDays}::int))
         and ${appliesTo(sql`about.type`, sql`about.traits`)}
         and not ${said('veto')}
     )

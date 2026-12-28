@@ -3,7 +3,7 @@ import { designPhrases } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { RunsAloneUntil } from '@superseo/screens/records';
+import { RunsAloneUntil, runwayEvents } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import {
   Announce,
@@ -48,18 +48,7 @@ function Main() {
   const isReady = key === null || products.state === 'ready' || products.state === 'failed';
   const of = product_id === undefined ? {} : { product_id };
 
-  const runway = useRead('queue.runway_get', isReady ? of : null, {
-    events: [
-      'runway.low',
-      'standing.*',
-      'approval.*',
-      'decision.*',
-      'pause.*',
-      'connection.*',
-      'mailbox.*',
-      'handoff.*',
-    ],
-  });
+  const runway = useRead('queue.runway_get', isReady ? of : null, { events: runwayEvents });
   const standing = useReadPages(
     'standing.list',
     isReady ? { ...of, states: ['active', 'paused', 'proposed'], limit: 200 } : null,

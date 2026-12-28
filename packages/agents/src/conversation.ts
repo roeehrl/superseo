@@ -180,6 +180,9 @@ export interface Conversed {
 const longestJob = 300;
 
 /** The parts of a run one after the other, in one conversation: ask, do the calls, ask again. */
+/** Tasks that carry mail or credentials and must never be shadow-sampled. */
+export const neverShadowedTasks: ReadonlySet<string> = new Set(['sorter.classify', 'operator.act']);
+
 export async function converse(working: Working, given: Conversation): Promise<Conversed> {
   const { session } = working;
   const { prompt, phases, shapes, history = [], noModel, without = [], notProviders, stream } = given;
@@ -221,8 +224,8 @@ export async function converse(working: Working, given: Conversation): Promise<C
         ...(output === undefined ? {} : { output }),
         ...(phase.effort === undefined ? {} : { effort: phase.effort }),
         ...(phase.maxOutputTokens === undefined ? {} : { maxOutputTokens: phase.maxOutputTokens }),
-        // A run that read a person's mail or a stranger's text is no material for a shadow run.
-        mayShadow: phase.mayShadow === true && !session.readOutside,
+        // A run that read a person's mail, a secret or a stranger's text is no material for a shadow run.
+        mayShadow: phase.mayShadow === true && !session.readOutside && !neverShadowedTasks.has(phase.task),
         job,
         attempt,
         ...(working.language === undefined ? {} : { language: working.language }),

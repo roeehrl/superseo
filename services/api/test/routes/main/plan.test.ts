@@ -18,7 +18,7 @@ import {
   buildProduct,
   buildProductProfile,
 } from '@superseo/testing/builders/product';
-import { buildAudit, buildAuditFinding } from '@superseo/testing/builders/search_answers';
+import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
 import { buildOrgVenueOverride, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
@@ -279,6 +279,7 @@ describe('plan.get', () => {
         surface: often.surface,
         is_retired: false,
         is_vetoed: false,
+        is_stale: false,
         items: 2,
       },
     ]);
@@ -1038,6 +1039,92 @@ describe('plan.item_propose', () => {
       reason: 'state',
       next: { text: expect.stringContaining('28 days apart'), operation: 'revision.get' },
     });
+
+    // A `done` plan item inside the 28-day window also blocks a second change to the same page.
+    const donePageUrl = 'https://swap.example/features';
+    await item({
+      title: 'Initial features update',
+      surface: 'search',
+      state: 'done',
+      done_at: app.clock.now(),
+      evidence: json([
+        { what: 'Audit finding', class: 'measured', date: null, url: donePageUrl, record: null },
+      ]),
+    });
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'Second features update',
+          surface: 'search',
+          evidence: [{ what: 'Follow-up', class: 'measured', url: donePageUrl }],
+        }),
+      }),
+    ).toMatchObject({
+      reason: 'state',
+      next: { text: expect.stringContaining('28-day window'), operation: 'plan.item_get' },
+    });
+  });
+
+  test('counts existing comparison site_pages against the 5-page cap without blocking refresh titles', async () => {
+    const { product_id } = await planned();
+    for (let i = 0; i < 5; i += 1) {
+      await buildSitePage(app.build, {
+        org_id,
+        product_id,
+        url: `https://cap.example/vs-${i}`,
+        kind: 'comparison',
+      });
+    }
+    const comparisonItem = await buildKnowledgeItem(app.build, {
+      key: `search.comparison_page`,
+      surface: 'search',
+      product_types: [],
+    }).catch(() =>
+      app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+        trx
+          .selectFrom('knowledge_items')
+          .selectAll()
+          .where('key', '=', 'search.comparison_page')
+          .executeTakeFirstOrThrow(),
+      ),
+    );
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'New rival page',
+          surface: 'search',
+          knowledge_item_ids: [comparisonItem.id],
+        }),
+      }),
+    ).toMatchObject({ reason: 'limit' });
+    // A refresh item whose title mentions 'comparison' must NOT be blocked by the cap.
+    const refreshItem = await buildKnowledgeItem(app.build, {
+      key: `search.page_refresh`,
+      surface: 'search',
+      product_types: [],
+    }).catch(() =>
+      app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+        trx
+          .selectFrom('knowledge_items')
+          .selectAll()
+          .where('key', '=', 'search.page_refresh')
+          .executeTakeFirstOrThrow(),
+      ),
+    );
+    expect(
+      (
+        await app.as.member.ok('plan.item_propose', {
+          product_id,
+          ...words({
+            title: 'Refresh comparison page',
+            surface: 'search',
+            knowledge_item_ids: [refreshItem.id],
+          }),
+        })
+      ).state,
+    ).toBe('proposed');
   });
 });
 

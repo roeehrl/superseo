@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"Asking people who remove an extension for their reason shows what puts them off, for example a permission it asks for.\"}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["summaries"],

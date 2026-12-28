@@ -1,8 +1,10 @@
 /** Raw rows, manual entries, transformation steps, and collector runs for NumberLineage. */
+import { routeWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { OutsideTexts, ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
+import { useAllProducts } from '@superseo/screens/shell';
 import { Button, Card, Chip, Empty, Note, RouteChip, Row, Stack, Table, Text } from '@superseo/ui';
 import { type LineageData, runStateKeys } from './lineage.ts';
 
@@ -22,7 +24,7 @@ export function RunsCard({
   runsRead: ReadPages<DataOf<'main', 'metric.runs'>>;
   totalInWindow: number;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   return (
     <Card
@@ -91,7 +93,14 @@ export function RunsCard({
                     <Text size="small" weight={600}>
                       {run.source_name}
                     </Text>
-                    <RouteChip route={run.route}>{run.route}</RouteChip>
+                    <RouteChip route={run.route}>
+                      {run.route === 'api' ||
+                      run.route === 'browser' ||
+                      run.route === 'by_hand' ||
+                      run.route === 'pull_request'
+                        ? routeWord(locale, run.route)
+                        : run.route}
+                    </RouteChip>
                   </Stack>
                 ),
               },
@@ -192,6 +201,12 @@ export function RawRowsCard({
 }) {
   const { t, format } = useWords();
   const { platform } = useEngine();
+  const go = useGo();
+  const products = useAllProducts();
+  const productKey =
+    lineage.value.product_id === null
+      ? null
+      : (products.data?.items.find((p) => p.id === lineage.value.product_id)?.key ?? null);
   const fetchFile = useAct('file.get', {
     onDone: (file) => {
       if (file.link !== null) {
@@ -205,8 +220,108 @@ export function RawRowsCard({
     },
   });
 
+  const recordKindWords = {
+    sample: 'numberLineage.rows.record_kind.sample',
+    sample_round: 'numberLineage.rows.record_kind.sample_round',
+    metric_snapshot: 'numberLineage.rows.record_kind.metric_snapshot',
+    placement: 'numberLineage.rows.record_kind.placement',
+    lead: 'numberLineage.rows.record_kind.lead',
+    lead_outcome: 'numberLineage.rows.record_kind.lead_outcome',
+    file: 'numberLineage.rows.record_kind.file',
+    task: 'numberLineage.rows.record_kind.task',
+    approval: 'numberLineage.rows.record_kind.approval',
+    mail_thread: 'numberLineage.rows.record_kind.mail_thread',
+    click: 'numberLineage.rows.record_kind.click',
+    recorded_value: 'numberLineage.rows.record_kind.recorded_value',
+    store_review: 'numberLineage.rows.record_kind.store_review',
+  } as const;
+  const labelForRecordKind = (kind: string) =>
+    Object.hasOwn(recordKindWords, kind)
+      ? t(recordKindWords[kind as keyof typeof recordKindWords])
+      : kind.replaceAll('_', ' ');
+
   const isWithheld = lineage.value.state === 'withheld';
+  const isSampleBacked =
+    lineage.definition.surface === 'answers' ||
+    lineage.value.metric.startsWith('answers.') ||
+    lineage.records.some((rec) => rec.kind === 'sample' || rec.kind === 'sample_round');
   const personDays = lineage.parts.flatMap((part) => part.days.filter((day) => day.entered_by !== null));
+
+  if (isSampleBacked) {
+    const roundRecords = lineage.records.filter((rec) => rec.kind === 'sample_round');
+    const answerRecords = lineage.records.filter((rec) => rec.kind === 'sample');
+    return (
+      <Card
+        title={t('numberLineage.sample.title')}
+        level={2}
+        note={t('numberLineage.sample.about')}
+        anchor="rows"
+      >
+        <Stack gap={12}>
+          <Text size="small" tone="dim">
+            {t('numberLineage.sample.summary', {
+              rounds: format.number(roundRecords.length),
+              answers: format.number(answerRecords.length),
+            })}
+          </Text>
+          {productKey !== null ? (
+            <Row wrap gap={8}>
+              <Button
+                label={t('numberLineage.sample.open_answers')}
+                size="small"
+                href={go.to('ProductAIAnswers', { product: productKey })}
+                anchor="lineage-open-answers"
+              />
+              <Button
+                label={t('numberLineage.sample.open_prompts')}
+                size="small"
+                kind="ghost"
+                href={go.to('AnswerPrompt', { product: productKey })}
+                anchor="lineage-open-prompts"
+              />
+            </Row>
+          ) : null}
+          {lineage.records.length > 0 ? (
+            <Table
+              label={t('numberLineage.sample.title')}
+              rows={lineage.records.slice(0, 20)}
+              keyOf={({ id }) => id}
+              columns={[
+                {
+                  key: 'kind',
+                  head: t('numberLineage.rows.record_col_kind'),
+                  cell: (rec) => <Text size="small">{labelForRecordKind(rec.kind)}</Text>,
+                },
+                {
+                  key: 'at',
+                  head: t('numberLineage.rows.record_col_at'),
+                  cell: (rec) => (
+                    <Text size="small" face="mono">
+                      {format.dateTime(rec.at)}
+                    </Text>
+                  ),
+                },
+                {
+                  key: 'value',
+                  head: t('numberLineage.rows.record_col_value'),
+                  numeric: true,
+                  cell: (rec) => (
+                    <Text size="small" face="mono">
+                      {rec.value === null ? t('numberLineage.hero.missing') : format.number(rec.value)}
+                    </Text>
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <Text size="small" tone="dim">
+              {t('numberLineage.sample.empty')}
+            </Text>
+          )}
+        </Stack>
+      </Card>
+    );
+  }
 
   return (
     <Card title={t('numberLineage.rows.title')} level={2} note={t('numberLineage.rows.about')} anchor="rows">
@@ -311,7 +426,7 @@ export function RawRowsCard({
                     {
                       key: 'kind',
                       head: t('numberLineage.rows.record_col_kind'),
-                      cell: (rec) => <Text size="small">{rec.kind}</Text>,
+                      cell: (rec) => <Text size="small">{labelForRecordKind(rec.kind)}</Text>,
                     },
                     {
                       key: 'at',

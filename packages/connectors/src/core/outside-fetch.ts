@@ -2,6 +2,7 @@
  * The `fetch` of every connector. A person types the server of some providers, so a name must not lead into
  * our own network: the connection goes to the very address that was checked. Chapter 24 section 10.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { type LookupAddress, lookup as resolve } from 'node:dns';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { Agent, fetch as undiciFetch } from 'undici';
@@ -59,6 +60,8 @@ export interface OutsideFetchOptions {
   readonly mayCall?: (address: string) => boolean;
   /** Certificate authorities besides those of the system. */
   readonly ca?: string;
+  /** Optional pinned IP address(es) by hostname, avoiding a second DNS lookup after prior validation. */
+  readonly resolvePinned?: (host: string) => string | readonly string[] | null | undefined;
 }
 
 /**
@@ -77,14 +80,39 @@ export function createInstanceFetch(address: string): typeof fetch {
 
 /** Follows no redirect and keeps no cookie: src/core/http.ts decides about the first. */
 export function createOutsideFetch(options: OutsideFetchOptions = {}): typeof fetch {
-  const { mayCall = isPublicIp, ca } = options;
+  const { mayCall = isPublicIp, ca, resolvePinned } = options;
+  const pinnedStore = new AsyncLocalStorage<{
+    readonly host: string;
+    readonly address: string;
+    readonly family: 4 | 6;
+  }>();
   const lookup: LookupFunction = (host, given, answer) => {
+    const reqPinned = pinnedStore.getStore();
+    if (reqPinned !== undefined && reqPinned.host.toLowerCase() === host.toLowerCase()) {
+      if (!mayCall(reqPinned.address)) return answer(new BlockedAddress(host), '', 0);
+      return given.all === true
+        ? answer(null, [{ address: reqPinned.address, family: reqPinned.family }])
+        : answer(null, reqPinned.address, reqPinned.family);
+    }
+    const pinned = resolvePinned?.(host);
+    if (pinned != null) {
+      const addresses = (Array.isArray(pinned) ? pinned : [pinned]).map(
+        (address): LookupAddress => ({ address, family: isIP(address) }),
+      );
+      const [first] = addresses;
+      if (first === undefined || addresses.some(({ address, family }) => family === 0 || !mayCall(address))) {
+        return answer(new BlockedAddress(host), '', 0);
+      }
+      return given.all === true ? answer(null, addresses) : answer(null, first.address, first.family);
+    }
     resolve(host, { ...given, all: true }, (error, found) => {
       if (error) return answer(error, '', 0);
-      const allowed = (found as LookupAddress[]).filter(({ address }) => mayCall(address));
-      const [first] = allowed;
-      if (first === undefined) return answer(new BlockedAddress(host), '', 0);
-      return given.all === true ? answer(null, allowed) : answer(null, first.address, first.family);
+      const addresses = found as LookupAddress[];
+      const [first] = addresses;
+      if (first === undefined || addresses.some(({ address }) => !mayCall(address))) {
+        return answer(new BlockedAddress(host), '', 0);
+      }
+      return given.all === true ? answer(null, addresses) : answer(null, first.address, first.family);
     });
   };
   const dispatcher = new Agent({
@@ -95,6 +123,13 @@ export function createOutsideFetch(options: OutsideFetchOptions = {}): typeof fe
     const host = url.hostname.replace(/^\[|\]$/g, '');
     // A bare IP address is never looked up, so it is checked here.
     if (isIP(host) !== 0 && !mayCall(host)) throw new BlockedAddress(host);
-    return undiciFetch(url, { ...(init as object), redirect: 'manual', dispatcher });
+    const { pinned, ...restInit } = init as RequestInit & {
+      pinned?: { readonly host: string; readonly address: string; readonly family: 4 | 6 };
+    };
+    return pinned !== undefined
+      ? pinnedStore.run(pinned, () =>
+          undiciFetch(url, { ...(restInit as object), redirect: 'manual', dispatcher }),
+        )
+      : undiciFetch(url, { ...(restInit as object), redirect: 'manual', dispatcher });
   }) as unknown as typeof fetch;
 }

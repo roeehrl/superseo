@@ -2,6 +2,7 @@
 import { isSecretName, redactText } from '@superseo/connectors/redact';
 import type { Trx } from '@superseo/db';
 import { readScope, scopeSentence } from '../api.ts';
+import { pageUrl } from '../links.ts';
 import { find, isRecord, textOf } from '../rows.ts';
 import { type About, openQuestions, placeName } from '../things.ts';
 import type { WordKey, Words } from '../words/index.ts';
@@ -17,13 +18,18 @@ export const outside = (words: Words, from: string | null, text: string): Part =
   text: unlinked(cut(text)),
 });
 
-export async function sectionsOf(trx: Trx, words: Words, notice: About): Promise<readonly Section[]> {
+export async function sectionsOf(
+  trx: Trx,
+  words: Words,
+  notice: About,
+  appOrigin?: string,
+): Promise<readonly Section[]> {
   const { record_id: id } = notice;
   const one = (key: WordKey, parts: readonly Part[]): readonly Section[] =>
     parts.length === 0 ? [] : [{ heading: words(key), parts }];
   switch (notice.event) {
     case 'standing.paused':
-      return one('mail.block.happened', await whatCameBack(trx, words, id));
+      return one('mail.block.happened', await whatCameBack(trx, words, id, appOrigin));
     case 'handoff.opened': {
       const row = await find(trx, 'handoffs', id);
       const text = textOf(row?.detail);
@@ -52,19 +58,46 @@ export async function sectionsOf(trx: Trx, words: Words, notice: About): Promise
   }
 }
 
-async function whatCameBack(trx: Trx, words: Words, standingId: string): Promise<readonly Part[]> {
+async function whatCameBack(
+  trx: Trx,
+  words: Words,
+  standingId: string,
+  appOrigin?: string,
+): Promise<readonly Part[]> {
   const row = await find(trx, 'standing_approvals', standingId);
-  if (row === undefined || row.trip_record_id === null) return [];
-  if (row.trip_record_kind === 'placement') {
-    const post = await find(trx, 'placements', row.trip_record_id);
-    const sent = textOf(post?.live_text) ?? (await versionText(trx, post?.draft_version_id ?? null));
-    const why = textOf(post?.removed_reason) ?? textOf(post?.removed_rule);
-    return [
-      ...(sent === null ? [] : [{ kind: 'exact', text: cut(sent) } as const]),
-      ...(why === null ? [] : [outside(words, post?.removed_by_whom ?? null, why)]),
-    ];
-  }
-  return [];
+  if (row === undefined) return [];
+  const { count } = await trx
+    .selectFrom('approvals')
+    .select((e) => e.fn.countAll<string>().as('count'))
+    .where('standing_approval_id', '=', row.id)
+    .where('state', '=', 'used')
+    .executeTakeFirstOrThrow();
+  const releasedCount = Number(count);
+  const released: Part[] = [
+    { kind: 'text', text: words('mail.released', { count: releasedCount }) },
+    ...(appOrigin === undefined
+      ? []
+      : [
+          {
+            kind: 'rows',
+            rows: [
+              {
+                title: words('mail.standing'),
+                url: pageUrl(appOrigin, { name: 'StandingApprovalDetail', params: { standing: row.id } }),
+              },
+            ],
+          } as const,
+        ]),
+  ];
+  if (row.trip_record_id === null || row.trip_record_kind !== 'placement') return released;
+  const post = await find(trx, 'placements', row.trip_record_id);
+  const sent = textOf(post?.live_text) ?? (await versionText(trx, post?.draft_version_id ?? null));
+  const why = textOf(post?.removed_reason) ?? textOf(post?.removed_rule);
+  return [
+    ...(sent === null ? [] : [{ kind: 'exact', text: cut(sent) } as const]),
+    ...(why === null ? [] : [outside(words, post?.removed_by_whom ?? null, why)]),
+    ...released,
+  ];
 }
 
 async function versionText(trx: Trx, id: string | null): Promise<string | null> {
@@ -98,55 +131,89 @@ const isWritten = (key: string, value: string): boolean =>
 const isMoment = (key: string, value: string): boolean =>
   (key.endsWith('_at') || key === 'not_after') && !Number.isNaN(Date.parse(value));
 
-/**
- * The payload as it would leave, and of a sequence its first email. Its words are what the platform or a
- * person here wrote, and it is shown whole: nothing in a payload may be approved unseen (24 section 7.2).
- */
-async function exactText(trx: Trx, words: Words, approvalId: string): Promise<readonly Part[]> {
-  const row = await find(trx, 'approvals', approvalId);
-  const payload: unknown = row?.payload;
-  if (row === undefined || !isRecord(payload)) return [];
-  const { messages } = payload;
-  const all = Array.isArray(messages) ? messages.filter(isRecord) : [];
-  const { place, from } = await placeName(trx, row);
-  const first = all[0] ?? payload;
-  const known: [string, string][] = [];
-  if (from !== null) known.push([words('field.from'), from]);
-  if (place !== null) known.push([words('field.place'), place]);
+/** Max total characters included across all sequence steps in one email before truncating. */
+const mostSequenceChars = 16_000;
+
+function readPayloadPart(
+  words: Words,
+  values: Readonly<Record<string, unknown>>,
+): { readonly fields: [string, string][]; readonly texts: string[] } {
+  const fields: [string, string][] = [];
   const texts: string[] = [];
-  const read = (values: Readonly<Record<string, unknown>>) => {
-    for (const [key, value] of Object.entries(values)) {
-      if (isPlumbing(key) || isSecretName(key)) continue;
+  const read = (current: Readonly<Record<string, unknown>>) => {
+    for (const [key, value] of Object.entries(current)) {
+      if (isPlumbing(key) || isSecretName(key) || key === 'messages' || key === 'people') continue;
       if (isRecord(value)) read(value);
       else if (typeof value === 'string' && value.trim() !== '') {
         const clean = redactText(value);
         if (isWritten(key, value)) texts.push(clean);
         else if (isMoment(key, value))
-          known.push([label(words, key), words('moment', { at: new Date(value) })]);
-        else known.push([label(words, key), clean]);
+          fields.push([label(words, key), words('moment', { at: new Date(value) })]);
+        else fields.push([label(words, key), clean]);
       } else if (typeof value === 'number' || typeof value === 'boolean') {
-        known.push([label(words, key), String(value)]);
-      } else if (Array.isArray(value) && key !== 'people' && value.length > 0) {
+        fields.push([label(words, key), String(value)]);
+      } else if (Array.isArray(value) && value.length > 0) {
         const shown = value.map((entry) =>
           redactText(isRecord(entry) ? JSON.stringify(entry) : String(entry)),
         );
-        known.push([label(words, key), shown.join(', ')]);
+        fields.push([label(words, key), shown.join(', ')]);
       }
     }
   };
-  read(first);
-  // The text of an item that names a draft only: a change of a listing or of a page.
-  if (texts.length === 0) {
-    const draft = await versionText(trx, row.draft_version_id);
-    if (draft !== null) texts.push(draft);
+  read(values);
+  return { fields, texts };
+}
+
+/**
+ * The payload as it would leave, including every step of a sequence (bounded for email size). Its words are
+ * what the platform or a person here wrote, and it is shown whole: nothing in a payload may be approved unseen (24 §7.2).
+ */
+async function exactText(trx: Trx, words: Words, approvalId: string): Promise<readonly Part[]> {
+  const row = await find(trx, 'approvals', approvalId);
+  const payload: unknown = row?.payload;
+  if (row === undefined || !isRecord(payload)) return [];
+  const { messages, people } = payload;
+  const all = Array.isArray(messages) ? messages.filter(isRecord) : [];
+  const { place, from } = await placeName(trx, row);
+  const header: [string, string][] = [];
+  if (from !== null) header.push([words('field.from'), from]);
+  if (place !== null) header.push([words('field.place'), place]);
+  if (Array.isArray(people) && people.length > 0) header.push(['Recipients', String(people.length)]);
+
+  if (all.length === 0) {
+    const { fields, texts } = readPayloadPart(words, payload);
+    const known = [...header, ...fields];
+    if (texts.length === 0) {
+      const draft = await versionText(trx, row.draft_version_id);
+      if (draft !== null) texts.push(draft);
+    }
+    return [
+      ...(known.length === 0 ? [] : [{ kind: 'fields', rows: known } as const]),
+      ...texts.map((text) => ({ kind: 'exact', text: cut(text) }) as const),
+    ];
   }
-  return [
-    ...(known.length === 0 ? [] : [{ kind: 'fields', rows: known } as const]),
-    ...texts.map((text) => ({ kind: 'exact', text: cut(text) }) as const),
-    ...(all.length > 1
-      ? [{ kind: 'text', text: words('mail.more_messages', { count: all.length }) } as const]
-      : []),
-  ];
+
+  const envelope = readPayloadPart(words, payload);
+  const known = [...header, ...envelope.fields];
+  const parts: Part[] = [...(known.length === 0 ? [] : [{ kind: 'fields', rows: known } as const])];
+  let totalChars = 0;
+  let shownSteps = 0;
+  for (const step of all) {
+    const { fields, texts } = readPayloadPart(words, step);
+    const stepText = texts.map((text) => cut(text));
+    const stepLength =
+      fields.reduce((sum, [k, v]) => sum + k.length + v.length, 0) +
+      stepText.reduce((sum, t) => sum + t.length, 0);
+    if (shownSteps > 0 && totalChars + stepLength > mostSequenceChars) break;
+    if (fields.length > 0) parts.push({ kind: 'fields', rows: fields });
+    for (const text of stepText) parts.push({ kind: 'exact', text });
+    totalChars += stepLength;
+    shownSteps += 1;
+  }
+  if (shownSteps < all.length) {
+    parts.push({ kind: 'text', text: words('mail.more_messages', { count: all.length }) });
+  }
+  return parts;
 }
 
 function label(words: Words, key: string): string {

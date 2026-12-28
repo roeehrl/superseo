@@ -565,6 +565,7 @@ function StartSequenceForm({
   onClose: () => void;
 }) {
   const { t } = useWords();
+  const go = useGo();
   const preview = previewRead.state === 'ready' ? previewRead.data : null;
   const form = useForm('outreach.sequence_start', {
     initial: {
@@ -572,8 +573,9 @@ function StartSequenceForm({
       ...(preview?.fingerprint ? { fingerprint: preview.fingerprint } : {}),
     },
     refresh: ['outreach.sequence_get', 'outreach.sequence_preview'],
-    onDone: () => onClose(),
   });
+  const outcome = form.act.now;
+  const isFinished = outcome.state === 'released' || outcome.state === 'waits' || outcome.state === 'ok';
 
   const noteField = form.field('note');
   const formFingerprint = form.values.fingerprint ?? null;
@@ -635,16 +637,58 @@ function StartSequenceForm({
           anchor="start-sequence-note"
         />
       </Field>
-      <Row wrap gap={8}>
-        <Button label={t('sequenceDetail.cancel')} onPress={onClose} />
-        <ActButton
-          form={form}
-          label={t('sequenceDetail.start.submit')}
-          kind="primary"
-          disabled={!canStart}
-          reason={disabledReason}
-          anchor="start-sequence-submit"
+      {outcome.state === 'released' ? (
+        <Note
+          state="fair"
+          title={t('sequenceDetail.start.released_standing')}
+          anchor="released"
+          actions={
+            <Button
+              label={t('sequenceDetail.open_standing')}
+              size="small"
+              href={go.to('StandingApprovalDetail', { standing: outcome.under.standing_approval_id })}
+            />
+          }
         />
+      ) : outcome.state === 'waits' ? (
+        <Note
+          state="magenta"
+          title={t('sequenceDetail.start.queued_approval')}
+          anchor="waits"
+          actions={
+            <Button
+              label={t('sequenceDetail.open_approval')}
+              size="small"
+              href={go.to('ApprovalDetail', { approval: outcome.approval.id })}
+            />
+          }
+        />
+      ) : outcome.state === 'ok' ? (
+        <Note
+          state="sea"
+          title={t('sequenceDetail.start.queued_approval')}
+          anchor="waits"
+          actions={
+            <Button
+              label={t('sequenceDetail.open_approval')}
+              size="small"
+              href={go.to('ApprovalDetail', { approval: outcome.data.approval_id })}
+            />
+          }
+        />
+      ) : null}
+      <Row wrap gap={8}>
+        <Button label={t(isFinished ? 'sequenceDetail.close' : 'sequenceDetail.cancel')} onPress={onClose} />
+        {isFinished ? null : (
+          <ActButton
+            form={form}
+            label={t('sequenceDetail.start.submit')}
+            kind="primary"
+            disabled={!canStart}
+            reason={disabledReason}
+            anchor="start-sequence-submit"
+          />
+        )}
       </Row>
     </Stack>
   );

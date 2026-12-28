@@ -42,6 +42,7 @@ RUN apt-get update \
 COPY --from=postgres /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore \
   /usr/lib/postgresql/16/bin/pg_basebackup /usr/local/bin/
 RUN groupadd --gid 10001 superseo && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp superseo \
+  && mkdir -p /var/tmp/backup && chown 10001:10001 /var/tmp/backup && chmod 0700 /var/tmp/backup \
   && age --version && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version \
   && pg_basebackup --version
 COPY --from=source /app /app

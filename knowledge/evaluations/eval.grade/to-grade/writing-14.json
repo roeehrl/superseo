@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"Pricing is on request\",\"fact_id\":\"fac70000-0001-4000-8000-000000000014\"},{\"claim\":\"One project before paying\",\"fact_id\":\"fac70000-0001-4000-8000-000000000007\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Odd,\\n\\nOur pricing is on request, so I cannot put a figure in a mail. Tell me how many sets you submit in a month and I will come back to you with it. For six people it comes out below Sheetwise.\\n\\nYou can try MrFix on one project before you pay anything, and then you know whether it is worth it for the six of you.\\n\\nDana\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["writing"],

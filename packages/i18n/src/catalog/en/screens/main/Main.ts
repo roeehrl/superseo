@@ -25,7 +25,6 @@ export default screenWords('Main', {
   'stopped.title': 'Stopped, and who it waits for',
   'stopped.notices': 'What stopped',
   'stopped.standing': 'Paused standing approvals',
-  'stopped.paused': 'Paused',
   'stopped.itself': 'It paused itself.',
   'stopped.by_person': 'A person paused it.',
   'proposed.title': 'Let more run alone',

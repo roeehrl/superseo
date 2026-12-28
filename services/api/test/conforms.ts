@@ -43,6 +43,7 @@ import {
   type OperationEntry,
 } from '@superseo/api-contract/registry';
 import { buildFact, buildNeverSay, buildProduct } from '@superseo/testing/builders/product';
+import { sql } from 'kysely';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { LoadedRoute } from '../src/pipeline/routes.ts';
 import { idPlaces, productOf, recordOf, withId } from './records.ts';
@@ -188,6 +189,25 @@ export function conforms<Of extends Server, Group extends string>(
         ).length;
         return { events, audit };
       };
+      const dbCounts = async (app: TestApp) =>
+        app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+          const skip =
+            name === 'weekly.get' ? ['weekly_reviews'] : name === 'org.query_run' ? ['query_runs'] : [];
+          const { rows } = await sql<{ table_name: string }>`
+            select table_name from information_schema.tables
+            where table_schema = 'public' and table_type = 'BASE TABLE'
+              and table_name <> all(${skip}::text[])
+              and table_name !~ '^access_log($|_y)'
+              and (not ${name === 'knowledge.search'}::boolean or table_name !~ '^model_calls($|_y)')
+            order by table_name`.execute(trx);
+          const counts: Record<string, number> = {};
+          for (const { table_name } of rows) {
+            const one = await sql<{ n: number }>`
+              select count(*)::int as n from ${sql.table(table_name)}`.execute(trx);
+            counts[table_name] = one.rows[0]?.n ?? 0;
+          }
+          return counts;
+        });
 
       test('does what it says, once for one key', async () => {
         const app = getApp();
@@ -198,8 +218,10 @@ export function conforms<Of extends Server, Group extends string>(
         const key = `conforms-${name}`;
 
         if (entry.effect === 'READ') {
+          const beforeRows = await dbCounts(app);
           expect((await caller.call(name, input)).status).toBe('ok');
           expect(await written(app), 'a READ changes nothing').toEqual(before);
+          expect(await dbCounts(app), 'a READ changes no database table').toEqual(beforeRows);
           return;
         }
         let waitsForPerson = false;

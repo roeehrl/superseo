@@ -8,11 +8,14 @@ import {
   aProduct,
   aSet,
   askedWindow,
+  cites,
+  closedRound,
   german,
   named,
   needs,
   org_id,
   released,
+  answer as sampleAnswer,
 } from './world.ts';
 
 let app: TestApp;
@@ -218,6 +221,46 @@ test('each country has the sources of its own answers', async () => {
     expect(one.source).toMatchObject({ count, base: 8 });
     expect(one.answers).toHaveLength(count);
   }
+});
+
+test('readCiting keeps cloud and runner citation counts separate by place', async () => {
+  const { readCiting } = await import('../../../../src/domain/samples/sources.ts');
+  const { product, set, ids } = await released(app, 1);
+  const [promptId = ''] = ids;
+  const page = await source(product.id, 'places.example/guide');
+  const round = await closedRound(app, set, 4);
+  const cloudSample = await sampleAnswer(app, product.id, {
+    prompt_id: promptId,
+    round_id: round.id,
+    place: 'cloud',
+  });
+  await cites(app, cloudSample, [{ id: page.id, url: page.url, host: page.host }]);
+  const runnerSample1 = await sampleAnswer(app, product.id, {
+    prompt_id: promptId,
+    round_id: round.id,
+    place: 'runner',
+  });
+  const runnerSample2 = await sampleAnswer(app, product.id, {
+    prompt_id: promptId,
+    round_id: round.id,
+    place: 'runner',
+  });
+  await cites(app, runnerSample1, [{ id: page.id, url: page.url, host: page.host }]);
+  await cites(app, runnerSample2, [{ id: page.id, url: page.url, host: page.host }]);
+  const citing = await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) =>
+    readCiting(
+      { trx, orgId: org_id } as Parameters<typeof readCiting>[0],
+      {
+        product_id: product.id,
+        setting: american,
+        rounds: { ids: [round.id], from: '2027-01-01', to: '2027-01-12', isNewest: true, versions: [1] },
+      },
+      'id',
+    ),
+  );
+  const cells = citing.get(page.id);
+  expect(cells?.get(`${promptId} chatgpt cloud`)).toBe(1);
+  expect(cells?.get(`${promptId} chatgpt runner`)).toBe(2);
 });
 
 describe('sample.source_get', () => {

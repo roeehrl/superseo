@@ -5,6 +5,7 @@ import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useCrumbs, useProducts } from '@superseo/screens/shell';
 import { WalkEnd } from '@superseo/screens/walk';
 import { Button, Chip, MainAside, PageHead, Stack, useAnchorRegistry } from '@superseo/ui';
+import { useState } from 'react';
 import { AccountHealth, CapsAndDates, MailboxHealth, WhoAsked } from './parts/asked.tsx';
 import { Bound } from './parts/bound.tsx';
 import { Checks, Overridden } from './parts/checks.tsx';
@@ -40,10 +41,15 @@ function OneRequest({ request }: { request: Request }) {
   const { t, format, locale } = useWords();
   const go = useGo();
   const anchors = useAnchorRegistry();
-  const yes = useYes(request);
+  const payload = readPayload(request.operation, request.payload);
+  const isNewPerson =
+    !isEnded(request) && request.waits?.breakpoint === 'new_person' && payload.kind === 'sequence';
+  const [selectedPersonIds, setSelectedPersonIds] = useState<readonly string[]>(() =>
+    payload.kind === 'sequence' ? payload.people.map(({ person_id }) => person_id) : [],
+  );
+  const yes = useYes(request, isNewPerson ? selectedPersonIds : undefined);
   useRequestCrumbs(request);
   const { position, asked, expires_at, state, title, product, mailbox_id, account_id } = request;
-  const payload = readPayload(request.operation, request.payload);
   const isPending = !isEnded(request);
   const eyebrow = [
     ...(position === null
@@ -105,7 +111,19 @@ function OneRequest({ request }: { request: Request }) {
         }
       >
         <Stack gap={24}>
-          <Shown request={request} payload={payload} />
+          <Shown
+            request={request}
+            payload={payload}
+            {...(isNewPerson
+              ? {
+                  selectedPersonIds,
+                  onTogglePerson: (personId: string, checked: boolean) =>
+                    setSelectedPersonIds((prev) =>
+                      checked ? [...new Set([...prev, personId])] : prev.filter((id) => id !== personId),
+                    ),
+                }
+              : {})}
+          />
           {isPending ? <Decide request={request} yes={yes} /> : null}
         </Stack>
       </MainAside>

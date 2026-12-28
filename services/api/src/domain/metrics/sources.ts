@@ -3,12 +3,13 @@
  * `metric_sources.source` is the word of its collector: `search_console` is read by `collect.search_console`.
  */
 import type { MetricSourceState } from '@superseo/api-contract/manifest/machines/metric_source';
-import { isProviderKey, provider } from '@superseo/api-contract/manifest/providers';
+import { isProviderKey, type ProviderKey, provider } from '@superseo/api-contract/manifest/providers';
 import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type { MetricSourceRow, Schedule } from '@superseo/api-contract/ops/main/metric';
 import type { MetricSources } from '@superseo/db';
 import { type Selectable, sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
+import { adapters } from '../connections/index.ts';
 import { addDays, localTime, momentOf } from '../release/zone.ts';
 import { anyCollector, type CollectorEntry, collectorEntry, sourceName } from './catalog.ts';
 import { isBrowserSource, type RunRow, selectRuns, showRuns } from './runs.ts';
@@ -154,6 +155,31 @@ export async function showSources(
   const shownRuns = new Map(
     (await showRuns(ctx, lastRuns as RunRow[])).map((run) => [run.metric_source_id, run]),
   );
+  const openHandoffs = new Map<string, string>();
+  const browserProductIds = [
+    ...new Set(rows.filter((row) => isBrowserSource(row.source)).map((row) => row.product_id)),
+  ];
+  if (browserProductIds.length > 0) {
+    const handoffRows = await ctx.trx
+      .selectFrom('handoffs as h')
+      .innerJoin('browser_sessions as s', (join) =>
+        join.onRef('s.org_id', '=', 'h.org_id').onRef('s.id', '=', 'h.session_id'),
+      )
+      .select(['s.product_id', 'h.session_id'])
+      .where('h.org_id', '=', ctx.orgId)
+      .where('h.state', 'in', ['open', 'taken'])
+      .where('s.kind', '=', 'signed_in')
+      .where('s.product_id', 'in', browserProductIds)
+      .orderBy('h.opened_at', 'desc')
+      .execute();
+    for (const row of handoffRows) {
+      if (row.product_id !== null && !openHandoffs.has(row.product_id)) {
+        openHandoffs.set(row.product_id, row.session_id);
+      }
+    }
+  }
+  const hasPaid = rows.some((row) => row.is_paid);
+  const knownAdapters = hasPaid ? await adapters() : null;
   for (const row of rows) {
     if (row.state === 'ok' || row.state_reason === null || row.state_reason === '') continue;
     ctx.outside({
@@ -167,6 +193,23 @@ export async function showSources(
     const entry = collectorEntry(row.source);
     const connection = row.connection_id === null ? undefined : connections.get(row.connection_id);
     const keeps = row.expires_after_days;
+    let estimated_cost_micros: number | null = null;
+    if (row.is_paid && connection !== undefined && knownAdapters !== null) {
+      const request = (row.settings as { request?: { kind?: unknown; queries?: unknown } } | null)?.request;
+      if (
+        request !== undefined &&
+        (request.kind === 'volumes' || request.kind === 'related') &&
+        Array.isArray(request.queries)
+      ) {
+        const adapter = knownAdapters.get(connection.provider as ProviderKey);
+        const read = adapter?.reads[request.kind === 'volumes' ? 'start_volumes' : 'start_related'];
+        const cost = read?.cost_micros?.({
+          keywords: request.queries.map(String),
+          reference: row.product_id,
+        });
+        estimated_cost_micros = typeof cost === 'number' && cost >= 0 ? Math.round(cost) : null;
+      }
+    }
     return {
       id: row.id,
       product_id: row.product_id,
@@ -195,6 +238,8 @@ export async function showSources(
       expires_after_days: keeps,
       days_lost_from:
         keeps === null ? null : addDays(localTime(row.last_ok_at ?? row.created_at, timeZone).date, keeps),
+      estimated_cost_micros,
+      handoff_session_id: isBrowserSource(row.source) ? (openHandoffs.get(row.product_id) ?? null) : null,
     };
   });
 }

@@ -83,6 +83,9 @@ export const securityEventKindSchema = z.enum([
   'runner_new_address',
   'admin_name_public',
   'secret_in_log',
+  'runner_two_connections',
+  'runner_key_changed',
+  'runner_release_refused',
 ]);
 
 /** One security event. The row holds ids only, never content. */

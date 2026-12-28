@@ -182,13 +182,39 @@ async function releaseWaiting(acting: Acting, approval: Found, wasApproved: bool
     act.trx,
     sql`select id from tasks where org_id = ${act.orgId} and id = ${row.task_id} and state = 'needs_person' and queue_group = 'approve'`,
   );
-  for (const id of tasks) await leaveUnposted(acting, id, 'The approval was not answered in time');
+  for (const id of tasks) {
+    const { rows: playRows } = await sql<{ id: string }>`
+      select t.id from tasks t
+        left join store_reviews sr on sr.org_id = t.org_id and (
+          sr.task_id = t.id
+          or (${row.record_kind} = 'store_review' and sr.id = ${row.record_id})
+        )
+        left join venues v on v.id = t.venue_id
+      where t.org_id = ${act.orgId} and t.id = ${id} and t.kind = 'stores.review_reply'
+        and (sr.store = 'google_play' or (sr.id is null and v.network = 'google_play'))
+      limit 1`.execute(act.trx);
+    if (playRows.length > 0) {
+      await write(act.call, 'tasks', id, { route: 'by_hand', queue_group: 'post_by_hand' });
+      await act.call.emit({
+        name: 'task.needs_person',
+        record: { kind: 'task', id },
+        product_id: row.product_id,
+      });
+    } else {
+      await leaveUnposted(acting, id, 'The approval was not answered in time');
+    }
+  }
 }
 
-/** The posts that speak of a launch wait when it is not made (13 section 5.9). */
+/** The posts that speak of a launch wait when it is not made (13 section 5.9). Optional by-hand launches block nothing (19 §16). */
 async function leaveUnposted({ call, machines }: Acting, id: string, not_posted_reason: string) {
+  const { rows } = await sql<{ kind: string; route: string }>`
+    select kind, route from tasks where org_id = ${call.orgId} and id = ${id}`.execute(call.trx);
+  const task = rows[0];
   await machines.transition(call, { table: 'tasks', id, to: 'not_posted', set: { not_posted_reason } });
-  await holdFollowers(actOf(call), [id]);
+  if (!(task?.kind === 'communities.launch_post' && task.route === 'by_hand')) {
+    await holdFollowers(actOf(call), [id]);
+  }
 }
 
 // ------------------------------------------------------------------------------------------ browser sessions
@@ -490,6 +516,7 @@ async function renewPromptSet(row: Found, { call, machines, when }: Acting): Pro
       ends_on: endsOn,
       created_by: null,
       created_via_login_id: null,
+      created_by_agent: false,
     })
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -668,12 +695,37 @@ export const finders: readonly Finder[] = [
     timer: 'task_by_hand_stale',
     table: 'tasks',
     query: ({ orgId }) => sql`
-      select t.id, case when t.state = 'held' then t.window_ends_at else least(t.window_ends_at,
+      select t.id, t.state, t.product_id, t.account_id, t.opportunity_id, case when t.state = 'held' then t.window_ends_at else least(t.window_ends_at,
         t.needs_person_at + make_interval(hours => coalesce(v.stale_after_hours, 48))) end as due_at
       from tasks t left join venues v on v.id = t.venue_id
       where t.org_id = ${orgId} and (t.state = 'held' or (t.state = 'needs_person' and t.queue_group = 'post_by_hand'))`,
     async change(row, acting) {
+      if (row.state === 'held') {
+        await leaveUnposted(acting, row.id, 'The window ended while this task was held');
+        return undefined;
+      }
+      // Look for an already-recorded live placement by the task's account handle before marking not_posted.
+      if (row.account_id !== null) {
+        const { rows: found } = await sql<{ id: string }>`
+          select p.id from placements p
+            join accounts a on a.org_id = p.org_id and a.id = ${row.account_id}
+          where p.org_id = ${acting.call.orgId} and p.state = 'live'
+            and (p.task_id = ${row.id} or (p.account_id = a.id and p.url in (
+              select d.answers_url from drafts d where d.org_id = p.org_id and d.task_id = ${row.id} and d.answers_url is not null
+            )))
+          limit 1`.execute(acting.call.trx);
+        if (found[0] !== undefined) {
+          await write(acting.call, 'placements', found[0].id, { verified_by: 'listener' });
+          await acting.machines.transition(acting.call, { table: 'tasks', id: row.id, to: 'done' });
+          return undefined;
+        }
+      }
       await leaveUnposted(acting, row.id, 'Nobody posted it before the conversation went stale');
+      if (row.account_id !== null && row.opportunity_id !== null) {
+        return [
+          once('listen.conversation', { opportunity_id: text(row.opportunity_id) }, text(row.opportunity_id)),
+        ];
+      }
       return undefined;
     },
   },
@@ -764,7 +816,8 @@ export const finders: readonly Finder[] = [
       orgId,
     }) => sql`select a.id, a.draft_version_id, a.task_id, a.record_kind, a.record_id, a.operation,
         a.use_by as due_at
-      from approvals a where a.org_id = ${orgId} and a.state = 'approved' and a.sending_since is null`,
+      from approvals a where a.org_id = ${orgId} and a.state = 'approved' and a.sending_since is null
+        and not exists (select from prompt_sets o where o.org_id = a.org_id and o.approval_id = a.id and o.state = 'released')`,
     async change(row, acting) {
       const { call, machines } = acting;
       const lasts = coversSends(row);
@@ -927,8 +980,8 @@ export const finders: readonly Finder[] = [
     timer: 'lead_snooze',
     table: 'leads',
     query: ({ orgId }) =>
-      sql`select l.id, l.snoozed_until as due_at from leads l where l.org_id = ${orgId} and l.snoozed_until is not null`,
-    async change(row, { call, machines }) {
+      sql`select l.id, l.product_id, l.campaign_id, l.audience_id, l.kind, l.snoozed_until as due_at from leads l where l.org_id = ${orgId} and l.snoozed_until is not null`,
+    async change(row, { call, machines, when }) {
       await machines.transition(call, {
         table: 'leads',
         id: row.id,
@@ -936,6 +989,37 @@ export const finders: readonly Finder[] = [
         event: 'lead.woke',
         set: { snoozed_until: null, closed_reason: null, closed_note: null },
       });
+      const productId = text(row.product_id);
+      if (productId !== null) {
+        const campaignId = row.campaign_id as string | null;
+        const audienceId = row.audience_id as string | null;
+        const kind = text(row.kind);
+        const { rows: covered } =
+          campaignId === null || audienceId === null
+            ? { rows: [] }
+            : await sql<{ id: string }>`
+                select s.id from standing_approvals s
+                where s.org_id = ${call.orgId}
+                  and s.product_id = ${productId}
+                  and s.kind = 'email_first'
+                  and s.state = 'active'
+                  and s.starts_at <= ${when.now}
+                  and s.ends_at > ${when.now}
+                  and s.scope ->> 'campaign' = ${campaignId}
+                  and s.scope ->> 'lead_kind' = ${kind}
+                  and s.scope -> 'audience_rule' ->> 'audience_id' = ${audienceId}
+                limit 1`.execute(call.trx);
+        if (covered.length === 0) {
+          await raiseTask(call, {
+            product_id: productId,
+            kind: 'outreach.list_review',
+            title: 'Follow up with woke lead',
+            reason: 'The snooze period ended and the lead is qualified again.',
+            record: { kind: 'lead', id: row.id },
+            minutes: 5,
+          });
+        }
+      }
       return undefined;
     },
   },
@@ -943,12 +1027,22 @@ export const finders: readonly Finder[] = [
     timer: 'lead_close',
     table: 'leads',
     query: ({ orgId }) => sql`
-      select l.id, max(m.sent_at) + ${later('lead_close')} as due_at
+      select l.id, max(m.sent_at) + ${later('lead_close')} as due_at,
+        (array_agg(e.stopped_reason order by e.state_changed_at desc) filter (where e.stopped_reason is not null))[1] as stopped_reason
       from leads l join sequence_enrollments e on e.org_id = l.org_id and e.lead_id = l.id
         left join sequence_messages m on m.org_id = e.org_id and m.enrollment_id = e.id
       where l.org_id = ${orgId} and l.stage = 'in_sequence' and l.snoozed_until is null
       group by l.id having bool_and(e.state in ('done', 'stopped')) and max(m.sent_at) is not null`,
-    change: to('leads', 'closed', () => ({ closed_reason: 'no_reply' })),
+    change: to('leads', 'closed', (row) => {
+      const reason = String(row.stopped_reason ?? '');
+      const closed_reason =
+        reason === 'unsubscribe' || reason === 'opt_out' || reason === 'suppressed'
+          ? 'declined'
+          : reason === 'hard_bounce' || reason === 'bounce'
+            ? 'wrong_person'
+            : 'no_reply';
+      return { closed_reason };
+    }),
   },
 
   // Mail
@@ -1183,10 +1277,14 @@ export const finders: readonly Finder[] = [
     timer: 'connection_consent_ending',
     table: 'connections',
     query: ({ orgId }) => sql`
-      select c.id, c.label, c.access_ends_at, c.access_ends_at - ${later('connection_consent_ending')} as due_at,
+      select c.id, c.label,
+        coalesce(c.grant_ends_at, case when not c.renews_itself then c.access_ends_at end) as access_ends_at,
+        coalesce(c.grant_ends_at, case when not c.renews_itself then c.access_ends_at end) - ${later('connection_consent_ending')} as due_at,
         ${connectionUse}, p.product_id
       from connections c join lateral ${connectionProduct} p on true
-      where c.org_id = ${orgId} and c.state in ('healthy', 'degraded') and not c.renews_itself and c.lapse_task_at is null`,
+      where c.org_id = ${orgId} and c.state in ('healthy', 'degraded')
+        and (c.grant_ends_at is not null or not c.renews_itself)
+        and c.lapse_task_at is null`,
     async change(row, { call }) {
       await write(call, 'connections', row.id, { lapse_task_at: call.clock.now() });
       const label = text(row.label) || text(row.provider);
@@ -1265,7 +1363,7 @@ export const finders: readonly Finder[] = [
     table: 'prompt_sets',
     query: ({ orgId, now }) => sql`
       select s.id, s.product_id, s.version, s.setting, s.engines, s.api_engines, s.runs_per_round,
-        s.prompt_runs, s.pacing, s.prompt_ids, s.ends_on, s.approval_id,
+        s.prompt_runs, s.pacing, s.prompt_ids, s.ends_on, s.approval_id, s.created_via_login_id,
         (s.ends_on - 7)::timestamp at time zone 'UTC' as due_at
       from prompt_sets s
       join products p on p.org_id = s.org_id and p.id = s.product_id
@@ -1552,6 +1650,36 @@ export const finders: readonly Finder[] = [
     query: ({ orgId }) =>
       sql`select i.id, i.expires_at as due_at from invitations i where i.org_id = ${orgId} and i.state = 'open'`,
     change: to('invitations', 'expired'),
+  },
+  {
+    timer: 'draft_open_slots_expiry',
+    table: 'drafts',
+    query: ({ orgId }) =>
+      sql`select d.id, d.task_id, v.created_at + ${later('draft_open_slots_expiry')} as due_at
+        from drafts d
+        join tasks t on t.org_id = d.org_id and t.id = d.task_id
+        join lateral (
+          select created_at, open_slots
+          from draft_versions
+          where org_id = d.org_id and draft_id = d.id
+          order by version desc
+          limit 1
+        ) v on true
+        where d.org_id = ${orgId}
+          and d.state <> 'discarded'
+          and t.state in ('scheduled', 'preparing', 'needs_person', 'held')
+          and jsonb_typeof(v.open_slots) = 'array'
+          and jsonb_array_length(v.open_slots) > 0`,
+    async change(row, { call, machines }) {
+      const taskId = text(row.task_id);
+      await machines.transition(call, {
+        table: 'tasks',
+        id: taskId,
+        to: 'cancelled',
+        set: { cancel_reason: 'Open slots went unfilled for 14 days; returned to the plan.' },
+      });
+      return undefined;
+    },
   },
 ];
 

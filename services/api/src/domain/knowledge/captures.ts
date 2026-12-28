@@ -7,7 +7,7 @@ import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
 import { managed } from '../../files/store.ts';
 
-const captureSeconds = 900;
+const captureSeconds = 300;
 
 /**
  * Where the text of a source stands that a run read for the shared knowledge. A source names its page and the day of

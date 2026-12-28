@@ -14,10 +14,9 @@ groups:
         labels:
           level: warn
           says: 'The health check of {{ $labels.job }} failed. It also tests the database and Redis'
-      # It is counted once a minute: the third failure stands two minutes after the first.
+      # Scraped and evaluated every 30s: three failures within the last 3 minutes page, including non-consecutive ones.
       - alert: HealthCheckFailing
-        expr: superseo:program_healthy == 0
-        for: 2m
+        expr: count_over_time((superseo:program_healthy == 0)[3m:30s]) >= 3
         labels:
           level: page
           says: 'The health check of {{ $labels.job }} failed three times in 3 minutes. It also tests the database and Redis'

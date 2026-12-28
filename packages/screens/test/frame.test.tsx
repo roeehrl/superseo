@@ -4,7 +4,7 @@ import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataOf } from '../src/define/types.ts';
 import { useBareFrame } from '../src/shell/index.ts';
-import { expectNoViolation, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
+import { expectNoViolation, fixedId, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
 import {
   admin,
   adminAnswers,
@@ -672,6 +672,51 @@ describe('the other frames', () => {
       '/operations',
     );
     await expectNoViolation(drawn.container);
+  });
+
+  it('shows active View as banner non-dismissibly on every admin screen for admins and skips call for support', async () => {
+    type ViewAs = DataOf<'admin', 'support.view_as_list'>['items'][number];
+    const openSession: ViewAs = {
+      id: fixedId('view_as', 'one'),
+      by: { identity_id: fixedId('identity', 'owner'), name: 'Ada Berg' },
+      organization: { id: tidewater, name: 'Tidewater' },
+      reads_as: { role: 'viewer', member: null },
+      reason: 'Debugging permissions',
+      is_open: true,
+      started_at: at,
+      ends_at: '2027-01-12T10:00:00.000Z',
+      how_ended: null,
+      duration_seconds: 0,
+      writing: null,
+      writes: { made: 0, refused: 0 },
+      screens: [],
+      customer_sees: null,
+    };
+    const drawn = await admin.renderScreen('AdminRoutes', {
+      framed: true,
+      answers: {
+        ...adminAnswers,
+        'support.view_as_list': ok({ items: [], next_cursor: null, open: [openSession], counts: null }),
+      },
+    });
+    const banner = page.getByTestId('view-as-banner');
+    expect(banner.textContent).toContain('Read-only');
+    expect(banner.textContent).toContain('Tidewater');
+    expect(banner.textContent).toContain('Viewer');
+    expect(within(banner).queryByRole('button', { name: /dismiss|close/i })).toBeNull();
+    expect(within(banner).getByRole('link', { name: 'Open Support' }).getAttribute('href')).toBe(
+      `/support?session=${openSession.id}`,
+    );
+    await expectNoViolation(drawn.container);
+    drawn.unmount();
+
+    const sup = await admin.renderScreen('AdminRoutes', {
+      framed: true,
+      person: 'support',
+      answers: adminAnswers,
+    });
+    expect(sup.api.callsOf('support.view_as_list')).toHaveLength(0);
+    expect(page.queryByTestId('view-as-banner')).toBeNull();
   });
 });
 

@@ -8,14 +8,14 @@
     "answer": "https://kiln.tidewater.example/ has a name, Kiln, the line \"Something good is firing.\" and a form for an email address, to be told when it is ready.\n\nThe page does not say what the product does, for whom it is, what it costs or who makes it."
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

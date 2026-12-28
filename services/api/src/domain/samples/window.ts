@@ -135,6 +135,7 @@ export interface Cell {
   readonly prompt_id: string;
   readonly engine: string;
   readonly by: Interface;
+  readonly place: string;
   readonly answers: number;
   readonly named: number;
   readonly named_first: number;
@@ -158,7 +159,13 @@ export const namesAreRead = sql<boolean>`(s.named_first is not null or s.reader_
  * `samples`, and `since`. An answer that stays out of the headline, such as one to a pilot, is still in the count of
  * its own prompt: what is over more prompts than one asks for `in_headline` too.
  */
-export const counted = (orgId: string, productId: string, rounds: Rounds, country: string | null) => sql`
+export const counted = (
+  orgId: string,
+  productId: string,
+  rounds: Rounds,
+  country: string | null,
+  place: string | null = null,
+) => sql`
   select s.*, mark.since from samples s
   left join lateral (
     select max(a.starts_on) as since from annotations a
@@ -169,6 +176,7 @@ export const counted = (orgId: string, productId: string, rounds: Rounds, countr
   where s.org_id = ${orgId} and s.product_id = ${productId} and s.kind = 'ai_answer'
     and s.round_id = any(${[...rounds.ids]}::uuid[])
     and coalesce(s.setting->>'country', ${country}::text, '') = coalesce(${country}::text, '')
+    and (${place}::text is null or coalesce(s.setting->>'place', '') = ${place}::text)
     and (mark.since is null or (coalesce(s.asked_at, s.sampled_at) at time zone 'UTC')::date >= mark.since)`;
 
 export async function readCells(
@@ -181,8 +189,9 @@ export async function readCells(
   if (rounds.ids.length === 0) return [];
   const { rows } = await sql<Cell>`
     with counted as (select s.*, ${namesAreRead} as names_are_read
-      from (${counted(ctx.orgId, productId, rounds, setting?.country ?? null)}) s)
-    select c.prompt_id, c.engine, c.interface as by, c.since::text as new_model_since,
+      from (${counted(ctx.orgId, productId, rounds, setting?.country ?? null, setting?.place ?? null)}) s)
+    select c.prompt_id, c.engine, c.interface as by, coalesce(c.setting->>'place', '') as place,
+      c.since::text as new_model_since,
       count(*) filter (where c.state = 'ok' and c.named is not null)::integer as answers,
       count(*) filter (where c.state = 'ok' and c.named)::integer as named,
       count(*) filter (where c.state = 'ok' and c.named and c.named_first)::integer as named_first,
@@ -196,7 +205,7 @@ export async function readCells(
         where m.org_id = c.org_id and m.sample_id = c.id and not p.is_ours))::integer as others_only,
       max((c.asked_at at time zone 'UTC')::date)::text as last_day
     from counted c where ${promptId}::uuid is null or c.prompt_id = ${promptId}::uuid
-    group by c.prompt_id, c.engine, c.interface, c.since`.execute(ctx.trx);
+    group by c.prompt_id, c.engine, c.interface, coalesce(c.setting->>'place', ''), c.since`.execute(ctx.trx);
   return rows.sort((a, b) => enginePlace(a.engine) - enginePlace(b.engine) || a.by.localeCompare(b.by));
 }
 

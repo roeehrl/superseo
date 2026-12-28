@@ -3,10 +3,10 @@ import { checkWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { useProducts } from '@superseo/screens/shell';
+import { useCrumbs, useProducts } from '@superseo/screens/shell';
 import { WalkEnd } from '@superseo/screens/walk';
 import { Button, Cols, MainAside, PageHead, ProductDot, productColor, Row, Stack } from '@superseo/ui';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { EightChecks } from './parts/checks.tsx';
 import {
   type Draft,
@@ -143,13 +143,18 @@ function useActs() {
 type Acts = ReturnType<typeof useActs>;
 
 /** What each act of the page answered. The rows that they came from may be gone by then. */
-function Answers({ acts }: { acts: Acts }) {
+function Answers({ acts, standingName }: { acts: Acts; standingName: (id: string) => string | undefined }) {
   const { t } = useWords();
   const { confirm } = acts;
   if (Object.values(acts).every(({ now }) => now.state === 'idle')) return null;
   return (
     <Stack gap={8}>
-      <ActAnswer act={acts.request} label={t('draft.request.label')} done={t('draft.request.done')} />
+      <ActAnswer
+        act={acts.request}
+        label={t('draft.request.label')}
+        done={t('draft.request.done')}
+        standing={standingName}
+      />
       <ActAnswer act={acts.save} label={t('draft.text.save')} done={t('draft.text.saved')} />
       <ActAnswer
         act={confirm}
@@ -166,7 +171,15 @@ function Answers({ acts }: { acts: Acts }) {
   );
 }
 
-function OneDraft({ draft, acts }: { draft: Draft; acts: Acts }) {
+function OneDraft({
+  draft,
+  acts,
+  onMeta,
+}: {
+  draft: Draft;
+  acts: Acts;
+  onMeta: (meta: { campaignName: string | null; standing: ReadonlyMap<string, string> }) => void;
+}) {
   const { t } = useWords();
   const [params] = useParams();
   const version = versionOf(draft, params.version);
@@ -180,6 +193,24 @@ function OneDraft({ draft, acts }: { draft: Draft; acts: Acts }) {
   );
   const requests = useReadPages('approval.list', { draft_id: draft.id }, { events: ['approval.*'] });
   useEveryPage(requests);
+  const standings = useReadPages(
+    'standing.list',
+    { venue_id: draft.venue_id, states: ['active', 'paused'], limit: 50 },
+    { events: ['standing.*'] },
+  );
+  useEveryPage(standings);
+  useEffect(() => {
+    const campaignName =
+      requests.items.find((row) => row.campaign?.name !== undefined)?.campaign?.name ?? null;
+    const entries: [string, string][] = [];
+    for (const row of standings.items) entries.push([row.id, row.sentence]);
+    for (const row of requests.items) {
+      if (row.standing_approval !== null)
+        entries.push([row.standing_approval.id, row.standing_approval.sentence]);
+    }
+    const map = new Map(entries);
+    onMeta({ campaignName, standing: map });
+  }, [onMeta, requests.items, standings.items]);
   const place = venue.state === 'ready' ? venue.data : null;
   const fixes = { save: acts.save, confirm: acts.confirm };
   const canDiscard = draft.state !== 'approved' && draft.state !== 'sent' && draft.state !== 'discarded';
@@ -239,6 +270,28 @@ function DraftPage() {
   const read = useRead('draft.get', { draft_id: params.draft }, { events: draftEvents });
   const products = useProducts();
   const acts = useActs();
+  const [meta, setMeta] = useState<{ campaignName: string | null; standing: ReadonlyMap<string, string> }>({
+    campaignName: null,
+    standing: new Map(),
+  });
+  const handleMeta = useCallback(
+    (next: { campaignName: string | null; standing: ReadonlyMap<string, string> }) =>
+      setMeta((prev) => {
+        if (prev.campaignName === next.campaignName && prev.standing.size === next.standing.size) {
+          let same = true;
+          for (const [id, sentence] of next.standing) {
+            if (prev.standing.get(id) !== sentence) {
+              same = false;
+              break;
+            }
+          }
+          if (same) return prev;
+        }
+        return next;
+      }),
+    [],
+  );
+  const standingName = useCallback((id: string) => meta.standing.get(id), [meta.standing]);
   const draft = read.state === 'ready' ? read.data : null;
   const title = useTitle(draft);
   // Where a place wants no drafted text, this is a brief for the person who writes it.
@@ -251,6 +304,21 @@ function DraftPage() {
   const version = draft === null ? null : versionOf(draft, params.version);
   const product =
     products.state === 'ready' ? products.data.items.find(({ id }) => id === draft?.product_id) : undefined;
+  useCrumbs(
+    product === undefined || draft === null
+      ? null
+      : [
+          { label: product.name, href: go.to('ProductOverview', { product: product.key }) },
+          ...(draft.campaign_id === null
+            ? []
+            : [
+                {
+                  label: meta.campaignName ?? t('screen.Campaign'),
+                  href: go.to('Campaign', { product: product.key, campaign: draft.campaign_id }),
+                },
+              ]),
+        ],
+  );
   const eyebrow = [product?.name, draft?.venue.name, draft?.title].filter((part) => part !== undefined);
   return (
     <Stack gap={24}>
@@ -273,8 +341,10 @@ function DraftPage() {
           draft === null || isBrief ? undefined : <Actions draft={draft} version={version} acts={acts} />
         }
       />
-      <Answers acts={acts} />
-      <Reading read={read}>{(data) => (isBrief ? null : <OneDraft draft={data} acts={acts} />)}</Reading>
+      <Answers acts={acts} standingName={standingName} />
+      <Reading read={read}>
+        {(data) => (isBrief ? null : <OneDraft draft={data} acts={acts} onMeta={handleMeta} />)}
+      </Reading>
       <WalkEnd walk={params.walk} id={params.draft} />
     </Stack>
   );

@@ -107,7 +107,7 @@ export default mainPart(contracts, {
       const made = input.new_secret
         ? await makeSigningSecret(ctx.port, ctx.secrets, who.membership_id)
         : null;
-      // The state stays: only `event.webhook_resume` ends a pause, and only a delivery ends `failing`.
+      // The state stays: only `event.webhook_resume` transitions a failing or paused webhook back to active.
       await trx
         .updateTable('webhooks')
         .set({ url, events, ...(made === null ? {} : { secret_id: made.id }) })

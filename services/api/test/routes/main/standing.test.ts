@@ -981,6 +981,7 @@ describe('every kind of scope', () => {
           name: `Person ${n}`,
           role: 'founder',
           email: `person-${n}@company-${n}.example`,
+          email_check: 'ok',
           last_written_at: app.build.at(),
         }),
       );
@@ -1725,6 +1726,63 @@ const stopped = async () => {
   await app.as.owner.ok('standing.pause', { standing_approval_id });
   return { standing_approval_id };
 };
+
+test('pickExamples includes real sequence first-email text drafts for email_first scopes', async () => {
+  const { pickExamples } = await import('../../../src/domain/releases/examples.ts');
+  const { readScope } = await import('../../../src/domain/release/scope.ts');
+  const { guardrailChecks } = await import('@superseo/api-contract/manifest/guardrails');
+  const own = await createPlaces(app);
+  const { mailbox, audience, campaign } = await own.mail();
+  const { draft, version } = await own.text({ account_id: null }, { text_kind: 'first_email' });
+  await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+    await trx
+      .updateTable('drafts')
+      .set({ mailbox_id: mailbox.id, campaign_id: campaign.id, task_id: null, lead_person_id: null })
+      .where('id', '=', draft.id)
+      .execute();
+    for (const check_key of guardrailChecks.map(({ key }) => key)) {
+      await trx
+        .insertInto('guardrail_checks')
+        .values({
+          org_id,
+          product_id: own.product.id,
+          draft_version_id: version.id,
+          check_key,
+          result: 'pass',
+        })
+        .onConflict((oc) => oc.doNothing())
+        .execute();
+    }
+  });
+  await app.build.row('sequences', {
+    org_id,
+    name: 'First-email sequence',
+    product_id: own.product.id,
+    campaign_id: campaign.id,
+    mailbox_id: mailbox.id,
+    lead_kind: 'buyer',
+    cap_per_day: 2,
+    not_after: app.build.at(20 * day),
+    text_draft_id: draft.id,
+  });
+  const picked = await app.owner.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
+    pickExamples(
+      { trx, orgId: org_id },
+      {
+        product_id: own.product.id,
+        venue_id: own.place.id,
+        account_id: null,
+        mailbox_id: mailbox.id,
+        read: readScope('email_first', {
+          campaign: campaign.id,
+          lead_kind: 'buyer',
+          audience_rule: { audience_id: audience.id, traits: [], roles: [], disqualifiers: [] },
+        }),
+      },
+    ),
+  );
+  expect(picked).toContain(version.id);
+});
 
 conforms('main', 'standing', () => app, {
   'standing.list': () => ({}),

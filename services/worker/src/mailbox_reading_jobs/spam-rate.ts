@@ -64,13 +64,32 @@ async function unseen(ctx: WriteContext, mailboxId: string, pausePercent: number
   return rows;
 }
 
+/** The figures at the warning level (not yet paused) that have not emitted a level 1 warning yet. */
+async function unseenWarnings(
+  ctx: WriteContext,
+  mailboxId: string,
+  warnPercent: number,
+  pausePercent: number,
+  lookedAt: Date | null,
+) {
+  const since = new Date(ctx.now.getTime() - judgedDays * 86_400_000);
+  const { rows } = await sql<{ day: string; rate: number }>`
+    select to_char(h.day, 'YYYY-MM-DD') as day, h.google_spam_rate::float8 as rate from mail_health h
+    where h.org_id = ${ctx.orgId} and h.mailbox_id = ${mailboxId} and h.day >= ${since}::timestamptz::date
+      and h.google_spam_rate * 100 >= ${warnPercent}
+      and h.google_spam_rate * 100 < ${pausePercent}
+      and (${lookedAt}::timestamptz is null or h.updated_at > ${lookedAt})
+      and not exists (select from events v where v.org_id = h.org_id and v.record_id = h.mailbox_id
+        and v.name = 'mailbox.health_warned' and v.at >= ${since}
+        and v.params -> 'spam_days' ? to_char(h.day, 'YYYY-MM-DD'))
+    order by h.google_spam_rate desc, h.day desc`.execute(ctx.trx);
+  return rows;
+}
+
 /**
- * Pauses the mailbox for every figure at that level which was not judged yet: one of an older day than the newest, and
- * one that came while the mailbox did not send. The event of the pause names the days, and a pause that a person ended
- * has shown them what stood there then, so nobody is stopped twice by what they already looked at. The daily reading
- * calls it, and each `mail.sync`, which finds a mailbox that sends again within minutes.
- *
- * The warning needs no act: whoever reads the health of the mailbox works it out of the same row.
+ * Pauses the mailbox for every figure at level 3 which was not judged yet, and emits `mailbox.health_warned`
+ * once per day/window for level 1 Google spam-rate warnings (23 §18). The daily reading calls it, and each
+ * `mail.sync`, which finds a mailbox that sends again within minutes.
  */
 export async function judgeSpamRate(ctx: WriteContext, mailboxId: string): Promise<boolean> {
   const row = await ctx.trx
@@ -85,58 +104,87 @@ export async function judgeSpamRate(ctx: WriteContext, mailboxId: string): Promi
   const levels = await readSendingLevels(ctx);
   const pauses = pausesOf(row.pause_history);
   const lookedAt = pauses.findLast(({ signal, resumed_at }) => signal !== null && resumed_at !== null);
-  const days = await unseen(
+  const lookedAtDate = lookedAt?.resumed_at == null ? null : new Date(lookedAt.resumed_at);
+  const providerLimitAt = (() => {
+    const hit = pauses.findLast(({ signal }) => signal === 'provider_limit');
+    return hit === undefined ? null : new Date(hit.at);
+  })();
+  const judgeDay = (day: string, rate: number) =>
+    mailboxLevel({
+      now: ctx.now,
+      today: day,
+      arrived: null,
+      health: [
+        {
+          day,
+          sent: 0,
+          hard_bounces: 0,
+          policy_blocks: 0,
+          complaints: 0,
+          // The levels are in percent, and the row holds a share.
+          google_spam_rate: Number((rate * 100).toFixed(4)),
+        },
+      ],
+      failing_checks: [],
+      has_access: true,
+      provider_limit_at: providerLimitAt,
+      last_synced_at: ctx.now,
+      counts: { ...levels, source: '23 §18' },
+    }).causes;
+
+  const days = await unseen(ctx, row.id, levels.google_spam_rate_percent.pause, lookedAtDate);
+  const [worst] = days;
+  const cause =
+    worst === undefined
+      ? undefined
+      : judgeDay(worst.day, worst.rate).find(
+          ({ signal, level }) => signal === 'google_spam_rate' && level === 3,
+        );
+  const desk = deskOf(ctx);
+  if (worst !== undefined && cause !== undefined) {
+    const people_held = await holdPeople(desk, row.id, 'mailbox_stopped');
+    const pause = storedPauseShape.parse({
+      at: ctx.now.toISOString(),
+      signal: 'google_spam_rate',
+      why: cause.words,
+      people_held,
+      cap_before: row.cap_today,
+    });
+    await follow(desk, 'mailboxes', row.id, {
+      from: ['ramping', 'sending'],
+      to: 'paused_itself',
+      set: { state_reason: cause.words, pause_history: json([...pauses, pause]) },
+      event: 'mailbox.paused_itself',
+      params: { signal: 'google_spam_rate', spam_days: days.map(({ day }) => day) },
+    });
+    await ctx.trip('mail_health', { kind: 'mailbox', id: row.id });
+    await askAboutPause(ctx, row.id);
+    return true;
+  }
+
+  const warnedDays = await unseenWarnings(
     ctx,
     row.id,
+    levels.google_spam_rate_percent.warn,
     levels.google_spam_rate_percent.pause,
-    lookedAt?.resumed_at == null ? null : new Date(lookedAt.resumed_at),
+    lookedAtDate,
   );
-  const [worst] = days;
-  if (worst === undefined) return false;
-  const { causes } = mailboxLevel({
-    now: ctx.now,
-    today: worst.day,
-    arrived: null,
-    health: [
-      {
-        day: worst.day,
-        sent: 0,
-        hard_bounces: 0,
-        policy_blocks: 0,
-        complaints: 0,
-        // The levels are in percent, and the row holds a share.
-        google_spam_rate: Number((worst.rate * 100).toFixed(4)),
-      },
-    ],
-    failing_checks: [],
-    has_access: true,
-    provider_limit_at: (() => {
-      const hit = pauses.findLast(({ signal }) => signal === 'provider_limit');
-      return hit === undefined ? null : new Date(hit.at);
-    })(),
-    last_synced_at: ctx.now,
-    counts: { ...levels, source: '23 §18' },
+  const [warned] = warnedDays;
+  if (warned === undefined) return false;
+  const warning = judgeDay(warned.day, warned.rate).find(
+    ({ signal, level }) => signal === 'google_spam_rate' && level === 1,
+  );
+  if (warning === undefined) return false;
+  await desk.call.emit({
+    name: 'mailbox.health_warned',
+    record: { kind: 'mailbox', id: row.id },
+    state_after: row.state,
+    params: {
+      level: 1,
+      reason: warning.words,
+      signal: 'google_spam_rate',
+      spam_days: warnedDays.map(({ day }) => day),
+    },
   });
-  const cause = causes.find(({ signal, level }) => signal === 'google_spam_rate' && level === 3);
-  if (cause === undefined) return false;
-
-  const desk = deskOf(ctx);
-  const people_held = await holdPeople(desk, row.id, 'mailbox_stopped');
-  const pause = storedPauseShape.parse({
-    at: ctx.now.toISOString(),
-    signal: 'google_spam_rate',
-    why: cause.words,
-    people_held,
-    cap_before: row.cap_today,
-  });
-  await follow(desk, 'mailboxes', row.id, {
-    from: ['ramping', 'sending'],
-    to: 'paused_itself',
-    set: { state_reason: cause.words, pause_history: json([...pauses, pause]) },
-    event: 'mailbox.paused_itself',
-    params: { signal: 'google_spam_rate', spam_days: days.map(({ day }) => day) },
-  });
-  await ctx.trip('mail_health', { kind: 'mailbox', id: row.id });
-  await askAboutPause(ctx, row.id);
-  return true;
+  return false;
 }

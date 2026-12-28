@@ -3,7 +3,23 @@ import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/an
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside, useStandingName } from '@superseo/screens/records';
-import { Button, Card, Chip, Col, Empty, List, ListRow, Note, Panel, Row, Stack, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Col,
+  Empty,
+  Field,
+  List,
+  ListRow,
+  Note,
+  Panel,
+  Row,
+  Stack,
+  Text,
+  Textarea,
+} from '@superseo/ui';
+import { useState } from 'react';
 
 const { useRead, useAct, useGo } = screenHooks('Onboard5Connect');
 
@@ -62,7 +78,15 @@ export function StartersCard({ standings }: { standings: ReadPages<StandingPage>
   const { t, format } = useWords();
   const go = useGo();
   const standingName = useStandingName();
-  const decline = useAct('standing.decline', { refresh: ['standing.list', 'queue.runway_get'] });
+  const [decliningId, setDecliningId] = useState<string | null>(null);
+  const [declineReason, setDeclineReason] = useState('');
+  const decline = useAct('standing.decline', {
+    refresh: ['standing.list', 'queue.runway_get'],
+    onDone: () => {
+      setDecliningId(null);
+      setDeclineReason('');
+    },
+  });
   const standingWay = go.way('StandingApprovals');
 
   return (
@@ -133,12 +157,7 @@ export function StartersCard({ standings }: { standings: ReadPages<StandingPage>
                           kind="ink"
                           disabled={detailWay.disabled || item.no_longer_possible !== null}
                         />
-                        <ActButton
-                          act={decline}
-                          input={{
-                            standing_approval_id: item.id,
-                            reason: t('onboard5Connect.starters.decline_reason'),
-                          }}
+                        <Button
                           label={t('onboard5Connect.starters.not_now')}
                           name={t('onboard5Connect.starters.not_now_one', { name: standingName(item) })}
                           size="small"
@@ -150,9 +169,50 @@ export function StartersCard({ standings }: { standings: ReadPages<StandingPage>
                               ? (item.may_approve.why ?? t('onboard5Connect.starters.cannot_approve'))
                               : undefined
                           }
-                          elsewhere
+                          onPress={() => {
+                            setDecliningId(item.id);
+                            setDeclineReason('');
+                          }}
                         />
                       </Row>
+                      {decliningId === item.id ? (
+                        <Stack gap={8} anchor={`standing-decline-form-${item.id}`}>
+                          <Field label={t('onboard5Connect.starters.decline_prompt')}>
+                            <Textarea
+                              value={declineReason}
+                              onChange={setDeclineReason}
+                              rows={2}
+                              maxLength={1000}
+                              placeholder={t('onboard5Connect.starters.decline_placeholder')}
+                              anchor={`standing-decline-reason-${item.id}`}
+                            />
+                          </Field>
+                          <Row gap={8}>
+                            <ActButton
+                              act={decline}
+                              input={{
+                                standing_approval_id: item.id,
+                                reason: declineReason.trim(),
+                              }}
+                              label={t('onboard5Connect.starters.decline_send')}
+                              kind="ink"
+                              size="small"
+                              anchor={`standing-decline-send-${item.id}`}
+                              disabled={declineReason.trim() === ''}
+                              elsewhere
+                            />
+                            <Button
+                              label={t('onboard5Connect.starters.decline_cancel')}
+                              size="small"
+                              kind="ghost"
+                              onPress={() => {
+                                setDecliningId(null);
+                                setDeclineReason('');
+                              }}
+                            />
+                          </Row>
+                        </Stack>
+                      ) : null}
                     </Stack>
                   </ListRow>
                 );

@@ -50,6 +50,9 @@ const waitingOf = ({ ctx, org_id }: RepositoryToRead) =>
         and (t.state = 'needs_person'
           or (t.state = 'not_posted' and t.needs_person_at > ${new Date(ctx.clock.now().getTime() - givesUpAfterMs)}))
         and not exists (select from placements o where o.org_id = t.org_id and o.task_id = t.id)
+        and not exists (select from venue_listings vl where vl.org_id = t.org_id
+          and vl.product_id = t.product_id and vl.venue_id = t.venue_id
+          and vl.state in ('submitted', 'listed', 'rejected'))
       order by t.needs_person_at, t.id`.execute(trx);
     const { rows: people } = await sql<{ login: string }>`
       select distinct github_login as login from accounts
@@ -143,6 +146,23 @@ async function isFollowed(
 async function record(at: RepositoryToRead, task: Waiting, { url, created_at }: Found): Promise<boolean> {
   const { ctx, org_id } = at;
   const { id, product_id, venue_id, is_open } = task;
+  const blocked = await ctx.inOrg(org_id, ({ trx }) =>
+    trx
+      .selectFrom('venue_listings')
+      .select('state')
+      .where('org_id', '=', org_id)
+      .where('product_id', '=', product_id)
+      .where('venue_id', '=', venue_id)
+      .where('state', 'in', ['submitted', 'listed', 'rejected'])
+      .executeTakeFirst(),
+  );
+  if (blocked !== undefined) {
+    ctx.log.warn(
+      { task_id: id, venue_id, state: blocked.state },
+      'A curated list already has a submitted, listed, or rejected entry',
+    );
+    return false;
+  }
   const answer = await ctx.routes.asSystem({ org_id, kind: ctx.kind }, 'placement.record', {
     ...(is_open ? { task_id: id } : { product_id, venue_id }),
     url,
@@ -179,25 +199,27 @@ async function adopt(
       .executeTakeFirst();
     if (entry === undefined) return false;
     await call.trx
-      .updateTable('placements')
-      .set({ task_id: id, campaign_id })
-      .where('org_id', '=', org_id)
-      .where('id', '=', entry.id)
-      .execute();
-    await call.trx
       .insertInto('venue_listings')
       .values({ org_id, product_id, venue_id, kind: listingKinds['oss.list_submission'] ?? 'curated_list' })
       .onConflict((oc) => oc.columns(['org_id', 'product_id', 'venue_id']).doNothing())
       .execute();
     const listing = await call.trx
       .selectFrom('venue_listings')
-      .select('id')
+      .select(['id', 'state'])
       .where('org_id', '=', org_id)
       .where('product_id', '=', product_id)
       .where('venue_id', '=', venue_id)
+      .forUpdate()
       .executeTakeFirstOrThrow();
+    if (listing.state !== 'absent') return false;
+    await call.trx
+      .updateTable('placements')
+      .set({ task_id: id, campaign_id })
+      .where('org_id', '=', org_id)
+      .where('id', '=', entry.id)
+      .execute();
     await follow(actOf(call), 'venue_listings', listing.id, {
-      from: ['absent', 'rejected'],
+      from: ['absent'],
       to: 'submitted',
     });
     return true;

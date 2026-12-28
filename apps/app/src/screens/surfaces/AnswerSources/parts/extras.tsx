@@ -66,17 +66,73 @@ const humanizeCheck = (raw: string): string => {
 };
 
 const knownCrawlers = [
-  { id: 'googlebot', name: 'Googlebot', operatorKey: 'answerSources.crawlers.operator_google' },
-  { id: 'bingbot', name: 'Bingbot', operatorKey: 'answerSources.crawlers.operator_microsoft' },
-  { id: 'oai_searchbot', name: 'OAI-SearchBot', operatorKey: 'answerSources.crawlers.operator_openai' },
-  { id: 'perplexitybot', name: 'PerplexityBot', operatorKey: 'answerSources.crawlers.operator_perplexity' },
+  {
+    id: 'googlebot',
+    name: 'Googlebot',
+    operatorKey: 'answerSources.crawlers.operator_google',
+    training: false,
+  },
+  {
+    id: 'bingbot',
+    name: 'Bingbot',
+    operatorKey: 'answerSources.crawlers.operator_microsoft',
+    training: false,
+  },
+  {
+    id: 'oai_searchbot',
+    name: 'OAI-SearchBot',
+    operatorKey: 'answerSources.crawlers.operator_openai',
+    training: false,
+  },
+  {
+    id: 'perplexitybot',
+    name: 'PerplexityBot',
+    operatorKey: 'answerSources.crawlers.operator_perplexity',
+    training: false,
+  },
   {
     id: 'claude_searchbot',
     name: 'Claude-SearchBot',
     operatorKey: 'answerSources.crawlers.operator_anthropic',
+    training: false,
   },
-  { id: 'chatgpt_user', name: 'ChatGPT-User', operatorKey: 'answerSources.crawlers.operator_openai' },
+  {
+    id: 'chatgpt_user',
+    name: 'ChatGPT-User',
+    operatorKey: 'answerSources.crawlers.operator_openai',
+    training: false,
+  },
+  { id: 'gptbot', name: 'GPTBot', operatorKey: 'answerSources.crawlers.operator_openai', training: true },
+  {
+    id: 'claudebot',
+    name: 'ClaudeBot',
+    operatorKey: 'answerSources.crawlers.operator_anthropic',
+    training: true,
+  },
+  {
+    id: 'google_extended',
+    name: 'Google-Extended',
+    operatorKey: 'answerSources.crawlers.operator_google',
+    training: true,
+  },
 ] as const;
+
+function parseStoppedCrawler(
+  findings: readonly { readonly check: string; readonly result: string; readonly what: string }[],
+  name: string,
+): { state: 'allowed' | 'blocked' | null; count: number | null } {
+  const lower = name.toLowerCase();
+  const stopped = findings.filter((f) => f.check === 'crawlers_stopped');
+  for (const f of stopped) {
+    if (!f.what.toLowerCase().includes(lower)) continue;
+    const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const countMatch = new RegExp(`${escaped}\\s*\\((\\d+)\\)`, 'i').exec(f.what);
+    const visits = countMatch?.[1] !== undefined ? Number(countMatch[1]) : null;
+    if (f.result === 'fail') return { state: 'blocked', count: visits };
+    if (f.result === 'pass') return { state: 'allowed', count: visits };
+  }
+  return { state: null, count: null };
+}
 
 function KnowledgeDrawer({ itemId, onClose }: { itemId: string; onClose: () => void }) {
   const { t } = useWords();
@@ -140,15 +196,18 @@ export function SourcesExtras({
   productKey,
   window,
   engine,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   window: string;
   engine: string | null;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('answerSources.archived.about') : undefined;
   const { width } = useTheme();
   const go = useGo();
   const [knowledgeId, setKnowledgeId] = useState<string | null>(null);
@@ -177,6 +236,20 @@ export function SourcesExtras({
     'source.finding_list',
     { product_id: productId, engine: 'answers', limit: 50 },
     { events: ['run.*'] },
+  );
+  const twoDatesPattern = /^(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/;
+  const rangeMatch = twoDatesPattern.exec(window);
+  const metricWindow = rangeMatch !== null ? `${rangeMatch[1]}_${rangeMatch[2]}` : window;
+  const fetches = useRead(
+    'metric.query',
+    {
+      product_id: productId,
+      metrics: ['site.ai_fetches'],
+      by: 'agent',
+      window: metricWindow,
+      limit: 50,
+    },
+    { events: ['round.*', 'connection.*'] },
   );
   const plan = useRead(
     'plan.get',
@@ -274,6 +347,8 @@ export function SourcesExtras({
                         label={t('answerSources.listings.check')}
                         name={t('answerSources.listings.check_one', { name: row.venue.name })}
                         size="small"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         elsewhere
                         anchor={`listing-check-${row.id}`}
                       />
@@ -307,44 +382,48 @@ export function SourcesExtras({
                     key={`mech-row-${rowIndex}`}
                     style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}
                   >
-                    {rowItems.map((m) => (
-                      <View key={m.key} style={{ flex: 1, minWidth: 0 }}>
-                        <Card level={3} body="tight">
-                          <Stack gap={8}>
-                            <Row justify="spread" wrap gap={8} align="center">
-                              <Text weight={600}>{t(mechanismWords[m.key])}</Text>
-                              <Display>{format.percent(m.of_answers)}</Display>
-                            </Row>
-                            {m.value !== null && m.low !== null && m.high !== null ? (
-                              <Sounding
-                                value={m.value}
-                                low={m.low}
-                                high={m.high}
-                                says={format.percent(m.value)}
-                                range={`${format.percent(m.low)}–${format.percent(m.high)}`}
-                                label={t(mechanismWords[m.key])}
-                              />
-                            ) : (
-                              <Progress
-                                label={t(mechanismWords[m.key])}
-                                share={Math.max(0, Math.min(1, m.of_answers))}
-                                value={format.percent(m.of_answers)}
-                                state={m.key === 'searched_and_cites_us' ? 'fair' : 'plain'}
-                              />
-                            )}
-                            <Text size="small" face="mono" tone="dim">
-                              {t('answerSources.mechanisms.count', {
-                                count: m.count,
-                                base: format.number(m.base),
-                              })}
-                            </Text>
-                            <Text size="small" tone="dim">
-                              {`${t('answerSources.mechanisms.needs_label')}: ${t(mechanismNeedsWords[m.key])}`}
-                            </Text>
-                          </Stack>
-                        </Card>
-                      </View>
-                    ))}
+                    {rowItems.map((m) => {
+                      const countText = t('answerSources.mechanisms.count', {
+                        count: m.count,
+                        base: format.number(m.base),
+                      });
+                      const valueText = m.value !== null ? format.percent(m.value) : countText;
+                      return (
+                        <View key={m.key} style={{ flex: 1, minWidth: 0 }}>
+                          <Card level={3} body="tight">
+                            <Stack gap={8}>
+                              <Row justify="spread" wrap gap={8} align="center">
+                                <Text weight={600}>{t(mechanismWords[m.key])}</Text>
+                                <Display>{valueText}</Display>
+                              </Row>
+                              {m.value !== null && m.low !== null && m.high !== null ? (
+                                <Sounding
+                                  value={m.value}
+                                  low={m.low}
+                                  high={m.high}
+                                  says={format.percent(m.value)}
+                                  range={`${format.percent(m.low)}–${format.percent(m.high)}`}
+                                  label={t(mechanismWords[m.key])}
+                                />
+                              ) : (
+                                <Progress
+                                  label={t(mechanismWords[m.key])}
+                                  share={Math.max(0, Math.min(1, m.of_answers))}
+                                  value={valueText}
+                                  state={m.key === 'searched_and_cites_us' ? 'fair' : 'plain'}
+                                />
+                              )}
+                              <Text size="small" face="mono" tone="dim">
+                                {countText}
+                              </Text>
+                              <Text size="small" tone="dim">
+                                {`${t('answerSources.mechanisms.needs_label')}: ${t(mechanismNeedsWords[m.key])}`}
+                              </Text>
+                            </Stack>
+                          </Card>
+                        </View>
+                      );
+                    })}
                     {perRow === 2 && rowItems.length === 1 ? <View style={{ flex: 1, minWidth: 0 }} /> : null}
                   </View>
                 ))}
@@ -372,14 +451,30 @@ export function SourcesExtras({
             empty={<Empty icon="check">{t('answerSources.crawlers.empty')}</Empty>}
           >
             {(items) => {
-              const crawlerFinding = items.find((f) => f.check === 'answer_crawlers');
-              const robotsFinding = items.find((f) => f.check === 'robots');
+              const robotsFindings = items.filter((f) => f.check === 'robots');
+              const fetchesByAgent = new Map<string, number>();
+              if (fetches.state === 'ready') {
+                for (const row of fetches.data.items) {
+                  const agentName = row.dimensions.agent;
+                  if (agentName !== undefined && row.value !== null) {
+                    fetchesByAgent.set(agentName.toLowerCase(), row.value);
+                  }
+                }
+              }
               const crawlerRows = knownCrawlers.map((crawler) => {
-                const isSearchBot = crawler.id === 'googlebot' || crawler.id === 'bingbot';
-                const sourceFinding = isSearchBot ? (robotsFinding ?? crawlerFinding) : crawlerFinding;
+                const lowerName = crawler.name.toLowerCase();
+                const robotsFinding =
+                  robotsFindings.find((f) => f.what.toLowerCase().includes(lowerName)) ??
+                  items.find(
+                    (f) => f.check === 'answer_crawlers' && f.what.toLowerCase().includes(lowerName),
+                  );
+                const filterInfo = parseStoppedCrawler(items, crawler.name);
+                const fetchedCount = fetchesByAgent.get(lowerName) ?? null;
                 return {
                   ...crawler,
-                  robotsState: sourceFinding?.result ?? null,
+                  robotsState: robotsFinding?.result ?? null,
+                  filterState: filterInfo.state,
+                  visits: fetchedCount ?? filterInfo.count,
                 };
               });
               return (
@@ -399,9 +494,14 @@ export function SourcesExtras({
                           head: t('answerSources.crawlers.col_crawler'),
                           share: 1.4,
                           cell: (row) => (
-                            <Text size="small" face="mono" weight={600}>
-                              {row.name}
-                            </Text>
+                            <Row wrap gap={6} align="center">
+                              <Text size="small" face="mono" weight={600}>
+                                {row.name}
+                              </Text>
+                              {row.training ? (
+                                <Chip state="plain">{t('answerSources.crawlers.training_tag')}</Chip>
+                              ) : null}
+                            </Row>
                           ),
                         },
                         {
@@ -427,25 +527,38 @@ export function SourcesExtras({
                           key: 'filter',
                           head: t('answerSources.crawlers.col_filter'),
                           share: 1.1,
-                          cell: () => (
-                            <Text size="small" tone="faint">
-                              {t('answerSources.crawlers.not_checked')}
-                            </Text>
-                          ),
+                          cell: (row) =>
+                            row.filterState === 'allowed' ? (
+                              <Chip state="fair">{t('answerSources.crawlers.allowed')}</Chip>
+                            ) : row.filterState === 'blocked' ? (
+                              <Chip state="foul">{t('answerSources.crawlers.blocked')}</Chip>
+                            ) : (
+                              <Text size="small" tone="faint">
+                                {t('answerSources.crawlers.not_checked')}
+                              </Text>
+                            ),
                         },
                         {
                           key: 'visits',
                           head: t('answerSources.crawlers.col_visits'),
                           numeric: true,
                           share: 0.9,
-                          cell: () => (
-                            <Text size="small" tone="faint">
-                              —
-                            </Text>
-                          ),
+                          cell: (row) =>
+                            row.visits !== null ? (
+                              <Text size="small" face="mono">
+                                {format.number(row.visits)}
+                              </Text>
+                            ) : (
+                              <Text size="small" tone="faint">
+                                {t('answerSources.crawlers.visits_gap')}
+                              </Text>
+                            ),
                         },
                       ]}
                     />
+                    <Note state="plain" title={t('answerSources.crawlers.training_note')} />
+                    <Note state="plain" title={t('answerSources.notes.no_model_text')} />
+                    <Note state="plain" title={t('answerSources.notes.llms_txt_dev_only')} />
                   </Stack>
                   <Table
                     label={t('answerSources.crawlers.title')}
@@ -551,6 +664,8 @@ export function SourcesExtras({
                           label={t('answerSources.plan.accept')}
                           name={t('answerSources.plan.accept_one', { title: item.title })}
                           size="small"
+                          disabled={isArchived}
+                          reason={archivedReason}
                           elsewhere
                           anchor={`accept-task-${item.id}`}
                         />

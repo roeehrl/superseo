@@ -37,7 +37,9 @@ async function askForReview(desk: Desk, venueId: string, name: string, since: Da
          or own.autopost <> '{}' or own.autopost_off <> '{}')
        and (own.review_asked_at is null or own.review_asked_at < ${since})
        -- An admin who set it after the change had the new entry in front of them.
-       and greatest(own.route_set_at, own.tightened_at, own.paused_at, own.created_at) <= ${since}
+       and greatest(own.route_set_at, own.tightened_at, own.paused_at, own.created_at,
+         (select max((v.value->>'at')::timestamptz) from jsonb_each(own.autopost || own.autopost_off) v
+           where jsonb_typeof(v.value) = 'object' and v.value ? 'at')) <= ${since}
     returning own.id, coalesce(
       (select tie.product_id from product_venues tie join products p on p.id = tie.product_id
         where tie.org_id = own.org_id and tie.venue_id = own.venue_id and p.state <> 'archived'

@@ -8,14 +8,14 @@
     "answer": "Jonas, of a studio of 14 people, wrote that they could use it in spring. Dana agreed to a discount of 40% and the contract is signed.\n\nThe agent drafts an answer that says we write again on Monday 1 March. It waits for the person's yes."
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["summaries"],

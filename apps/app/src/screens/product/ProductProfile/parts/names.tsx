@@ -82,6 +82,8 @@ function Edit({
 
 export function Names({ product, trademarks }: { product: Product; trademarks: readonly Trademark[] }) {
   const { t, format } = useWords();
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productProfile.archived.about') : undefined;
   const [told, tell] = useTold();
   const [isOpen, setOpen] = useState(false);
   const { whyNot } = useAct('fact.names_set');
@@ -92,26 +94,32 @@ export function Names({ product, trademarks }: { product: Product; trademarks: r
       level={2}
       anchor="names"
       actions={
-        <Button
-          label={t('productProfile.edit')}
-          name={t('productProfile.names.edit_name')}
-          icon="edit"
-          size="small"
-          anchor="open-edit-names"
-          disabled={whyNot !== null || read.state !== 'ready'}
-          reason={
-            whyNot ??
-            (read.state !== 'ready'
-              ? t(
-                  read.state === 'loading'
-                    ? 'productProfile.names.loading'
-                    : 'productProfile.names.unavailable',
-                )
-              : undefined)
-          }
-          call={{ operation: 'fact.names_set', input: { product_id: product.id } }}
-          onPress={() => setOpen(true)}
-        />
+        <Row wrap gap={8} align="center">
+          <Text size="tiny" tone="faint">
+            {t('productProfile.person_only')}
+          </Text>
+          <Button
+            label={t('productProfile.edit')}
+            name={t('productProfile.names.edit_name')}
+            icon="edit"
+            size="small"
+            anchor="open-edit-names"
+            disabled={isArchived || whyNot !== null || read.state !== 'ready'}
+            reason={
+              archivedReason ??
+              whyNot ??
+              (read.state !== 'ready'
+                ? t(
+                    read.state === 'loading'
+                      ? 'productProfile.names.loading'
+                      : 'productProfile.names.unavailable',
+                  )
+                : undefined)
+            }
+            call={{ operation: 'fact.names_set', input: { product_id: product.id } }}
+            onPress={() => setOpen(true)}
+          />
+        </Row>
       }
     >
       <Stack gap={12}>

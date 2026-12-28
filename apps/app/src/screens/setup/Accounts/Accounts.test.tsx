@@ -69,6 +69,7 @@ const playAccount: AccountRow = {
     gap_minutes: 60,
     last_post_at: null,
     is_halved: false,
+    young_until: null,
     next_free_at: now,
     held_by: [],
   },
@@ -323,6 +324,8 @@ const runnerFull: RunnerFull = {
 
 const accountFullOf = (row: AccountRow): AccountFull => ({
   ...row,
+  has_mailbox: true,
+  has_code_sender: true,
   code_source_set: { by: dana, at: '2027-01-04T09:00:00.000Z' },
   codes_28_days: {
     from_authenticator: row.id === playId ? 3 : 0,

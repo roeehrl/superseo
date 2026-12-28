@@ -22,7 +22,7 @@ import {
   useTheme,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, View, type ViewProps } from 'react-native';
 import { isLiveState, reasonOptions, reasonWords, type SessionFull, sessionRefresh } from './shared.ts';
 
 const { useRead, useReadPages, useAct, useForm } = screenHooks('BrowserSession');
@@ -197,6 +197,167 @@ function OpenHandoffModal({ sessionId, onClose }: { sessionId: string; onClose: 
   );
 }
 
+const heldKeys = (event: {
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+}): readonly ('alt' | 'control' | 'meta' | 'shift')[] => [
+  ...(event.altKey ? (['alt'] as const) : []),
+  ...(event.ctrlKey ? (['control'] as const) : []),
+  ...(event.metaKey ? (['meta'] as const) : []),
+  ...(event.shiftKey ? (['shift'] as const) : []),
+];
+
+const pointerButton = (button: number): 'left' | 'middle' | 'right' =>
+  button === 1 ? 'middle' : button === 2 ? 'right' : 'left';
+
+function framePointOf(
+  event: {
+    clientX?: number;
+    clientY?: number;
+    currentTarget?: { getBoundingClientRect?: () => DOMRect };
+  },
+  frameWidth: number,
+  frameHeight: number,
+): { x: number; y: number } {
+  const rect = event.currentTarget?.getBoundingClientRect?.();
+  if (rect === undefined || rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+  const x = Math.max(
+    0,
+    Math.min(frameWidth, Math.round((((event.clientX ?? 0) - rect.left) / rect.width) * frameWidth)),
+  );
+  const y = Math.max(
+    0,
+    Math.min(frameHeight, Math.round((((event.clientY ?? 0) - rect.top) / rect.height) * frameHeight)),
+  );
+  return { x, y };
+}
+
+function InteractiveFrame({
+  frame,
+  alt,
+  interactive,
+  sendInput,
+}: {
+  frame: {
+    readonly content_type: string;
+    readonly base64: string;
+    readonly url: string;
+    readonly width: number;
+    readonly height: number;
+  };
+  alt: string;
+  interactive: boolean;
+  sendInput: (events: Parameters<ReturnType<typeof useBrowserLive>['sendInput']>[0]) => boolean;
+}) {
+  const handlers: Record<string, unknown> = interactive
+    ? {
+        tabIndex: 0,
+        role: 'application',
+        onPointerMove: (event: {
+          clientX: number;
+          clientY: number;
+          currentTarget: { getBoundingClientRect?: () => DOMRect };
+        }) => {
+          const { x, y } = framePointOf(event, frame.width, frame.height);
+          sendInput([{ kind: 'move', x, y }]);
+        },
+        onPointerDown: (event: {
+          button: number;
+          detail?: number;
+          altKey?: boolean;
+          ctrlKey?: boolean;
+          metaKey?: boolean;
+          shiftKey?: boolean;
+          clientX: number;
+          clientY: number;
+          currentTarget: { focus?: () => void; getBoundingClientRect?: () => DOMRect };
+        }) => {
+          event.currentTarget.focus?.();
+          const { x, y } = framePointOf(event, frame.width, frame.height);
+          sendInput([
+            {
+              kind: 'button',
+              is_down: true,
+              button: pointerButton(event.button),
+              ...(event.detail !== undefined ? { clicks: event.detail } : {}),
+              x,
+              y,
+              held: heldKeys(event),
+            },
+          ]);
+        },
+        onPointerUp: (event: {
+          button: number;
+          altKey?: boolean;
+          ctrlKey?: boolean;
+          metaKey?: boolean;
+          shiftKey?: boolean;
+          clientX: number;
+          clientY: number;
+          currentTarget: { getBoundingClientRect?: () => DOMRect };
+        }) => {
+          const { x, y } = framePointOf(event, frame.width, frame.height);
+          sendInput([
+            {
+              kind: 'button',
+              is_down: false,
+              button: pointerButton(event.button),
+              x,
+              y,
+              held: heldKeys(event),
+            },
+          ]);
+        },
+        onWheel: (event: {
+          deltaX: number;
+          deltaY: number;
+          clientX: number;
+          clientY: number;
+          currentTarget: { getBoundingClientRect?: () => DOMRect };
+          preventDefault?: () => void;
+        }) => {
+          event.preventDefault?.();
+          const { x, y } = framePointOf(event, frame.width, frame.height);
+          sendInput([{ kind: 'wheel', x, y, dx: Math.round(event.deltaX), dy: Math.round(event.deltaY) }]);
+        },
+        onKeyDown: (event: {
+          key: string;
+          altKey?: boolean;
+          ctrlKey?: boolean;
+          metaKey?: boolean;
+          shiftKey?: boolean;
+          preventDefault?: () => void;
+        }) => {
+          event.preventDefault?.();
+          sendInput([{ kind: 'key', is_down: true, key: event.key, held: heldKeys(event) }]);
+        },
+        onKeyUp: (event: {
+          key: string;
+          altKey?: boolean;
+          ctrlKey?: boolean;
+          metaKey?: boolean;
+          shiftKey?: boolean;
+          preventDefault?: () => void;
+        }) => {
+          event.preventDefault?.();
+          sendInput([{ kind: 'key', is_down: false, key: event.key, held: heldKeys(event) }]);
+        },
+      }
+    : {};
+  return (
+    <View testID="live-frame-surface" {...(handlers as unknown as ViewProps)}>
+      <Image
+        source={{ uri: `data:${frame.content_type};base64,${frame.base64}` }}
+        accessibilityLabel={alt}
+        resizeMode="contain"
+        style={{ width: '100%', height: 360 }}
+      />
+    </View>
+  );
+}
+
 export function LiveViewCard({ session }: { session: SessionFull }) {
   const { t, format } = useWords();
   const { colors, radius } = useTheme();
@@ -341,11 +502,11 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
               <Note state="magenta" title={t('browserSession.live.other_person')} />
             ) : liveView.frame !== null ? (
               <Col gap={8}>
-                <Image
-                  source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
-                  accessibilityLabel={t('browserSession.live.frame_alt', { url: liveView.frame.url })}
-                  resizeMode="contain"
-                  style={{ width: '100%', height: 360 }}
+                <InteractiveFrame
+                  frame={liveView.frame}
+                  alt={t('browserSession.live.frame_alt', { url: liveView.frame.url })}
+                  interactive={takenByMe && liveView.mayType}
+                  sendInput={liveView.sendInput}
                 />
                 <Text size="tiny" tone="faint">
                   {t('browserSession.live.frame_meta', {
@@ -361,7 +522,7 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
             ) : liveView.blankWhy === 'away' ? (
               <Note state="watch" title={t('browserSession.live.runner_off')} />
             ) : liveView.blankWhy === 'secret' ? (
-              <Note state="watch" title={t('browserSession.live.unavailable')} />
+              <Note state="watch" title={t('browserSession.live.secret_hidden')} />
             ) : !canReadFrame ? (
               <Text size="small" tone="dim">
                 {t(

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answerRobotsFindings,
+  answersFindings,
   crawlFindings,
+  extractVisibleText,
+  isIndexedState,
   listingFindings,
   normalizePageKey,
   pageFindings,
   readmeFindings,
+  repositoryFindings,
   robotsFindings,
   sitemapFindings,
 } from '../src/types/auditor/checks.ts';
@@ -79,25 +84,80 @@ describe('what code finds', () => {
     const robots = (text: string) => robotsFindings(at(text), origin);
     expect(robots(`User-agent: *\nDisallow: /admin\n${map}`)).toMatchObject([{ result: 'pass' }]);
     expect(robots(`User-agent: GPTBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
+    // Classic search audits check only Googlebot and Bingbot, never AI answer crawlers.
+    expect(robots(`User-agent: OAI-SearchBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
+    expect(robots(`User-agent: PerplexityBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
+    expect(robots(`User-agent: Claude-SearchBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
     expect(robots(`User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nAllow: /\n${map}`)[0]?.what).toBe(
-      'It closes the site to bingbot and oai-searchbot and perplexitybot and claude-searchbot.',
+      'It closes the site to bingbot.',
     );
-    expect(robots(`User-agent: OAI-SearchBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+    const ansRobots = answerRobotsFindings(
+      at(
+        `User-agent: OAI-SearchBot\nDisallow: /\nUser-agent: Google-Extended\nDisallow: /\nUser-agent: ChatGPT-User\nDisallow: /\n${map}`,
+      ),
+      origin,
+    );
+    expect(ansRobots).toHaveLength(9);
+    expect(ansRobots.find((f) => f.template === 'robots:oai-searchbot')).toMatchObject({
       check: 'robots',
       result: 'fail',
-      what: 'It closes the site to oai-searchbot.',
+      what: 'OAI-SearchBot is blocked in robots.txt.',
     });
-    expect(robots(`User-agent: PerplexityBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+    expect(ansRobots.find((f) => f.template === 'robots:chatgpt-user')).toMatchObject({
       check: 'robots',
       result: 'fail',
-      what: 'It closes the site to perplexitybot.',
+      what: 'ChatGPT-User is blocked in robots.txt.',
     });
-    expect(robots(`User-agent: Claude-SearchBot\nDisallow: /\n${map}`)[0]).toMatchObject({
+    expect(ansRobots.find((f) => f.template === 'robots:google-extended')).toMatchObject({
       check: 'robots',
-      result: 'fail',
-      what: 'It closes the site to claude-searchbot.',
+      result: 'not_applicable',
+      what: expect.stringContaining('Gemini'),
     });
     expect(sitemapFindings(at('<html>'), origin)[0]).toMatchObject({ check: 'sitemap', result: 'fail' });
+  });
+  it('treats Submitted and indexed as indexed and checks visible reviews and external publishers', () => {
+    expect(isIndexedState('Submitted and indexed')).toBe(true);
+    expect(isIndexedState('Indexed, not submitted in sitemap')).toBe(true);
+    expect(isIndexedState('Crawled - currently not indexed')).toBe(false);
+    expect(crawlFindings([{ url: site, index_state: 'Submitted and indexed' }])).toMatchObject([
+      { check: 'index_state', result: 'pass' },
+    ]);
+
+    const hiddenReview = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'SoftwareApplication',
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: 4.8 },
+      review: { '@type': 'Review', reviewBody: 'Works cleanly offline every day.' },
+    })}</script><div style="display:none">Works cleanly offline every day.</div>`;
+    expect(checks(pageFindings(at(good.replace('</head>', `${hiddenReview}</head>`))))).toEqual([
+      'rating_honest',
+    ]);
+
+    const externalReview = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'SoftwareApplication',
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: 4.8 },
+      review: {
+        '@type': 'Review',
+        reviewBody: 'Works cleanly offline every day.',
+        publisher: { '@type': 'Organization', name: 'App Store' },
+      },
+    })}</script><p>Works cleanly offline every day.</p>`;
+    expect(
+      pageFindings(at(good.replace('</head>', `${externalReview}</head>`))).find(
+        (f) => f.check === 'rating_honest',
+      ),
+    ).toMatchObject({
+      result: 'fail',
+      what: expect.stringContaining('another site'),
+    });
+
+    const visibleReview = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'SoftwareApplication',
+      aggregateRating: { '@type': 'AggregateRating', ratingValue: 4.8 },
+      review: { '@type': 'Review', reviewBody: 'Works cleanly offline every day.' },
+    })}</script><p>Works cleanly offline every day.</p>`;
+    expect(results(pageFindings(at(good.replace('</body>', `${visibleReview}</body>`))))).toMatchObject({
+      rating_honest: 'pass',
+    });
   });
   it('checks crawl-graph size, redirects, server rendering, internal links, and honest dates', () => {
     const origin = 'https://swap.example';
@@ -180,10 +240,17 @@ describe('what code finds', () => {
     );
   });
   it('finds a README with no install line and a listing that repeats a word more than 5 times', () => {
-    expect(checks(readmeFindings(outside('README.md', '# Swap\nIt swaps.')))).toEqual(['readme_install']);
-    expect(readmeFindings(outside('README.md', '# Swap\n```\nbrew install swap\n```'))).toMatchObject([
-      { check: 'readme_install', result: 'pass' },
+    expect(checks(readmeFindings(outside('README.md', '# Swap\nIt swaps.')))).toEqual([
+      'readme_first_screen',
     ]);
+    expect(
+      readmeFindings(
+        outside(
+          'README.md',
+          '# Swap\nA fast terminal pane switcher for developers.\n```\nbrew install swap\nswap --help\n```',
+        ),
+      ),
+    ).toMatchObject([{ check: 'readme_first_screen', result: 'pass' }]);
     const listing = (times: number) =>
       listingFindings({}, site, [outside(`${site}, the field description`, 'terminal '.repeat(times))]);
     expect(results(listing(5))).toEqual({ listing_fields: 'pass', keyword_repeats: 'pass' });
@@ -420,5 +487,328 @@ describe('the Auditor', () => {
     types.world.script('auditor.check', { output: { findings: [] } });
     const findings = found(await types.run('auditor', brief));
     expect(findings).toMatchObject([{ check: 'reachable', result: 'could_not_check' }]);
+  });
+  it('checks visible text, title, canonical, and JSON-LD for server_rendered, plus answers and oss checks', () => {
+    expect(
+      extractVisibleText('- generic [ref=e1]\n- link "Pricing" [url=https://swap.example/p]\nHello world'),
+    ).toContain('Hello world');
+    const sr = crawlFindings([
+      {
+        url: site,
+        raw_visible_text: 'Short text',
+        rendered_visible_text: 'Short text',
+        raw_title: '',
+        rendered_title: 'Swap',
+        raw_canonical: '',
+        rendered_canonical: site,
+        raw_json_ld_count: 0,
+        rendered_json_ld_count: 1,
+      },
+    ]);
+    expect(sr[0]).toMatchObject({ check: 'server_rendered', result: 'fail' });
+    expect(sr[0]?.what).toContain('title');
+    expect(sr[0]?.what).toContain('canonical');
+    expect(sr[0]?.what).toContain('structured data');
+
+    const ans = answersFindings({
+      address: site,
+      docsNoScriptOk: true,
+      docsMarkdownOk: true,
+      llmsTxtText: '# docs',
+      publicText: 'Free MIT macOS llms.txt',
+      readme: outside('README.md', '# Swap\nFast terminal pane switcher.\nbrew install swap\nswap --help'),
+      hasCli: true,
+      hasMcpServer: false,
+    });
+    expect(ans.map((one) => one.check)).toEqual([
+      'docs_no_script',
+      'docs_markdown',
+      'llms_txt',
+      'readme_first_screen',
+      'install_no_prompt',
+      'cli_for_agents',
+      'package_metadata',
+      'changelog',
+      'facts_in_text',
+      'listed_registries',
+      'listed_curated',
+      'mcp_listed',
+      'mcp_tools',
+    ]);
+
+    const oss = repositoryFindings({
+      address: 'https://github.com/org/swap',
+      readme: outside('README.md', '# Swap\nFast terminal switcher.\nbrew install swap\nswap --help'),
+      changelog: '## 2026-12-01\n- Initial release',
+      licence: 'MIT',
+      manifestText: '{}',
+      communityFiles: ['CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md'],
+      metadata: {
+        topics: ['cli', 'terminal', 'rust', 'macos', 'linux'],
+        description: 'Swap',
+        homepage: site,
+      },
+    });
+    expect(oss.map((one) => one.check)).toContain('readme_first_screen');
+    expect(oss.map((one) => one.check)).toContain('topics');
+    expect(oss.map((one) => one.check)).toContain('licence');
+    expect(oss.map((one) => one.check)).not.toContain('readme_install');
+    expect(oss.find((one) => one.check === 'community_files')).toMatchObject({
+      result: 'warn',
+      what: expect.stringContaining('issue template'),
+    });
+    expect(oss.find((one) => one.check === 'install_paths')).toMatchObject({
+      result: 'could_not_check',
+    });
+
+    // Tightened answers checks: line-40 cap, all-surface llms.txt linking, strict TOML parsing, limits, and metric matching.
+    const lateInstall = `${Array.from({ length: 45 }, () => 'Intro line describing the tool.').join('\n')}\nbrew install swap\nswap --help`;
+    expect(readmeFindings(outside('README.md', lateInstall))[0]).toMatchObject({
+      check: 'readme_first_screen',
+      result: 'fail',
+      what: expect.stringContaining('how to install it'),
+    });
+    const strictAns = answersFindings({
+      address: site,
+      llmsTxtText: '# docs',
+      readme: outside('README.md', '# Swap\nFast switcher.\nbrew install swap\nswap --help'),
+      manifestText: '[package]\n# description = "commented out"\nname = "swap"\nversion = "1.0.0"\n',
+      publicText: 'Free MIT macOS llms.txt',
+      hasCli: true,
+      hasMcpServer: false,
+      trialSignals: [
+        { metric: 'agents.completed', value: 1, total: 3 },
+        { metric: 'click_rate', value: 0.4 },
+      ],
+    });
+    expect(strictAns.find((one) => one.check === 'llms_txt')?.result).toBe('warn');
+    expect(strictAns.find((one) => one.check === 'install_no_prompt')?.result).toBe('fail');
+    expect(strictAns.find((one) => one.check === 'cli_for_agents')?.result).toBe('could_not_check');
+    expect(strictAns.find((one) => one.check === 'package_metadata')).toMatchObject({
+      result: 'fail',
+      what: expect.stringContaining('description'),
+    });
+    expect(strictAns.find((one) => one.check === 'facts_in_text')).toMatchObject({
+      result: 'warn',
+      what: expect.stringContaining('limits'),
+    });
+  });
+
+  it('runs per-crawler robots checks and derives docs_no_script_ok in answers site audits', async () => {
+    types.answers(pages(good));
+    types.world.script('auditor.check', { output: { findings: [] } });
+    const run = await types.run('auditor', { source_id, engine: 'answers' });
+    const robots = found(run).filter((one) => one.check === 'robots');
+    expect(robots).toHaveLength(9);
+
+    types.world.script('auditor.check', { output: { findings: [] } });
+    const suppliedRun = await types.run('auditor', {
+      source_id,
+      engine: 'answers',
+      registries_listed: true,
+      pages: [
+        {
+          url: `${site}docs`,
+          raw_text_length: 40,
+          rendered_text_length: 800,
+          content_text: 'Free MIT macOS. Limit: 100 items.',
+        },
+      ],
+    });
+    expect(found(suppliedRun).find((one) => one.check === 'docs_no_script')?.result).toBe('fail');
+    expect(found(suppliedRun).find((one) => one.check === 'listed_registries')?.result).toBe('pass');
+    expect(found(suppliedRun).filter((one) => one.check === 'robots')).toHaveLength(9);
+  });
+
+  it('matches vitals by dimensions.measure, reads manual_actions, enforces exact indexnow_key, and fails hreflang on empty crawled targets', async () => {
+    const { indexNowFindings, manualActionFindings, vitalsFindings } = await import(
+      '../src/types/auditor/checks.ts'
+    );
+    const origin = 'https://swap.example';
+    const vitals = vitalsFindings(
+      [
+        { metric: 'site.speed_field', value: 3100, dimensions: { measure: 'lcp' } },
+        { metric: 'site.speed_lab', value: '250', dimensions: { measure: 'tbt' } },
+      ],
+      origin,
+    );
+    expect(vitals.find((f) => f.check === 'vitals_field')?.result).toBe('fail');
+    expect(vitals.find((f) => f.check === 'vitals_lab')?.result).toBe('fail');
+    expect(
+      vitalsFindings(
+        [{ metric: 'site.speed_field', value: 123, dimensions: { measure: 'unknown' } }],
+        origin,
+      )[0]?.result,
+    ).toBe('could_not_check');
+
+    expect(
+      manualActionFindings([], origin, { manual_actions: ['Pure spam'], security_issues: [] })[0],
+    ).toMatchObject({ check: 'manual_action', result: 'fail', severity: 'serious', fix: 'person' });
+    expect(manualActionFindings([], origin, { manual_actions: [], security_issues: [] })[0]).toMatchObject({
+      check: 'manual_action',
+      result: 'pass',
+    });
+
+    const key = 'abc12345key';
+    expect(
+      indexNowFindings(at(`<html><body>${key}</body></html>`, `${origin}/${key}.txt`), origin, key)[0]
+        ?.result,
+    ).toBe('warn');
+    expect(indexNowFindings(at(` ${key}\n`, `${origin}/${key}.txt`), origin, key)[0]?.result).toBe('pass');
+
+    const hreflangRes = crawlFindings([
+      {
+        url: `${origin}/en`,
+        hreflangs: [
+          { lang: 'en', url: `${origin}/en` },
+          { lang: 'de', url: `${origin}/de` },
+        ],
+      },
+      { url: `${origin}/de`, hreflangs: [] },
+      {
+        url: `${origin}/fr`,
+        hreflangs: [
+          { lang: 'fr', url: `${origin}/fr` },
+          { lang: 'es', url: `${origin}/es` },
+        ],
+      },
+    ]);
+    expect(hreflangRes.find((f) => f.evidence.address === `${origin}/en`)?.result).toBe('fail');
+    expect(hreflangRes.find((f) => f.evidence.address === `${origin}/fr`)?.result).toBe('could_not_check');
+
+    // Supplied pages in search audits still run pageFindings, robots, sitemap, indexnow_key, and site_identity.
+    const keyFile = 'swapkey12345';
+    types.answers({
+      'source.list': { items: [{ id: source_id, kind: 'site', url: site }] },
+      'browser.fetch': ({ input }: { input: unknown }) => {
+        const { url } = input as { url: string };
+        if (url.endsWith('robots.txt')) {
+          return ok(
+            { status: 200 },
+            { outside: [outside(url, `User-agent: *\nSitemap: ${site}sitemap.xml`)] },
+          );
+        }
+        if (url.endsWith('sitemap.xml')) {
+          return ok(
+            { status: 200 },
+            { outside: [outside(url, `<urlset><url><loc>${site}</loc></url></urlset>`)] },
+          );
+        }
+        if (url.endsWith(`${keyFile}.txt`)) {
+          return ok({ status: 200 }, { outside: [outside(url, keyFile)] });
+        }
+        return ok(
+          { status: 200 },
+          {
+            outside: [
+              outside(
+                url,
+                good.replace(
+                  '</head>',
+                  '<meta name="robots" content="noindex"><script type="application/ld+json">{"@type":"Organization"}</script></head>',
+                ),
+              ),
+            ],
+          },
+        );
+      },
+    });
+    types.world.script('auditor.check', { output: { findings: [] } });
+    const searchSupplied = found(
+      await types.run('auditor', {
+        source_id,
+        engine: 'search',
+        indexnow_key: keyFile,
+        pages: [{ url: site, is_home: true, title: 'Swap' }],
+        manual_actions: { manual_actions: ['Thin content'], security_issues: [] },
+      }),
+    );
+    expect(searchSupplied.find((f) => f.check === 'robots')?.result).toBe('pass');
+    expect(searchSupplied.find((f) => f.check === 'sitemap')?.result).toBe('pass');
+    expect(searchSupplied.find((f) => f.check === 'indexnow_key')?.result).toBe('pass');
+    expect(searchSupplied.find((f) => f.check === 'site_identity')?.result).toBe('pass');
+    expect(searchSupplied.find((f) => f.check === 'indexable')?.result).toBe('fail');
+    expect(searchSupplied.find((f) => f.check === 'manual_action')?.result).toBe('fail');
+  });
+
+  it('validates tightened OSS checks for social_preview, release_cadence, install_paths, changelog, and first_issues', () => {
+    const ossBad = repositoryFindings({
+      address: 'https://github.com/org/swap',
+      readme: outside('README.md', '# Swap\nFast terminal switcher.\nbrew install swap\nswap --help'),
+      changelog: 'Updated on 2026-12-01 with fixes',
+      licence: 'MIT',
+      manifestText: '{}',
+      communityFiles: [
+        'CONTRIBUTING.md',
+        'CODE_OF_CONDUCT.md',
+        'SECURITY.md',
+        '.github/ISSUE_TEMPLATE/bug.yml',
+      ],
+      metadata: {
+        topics: ['cli', 'terminal', 'rust', 'macos', 'linux'],
+        description: 'Swap',
+        homepage: site,
+        has_social_preview: true,
+        social_preview_width: 800,
+        social_preview_height: 400,
+        social_preview_bytes: 1_500_000,
+        last_release_tag: '',
+        last_release_notes: '',
+        release_dates: ['2026-12-20T00:00:00Z', '2026-12-06T00:00:00Z'],
+        supported_systems: ['macOS', 'Linux', 'Windows'],
+        tested_install_systems: ['macOS', 'Linux'],
+        good_first_issue_details: [{ updated_at: '2026-01-01T00:00:00Z', is_small: true }],
+        today: '2026-12-28',
+      },
+    });
+    expect(ossBad.find((f) => f.check === 'social_preview')?.result).toBe('warn');
+    expect(ossBad.find((f) => f.check === 'release_cadence')).toMatchObject({
+      result: 'warn',
+      fix: 'person',
+    });
+    expect(ossBad.find((f) => f.check === 'install_paths')).toMatchObject({
+      result: 'fail',
+      what: expect.stringContaining('Windows'),
+    });
+    expect(ossBad.find((f) => f.check === 'changelog')?.result).toBe('warn');
+    expect(ossBad.find((f) => f.check === 'first_issues')?.result).toBe('warn');
+
+    const ossGood = repositoryFindings({
+      address: 'https://github.com/org/swap',
+      readme: outside('README.md', '# Swap\nFast terminal switcher.\nbrew install swap\nswap --help'),
+      changelog: '## [1.2.0] - 2026-12-20\n- Added stuff',
+      licence: 'MIT',
+      manifestText: '{}',
+      communityFiles: [
+        'CONTRIBUTING.md',
+        'CODE_OF_CONDUCT.md',
+        'SECURITY.md',
+        '.github/ISSUE_TEMPLATE/bug.yml',
+      ],
+      metadata: {
+        topics: ['cli', 'terminal', 'rust', 'macos', 'linux'],
+        description: 'Swap',
+        homepage: site,
+        has_social_preview: true,
+        social_preview_width: 1280,
+        social_preview_height: 640,
+        social_preview_bytes: 500_000,
+        last_release_tag: 'v1.2.0',
+        last_release_notes: 'Notes',
+        release_dates: ['2026-12-20T00:00:00Z', '2026-12-06T00:00:00Z'],
+        supported_systems: ['macOS', 'Linux'],
+        tested_install_systems: ['macOS', 'Linux'],
+        good_first_issue_details: [{ updated_at: '2026-12-20T00:00:00Z', is_small: true }],
+        today: '2026-12-28',
+      },
+    });
+    expect(ossGood.find((f) => f.check === 'social_preview')?.result).toBe('pass');
+    expect(ossGood.find((f) => f.check === 'release_cadence')).toMatchObject({
+      result: 'pass',
+      what: expect.stringContaining('14 days'),
+    });
+    expect(ossGood.find((f) => f.check === 'install_paths')?.result).toBe('pass');
+    expect(ossGood.find((f) => f.check === 'changelog')?.result).toBe('pass');
+    expect(ossGood.find((f) => f.check === 'first_issues')?.result).toBe('pass');
   });
 });

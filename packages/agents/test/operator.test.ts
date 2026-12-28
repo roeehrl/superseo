@@ -36,6 +36,42 @@ describe('the Operator', () => {
     expect(shown).toContain('It runs offline.');
   });
 
+  it('passes venue tags and disclosure rules into the prompt and instructs setting them', async () => {
+    const venue_id = id();
+    types.answers({
+      'venue.get': {
+        id: venue_id,
+        browser_rule: {
+          hosts: ['reddit.com'],
+          search_fields: [],
+          may_write: true,
+          reads_per_hour_most: 10,
+          code_sender: null,
+        },
+        tags: ['Brand Affiliate'],
+        disclosure_maker: { required: true, how: 'Set the Brand Affiliate tag.' },
+        disclosure_ai: { required: true, how: 'Disclose AI assistance.' },
+      },
+    });
+    types.world.script('operator.act', met);
+    await types.run(
+      'operator',
+      {
+        session_id,
+        venue_id,
+        goal: 'The post stands at an address with Brand Affiliate set',
+        approval_id: id(),
+        payload: { body: 'It runs offline.' },
+      },
+      'signed_in',
+    );
+    const shown = types.shown('operator.act');
+    expect(shown).toContain('Brand Affiliate');
+    expect(shown).toContain('Set the Brand Affiliate tag.');
+    expect(shown).toContain('Disclose AI assistance.');
+    expect(shown).toContain('affiliation tags or marks');
+  });
+
   it.each([
     ['it comes back', 'handoff.returned', 'returned'],
     ['the person stops the session', 'session.closing', 'closing'],

@@ -85,7 +85,12 @@ export const ruleListOf = (entry: Pick<Entry, 'rules'>): z.infer<typeof venueRul
 
 const observationsShape = z.array(z.looseObject({ kind: z.string(), on: z.string() }));
 
-export function rulesOf(entry: Entry): z.infer<typeof venueRulesSchema> {
+type InheritedRules = Pick<
+  Entry,
+  'automation_rule' | 'automation_rule_read_on' | 'account_risk' | 'disclosure_maker' | 'disclosure_ai'
+>;
+
+export function rulesOf(entry: Entry, network?: InheritedRules | null): z.infer<typeof venueRulesSchema> {
   const removals = observationsShape
     .parse(entry.observations)
     .filter(({ kind }) => kind === 'removal')
@@ -96,8 +101,10 @@ export function rulesOf(entry: Entry): z.infer<typeof venueRulesSchema> {
     rules_source: entry.rules_source as 'own_page' | 'third_party' | null,
     works_there: entry.works_there,
     gets_removed: entry.gets_removed,
-    disclosure_maker: disclosureShape.nullable().parse(entry.disclosure_maker),
-    disclosure_ai: disclosureShape.nullable().parse(entry.disclosure_ai),
+    disclosure_maker: disclosureShape
+      .nullable()
+      .parse(entry.disclosure_maker ?? network?.disclosure_maker ?? null),
+    disclosure_ai: disclosureShape.nullable().parse(entry.disclosure_ai ?? network?.disclosure_ai ?? null),
     fields: venueFieldsShape.parse(entry.fields),
     browser_rule: browserRuleShape.parse(entry.browser_rule),
     tags: entry.tags,
@@ -108,9 +115,9 @@ export function rulesOf(entry: Entry): z.infer<typeof venueRulesSchema> {
     directory_kind: entry.directory_kind,
     sign_in_required: entry.sign_in_required,
     hosts: entry.hosts,
-    automation_rule: entry.automation_rule,
-    automation_rule_read_on: entry.automation_rule_read_on,
-    account_risk: entry.account_risk,
+    automation_rule: entry.automation_rule ?? network?.automation_rule ?? null,
+    automation_rule_read_on: entry.automation_rule_read_on ?? network?.automation_rule_read_on ?? null,
+    account_risk: entry.account_risk ?? network?.account_risk ?? null,
     unexplained_removals: { count: removals.length, last_on: removals.at(-1) ?? null },
   };
 }

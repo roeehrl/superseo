@@ -11,7 +11,6 @@ export default screenWords('PhoneToday', {
   'alone.title': 'Runs alone until',
   'alone.stop': 'First stop',
   'alone.stops': '{what} stops there',
-  'alone.near': 'Stop',
   'alone.none': 'Nothing that runs has an end.',
   'alone.no_stop': 'No one stop comes first before then.',
   'alone.nothing': 'Nothing goes out by itself now.',

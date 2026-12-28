@@ -5,6 +5,8 @@
  * GitHub gives how many stars each day brought. The number at the end of a day is the one of now without what came
  * later. A star that was taken back is in no day, so a day that has a number keeps it. Who gave one is never asked.
  */
+import { json } from '@superseo/db';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { addDays } from '../api.ts';
 import { type CollectorRun, collectNumbers, type Point, UnreadableError } from '../collecting/index.ts';
@@ -20,7 +22,14 @@ import {
   releasePoints,
 } from '../github_jobs/releases.ts';
 
-const factsShape = z.object({ stars: z.number(), forks: z.number() }).nullable();
+const factsShape = z
+  .object({
+    stars: z.number(),
+    forks: z.number(),
+    watchers: z.number().optional(),
+    created_at: z.string().optional(),
+  })
+  .nullable();
 const historyShape = z.object({
   days: z.array(z.object({ day: z.string(), stars: z.number() })),
   next_cursor: z.string().nullable(),
@@ -89,6 +98,8 @@ function historyPoints(
 interface Answer {
   readonly stars: number;
   readonly forks: number;
+  readonly watchers?: number | undefined;
+  readonly created_at?: string | undefined;
   readonly releases: readonly Release[];
   readonly gained: ReadonlyMap<string, number>;
   readonly known: ReadonlySet<string>;
@@ -111,21 +122,44 @@ const reading = collectNumbers<Answer>({
   },
   // A product may have more than one repository. Each number says of which it is, and who reads them adds them up.
   points: (
-    { stars, forks, releases, gained, known },
+    { stars, forks, created_at, releases, gained, known },
     { days: { to: today }, source: { target: repository } },
-  ) => [
-    { metric: 'github.stars', day: today, value: stars, dimensions: { repository } },
-    { metric: 'github.forks', day: today, value: forks, dimensions: { repository } },
-    ...historyPoints({ repository }, stars, gained, today, known),
-    ...releasePoints(repository, releases, today),
-  ],
-  also: (call, { fresh }, { ctx, org_id, product_id, product_source }) =>
-    followReleases(
+  ) => {
+    const createdDay =
+      created_at !== undefined && /^\d{4}-\d{2}-\d{2}/.test(created_at) ? created_at.slice(0, 10) : undefined;
+    const starDimensions = {
+      repository,
+      ...(createdDay === undefined ? {} : { created_at: createdDay }),
+    };
+    return [
+      { metric: 'github.stars', day: today, value: stars, dimensions: starDimensions },
+      { metric: 'github.forks', day: today, value: forks, dimensions: { repository } },
+      ...historyPoints({ repository }, stars, gained, today, known),
+      ...releasePoints(repository, releases, today),
+    ];
+  },
+  also: async (call, { fresh, watchers, created_at }, run) => {
+    const { ctx, org_id, product_id, product_source } = run;
+    // `github.watchers` cannot be inserted into `metric_snapshots` yet: `metric_def_key` FK requires declaring it in `manifest/metrics.ts` and seeding `metric_defs`.
+    if (product_source !== null && (watchers !== undefined || created_at !== undefined)) {
+      const metadata = {
+        ...(watchers === undefined ? {} : { watchers }),
+        ...(created_at === undefined ? {} : { created_at }),
+      };
+      await call.trx
+        .updateTable('product_sources')
+        .set({ learned: sql`coalesce(learned, '{}'::jsonb) || ${json(metadata)}::jsonb` as never })
+        .where('org_id', '=', org_id)
+        .where('id', '=', product_source.id)
+        .execute();
+    }
+    await followReleases(
       ctx,
       { ...call, orgId: org_id },
       { product_id, product_source_id: product_source?.id ?? null },
       fresh,
-    ),
+    );
+  },
 });
 
 const payloadShape = z.object({ org_id: z.uuid(), metric_source_id: z.uuid() });

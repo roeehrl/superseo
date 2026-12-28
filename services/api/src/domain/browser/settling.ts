@@ -148,12 +148,27 @@ export async function settleWrite(
   }
   const { once, write } = line;
   if (!said.was_sent) {
+    const failedSessions = [
+      ...new Set(
+        (await endsOfWrites(ctx.trx, ctx.orgId, session.id, once))
+          .filter(({ line: held }) => held.once === once && held.outcome === 'failed')
+          .map(({ session_id }) => session_id),
+      ),
+    ];
     await changeLines(ctx, session, once, (held) => ({
       ...held,
       outcome: 'blocked',
       settled: 'not_sent',
       reason: 'A person looked on the site: it was not sent',
     }));
+    if (failedSessions.length > 0) {
+      await ctx.trx
+        .updateTable('browser_sessions')
+        .set({ is_false_completion: true })
+        .where('org_id', '=', ctx.orgId)
+        .where('id', 'in', failedSessions)
+        .execute();
+    }
     return { was_sent: false, placement_id: null };
   }
   const url = said.url ?? null;

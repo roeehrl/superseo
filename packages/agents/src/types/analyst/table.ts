@@ -1,4 +1,5 @@
 /** The table that the Analyst reads, and what code holds an insight to. Chapter 15 sections 11.1 and 12.2. */
+import { metricOfKey } from '@superseo/api-contract/manifest/metrics';
 import { numberOf, type Row, textOf } from '../shared.ts';
 import type { Insight } from './index.ts';
 
@@ -136,9 +137,64 @@ export const rowsOfSeen = (kind: 'check' | 'experiment', seen: readonly Seen[]):
 const rank = /\brank(?:s|ed|ing)?\b|\bposition\b|\bnumber one\b|\bfirst place\b|\btop (?:spot|\w+)\b|#\s*\d/i;
 export const saysRank = (text: string): boolean => rank.test(text);
 
+const sourceKeysByName: Readonly<Record<string, string>> = {
+  'google search console': 'search_console',
+  'search console': 'search_console',
+  'google url inspection': 'search_console_inspection',
+  'search console sitemaps': 'search_console_sitemaps',
+  'bing webmaster tools': 'bing_webmaster',
+  'google analytics': 'analytics',
+  analytics: 'analytics',
+  'site logs': 'cdn_logs',
+  'the crawl of the site': 'site_crawl',
+  'chrome ux report': 'crux',
+  'pagespeed insights': 'pagespeed',
+  'google search status': 'search_status',
+  'results page': 'results_page',
+  'ai answer samples': 'ai_engine',
+  'trials of coding agents': 'coding_agent',
+  'app store connect': 'appstore_reports',
+  'google play reports': 'play_reports',
+  'play console, on screen': 'play_console_screen',
+  'numbers on a screen': 'console_screen',
+  'android vitals': 'android_vitals',
+  'chrome web store': 'chrome_web_store',
+  github: 'github',
+  'github traffic': 'github_traffic',
+  'github repository': 'github_repository',
+  'github activity': 'github_activity',
+  'github community profile': 'community_profile',
+  'security scorecard': 'security_scorecard',
+  homebrew: 'homebrew',
+  npm: 'npm',
+  pypi: 'pypi',
+  'crates.io': 'crates',
+  'package registries': 'package_downloads',
+};
+
+const collectorWord = (collector: string | null | undefined): string | null =>
+  collector?.startsWith('collect.') === true ? collector.slice('collect.'.length) : (collector ?? null);
+
+/** Matches services/api/src/domain/metrics/catalog.ts `collectorOfPart` so shared collectors count as one path. */
+function collectorOfPart(metricKey: string, source: string): string {
+  const normalized = source.trim().toLowerCase();
+  const provider = sourceKeysByName[normalized] ?? normalized.replace(/\s+/g, '_');
+  const entry = metricOfKey(metricKey)?.sources.find((one) => one.provider === provider);
+  if (entry !== undefined) {
+    return collectorWord(entry.collector) ?? provider;
+  }
+  if (provider === 'homebrew' || provider === 'npm' || provider === 'pypi' || provider === 'crates') {
+    return 'package_downloads';
+  }
+  return provider;
+}
+
 /** Sources of one collection path are one source. Every answer of an engine is read by one sampler. */
-const pathOf = ({ metric, source }: TableRow): string =>
-  isOfAnswers(metric) ? 'answers' : source.toLowerCase();
+const pathOf = ({ metric, source }: TableRow): string => {
+  if (isOfAnswers(metric)) return 'answers';
+  const metricKey = metric.replace(/\s*\([^)]*\)$/, '').trim();
+  return collectorOfPart(metricKey, source);
+};
 
 /** What the insight rests on: the rows that it names, and those of its slots. */
 export const rowNames = ({ rows, slots }: Pick<Insight, 'rows' | 'slots'>): string[] => [

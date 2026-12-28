@@ -112,6 +112,8 @@ export default screenWords('ProductNumbers', {
   'stores.col_apple': 'App Store',
   'stores.col_play': 'Google Play',
   'stores.not_reported': 'Not reported',
+  'stores.under_5': 'under 5',
+  'stores.not_connected': 'Not connected',
 
   // Collectors
   'collectors.title': 'Collectors',
@@ -162,4 +164,9 @@ export default screenWords('ProductNumbers', {
   'paid.country': 'Country code (optional)',
   'paid.language': 'Language (optional)',
   'paid.no_connection': 'No paid keyword data connection is available for this product.',
+  'paid.estimate': 'Estimated cost: {amount}',
+  'paid.estimate_unknown': 'Estimated cost is unavailable for this source.',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'Numbers are read-only while archived. Restore the product above to collect or add marks.',
 });

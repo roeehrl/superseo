@@ -73,10 +73,12 @@ function RejectModal({
 export function RevisionsCard({
   campaign,
   decisions,
+  isArchived = false,
   onDone,
 }: {
   campaign: CampaignFull;
   decisions: readonly DecisionItem[];
+  isArchived?: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
@@ -226,6 +228,8 @@ export function RevisionsCard({
                             label={t('campaign.act.discard_revision')}
                             kind="danger"
                             size="small"
+                            disabled={isArchived}
+                            reason={isArchived ? t('campaign.archived.about') : undefined}
                             anchor={`accept-revision-${rev.id}`}
                             elsewhere
                           />
@@ -238,6 +242,8 @@ export function RevisionsCard({
                             kind="ink"
                             size="small"
                             icon="check"
+                            disabled={isArchived}
+                            reason={isArchived ? t('campaign.archived.about') : undefined}
                             anchor={`accept-revision-${rev.id}`}
                             elsewhere
                           />
@@ -247,8 +253,12 @@ export function RevisionsCard({
                           name={t('campaign.rev.reject_name', { subject: rev.subject })}
                           size="small"
                           anchor={`reject-revision-${rev.id}`}
-                          disabled={rejectWhyNot !== null}
-                          reason={rejectWhyNot ?? undefined}
+                          disabled={isArchived || rejectWhyNot !== null}
+                          reason={
+                            (isArchived ? t('campaign.archived.about') : undefined) ??
+                            rejectWhyNot ??
+                            undefined
+                          }
                           call={{ operation: 'revision.reject', input: { revision_id: rev.id } }}
                           onPress={() => setRejecting(rev)}
                         />

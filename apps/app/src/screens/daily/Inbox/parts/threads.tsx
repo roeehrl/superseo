@@ -60,10 +60,17 @@ export function Filters({ threads }: { threads: Threads }) {
   const { words } = useEngine();
   const [params, setParams] = useParams();
   const products = useProducts();
-  const counts = threads.beside?.counts;
+  const counts = threads.beside?.counts as
+    | (NonNullable<typeof threads.beside>['counts'] & {
+        readonly complaint?: number;
+        readonly hostile?: number;
+      })
+    | undefined;
   const items = products.state === 'ready' ? products.data.items : [];
   const withCount = (label: string, count: number | undefined) =>
     count === undefined ? { label } : { label, count: String(count) };
+  const flagLabel = (label: string, count: number | undefined) =>
+    count === undefined ? label : `${label} (${count})`;
   return (
     <Stack gap={12}>
       <Row wrap gap={12} align="end" justify="spread">
@@ -100,7 +107,21 @@ export function Filters({ threads }: { threads: Threads }) {
             })),
           ]}
         />
-        <Row wrap gap={12} align="end">
+        <Row wrap gap={8} align="end">
+          <Button
+            label={flagLabel(t('inbox.filter.complaint'), counts?.complaint)}
+            size="small"
+            kind={params.is_complaint === true ? 'ink' : 'ghost'}
+            onPress={() => setParams({ is_complaint: params.is_complaint === true ? undefined : true })}
+            anchor="filter-complaint"
+          />
+          <Button
+            label={flagLabel(t('inbox.filter.hostile'), counts?.hostile)}
+            size="small"
+            kind={params.is_hostile === true ? 'ink' : 'ghost'}
+            onPress={() => setParams({ is_hostile: params.is_hostile === true ? undefined : true })}
+            anchor="filter-hostile"
+          />
           <Field label={t('inbox.filter.state')}>
             <Select
               anchor="filter-state"
@@ -209,10 +230,16 @@ function ThreadRow({ thread, threads, isOpen }: { thread: Thread; threads: Threa
 export function ThreadList({ threads, openId }: { threads: Threads; openId: string | undefined }) {
   const { t, format, locale } = useWords();
   const [params, setParams] = useParams();
-  const isFiltered = params.kind != null || params.state != null || params.product != null;
+  const isFiltered =
+    params.kind != null ||
+    params.state != null ||
+    params.product != null ||
+    params.is_complaint === true ||
+    params.is_hostile === true;
   const counts = threads.beside?.counts;
+  const hasFlag = params.is_complaint === true || params.is_hostile === true;
   const all =
-    params.kind != null && params.state != null
+    hasFlag || (params.kind != null && params.state != null)
       ? undefined
       : params.kind != null
         ? counts?.by_kind[params.kind]
@@ -245,7 +272,15 @@ export function ThreadList({ threads, openId }: { threads: Threads; openId: stri
               action={
                 <Button
                   label={t('inbox.filter.clear')}
-                  onPress={() => setParams({ kind: undefined, state: undefined, product: undefined })}
+                  onPress={() =>
+                    setParams({
+                      kind: undefined,
+                      state: undefined,
+                      product: undefined,
+                      is_complaint: undefined,
+                      is_hostile: undefined,
+                    })
+                  }
                 />
               }
             >

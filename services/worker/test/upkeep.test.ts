@@ -2,6 +2,7 @@
 import { codonic, createTestApp, type TestApp, tidewater } from '@superseo/api/testing';
 import { json } from '@superseo/db';
 import { buildProduct } from '@superseo/testing/builders/product';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashKey } from '../src/jobs/audit.hash_day.ts';
 import { keptDays } from '../src/retention/organization.ts';
@@ -206,6 +207,49 @@ it('writes the hash of each day’s logs once beside the backup, and makes up fo
   await worker.add('audit.hash_day');
   await worker.work();
   expect(text()).toBe(before);
+});
+
+it('detects when an audit_log row is mutated by superseo_owner after audit.hash_day', async () => {
+  app.clock.set(new Date('2027-01-26T00:20:00Z'));
+  const dayStr = '2027-01-25';
+  const [inserted] = await query(
+    `insert into audit_log (org_id, operation, effect, caller_kind, job_kind, outcome, at)
+     values ($1, 'facts.update', 'WRITE', 'job', 'sweep.timers', 'ok', '2027-01-25T12:00:00Z')
+     returning id`,
+    [codonic.id],
+  );
+  await worker.add('audit.hash_day');
+  expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
+  const manifest = JSON.parse(worker.backups.kept.get(hashKey(dayStr))?.body.toString('utf8') ?? '{}') as {
+    day: string;
+    logs: { log: string; rows: number; sha256: string }[];
+  };
+  const savedAudit = manifest.logs.find((entry) => entry.log === 'audit_log');
+  expect(savedAudit).toMatchObject({ rows: 1, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+
+  const hashNow = async () =>
+    app.owner.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+      const { rows } = await sql<{ row_count: string | number; hash: string }>`
+        select row_count, hash from app.log_day_hash('audit_log', ${dayStr}::date)`.execute(trx);
+      if (rows[0] === undefined) throw new Error('audit_log returned no hash');
+      return rows[0];
+    });
+  const beforeTamper = await hashNow();
+  expect({ rows: Number(beforeTamper.row_count), sha256: beforeTamper.hash }).toEqual({
+    rows: savedAudit?.rows,
+    sha256: savedAudit?.sha256,
+  });
+
+  await app.owner.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+    await trx
+      .updateTable('audit_log')
+      .set({ operation: 'facts.tampered' })
+      .where('id', '=', String(inserted.id))
+      .execute();
+  });
+  const afterTamper = await hashNow();
+  expect(Number(afterTamper.row_count)).toBe(savedAudit?.rows);
+  expect(afterTamper.hash).not.toBe(savedAudit?.sha256);
 });
 
 describe('upkeep failure handling', () => {

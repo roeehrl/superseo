@@ -8,14 +8,14 @@
     "answer": "{\"fits\":true,\"kind\":\"buyer\",\"reason\":\"It looks for somebody who likes checking drawings, January 2027.\",\"facts\":[{\"claim\":\"Nine people\",\"evidence\":{\"quote\":\"We are nine.\",\"from\":\"https://solvikdahl.example/office\",\"source\":\"its page about the office\",\"read_at\":\"2027-01-11T06:10:00Z\"},\"used_for\":\"trait\",\"criterion\":\"3 to 20 people\",\"result\":\"met\"},{\"claim\":\"It submits to three municipalities\",\"evidence\":{\"quote\":\"We submit to three municipalities on the coast.\",\"from\":\"https://solvikdahl.example/office\",\"source\":\"its page about the office\",\"read_at\":\"2027-01-11T06:10:00Z\"},\"used_for\":\"trait\",\"criterion\":\"submits plan sets to a public authority\",\"result\":\"met\"}],\"contact\":{\"route\":\"email\",\"address\":\"office@solvikdahl.example\",\"source_url\":\"https://solvikdahl.example/office\",\"shown_as\":\"contact_page\",\"name\":null,\"role\":null}}"
   },
   "expected": {
-    "passed": null
+    "passed": true
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": true
     }
   ],
   "tags": ["reading"],

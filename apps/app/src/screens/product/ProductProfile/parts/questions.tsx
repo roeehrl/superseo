@@ -90,6 +90,7 @@ export function Questions({
   questions,
   answered = [],
   outside,
+  isArchived = false,
   onDone,
   children,
 }: {
@@ -99,6 +100,7 @@ export function Questions({
   answered?: readonly { readonly question: Question; readonly says: string }[];
   /** The passages that made it ask, by the name of the question. */
   outside: readonly OutsideText[];
+  isArchived?: boolean;
   onDone: (says: string) => void;
   children?: ReactNode;
 }) {
@@ -138,6 +140,8 @@ export function Questions({
                     label={t('productProfile.question.answer')}
                     name={t('productProfile.question.answer_one', { question: question.question })}
                     size="small"
+                    disabled={isArchived}
+                    reason={isArchived ? t('productProfile.archived.about') : undefined}
                     anchor={`answer-${question.id}`}
                     onPress={() => setOpen(question)}
                   />

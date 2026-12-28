@@ -6,7 +6,7 @@
   "statement": "Once someone has really used the product for a while, ask them for an honest review, with the link to the profile. Everyone who qualifies is asked with the same words, happy or not. The review site itself bars a vendor's own staff and those of a competitor. It allows a labelled reward and gives reviews without one more weight. This platform allows no reward at all.",
   "works_when": "The request comes after a success in use, names the site, and says that criticism is welcome.",
   "fails_when": "Only friends are asked, the wording steers the rating, or many reviews arrive in one week.",
-  "surface": "communities",
+  "surface": "outreach",
   "product_types": ["appliance", "business_platform"],
   "also_for": [],
   "needs": [],

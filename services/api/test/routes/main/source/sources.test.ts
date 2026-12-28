@@ -609,6 +609,7 @@ describe('what other units use', () => {
     });
     expect((await app.find('facts', fact.id))?.source_changed_at).toBeNull();
     expect(await read({ state: 'read', learned: { pages: 5 }, changed: true })).toBe(1);
+    expect((await app.find('product_sources', row.id))?.learned).toEqual({ pages: 5, releases: 1 });
   });
 
   test('a link is reachable, or says why not', async () => {

@@ -323,9 +323,19 @@ export async function paceLeft(
   const beside: CommunityWindow[] =
     own.community === undefined ? [] : [{ ...own.community, links: own.community.links ?? null }];
   const places: CommunityWindow[] = [...(community === null ? [] : [community]), ...beside];
-  // Half the count, or twice the time. How many links make up for one mention stays as the place has it.
+  // Halve links whenever posts are halved; when days are doubled the link rate is already halved.
+  const nextCommunity = community === null ? null : halved(community);
+  const nextLinks =
+    community === null || community.links === null || nextCommunity === null
+      ? null
+      : nextCommunity.days === community.days
+        ? Math.max(
+            Math.min(community.links, 1),
+            Math.floor(community.links * postPacing.posts_as_you.pace_factor),
+          )
+        : community.links;
   const placesPostedAs: CommunityWindow[] = [
-    ...(community === null ? [] : [{ ...halved(community), links: community.links }]),
+    ...(nextCommunity === null ? [] : [{ ...nextCommunity, links: nextLinks }]),
     ...beside,
   ];
   const longest = Math.max(14, share.days, ...[...places, ...placesPostedAs].map(({ days }) => days));

@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Sofia,\\n\\nThank you for telling me, and good luck with the competition. A review takes only 12 minutes though, so could we talk this week after all?\\n\\nDana\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["writing"],

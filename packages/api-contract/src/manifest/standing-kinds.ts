@@ -198,7 +198,7 @@ export const standingKinds = [
       'The kinds of lead editor, creator, reviewer, curator, maintainer and contributor',
       'Anyone outside the audience rule, on the do-not-contact list, in another sequence or written to in the last 90 days',
     ],
-    task_kinds: ['outreach.release'],
+    task_kinds: ['outreach.release', 'answers.author_ask', 'answers.review_request'],
     source: '28 §2.2, 14 §5.4 and §6.7',
   },
   {

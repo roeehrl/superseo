@@ -18,7 +18,7 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { type Draft, isOpen, newestOf, noonOf, pointsOf, type Task } from './parts/brief.ts';
 import { FactsToUse } from './parts/facts.tsx';
 import { Gates } from './parts/gates.tsx';
@@ -109,6 +109,8 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
   const { t, locale } = useWords();
   const go = useGo();
   const [written, setWritten] = useState(nothingWritten);
+  const [checkBlocked, setCheckBlocked] = useState<string | null>(null);
+  const handleCheckBlocked = useCallback((reason: string | null) => setCheckBlocked(reason), []);
   // Where the page goes once it is posted or skipped. It goes after the words are let go, so that nothing asks.
   const [ended, setEnded] = useState<{ readonly placement: string | null } | null>(null);
   useHold('dirty', isWritten(written));
@@ -162,6 +164,7 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
                 venue={venue}
                 written={written}
                 onWrite={setWritten}
+                onBlockedChange={handleCheckBlocked}
                 tier={textTierWord(locale, 'brief_only')}
               />
               <PostIt
@@ -169,6 +172,10 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
                 task={task}
                 venue={draft.venue.name}
                 submitUrl={venue?.url ?? null}
+                blockedReason={checkBlocked}
+                onRecheckPacing={() => {
+                  read.retry();
+                }}
                 onPosted={(placement) => {
                   setWritten(nothingWritten);
                   setEnded({ placement });

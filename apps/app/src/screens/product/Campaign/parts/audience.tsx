@@ -87,6 +87,8 @@ export function AudienceCard({
                         kind="primary"
                         size="small"
                         icon="check"
+                        disabled={product.state === 'archived'}
+                        reason={product.state === 'archived' ? t('campaign.archived.about') : undefined}
                         anchor={`confirm-audience-${audience.id}`}
                         elsewhere
                       />

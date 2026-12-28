@@ -591,4 +591,43 @@ describe('ProductStores', () => {
     expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
     void draftSchema;
   });
+
+  it('shows Record result on ended experiments without result, partitions answered reviews, and fetches extra store listings', async () => {
+    const endedNoResult = record(storeExperimentSchema, {
+      ...expRow,
+      id: fixedId('exp', 'ended1'),
+      state: 'ended',
+      result: null,
+    });
+    const answeredReview = record(storeReviewSchema, {
+      ...reviewRow,
+      id: fixedId('review', 'ans1'),
+      store: 'firefox_addons',
+      reply: {
+        ...reviewRow.reply,
+        state: 'answered',
+        request: null,
+      },
+    });
+    const drawn = await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      answers: {
+        ...baseAnswers,
+        'store.experiment_list': ok(
+          sample('store.experiment_list', { items: [endedNoResult], next_cursor: null }),
+        ),
+        'store.review_list': ok(
+          sample('store.review_list', { items: [reviewRow, answeredReview], next_cursor: null }),
+        ),
+      },
+    });
+    expect(await page.findByTestId(`record-exp-${endedNoResult.id}`)).toBeTruthy();
+    expect(page.getByTestId('reviews-waiting')).toBeTruthy();
+    expect(page.getByTestId('reviews-answered')).toBeTruthy();
+    expect(
+      drawn.api
+        .callsOf('store.listing_get')
+        .some((c) => (c.input as { store?: string }).store === 'firefox_addons'),
+    ).toBe(true);
+  });
 });

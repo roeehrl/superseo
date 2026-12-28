@@ -206,6 +206,10 @@ export default mainContracts('thread', {
       product_id: idSchema.optional(),
       /** The kind of the newest reply. */
       kinds: z.array(replyKindSchema).min(1).optional(),
+      /** Filter to threads whose newest reply is flagged as a complaint. */
+      is_complaint: z.boolean().optional(),
+      /** Filter to threads whose newest reply is flagged as hostile. */
+      is_hostile: z.boolean().optional(),
       /** Left out: every state, of the threads that somebody answered. */
       states: z.array(mailThreadStateSchema).min(1).optional(),
       /** With a lead also the threads that nobody answered. */
@@ -221,6 +225,8 @@ export default mainContracts('thread', {
         by_kind: byKind,
         not_sorted: count,
         by_state: byState,
+        complaint: count.optional(),
+        hostile: count.optional(),
       }),
     }),
   }),

@@ -9,9 +9,32 @@ const filesIn = (folder: string) => globSync(`${folder}/**/*.ts`, { cwd: reposit
 const importsOf = (text: string) =>
   [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((match) => match[1] ?? '');
 
-test('only the release step can make a grant, and only its dispatcher starts a person handler', () => {
+test('only the release step can make a grant, only step.ts writes standing rows, and only dispatchers call senders', () => {
   const importers = filesIn('services/api/src').filter((file) => read(file).match(/\bmintGrant\b/) !== null);
   expect(importers).toEqual(['services/api/src/pipeline/grant.ts', 'services/api/src/pipeline/release.ts']);
+
+  const standingRowUsers = [...filesIn('services/api/src'), ...filesIn('services/worker/src')].filter(
+    (file) => !file.includes('/test/') && read(file).includes('standing-row.ts'),
+  );
+  expect(standingRowUsers).toEqual(['services/api/src/domain/release/step.ts']);
+
+  const approvedSendsImporters = filesIn('services/worker/src').filter(
+    (file) =>
+      !file.endsWith('.test.ts') &&
+      importsOf(read(file)).some((from) => /approved_sends_jobs\/index\.ts$/.test(from)),
+  );
+  expect(approvedSendsImporters).toEqual(['services/worker/src/jobs/send.approved.ts']);
+
+  const leaveImporters = filesIn('services/worker/src').filter((file) => {
+    if (file.endsWith('.test.ts') || file === 'services/worker/src/sending/index.ts') return false;
+    return /import\s+\{[^}]*\bleave\b[^}]*\}\s+from\s+['"][^'"]*sending\/(?:index|leave)\.ts['"]/.test(
+      read(file),
+    );
+  });
+  expect(leaveImporters).toEqual([
+    'services/worker/src/approved_sends_jobs/index.ts',
+    'services/worker/src/sequence_mail_jobs/send.ts',
+  ]);
 });
 
 test('a route file declares, and reaches into neither the pipeline nor another route file', () => {

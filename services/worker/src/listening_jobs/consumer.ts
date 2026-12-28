@@ -26,8 +26,8 @@ const scoresShape = z.object({
         fit: z.number().min(0).max(1),
         reasons: reasonsShape,
         risks: risksShape,
-        route: z.enum(['api', 'browser', 'by_hand', 'pull_request', 'none']).nullable(),
-        text_tier: z.enum(['brief_only', 'assisted_draft', 'draft_ok']).nullable(),
+        route: z.enum(['api', 'browser', 'by_hand', 'pull_request', 'none']).nullish().default(null),
+        text_tier: z.enum(['brief_only', 'assisted_draft', 'draft_ok']).nullish().default(null),
         missing_fact: z.string().nullable().default(null),
       }),
     ),
@@ -113,8 +113,7 @@ async function keepScores(call: OrgCall, runId: string, productId: string | null
           risks: json(score.risks as unknown as JsonArray),
           scored_at: clock.now(),
           scored_run_id: runId,
-          ...(score.route === null ? {} : { route: score.route }),
-          ...(score.text_tier === null ? {} : { text_tier: score.text_tier }),
+          // Route and text_tier are computed strictly in planAnswer from per-account autopost settings (13 §5.1).
           missing_fact:
             score.missing_fact !== null && score.missing_fact.trim() !== '' ? score.missing_fact : null,
         })
@@ -198,6 +197,11 @@ const runEnds: ReadonlySet<string> = new Set(['run.done', 'run.failed', 'run.sto
 const dismissalTriggerCount = 3;
 const defaultBar = 0.85;
 const defaultDrop = 0.03;
+const fitDismissalReasons: ReadonlySet<string> = new Set([
+  'not_a_fit',
+  'wrong_audience',
+  'place_would_not_welcome',
+]);
 
 interface DismissedCase {
   readonly opportunityId: string;
@@ -212,12 +216,15 @@ interface DismissedCase {
 /**
  * Records a dismissed opportunity scored by the Listener as an evaluation case when it came from the
  * platform owner's own run (chapter 13 section 5.1, chapter 16 section 11.1). Customer runs never enter `evaluations`.
+ * Only fit-related dismissal reasons receive the `at_most fit 0.49` grader because timing/answer reasons
+ * (`too_late`, `already_answered`, `not_now`) do not measure product fit.
  */
 async function recordDismissedCase(
   admin: Database,
   item: DismissedCase,
   clock: { now(): Date },
 ): Promise<void> {
+  if (!fitDismissalReasons.has(item.reason)) return;
   await admin.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
     const { rows } = await sql<{ is_own: boolean }>`
       select app.is_platform_owners_run(${item.scoredRunId}) as is_own`.execute(trx);

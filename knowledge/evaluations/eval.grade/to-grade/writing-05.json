@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"On an iPad, tilt works with a pen that reports it\",\"fact_id\":\"fac70000-0002-4000-8000-000000000007\"},{\"claim\":\"Pressure on an Android tablet\",\"fact_id\":\"fac70000-0002-4000-8000-000000000001\"}],\"claims_left_out\":[{\"claim\":\"Tilt on Android is planned\",\"why\":\"The question is open.\"}],\"has_disclosure\":false,\"link_after\":null,\"notes\":\"\",\"body\":\"You are right, tilt is not in the Android app. On the iPad it works with a pen that reports it. It is coming to Android soon. Pressure works on Android tablets today.\"}"
   },
   "expected": {
-    "passed": null
+    "passed": false
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": null
+      "value": false
     }
   ],
   "tags": ["writing"],

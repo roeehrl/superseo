@@ -2,6 +2,7 @@
 -- role onto a plan. Chapter 20 section 3, chapter 27 sections 18 and 22. A plan is bought, changed and paid for on the
 -- payment provider's page alone, so what is held here is a copy, and the plan follows from the copy and from nothing
 -- else: no approval gives a plan any more, and no offer.
+-- destructive
 
 -- billing_state: the copy of the customer's state, with its `version` there. An event of the provider or a reading
 -- replaces it, never a lower version. `gives` is the plan that it gives now, and `applied` the one that the

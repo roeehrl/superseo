@@ -106,8 +106,14 @@ export function whyNotShown(
   }
   const wrong = wrongParams(screen, params);
   if (wrong !== undefined) throw wrong;
-  if (!screen.can_be_shown) {
-    return { answer: 'forbidden', why: `No agent shows ${name}: the phone app takes no part.` };
+  if (!screen.can_be_shown || name === 'BrowserSession') {
+    return {
+      answer: 'forbidden',
+      why:
+        name === 'BrowserSession'
+          ? 'No agent shows BrowserSession: the live browser view never registers a view.'
+          : `No agent shows ${name}: the phone app takes no part.`,
+    };
   }
   if (role === null || !opensFor(server, role, screen)) {
     return {
@@ -128,7 +134,7 @@ export function wrongReport(
   { screen: name, params }: { readonly screen: string; readonly params: Readonly<Record<string, string>> },
 ): RefusedError | undefined {
   const screen = screenOf(server, name);
-  if (screen === undefined || !screen.can_be_shown) {
+  if (screen === undefined || !screen.can_be_shown || name === 'BrowserSession') {
     return refuse.invalid(
       'screen',
       `${name} is no screen that registers a view. A reload gets the new list.`,

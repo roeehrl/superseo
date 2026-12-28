@@ -884,7 +884,10 @@
                 "failed_sign_ins",
                 "runner_new_address",
                 "admin_name_public",
-                "secret_in_log"
+                "secret_in_log",
+                "runner_two_connections",
+                "runner_key_changed",
+                "runner_release_refused"
               ]
             }
           },
@@ -946,7 +949,10 @@
                                       "failed_sign_ins",
                                       "runner_new_address",
                                       "admin_name_public",
-                                      "secret_in_log"
+                                      "secret_in_log",
+                                      "runner_two_connections",
+                                      "runner_key_changed",
+                                      "runner_release_refused"
                                     ]
                                   },
                                   "organization": {
@@ -1039,7 +1045,10 @@
                                               "failed_sign_ins",
                                               "runner_new_address",
                                               "admin_name_public",
-                                              "secret_in_log"
+                                              "secret_in_log",
+                                              "runner_two_connections",
+                                              "runner_key_changed",
+                                              "runner_release_refused"
                                             ]
                                           },
                                           "count": {

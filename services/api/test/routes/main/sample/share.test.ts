@@ -244,6 +244,122 @@ describe('sample.share', () => {
     expect(await shareIn(german)).toMatchObject({ setting: german, count: 2, base: 8 });
   });
 
+  test('excludes thin cells from single-prompt shareIn and pairs country and place in shareDifference', async () => {
+    const { shareIn, shareDifference, promptDifference } = await import(
+      '../../../../src/domain/metrics/answers.ts'
+    );
+    const { rateDifference } = await import('../../../../src/domain/metrics/chance.ts');
+    const baseRow = {
+      product_id: 'p1',
+      prompt: 'pr1',
+      need: 'n1',
+      country: 'US',
+      place: 'cloud',
+      day: '2027-01-05',
+      named_first: 0,
+      cited: 0,
+      no_search: 0,
+      hosts: {},
+      products: {},
+      last_at: new Date('2027-01-05T00:00:00Z'),
+    };
+    const single = shareIn(
+      [
+        { ...baseRow, engine: 'chatgpt', answers: 8, named: 4 },
+        { ...baseRow, engine: 'claude', answers: 2, named: 2 },
+      ],
+      'answers.named',
+      '',
+      { engine: null, prompt: 'pr1' },
+    );
+    expect(single).toMatchObject({ count: 4, base: 8, value: 0.5 });
+
+    // Mismatched place/country cells must not pair in shareDifference.
+    const nowShare = shareIn(
+      [{ ...baseRow, engine: 'chatgpt', place: 'runner', answers: 8, named: 6 }],
+      'answers.named',
+      '',
+      { engine: 'chatgpt', prompt: 'pr1' },
+    );
+    const beforeShare = shareIn(
+      [{ ...baseRow, engine: 'chatgpt', place: 'cloud', answers: 8, named: 2 }],
+      'answers.named',
+      '',
+      { engine: 'chatgpt', prompt: 'pr1' },
+    );
+    expect(shareDifference(nowShare, beforeShare)).toBeNull();
+    expect(promptDifference(nowShare, beforeShare)).toBeNull();
+
+    // Newcombe rateDifference avoids variance collapse at 0/8 vs 0/8 and stays inside [-1, 1].
+    const zeroDiff = rateDifference(0, 8, 0, 8);
+    expect(zeroDiff.low).toBeLessThan(0);
+    expect(zeroDiff.high).toBeGreaterThan(0);
+    const bigDiff = rateDifference(6, 8, 0, 8);
+    expect(bigDiff.high).toBeLessThanOrEqual(1);
+    expect(bigDiff.low).toBeGreaterThan(0);
+  });
+
+  test('never pools runner and cloud answers into one share, and computes pass-1 matches when pass 2 fails', async () => {
+    const { answerRows, shareIn } = await import('../../../../src/domain/metrics/answers.ts');
+    const { product, set } = await released(app, 0);
+    const ids = await needs(app, product.id, 1);
+    const [promptId = ''] = ids;
+    const us = await named(app, product.id, 'Ours', true);
+    const round = await closedRound(app, set, 5);
+    for (let i = 0; i < 6; i += 1) {
+      await answer(app, product.id, {
+        prompt_id: promptId,
+        round_id: round.id,
+        place: 'cloud',
+        names: i < 4 ? [us] : [],
+        matched: i >= 4,
+      });
+      await answer(app, product.id, {
+        prompt_id: promptId,
+        round_id: round.id,
+        place: 'runner',
+        names: i < 1 ? [us] : [],
+      });
+    }
+    const { items } = await app.as.viewer.ok('sample.share', { product_id: product.id });
+    const pooled = items.filter(({ engine }) => engine === null);
+    expect(pooled).toHaveLength(2);
+    expect(
+      pooled.map(({ count, base, lineage }) => ({
+        count,
+        base,
+        place: lineage?.match(/by\.place=(\w+)/)?.[1],
+      })),
+    ).toEqual([
+      { count: 4, base: 6, place: 'cloud' },
+      { count: 1, base: 6, place: 'runner' },
+    ]);
+
+    // answerRows keeps pass-1-only matches for answers.named, while restricting answers.named_first to pass 2.
+    const rows = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      answerRows(trx, {
+        orgId: org_id,
+        timeZone: 'UTC',
+        days: { from: '2026-12-15', to: '2027-01-12' },
+        productIds: [product.id],
+      }),
+    );
+    const cloudNamed = shareIn(
+      rows.filter(({ place }) => place === 'cloud'),
+      'answers.named',
+      '',
+      { engine: 'chatgpt', prompt: promptId },
+    );
+    expect(cloudNamed).toMatchObject({ count: 4, base: 6 });
+    const cloudFirst = shareIn(
+      rows.filter(({ place }) => place === 'cloud'),
+      'answers.named_first',
+      '',
+      { engine: 'chatgpt', prompt: promptId },
+    );
+    expect(cloudFirst).toMatchObject({ count: 4, base: 4, value: null });
+  });
+
   test('without a product, those of the caller, and what is of another product is refused', async () => {
     const { product, set, ids } = await released(app, 1);
     const other = await aProduct(app);

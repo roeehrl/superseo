@@ -350,7 +350,7 @@ bar opens this screen when the agents are paused or the budget is spent (18a §3
 | Showing level | `gui.prefs_set` | WRITE, none. Any role | Applies at once, for this person and this app (D44) |
 | Ledger as a file | `org.export_start` | WRITE, none. Admin | An export, listed on Data |
 | Open the standing approvals | none | | `StandingApprovals`. One is given, renewed or resumed there by a person, and paused, made stricter or ended by any member (28 §2.5) |
-| Set the wait before the platform decides | `settings.default_wait_set` | DANGER, confirm. Admin | The confirm dialog says how many waiting decisions get a new time, and which of them would be decided at once. Then each waiting decision shows its new time |
+| Set the wait before the platform decides | `settings.default_wait_set` | DANGER, confirm. Admin | Preserves existing `answer_by` times on already-waiting decisions and applies the new wait to future decisions |
 
 **States:** At 80% of a budget the row carries a notice. At 100% the runs it covers are
 `stopped_budget` and are listed (23 §16). A stopped run holds no process and waits. A
@@ -712,7 +712,7 @@ push and by email at once, never held by quiet hours. Its nudges come at 5 and a
 minutes, because the session lives 60 minutes. It lapses when nobody takes it in 60 minutes
 (Proposed), or when the person who took it is idle for 10 (Assumed, 21 §14). A lapsed
 hand-off loses no work and stops nothing else: the session is closed and the task is tried
-again later, at most 3 times (D61, 28 §4). After the third lapse the task waits for a
+again later, at most 3 times (D61, 28 §4). After the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) the task waits for a
 person, on Today under "Would move faster with you", and nudges like any Stop: after 1 hour,
 after 4 hours, then once a day, until someone acts or answers "Leave it until" (28 §8).
 Finished: the recording
@@ -720,12 +720,7 @@ only. Failed: the reason, and whether the next session needs a fresh sign-in. Wh
 runner cannot be reached the live view says so. When the platform has stopped browser work,
 the screen says "stopped by the platform".
 
-**Agent in the page:** Screen `BrowserSession`, parameter `session`. The screen is a view,
-but the live view inside it never is (01 §11): reading the screen returns the session's
-state and the step list, never a frame. An agent sees a frame through `browser.frame_get`,
-which returns nothing while a person is attached. Marks: `step-<n>`, `take-over`, `task`,
-`sites`. Never the live view. It cannot take over or hand back. The bar says "the session
-that waits for you". Held from "Take over" until "Hand back".
+**Agent in the page:** Screen `BrowserSession`, parameter `session`. The screen does not register a view (`registersView: false`, matching 01 §11 and 24 §6), so neither the live view frame nor session controls are shown to or controlled by an agent through page-view registration. An agent sees a frame through `browser.frame_get`, which returns nothing while a person is attached, and cannot take over or hand back.
 
 **Opens:** `Accounts`, `RunDetail`, `Main`, and the product screen of the task.
 
@@ -869,7 +864,7 @@ member's, so that someone can check that a Stop reached a person.
 
 | Part | What it shows | Fed by |
 |---|---|---|
-| The three urgencies | Every notice has one ([28-running-alone.md](28-running-alone.md) §8.1), shown as a chip. **Stop** (`stop`): work has stopped, or will within 24 hours. It goes in the app, by push and by email at once, is never held by quiet hours, and nudges after 1 hour, after 4 hours and then once a day, until someone acts. **Needs you** (`needs_you`): a person's yes or answer is asked. It goes in the app at once, by push at once outside quiet hours, and by email at once if it expires or is decided without the person within 48 hours. Otherwise it is in the digest. It has one nudge, 24 hours before. **For your information** (`fyi`): something went out by itself, something was decided without the person, a result came in. It goes in the app and in the digest, and never as a push | `notification.rule_list` |
+| The three urgencies | Every notice has one ([28-running-alone.md](28-running-alone.md) §8.1), shown as a chip. **Stop** (`stop`): work has stopped, or will within 2 days (48 hours). It goes in the app, by push and by email at once, is never held by quiet hours, and nudges after 1 hour, after 4 hours and then once a day, until someone acts. **Needs you** (`needs_you`): a person's yes or answer is asked. It goes in the app at once, by push at once outside quiet hours, and by email at once if it expires or is decided without the person within 48 hours. Otherwise it is in the digest. It has one nudge, 24 hours before. **For your information** (`fyi`): something went out by itself, something was decided without the person, a result came in. It goes in the app and in the digest, and never as a push | `notification.rule_list` |
 | What tells you what | Each kind of event with its urgency, against each channel: in the app, push and email. The platform's default for an event is a row of `notification_rules`: its urgency, its channels, its nudge times and who is reached. A hand-off keeps its own nudge times, 5 and 20 minutes (§3.3). The person's own switches are rows of `notification_prefs`. A switch may turn a channel off for Needs you and For your information. The last remaining channel of a Stop cannot be turned off: that switch is shown locked, with the reason. One service, the notifier, sends all three from the event hub ([05-apps.md](05-apps.md) §6) | `notification.rule_list`, `notification.pref_get` |
 | When they may arrive | The person's own quiet hours, the time of their digest, and the day of their weekly review (`review_day`, Monday by default). Beside them: quiet hours never hold a Stop (05 §6.4) | `notification.schedule_get` |
 | Who else is told | The order of 28 §8.2, in words. A notice goes first to the person it belongs to: the owner of the account or mailbox, the person who was asked, or otherwise whoever may approve (D45). A mailbox that paused itself is told at once to its owner and to the organization's owners, since any of them may resume it. A Stop that nobody acted on in 4 hours also goes to the organization's backup person, who is named here. After 24 hours it goes to every owner. A notice stops nudging the moment anyone acts on it, and says who did | `settings.get`, `member.list` |
@@ -895,7 +890,7 @@ and in the app. When the device refuses push, the device row says so. Quiet hour
 until the person sets them, and they never hold a Stop. What they do hold, the push and the
 email of a Needs you, is sent when they end, and a held notice for a request that has
 expired in the meantime is dropped, not sent late (05 §6.4 and §6.8). The digest is on from
-the start, at 08:00 in the person's time zone until they choose a time (Assumed). A person
+the start, at 07:00 in the person's time zone until they choose a time (matching `notices.ts` and `people.ts`). A person
 may switch it off: what would have waited for it is then in the app only, and the email at
 48 hours and the nudge at 24 hours still come. What the digest told is not sent again as its
 own notice, apart from the one nudge of a Needs you, and a day with nothing to tell sends no
@@ -917,7 +912,7 @@ skipped.
 
 A notice board: an email, not a screen (§3).
 
-**For:** Tell the right person at once that work has stopped, or will within 24 hours: what
+**For:** Tell the right person at once that work has stopped, or will within 2 days (48 hours): what
 stopped, what still runs, and the one thing to do.
 
 **Sent when:** For a notice of the urgency `stop`
@@ -952,8 +947,8 @@ notice then says who did (28 §8.2).
 
 | Control | Operation | Effect, release | What the person sees next |
 |---|---|---|---|
-| The one button | none | | The platform's own page for the thing, under the person's sign-in: `StandingApprovalDetail` for a standing approval that paused itself, `Mailboxes` for a mailbox, `BrowserSession` for a hand-off (`PhoneHandoff` on a phone), `Connections` for a lost connection, `Accounts` for a lost sign-in, `Control` for a pause of all outbound work, `Main` when "runs alone" fell under 2 days |
-| "Or leave it until a date", a plain link under the button | none | | The same page, on its control "Leave it until". The date is given there, under the person's sign-in |
+| The one button | none | | The platform's own page for the thing, under the person's sign-in: `StandingApprovalDetail` for a standing approval that paused itself, `Mailboxes` for a mailbox, `BrowserSession` for a hand-off (`PhoneHandoff` on a phone), `Connections` for a lost connection (lost account sign-ins notify through `handoff.opened` -> `BrowserSession`), `Control` for a pause of all outbound work, `Main` when "runs alone" fell under 2 days |
+| "Or leave it until a date", a plain link under the button | none | | Opens `Notifications?notice=<id>` focused on "Leave it until". The date is given there, under the person's sign-in |
 | Notification settings | none | | `Notifications` |
 
 The email holds no control that acts. Resume, Take over, Reconnect and "Leave it until
@@ -1006,7 +1001,7 @@ mailbox the item would leave from, or otherwise whoever may approve by the appro
 | Subject | What is needed and by when: "Approve by Thu: 38 first emails for MrFix" | `approval.get`, `standing.get` |
 | Chip and sender | "Needs you", in the magenta outline, the organization's name, and the platform's own sending address | Fixed |
 | What, and why | One sentence: what is asked, who asks, and why it waits for a person. For an approval request the reason is one of these: no standing approval covers it, a check flagged it, the second reader did not agree, a coding agent supplied the text, a breakpoint caught it, or it is of a kind that always needs a yes for the item (28 §2.2 and §2.3) | `approval.get`, `draft.get` |
-| Exactly what would leave | The exact text, whole, and never a summary in its place. For a post or a reply: the text, the place, the account and the time. For a sequence: every step as the first recipient gets it, the count of people, the caps and the dates. The list of people is on the page. For a listing change: before and after. For a standing approval: its scope in one plain sentence, its caps, its budget and its end date, and that the three example drafts are on the page. For a question: the question, and that drafts go on without the claim meanwhile. For a reply to answer: the reply, as text from outside, and the drafted answer | `approval.get`, `outreach.sequence_preview`, `standing.get`, `thread.get` |
+| Exactly what would leave | The exact text, whole, and never a summary in its place. For a post or a reply: the text, the place, the account and the time. For a sequence: every step as the first recipient gets it, the count of people, the caps and the dates. The list of people is on the page. For a listing change: before and after. For a standing approval: its scope in one plain sentence, its caps, its budget and its end date, and that the three example drafts are on the page. For a question: the question, and that drafts go on without the claim meanwhile. For a reply to answer: the drafted answer (inbound lead reply text stays inside the app per [24-security.md](24-security.md) §7.2) | `approval.get`, `outreach.sequence_preview`, `standing.get`, `thread.get` |
 | If nobody answers | What happens, and when (28 §4). An approval request for one item is never decided by default: it expires on the date shown, after 7 days unless an admin set another time, and nothing is sent. A proposed standing approval stays proposed, and items of its kind go on waiting one by one. A standing approval that ends is never renewed by default: it ends on its date, and what it covered waits for a yes from then on. A question is never decided: the draft is written without the claim and the question stays open. A decision that can be undone is taken at the time shown, and can be undone afterwards | `decision.list`, `approval.get`, `standing.get` |
 | The one button | "Open it", to the platform's own page | |
 | Footer | Why this person got it, when the nudge would come, and the link to their notification settings | `notification.pref_get` |
@@ -1053,7 +1048,7 @@ opens the weekly review.
 
 **Sent when:** By the person's own schedule (`notification.schedule_set`), by a job of the
 kind `notify.digest`: each day at the digest's time, in the person's time zone, and at
-08:00 until they choose a time (Assumed, [05-apps.md](05-apps.md) §6.4). It carries
+07:00 until they choose a time (matching `notices.ts` and `people.ts`). It carries
 the For your information notices, which are never pushed, and the Needs you items that were
 not mailed on their own ([28-running-alone.md](28-running-alone.md) §8.1 and §8.3). On the
 person's `review_day`, Monday by default, the digest of that day is the weekly review's
@@ -2213,7 +2208,7 @@ code sent by SMS, a CAPTCHA or a device approval, and hand it back. A code from 
 authenticator app or from the connected mailbox does not come here where the account is set
 so: the broker enters it (**Decided**, D62, [28-running-alone.md](28-running-alone.md) §5).
 
-**Who:** Member.
+**Who:** Viewer reads; writing requires a Member.
 
 **Mirrors:** `BrowserSession`, without the recording, the step detail and the allow-list.
 
@@ -2236,7 +2231,7 @@ so: the broker enters it (**Decided**, D62, [28-running-alone.md](28-running-alo
 key is sent. The hand-off is a Stop notice: push and email at once, also in quiet hours,
 with nudges at 5 and at 20 minutes. A lapsed hand-off says that nobody took it in 60
 minutes, that the session is closed, and that the task will be tried again later, at most 3
-times. After the third lapse it says that the task waits for a person, under "Would move
+times. After the fourth lapse (once all 3 retries are used, when `handoff_tries` is 3) it says that the task waits for a person, under "Would move
 faster with you", and the notice nudges like any Stop until someone acts or answers "Leave
 it until" on `PhoneNotifications`. A lapsed hand-off stops nothing else. A session that
 ended meanwhile says how it ended. When the runner cannot be reached, the live view says so.
@@ -2254,7 +2249,7 @@ person's own words, post it in the place's own app, and record where it went
 platform prepares it and offers it, and nothing waits on it (**Decided**, D60,
 [28-running-alone.md](28-running-alone.md) §3).
 
-**Who:** Member.
+**Who:** Viewer reads; writing requires a Member.
 
 **Mirrors:** `Brief`, and `Draft` for a by-hand task that has a draft.
 

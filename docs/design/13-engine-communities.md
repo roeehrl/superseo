@@ -136,7 +136,7 @@ fetch, then a browser. The Listener, which uses a model, only scores what they b
 | GitHub issues and discussions | Issue search and the discussions API | 30 searches a minute | Free |
 | dev.to | Articles by tag and by search | | Free |
 | Stack Overflow and its sister sites | Tag feeds and the read API | 10,000 requests a day with a key | Free |
-| Lobsters | Public feeds by tag | | Free |
+| Lobsters | By hand / none (public feeds honor `robots.txt` `Disallow: /` and `Content-Signal: ai-input=no`; connector is disabled by default) | | Free |
 | Product Hunt | The read API with a developer token: new launches in the product's topics and their comments | 6,250 complexity points per 15 minutes. The API is for non-commercial use unless Product Hunt agrees otherwise, so the owner asks before anyone else's products are listened for | Free |
 | YouTube | Search by keyword, and comments on the organization's own videos | 100 searches a day | Free |
 | X | Recent search by keyword through the official API | 450 requests per 15 minutes | **Paid per read:** 0.005 dollars for each post returned, so 10,000 posts a month is about 50 dollars. The same post is charged once in 24 hours. Each connection has a monthly read budget, 10 dollars by default (**Assumed**), and `venue.search` is refused when it is spent |
@@ -315,7 +315,8 @@ three.
 | GitHub issues and discussions | API | API, as the member | API, as the member | Assisted draft ([12-engine-open-source.md](12-engine-open-source.md) §5.5) |
 | dev.to | API | API, for articles | By hand | Assisted draft, with help from AI disclosed |
 | Discord, Slack, Telegram | None in other people's communities | By hand | By hand | Assisted draft |
-| Stack Overflow, Lobsters | Feeds | By hand | By hand | Brief only |
+| Stack Overflow | Feeds | By hand | By hand | Brief only |
+| Lobsters | None (by hand) | By hand | By hand | Brief only |
 | Directories and forms with no sign-in | | Browser, within guardrails | | Draft ok |
 | Threads (P) | None at first | API | API | Assisted draft, because no written rule was found |
 | Quora, Indie Hackers, Medium, Substack, forums (P) | Feeds or the open-web browser | By hand | By hand | Assisted draft |
@@ -356,7 +357,7 @@ of "Open the page", because the counts may have moved.
 |---|---|---|---|
 | Per account | Promotional placements by one account on one network | 1 a day and 3 a week, at least 30 minutes after that account's last post of any kind (**Assumed**) | Reddit's check on automated accounts looks at "how quickly an account writes or posts" ([community] §1) |
 | Per community | Promotional placements in one community, by anyone in the organization | The community's written cap where it has one: one mention or three links in 60 days in r/SaaS, one developer post in 30 days in r/macapps. Otherwise 1 in 14 days (**Assumed**) | [community] §1 and §9. Third-party readings, verified per community before use |
-| Promotional share | Of the account's posts and comments on that network in the last 30 days, the share that are promotional | At most 20% (**Assumed**). Under 25% on Lobsters, by its written rule. At most 40% for an account named after the product (`is_brand_account`), whose readers follow it for the product (**Assumed**) | [community] §10 |
+| Promotional share | Of the account's posts and comments on that network in the last 30 days (365 days on Lobsters, matching its written rule), the share that are promotional | At most 20% (**Assumed**). Under 25% on Lobsters, by its written rule. At most 40% for an account named after the product (`is_brand_account`), whose readers follow it for the product (**Assumed**) | [community] §10 |
 | Age and standing | The account's age against the place's gate, and its standing | No promotional task for an account that is `restricted`, that is under the place's stated gate, or that is under 30 days old where no gate is stated (**Assumed**) | [community] §2 and §3 |
 
 How the inputs are known. The account's own activity is read daily from the network's API or
@@ -405,13 +406,14 @@ research found it is asked for almost everywhere ([community] §10).
 
 The Rulebook check fails a draft without it. There is no setting that turns it off. The
 platform keeps one account per member per network. It never prepares text for a second
-account, for a friend, or in a customer's voice, and it never asks anyone to comment or vote.
+account, for a friend, or in a customer's voice, and on Hacker News it never asks anyone to
+comment or vote (on all venues it never asks for votes, upvotes, or stars).
 
 ### 5.7 Near duplicates
 
 | Question | Answer |
 |---|---|
-| What is compared | The new text, against every text the organization has placed or has waiting in any other community in the last 90 days, and against its other replies in the same community |
+| What is compared | The new text, against every text the organization has placed or has waiting in the last 180 days (`near_duplicate_placement_days: 180`, per [23-guardrail-catalog.md](23-guardrail-catalog.md) §9) |
 | How | Two measures: the similarity of meaning, through the model task `embed.text`, and the share of word sequences in common. Above 0.92 on the first or one half on the second, the check fails, and from 0.85 or 0.3 it warns (**Assumed**, tuned on cases; [23-guardrail-catalog.md](23-guardrail-catalog.md) §9) |
 | What may repeat | The facts, the link's target, and the disclosure phrase, which is left out of the comparison |
 | The person's own words | Checked the same way by "Check my text". The rule is the networks', and it does not care who typed |
@@ -528,8 +530,7 @@ Four more things are checked, and none of them is a gate of the launch:
 | The rulebook entry was verified in the last 14 days | The platform's own work for every launch (§5.12). A run reads the entry again ahead of the date, and it asks nothing of the person |
 
 **If the launch post is never made.** The task ends as `not_posted`, as any by-hand task
-does. The later posts of the same launch then become `held`, with that as the reason, and
-the supervisor plans around it in its next turn. It proposes a revision
+does. For non-by-hand launches, later posts of the same launch then become `held`, with that as the reason; for by-hand launches (`route = 'by_hand'`), later posts are not automatically held ([19-workflows.md](19-workflows.md) §16). The supervisor plans around it in its next turn. It proposes a revision
 ([21-state-machines.md](21-state-machines.md) §4): a new date for the launch post, or the
 later posts as posts of their own that do not lean on it. A revision that nobody answers is
 accepted after the organization's wait (D61, [28-running-alone.md](28-running-alone.md)
@@ -779,7 +780,7 @@ and one reply are written as that.
 
 | Screen | What it shows for this engine |
 |---|---|
-| `Opportunities` | The conversations the Listeners found, across the three products. A list with fit as a whole number from 0 to 100, and beside it freshness, place, route, text tier and kind, with filters. One opened: the post, why it fits with the quoted evidence, the risks (the account's standing, pacing), and two choices: queue a task, or dismiss and say why, so the Listener learns. A card on how each network is listened to (API, browser, feeds), the health of each listening source and what paid reads cost this month, from `venue.listen_get`. The one-sentence explanation of the score from §5.1 |
+| `Opportunities` | The conversations the Listeners found, across the three products. A list with fit as a whole number from 0 to 100, and beside it freshness, place, route, text tier and kind, with filters. One opened: the post, why it fits with the quoted evidence, the risks (the account's standing, pacing), and two choices: queue a task, or dismiss and say why, so the Listener learns. A card on how each network is listened to (API, browser, feeds), the health of each listening source (and what paid reads cost this month inside `ListeningTermsDialog`), from `venue.listen_get`. The one-sentence explanation of the score from §5.1 |
 | `ProductCommunities` | For one product, each community: fit, its rules in one line, route, text tier, the state and age of our account there, pacing used this week, last activity. A map of fit against openness to makers, drawn from `product_venues.fit` and `venues.self_promotion`. Conversations found this week, with a link to `Opportunities`. The promotional share of each account against its limit. For each community, whether posts there go out by themselves (the standing approval and its end date), wait for a yes, or are by hand and optional |
 | `Rulebook` | One row per place: network, how it is listened to, the route of an original post, the route of a reply, text tier, pacing, last verified, and the organization's override if it has one. On the four sites of §5.13, "Posts as you", on or off. The dated changes of §4.4 |
 | `VenueDetail` | One place, such as Hacker News. Its rules in short, with where they were read. The route for each action and why. The text tier and the rule it rests on. Pacing. What the account needs. What good looks like there and what gets removed. Last verified. The override an admin can set, with the plain warning. On the four sites of §5.13, the switch "Let the platform post here as me", with the place's own rule on automated or generated posts and what the account risks, shown before the confirmation. The standing approvals for this place, with their state. What we placed here before, and what became of each |

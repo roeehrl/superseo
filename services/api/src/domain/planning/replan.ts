@@ -5,6 +5,8 @@ import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { about, findProduct, mustBeInUse, type Product } from '../products/index.ts';
+import { zoneOf } from '../release/slots.ts';
+import { localTime } from '../release/zone.ts';
 import { budgetItWouldGet, startedBy } from '../runs/engine.ts';
 import { endedStates, readRequests } from '../runs/rows.ts';
 import { dataOf } from '../sources/index.ts';
@@ -63,6 +65,11 @@ async function itemToPlan(ctx: ReadContext, { product_id, item_id }: Asked): Pro
 
 /** A disputed item goes to the Planner with the person's reason, as after the dispute. */
 async function briefOf(ctx: ReadContext, productId: string, item: ItemRow | null) {
+  const today = localTime(ctx.now, await zoneOf(ctx.trx, ctx.orgId)).date;
+  const passed = dataOf(
+    await ctx.call('source.finding_list', { product_id: productId, results: ['pass'], limit: mostFindings }),
+  );
+  const passed_checks = [...new Set(passed.items.map(({ check }) => check))];
   if (item === null) {
     const { items } = dataOf(
       await ctx.call('source.finding_list', { product_id: productId, states: ['open'], limit: mostFindings }),
@@ -73,10 +80,12 @@ async function briefOf(ctx: ReadContext, productId: string, item: ItemRow | null
         source: address ?? 'no address',
         weight: severity,
       })),
+      passed_checks,
+      today,
     };
   }
   if (item.state === 'disputed') {
-    return { disputed: { item_id: item.id, reason: item.dispute_reason ?? '' } };
+    return { disputed: { item_id: item.id, reason: item.dispute_reason ?? '' }, passed_checks, today };
   }
   return {
     findings: [
@@ -86,6 +95,8 @@ async function briefOf(ctx: ReadContext, productId: string, item: ItemRow | null
         weight: 'asked by a person',
       },
     ],
+    passed_checks,
+    today,
   };
 }
 

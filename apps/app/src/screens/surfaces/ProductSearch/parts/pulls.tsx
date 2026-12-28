@@ -1,9 +1,10 @@
 /** Pull requests (with IndexNow), proposed plan items, and earned links. Chapter 18a section 10.1. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RouteMark, TierMark } from '@superseo/screens/records';
 import { Button, Card, Chip, Drawer, Empty, Facts, Link, Note, Row, Stack, Table, Text } from '@superseo/ui';
 import { useState } from 'react';
+import { toMetricWindow } from './shared.tsx';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('ProductSearch');
 
@@ -155,14 +156,20 @@ export function PullsAndPlanSection({
   productId,
   productKey,
   window,
+  range,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   window: string;
+  range: { readonly from: string; readonly to: string } | null;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productSearch.archived.about') : undefined;
+  const { clock } = useEngine();
   const go = useGo();
   const [openPr, setOpenPr] = useState<PullRequest | null>(null);
 
@@ -183,7 +190,7 @@ export function PullsAndPlanSection({
     'metric.earned_link_list',
     {
       product_id: productId,
-      window: window === '3m' || window === '16m' ? '28d' : (window as '28d'),
+      window: toMetricWindow(window, range, clock.now().getTime()),
       limit: 50,
     },
     { events: ['placement.*'] },
@@ -274,6 +281,8 @@ export function PullsAndPlanSection({
                             label={t('productSearch.prs.open_pr')}
                             name={t('productSearch.prs.open_pr_one', { title: row.title })}
                             size="small"
+                            disabled={isArchived}
+                            reason={archivedReason}
                             elsewhere
                             anchor={`pr-open-${row.draft_id}`}
                           />
@@ -333,6 +342,8 @@ export function PullsAndPlanSection({
                       label={t('productSearch.plan.add')}
                       name={t('productSearch.plan.add_one', { title: item.title })}
                       size="small"
+                      disabled={isArchived}
+                      reason={archivedReason}
                       elsewhere
                       anchor={`accept-plan-${item.id}`}
                     />
@@ -349,13 +360,13 @@ export function PullsAndPlanSection({
         title={t('productSearch.links.title')}
         note={
           links.beside !== null
-            ? t('productSearch.links.counts', {
+            ? `${t('productSearch.links.rule')} · ${t('productSearch.links.counts', {
                 sites: format.number(links.beside.counts.sites),
                 newSites: format.number(links.beside.counts.new_sites),
                 links: format.number(links.beside.counts.links),
                 mentions: format.number(links.beside.counts.mentions),
-              })
-            : undefined
+              })}`
+            : t('productSearch.links.rule')
         }
       >
         <ActAnswer act={updateLink} label={t('productSearch.links.not_ours')} />
@@ -413,6 +424,8 @@ export function PullsAndPlanSection({
                             : t('productSearch.links.not_ours_one', { url: row.from_url })
                         }
                         size="small"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         elsewhere
                         anchor={`link-toggle-${row.id}`}
                       />

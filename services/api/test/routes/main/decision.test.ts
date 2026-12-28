@@ -470,4 +470,48 @@ describe('a prompt set that was released by default', () => {
       operation: 'approval.give',
     });
   });
+
+  test('stays default_action wait when renewing a prompt set written by a coding agent', async () => {
+    const { product, set } = await released(app);
+    const login = await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+      const existing = await trx
+        .selectFrom('mcp_logins')
+        .select('id')
+        .where('org_id', '=', org_id)
+        .limit(1)
+        .executeTakeFirstOrThrow();
+      await trx
+        .updateTable('prompt_sets')
+        .set({ created_via_login_id: existing.id, ends_on: '2027-01-19' })
+        .where('id', '=', set.id)
+        .execute();
+      return existing.id;
+    });
+    const { createSweep } = await import('../../../src/domain/machines/sweep.ts');
+    const { api } = app.main;
+    const sweeper = createSweep({
+      app: api.database,
+      system: app.owner,
+      admin: api.database,
+      clock: app.clock,
+      ids: createTestIds(7_009),
+      jobs: api.ports.jobs,
+      machines: api.ports.machines,
+    });
+    await sweeper.run({ since: new Date(app.clock.now().getTime() - 60_000) });
+    const renewed = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('prompt_sets')
+        .select(['version', 'default_action', 'created_via_login_id'])
+        .where('product_id', '=', product.id)
+        .orderBy('version', 'desc')
+        .limit(1)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(renewed).toMatchObject({
+      version: set.version + 1,
+      default_action: 'wait',
+      created_via_login_id: login,
+    });
+  });
 });

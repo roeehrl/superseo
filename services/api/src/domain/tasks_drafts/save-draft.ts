@@ -294,16 +294,24 @@ export async function saveDraft(ctx: WriteContext, input: SaveInput): Promise<st
   if (draft === null) {
     await ctx.created({ table: 'drafts', id, state: 'drafting', product_id });
   } else {
-    await ctx.trx
-      .updateTable('drafts')
-      .set({
-        ...changed,
-        language,
-        fields: content.fields === null ? null : json(content.fields),
-      })
-      .where('org_id', '=', ctx.orgId)
-      .where('id', '=', id)
-      .execute();
+    const isBound = draft.state === 'waiting_approval' || draft.state === 'approved';
+    const patch = {
+      ...changed,
+      ...(isBound
+        ? {}
+        : {
+            language,
+            fields: content.fields === null ? null : json(content.fields),
+          }),
+    };
+    if (Object.keys(patch).length > 0) {
+      await ctx.trx
+        .updateTable('drafts')
+        .set(patch)
+        .where('org_id', '=', ctx.orgId)
+        .where('id', '=', id)
+        .execute();
+    }
     await moveDraft(ctx, draft);
   }
 

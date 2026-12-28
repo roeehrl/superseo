@@ -323,7 +323,7 @@ export function streamsOf(rows: Rows): Stream[] {
           ? moves.letPost(place.id, place.name)
           : moves.proposeStanding();
       stopped = held('waits_for_yes', move);
-    } else if (row.spent_micros > 0 && row.spent_micros >= row.budget_micros) {
+    } else if (row.spent_micros >= row.budget_micros) {
       stopped = held('budget_spent', moves.renewStanding(row.id), row.given_by);
     }
     const way: Way = {
@@ -595,6 +595,26 @@ export function streamsOf(rows: Rows): Stream[] {
         place: row === undefined ? null : row.label === '' ? providerName(row.provider) : row.label,
       },
       { ends, held: lost },
+    );
+  }
+
+  // Overdue running store experiments whose by-hand read task is still waiting stop listing changes (11 §318-322).
+  for (const exp of rows.overdue_experiments) {
+    if (!products.has(exp.product_id)) continue;
+    add(
+      {
+        product_id: exp.product_id,
+        work: 'listing_changes',
+        venue_id: exp.venue_id,
+        account_id: null,
+        mailbox_id: null,
+        of: exp.venue_id === null ? exp.store : undefined,
+        place: exp.venue_id === null ? exp.store : undefined,
+      },
+      {
+        ends: [],
+        held: held('decision_waits', moves.doTask(exp.task_id), exp.owner_id),
+      },
     );
   }
 

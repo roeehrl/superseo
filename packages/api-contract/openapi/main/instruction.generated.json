@@ -3983,7 +3983,7 @@
     "/v1/instruction/rollback": {
       "post": {
         "operationId": "instruction.rollback",
-        "summary": "Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`.",
+        "summary": "Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`. The organization layer needs an admin.",
         "tags": ["instruction"],
         "x-effect": "DANGER",
         "x-release": "confirm",

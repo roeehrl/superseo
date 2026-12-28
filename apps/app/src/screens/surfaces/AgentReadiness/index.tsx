@@ -162,6 +162,17 @@ function ReadinessView({ product }: { product: Product }) {
     { product_id: product.id, surface: 'answers', window: '28d', limit: 20 },
     { events: ['round.*'] },
   );
+  const resultWords = {
+    pass: 'agentReadiness.oss_checks.result.pass',
+    fail: 'agentReadiness.oss_checks.result.fail',
+    warn: 'agentReadiness.oss_checks.result.warn',
+    not_applicable: 'agentReadiness.oss_checks.result.not_applicable',
+    could_not_check: 'agentReadiness.oss_checks.result.could_not_check',
+  } as const;
+  const labelForResult = (result: string) =>
+    Object.hasOwn(resultWords, result) ? t(resultWords[result as keyof typeof resultWords]) : result;
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('agentReadiness.archived.about') : undefined;
   const share = useRead(
     'sample.share',
     { product_id: product.id, window: '28d', by: 'engine' },
@@ -171,6 +182,26 @@ function ReadinessView({ product }: { product: Product }) {
     'sample.share',
     { product_id: product.id, window: '28d', by: 'prompt' },
     { events: ['round.*'] },
+  );
+  const answersAudit = useRead(
+    'source.audit_get',
+    { product_id: product.id, engine: 'answers' },
+    { events: ['run.*'] },
+  );
+  const answersFindings = useReadPages(
+    'source.finding_list',
+    { product_id: product.id, engine: 'answers', limit: 50 },
+    { events: ['run.*'] },
+  );
+  const ossFindings = useReadPages(
+    'source.finding_list',
+    { product_id: product.id, engine: 'oss', limit: 50 },
+    { events: ['run.*'] },
+  );
+  const listings = useReadPages(
+    'venue.listing_list',
+    { product_id: product.id, limit: 50 },
+    { events: ['venue.*'] },
   );
 
   const finished = trials.items.filter((tr) => tr.state === 'finished');
@@ -200,6 +231,8 @@ function ReadinessView({ product }: { product: Product }) {
             <Button
               label={t('agentReadiness.run_test')}
               icon="refresh"
+              disabled={isArchived}
+              reason={archivedReason}
               kind="ink"
               onPress={() => setStartingTrial(true)}
               anchor="start-trial"
@@ -208,6 +241,11 @@ function ReadinessView({ product }: { product: Product }) {
         }
       />
       {told}
+      {isArchived ? (
+        <Note state="watch" title={t('agentReadiness.archived.title')} anchor="archived-readonly">
+          {t('agentReadiness.archived.about')}
+        </Note>
+      ) : null}
 
       <Row wrap gap={8} anchor="answers-subtabs">
         <Button
@@ -244,6 +282,8 @@ function ReadinessView({ product }: { product: Product }) {
             label={t('agentReadiness.paths.add')}
             icon="plus"
             size="small"
+            disabled={isArchived}
+            reason={archivedReason}
             onPress={() => setAddingPath(true)}
             anchor="add-install-path"
           />
@@ -510,7 +550,14 @@ function ReadinessView({ product }: { product: Product }) {
                                 base: format.number(item.base),
                               })}
                               share={ratio}
-                              value={item.base > 0 ? format.percent(ratio) : '—'}
+                              value={
+                                item.base > 0
+                                  ? t('agentReadiness.share.count_of_base', {
+                                      count: item.count,
+                                      base: format.number(item.base),
+                                    })
+                                  : '—'
+                              }
                               state="plain"
                             />
                             <Text size="small" tone="dim">
@@ -614,6 +661,173 @@ function ReadinessView({ product }: { product: Product }) {
             );
           })()}
         </Stack>
+      </Card>
+
+      <Card
+        level={2}
+        title={t('agentReadiness.answers_checks.title')}
+        note={
+          answersAudit.state === 'ready' && answersAudit.data.audit !== null
+            ? t('agentReadiness.answers_checks.counts', {
+                pass: answersAudit.data.audit.counts.pass,
+                warn: answersAudit.data.audit.counts.warn,
+                fail: answersAudit.data.audit.counts.fail,
+              })
+            : undefined
+        }
+        actions={
+          answersAudit.state === 'ready' && answersAudit.data.audit?.run_id ? (
+            <Button
+              label={t('agentReadiness.answers_checks.open_run')}
+              size="small"
+              kind="ghost"
+              href={go.to('RunDetail', { run: answersAudit.data.audit.run_id })}
+            />
+          ) : null
+        }
+      >
+        <ListReading
+          read={answersFindings}
+          empty={<Empty icon="check">{t('agentReadiness.answers_checks.empty')}</Empty>}
+        >
+          {(items) => (
+            <Stack gap={8}>
+              <Table
+                label={t('agentReadiness.answers_checks.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `answers-finding-${row.id}`}
+                columns={[
+                  {
+                    key: 'check',
+                    head: t('agentReadiness.oss_checks.col_check'),
+                    share: 1.4,
+                    cell: (row) => (
+                      <Text size="small" face="mono">
+                        {row.check}
+                      </Text>
+                    ),
+                  },
+                  {
+                    key: 'result',
+                    head: t('agentReadiness.oss_checks.col_result'),
+                    share: 0.8,
+                    cell: (row) => (
+                      <Chip state={row.result === 'pass' ? 'fair' : row.result === 'fail' ? 'foul' : 'watch'}>
+                        {labelForResult(row.result)}
+                      </Chip>
+                    ),
+                  },
+                  {
+                    key: 'what',
+                    head: t('agentReadiness.oss_checks.col_what'),
+                    share: 2.2,
+                    cell: (row) => row.what,
+                  },
+                ]}
+              />
+              {answersFindings.hasMore ? (
+                <Button
+                  label={t('agentReadiness.show_more')}
+                  onPress={answersFindings.more}
+                  anchor="answers-findings-more"
+                />
+              ) : null}
+            </Stack>
+          )}
+        </ListReading>
+      </Card>
+
+      <Card level={2} title={t('agentReadiness.oss_checks.title')}>
+        <ListReading
+          read={ossFindings}
+          empty={<Empty icon="check">{t('agentReadiness.oss_checks.empty')}</Empty>}
+        >
+          {(items) => (
+            <Stack gap={8}>
+              <Table
+                label={t('agentReadiness.oss_checks.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `oss-finding-${row.id}`}
+                columns={[
+                  {
+                    key: 'check',
+                    head: t('agentReadiness.oss_checks.col_check'),
+                    share: 1.4,
+                    cell: (row) => (
+                      <Text size="small" face="mono">
+                        {row.check}
+                      </Text>
+                    ),
+                  },
+                  {
+                    key: 'result',
+                    head: t('agentReadiness.oss_checks.col_result'),
+                    share: 0.8,
+                    cell: (row) => (
+                      <Chip state={row.result === 'pass' ? 'fair' : row.result === 'fail' ? 'foul' : 'watch'}>
+                        {labelForResult(row.result)}
+                      </Chip>
+                    ),
+                  },
+                  {
+                    key: 'what',
+                    head: t('agentReadiness.oss_checks.col_what'),
+                    share: 2.2,
+                    cell: (row) => row.what,
+                  },
+                ]}
+              />
+              {ossFindings.hasMore ? (
+                <Button
+                  label={t('agentReadiness.show_more')}
+                  onPress={ossFindings.more}
+                  anchor="oss-findings-more"
+                />
+              ) : null}
+            </Stack>
+          )}
+        </ListReading>
+      </Card>
+
+      <Card level={2} title={t('agentReadiness.listings.title')}>
+        <ListReading read={listings} empty={<Empty icon="list">{t('agentReadiness.listings.empty')}</Empty>}>
+          {(items) => (
+            <Stack gap={8}>
+              <Table
+                label={t('agentReadiness.listings.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `listing-${row.id}`}
+                columns={[
+                  {
+                    key: 'venue',
+                    head: t('agentReadiness.listings.col_name'),
+                    cell: (row) => row.venue.name,
+                  },
+                  {
+                    key: 'kind',
+                    head: t('agentReadiness.listings.col_kind'),
+                    cell: (row) => row.kind.replaceAll('_', ' '),
+                  },
+                  {
+                    key: 'state',
+                    head: t('agentReadiness.listings.col_state'),
+                    cell: (row) => <Chip state={row.state === 'listed' ? 'fair' : 'plain'}>{row.state}</Chip>,
+                  },
+                ]}
+              />
+              {listings.hasMore ? (
+                <Button
+                  label={t('agentReadiness.show_more')}
+                  onPress={listings.more}
+                  anchor="listings-more"
+                />
+              ) : null}
+            </Stack>
+          )}
+        </ListReading>
       </Card>
 
       <Card level={2} title={t('agentReadiness.prs.title')}>

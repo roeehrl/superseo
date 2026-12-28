@@ -135,7 +135,13 @@ export function usePageOf() {
         case 'handoff':
           return go.to('PhoneHandoff', { session: other.handoff.session_id });
         case 'question':
-          return go.to('Chats', {});
+          return go.to('Chats', {
+            ...(other.id ? { q: other.title } : {}),
+            ...('thread_id' in other && typeof other.thread_id === 'string'
+              ? { thread: other.thread_id }
+              : {}),
+            ...('agent_id' in other && typeof other.agent_id === 'string' ? { agent: other.agent_id } : {}),
+          });
         case 'gate':
           return null;
       }

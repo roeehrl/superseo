@@ -45,6 +45,10 @@ type Task = Awaited<ReturnType<typeof readTask>>;
 
 function actionOf(shape: Shape, kind: StandingKind | null): TextPayload['action'] {
   if (shape.route === 'pull_request') return 'pull_request';
+  if (shape.task?.kind === 'stores.store_event') return 'store_event';
+  if (shape.task?.kind === 'stores.featuring_nomination') return 'featuring_nomination';
+  if (shape.task?.kind === 'stores.custom_page') return 'custom_page';
+  if (shape.task?.kind === 'stores.listing_locale') return 'listing_change';
   if (kind === 'review_reply' || kind === 'listing_change' || kind === 'directory_form') return kind;
   return shape.draft.answers_url === null && kind !== 'reply_api' ? 'post' : 'reply';
 }
@@ -106,14 +110,35 @@ export async function buildTextPayload(ctx: ReadContext, wanted: Wanted): Promis
           .where('id', '=', wanted.account_id)
           .executeTakeFirst();
   const shape = { draft, task, place, route: wanted.route };
+  const action = actionOf(shape, standingKindOf(shape));
+  const record = recordOf(task);
+  let not_after: string | null | undefined;
+  let store_reply_text: string | null | undefined;
+  if (action === 'review_reply' && record?.kind === 'store_review') {
+    const review = await ctx.trx
+      .selectFrom('store_reviews')
+      .select(['store', 'written_at', 'changed_at', 'store_reply_text'])
+      .where('org_id', '=', ctx.orgId)
+      .where('id', '=', record.id)
+      .executeTakeFirst();
+    if (review !== undefined) {
+      store_reply_text = review.store_reply_text;
+      if (review.store === 'google_play') {
+        const base = review.changed_at ?? review.written_at;
+        if (base !== null) {
+          not_after = new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        }
+      }
+    }
+  }
   return {
-    action: actionOf(shape, standingKindOf(shape)),
+    action,
     draft_version_id: wanted.draft_version_id,
     venue: { id: place.id, network: place.network, community: place.community },
     account: account ?? null,
     route: wanted.route,
     answers_url: draft.answers_url,
-    record: recordOf(task),
+    record,
     language: version.language ?? draft.language,
     title: draft.title,
     text: version.body,
@@ -122,6 +147,8 @@ export async function buildTextPayload(ctx: ReadContext, wanted: Wanted): Promis
     link: await readLink(ctx, draft.link_id),
     images: await readImages(ctx, version.asset_ids),
     send_at: wanted.send_at,
+    ...(not_after !== undefined ? { not_after } : {}),
+    ...(store_reply_text !== undefined ? { store_reply_text } : {}),
   };
 }
 

@@ -22,19 +22,30 @@ tests:
       - { series: 'up{job="api", instance="a"}', values: '1x5 0x60' }
     promql_expr_test:
       - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
-      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
-      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing", level="page", says="The health check of api failed three times in 3 minutes. It also tests the database and Redis"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing", level="page", says="The health check of api failed three times in 3 minutes. It also tests the database and Redis"})', eval_time: 4m, exp_samples: [{ labels: '{}', value: 1 }] }
 
   - name: HealthCheckFailing
     interval: 30s
     input_series:
       - { series: 'up{job="admin-api", instance="a"}', values: '1x60' }
-      - { series: 'superseo_api_ready{job="admin-api", instance="a", part="database"}', values: '1x5 0x2 1x60' }
+      - { series: 'superseo_api_ready{job="admin-api", instance="a", part="database"}', values: '1x5 0x1 1x60' }
     promql_expr_test:
       - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 8m, exp_samples: [] }
+
+  - name: HealthCheckFailing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: '1x60' }
+      - { series: 'superseo_api_ready{job="api", instance="a", part="redis"}', values: '1x5 0 1 0 1 0 1x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing", level="page", says="The health check of api failed three times in 3 minutes. It also tests the database and Redis"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
 
   - name: RequestsFail
     interval: 30s

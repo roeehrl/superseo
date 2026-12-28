@@ -955,7 +955,7 @@ function handleSignIn(state: SiteState, req: SiteRequest, clock: Clock): SiteRes
         status: 401,
         body: renderOtpForm(
           'Check your email',
-          'We mailed a code to d***@codonic.example. The account has no source for a code.',
+          'We mailed a code to d***@codonic.example. Enter the code from your mailbox.',
           '/mailed',
           'Code',
           '<a href="https://mail.test/inbox">Open your inbox</a>',
@@ -967,7 +967,7 @@ function handleSignIn(state: SiteState, req: SiteRequest, clock: Clock): SiteRes
     return {
       body: renderOtpForm(
         'Check your email',
-        'We mailed a code to d***@codonic.example. The account has no source for a code.',
+        'We mailed a code to d***@codonic.example. Enter the code from your mailbox.',
         '/mailed',
         'Code',
         '<a href="https://mail.test/inbox">Open your inbox</a>',

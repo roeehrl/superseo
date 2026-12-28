@@ -10,7 +10,7 @@ import { isPromotional } from './promotional.ts';
 /** The route the place's entry allows for this act, after the organization's override and the switch. */
 export function routeOf(input: Pick<CheckInput, 'venue' | 'override' | 'draft'>): PostingRoute {
   const { venue, override, draft } = input;
-  if (override.autopost) return 'browser';
+  if (override.autopost && venue.verify_state !== 'unverified') return 'browser';
   const entry = draft.is_reply ? venue.reply_route : venue.post_route;
   const own = venue.verify_state === 'unverified' ? postingRoute(entry).unverified_as : entry;
   // An override changes the route of an entry whose rules are known. By hand is what stands until then.
@@ -349,7 +349,7 @@ export function checkRulebook(input: CheckInput) {
       : { note: 'The entry of this place is due to be read again.' }),
   };
   const promotes = isPromotional(input);
-  if (venue.self_promotion === 'banned' && (promotes || draft.kind === 'brief'))
+  if (venue.self_promotion === 'banned' && promotes)
     flags.push(flag('self_promotion_banned', '', `${venue.name} allows no self-promotion.`));
 
   const allowed = routeOf(input);

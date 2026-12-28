@@ -2,6 +2,7 @@
 import { ListReading, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { runwayEvents } from '@superseo/screens/records';
 import { PhonePage } from '@superseo/screens/shell';
 import { Card, Chip, Link, Note, ProductDot, productColor, Row, Stack, Text, useTheme } from '@superseo/ui';
 import { View } from 'react-native';
@@ -25,13 +26,7 @@ function PhoneStatus() {
   const { colors } = useTheme();
   const go = useGo();
   const agents = useRead('agent.list', {}, { events: ['run.*', 'pause.*', 'handoff.*'] });
-  const runway = useRead(
-    'queue.runway_get',
-    {},
-    {
-      events: ['runway.low', 'standing.*', 'approval.*', 'pause.*', 'connection.*', 'mailbox.*', 'handoff.*'],
-    },
-  );
+  const runway = useRead('queue.runway_get', {}, { events: runwayEvents });
   const standing = useReadPages(
     'standing.list',
     { states: ['active', 'paused', 'proposed'], limit: 200 },

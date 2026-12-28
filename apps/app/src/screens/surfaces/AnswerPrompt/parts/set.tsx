@@ -138,15 +138,18 @@ export function PromptSetSection({
   productKey,
   window,
   sort,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   window: string;
   sort: string;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('answerPrompt.archived.about') : undefined;
   const go = useGo();
   const [adding, setAdding] = useState(false);
 
@@ -190,6 +193,8 @@ export function PromptSetSection({
           label={t('answerPrompt.set.add_button')}
           icon="plus"
           size="small"
+          disabled={isArchived}
+          reason={archivedReason}
           onPress={() => setAdding(true)}
           anchor="add-prompt"
         />
@@ -219,6 +224,8 @@ export function PromptSetSection({
                           input={{ record_kind: 'prompt_set', record_id: current.id }}
                           label={t('answerPrompt.set.undo')}
                           size="small"
+                          disabled={isArchived}
+                          reason={archivedReason}
                           elsewhere
                           anchor="undo-set-release"
                         />
@@ -254,6 +261,8 @@ export function PromptSetSection({
                               label={t('answerPrompt.set.release', { version: next.version })}
                               size="small"
                               kind="ink"
+                              disabled={isArchived}
+                              reason={archivedReason}
                               elsewhere
                               anchor="release-set"
                             />
@@ -383,6 +392,8 @@ export function PromptSetSection({
                           label={t('answerPrompt.set.retire')}
                           name={t('answerPrompt.set.retire_one', { text: row.text })}
                           size="small"
+                          disabled={isArchived}
+                          reason={archivedReason}
                           elsewhere
                           anchor={`retire-prompt-${row.id}`}
                         />

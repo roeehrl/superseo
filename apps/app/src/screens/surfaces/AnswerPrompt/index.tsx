@@ -1,7 +1,7 @@
 /** Prompts list and single prompt detail: `/p/:product/answers/prompts[/:prompt]`. Chapter 18a §10.3. */
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
-import { Button, Grow, PageHead, Row, Segments, Stack } from '@superseo/ui';
+import { Button, Grow, Note, PageHead, Row, Segments, Stack } from '@superseo/ui';
 import { PromptDetail } from './parts/detail.tsx';
 import { PromptSetSection } from './parts/set.tsx';
 import { OfProduct, useTold } from './parts/shared.tsx';
@@ -29,6 +29,7 @@ function PromptView({ product }: { product: Product }) {
   const go = useGo();
   const [told, tell] = useTold();
 
+  const isArchived = product.state === 'archived';
   const promptId = params.prompt;
   const window = params.window;
   const sort = params.sort ?? 'most_to_gain';
@@ -62,6 +63,11 @@ function PromptView({ product }: { product: Product }) {
         }
       />
       {told}
+      {isArchived ? (
+        <Note state="watch" title={t('answerPrompt.archived.title')} anchor="archived-readonly">
+          {t('answerPrompt.archived.about')}
+        </Note>
+      ) : null}
 
       <Row wrap gap={8} anchor="answers-subtabs">
         <Button
@@ -114,6 +120,7 @@ function PromptView({ product }: { product: Product }) {
           productKey={product.key}
           promptId={promptId}
           window={window}
+          isArchived={isArchived}
           onDone={tell}
         />
       ) : null}
@@ -123,6 +130,7 @@ function PromptView({ product }: { product: Product }) {
         productKey={product.key}
         window={window}
         sort={sort}
+        isArchived={isArchived}
         onDone={tell}
       />
     </Stack>

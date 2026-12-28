@@ -10,7 +10,6 @@ import {
   Field,
   List,
   ListRow,
-  Note,
   Row,
   Stack,
   Text,
@@ -191,7 +190,6 @@ export function OpenSessionCard({ session }: { session: ViewAsSession }) {
   const { t, format } = useWords();
   const go = useGo();
   const end = useAct('support.view_as_end', { refresh });
-  const roleLabel = t(mainRoleWords[session.reads_as.role]);
   const remainingMs = useRemainingMs(session.ends_at);
   const totalSeconds = Math.ceil(remainingMs / 1000);
   const isExpired = remainingMs <= 0;
@@ -206,26 +204,6 @@ export function OpenSessionCard({ session }: { session: ViewAsSession }) {
 
   return (
     <Stack gap={16}>
-      <Note
-        state={isExpired ? 'plain' : session.writing === null ? 'magenta' : 'watch'}
-        title={`${t('adminSupport.open.banner_title')} · ${
-          isExpired
-            ? t('adminSupport.open.expired')
-            : session.writing === null
-              ? t('adminSupport.open.banner_read_only')
-              : t('adminSupport.open.banner_writes')
-        }`}
-        anchor={`banner-${session.id}`}
-      >
-        <Col gap={4}>
-          <Text size="small">
-            {t('adminSupport.open.banner_body', { org: session.organization.name, role: roleLabel })}
-          </Text>
-          <Text size="small" tone="dim">
-            {t('adminSupport.open.banner_note')}
-          </Text>
-        </Col>
-      </Note>
       <Card
         title={t('adminSupport.open.title')}
         note={`${t('adminSupport.open.started_at', {

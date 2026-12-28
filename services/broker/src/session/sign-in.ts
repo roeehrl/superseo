@@ -156,12 +156,12 @@ async function typeName(desk: Desk, ref: NodeRef, name: string): Promise<void> {
 async function fillCode(desk: Desk): Promise<HandOff | null> {
   const { open, page, link, clock, tabs, vault } = desk;
   const { session_id } = open;
-  let asked_at = clock.now().toISOString();
-  let before: string | null = null;
+  const asked_at = clock.now().toISOString();
+  const triedSources = new Set<'authenticator' | 'mailbox_rule'>();
   for (let tries = 0; ; tries += 1) {
     const { origin } = page;
     const refused = (reason: HandOff['reason']) => handOff(reason, detailOfWall('code', page.host), origin);
-    if (tries > sessionLimits.code_tries_most) return refused('code_refused');
+    if (tries >= sessionLimits.code_tries_most) return refused('code_refused');
     const asks_for = await page.asksFor();
     let from = await link.ask('code_source', { session_id, origin, asks_for, asked_at, tries });
     while (from.from === 'wait') {
@@ -175,6 +175,9 @@ async function fillCode(desk: Desk): Promise<HandOff | null> {
     }
     if (from.from === 'nobody') return refused(from.reason);
     const source = from.from === 'authenticator' ? 'authenticator' : 'mailbox_rule';
+    // 19 section 10: a refused code is never tried a second time from the same source.
+    if (triedSources.has(source)) return refused('code_refused');
+    triedSources.add(source);
     let code: string;
     if (from.from === 'mailbox') {
       // It is good for the site of the account alone, and another page may ask in the same words.
@@ -187,16 +190,9 @@ async function fillCode(desk: Desk): Promise<HandOff | null> {
       const said = await link.ask('secret_use', { session_id, vault_entry_id, origin });
       if (!said.may) return refused('code_without_source');
       const secret = readAuthenticatorSecret(await entry.open());
-      let now = authenticatorCode(secret, clock.now());
-      if (now.code === before) {
-        // The site takes each code once. The next one comes with the next half minute.
-        await clock.wait(now.changes_at.getTime() - clock.now().getTime(), desk.signal());
-        now = authenticatorCode(secret, clock.now());
-      }
-      code = now.code;
+      code = authenticatorCode(secret, clock.now()).code;
     }
     desk.gate();
-    before = code;
     const typed = await desk.unseen('code', async () => {
       const field = await codeField(desk);
       if (field === null || page.origin !== origin || field.origin !== origin) return false;
@@ -224,7 +220,6 @@ async function fillCode(desk: Desk): Promise<HandOff | null> {
       outcome: 'failed',
       reason: 'The page did not take the code',
     });
-    if (source === 'mailbox_rule') asked_at = clock.now().toISOString();
   }
 }
 

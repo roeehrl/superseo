@@ -163,7 +163,8 @@ describe('PhonePostByHand', () => {
     expect(page.getByTestId('brief-points').textContent).toContain('Yes, with pressure.');
     expect(page.getByTestId('rules').textContent).toContain('State that you make Pad.');
     expect(page.getByTestId('open-venue').getAttribute('href')).toBe(`/rulebook/${venueId}`);
-    expect(page.getByTestId('open-brief').getAttribute('href')).toBe(`/briefs/${draftId}`);
+    expect(page.queryByTestId('open-brief')).toBeNull();
+    expect(page.getAllByText(/wider screen/).length).toBeGreaterThan(0);
     expect(page.getByTestId('tagged-link').textContent).toContain('codonic.dev/pad?via=r-ipad-0112');
   });
 

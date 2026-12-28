@@ -2,6 +2,7 @@
 import { FaultNote, RefusalNote } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { WentOutByItself } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import { Link, Note, Row, Stack, Text } from '@superseo/ui';
 import { type Draft, newestOf, shortPrint, type Version, waitingOf } from './draft.ts';
@@ -74,6 +75,7 @@ function GoneOut({ draft, requests }: { draft: Draft; requests: Requests }) {
   const request = requests.items.find(({ state }) => state === 'used' || state === 'approved');
   const own = draft.requests.find(({ state }) => state === 'used' || state === 'approved');
   const standing = request?.standing_approval?.id ?? own?.standing_approval_id ?? null;
+  const standingSentence = request?.standing_approval?.sentence ?? null;
   const leaves = request?.leaves_at ?? own?.leaves_at ?? null;
   const isSent = draft.state === 'sent';
   const title =
@@ -87,7 +89,11 @@ function GoneOut({ draft, requests }: { draft: Draft; requests: Requests }) {
         {isSent || leaves === null ? null : (
           <Text>{t('draft.state.leaves', { at: format.dateTime(leaves) })}</Text>
         )}
-        {standing === null ? null : <Text>{t('draft.state.under')}</Text>}
+        {standing === null ? null : standingSentence !== null ? (
+          <WentOutByItself standing={{ id: standing, name: standingSentence }} />
+        ) : (
+          <Text>{t('draft.state.under')}</Text>
+        )}
         {request?.placement == null && own === undefined && standing === null ? null : (
           <Row wrap gap={12}>
             {request?.placement == null ? null : (

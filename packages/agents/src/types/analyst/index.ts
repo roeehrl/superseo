@@ -14,7 +14,18 @@ const insightSchema = z.strictObject({
   key: z.string().min(1),
   campaign_id: idSchema.nullable(),
   surface: engineKeySchema,
-  kind: z.enum(['change', 'no_change', 'mechanism', 'test', 'missing_number']),
+  kind: z.enum([
+    'change',
+    'no_change',
+    'mechanism',
+    'test',
+    'missing_number',
+    'answer_gap',
+    'answer_moved',
+    'described_wrong',
+    'source_lost',
+    'engine_changed',
+  ]),
   /** A number stands in it as a slot, such as {now}. No text of an insight holds a digit of its own. */
   sentence: words,
   /** The slots of the sentence, the mechanism, the reason and the other explanations. */
@@ -245,11 +256,12 @@ export default defineAgentType({
     };
   },
   phases: () => [
-    { task: 'analyst.read', result: 'read', start: 'Say what the numbers show.' },
+    { task: 'analyst.read', result: 'read', start: 'Say what the numbers show.', mayShadow: true },
     {
       task: 'analyst.revise',
       tools: 'none',
       result: 'revise',
+      mayShadow: true,
       start:
         'Now propose what should change, resting only on those insights. Return empty lists where nothing should.',
     },
@@ -288,14 +300,18 @@ export default defineAgentType({
         const isBased = ({ insights: keys }: { insights: readonly string[] }) =>
           keys.every((key) => ids.has(key));
         for (const { insights: keys, how_undone, reasoning, ...revision } of revisions.filter(isBased)) {
-          await kit.call('revision.propose', {
-            product_id: productId,
-            run_id: runId,
-            reading_id,
-            insight_ids: idsOf(keys),
-            reasoning: `${reasoning}\n\n${how_undone}`,
-            ...revision,
-          });
+          await kit.call(
+            'revision.propose',
+            {
+              product_id: productId,
+              run_id: runId,
+              reading_id,
+              insight_ids: idsOf(keys),
+              reasoning: `${reasoning}\n\n${how_undone}`,
+              ...revision,
+            },
+            { mayRefuse: true },
+          );
         }
         for (const { insights: keys, prediction, ...lesson } of lessons.filter(isBased)) {
           await kit.call('lesson.propose', {

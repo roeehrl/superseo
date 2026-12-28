@@ -272,6 +272,8 @@ const productOf = (name: string, id: string): Product => ({
   state_changed_at: now,
   onboarding: null,
   paused: false,
+  paused_by: null,
+  paused_at: null,
   waits: { tasks: 0, approvals: 0, handoffs: 0, questions: 0, decisions: 0, total: 0 },
   created_at: now,
 });

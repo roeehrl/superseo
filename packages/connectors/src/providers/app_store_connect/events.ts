@@ -342,7 +342,7 @@ const nominateArgs = z.strictObject({
   /** Three letters each. Left out: everywhere the app is offered. */
   territories: z.array(z.string().regex(/^[A-Z]{3}$/)).optional(),
   /** Addresses with more for the editors, such as a film or a build to try. */
-  materials: z.array(z.url()).max(10).optional(),
+  materials: z.array(z.url()).max(5).optional(),
   notes: z.string().trim().min(1).max(500).optional(),
   event_ids: z.array(recordId).optional(),
   is_first_in_some_markets: z.boolean().default(false),

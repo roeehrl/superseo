@@ -9,6 +9,7 @@
   "surface": "stores",
   "product_types": ["store_app"],
   "also_for": [],
+  "not_for": ["launched"],
   "needs": [],
   "phase": "before_launch",
   "route": "by_hand",

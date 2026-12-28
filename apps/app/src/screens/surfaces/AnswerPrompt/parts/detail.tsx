@@ -11,7 +11,9 @@ const { useRead, useReadPages, useAct, useGo } = screenHooks('AnswerPrompt');
 
 type SampleState = DataOf<'main', 'sample.list'>['items'][number]['state'];
 type CitedSourceKind = DataOf<'main', 'sample.source_list'>['items'][number]['kind'];
-type MentionStance = DataOf<'main', 'sample.get'>['mentions'][number]['stance'];
+type Mention = DataOf<'main', 'sample.get'>['mentions'][number];
+type MentionStance = Mention['stance'];
+type MentionDescribed = NonNullable<Mention['described']>;
 
 const sampleStateWords = {
   planned: 'answerPrompt.sample_state.planned',
@@ -40,6 +42,14 @@ const stanceWords = {
   in_passing: 'answerPrompt.answers.stance_in_passing',
   advised_against: 'answerPrompt.answers.stance_advised_against',
 } as const satisfies Record<MentionStance, string>;
+
+const describedWords = {
+  accurate: 'answerPrompt.answers.described_accurate',
+  incomplete: 'answerPrompt.answers.described_incomplete',
+  outdated: 'answerPrompt.answers.described_outdated',
+  wrong: 'answerPrompt.answers.described_wrong',
+  mixed_up: 'answerPrompt.answers.described_mixed_up',
+} as const satisfies Record<MentionDescribed, string>;
 
 function AllAnswersDrawer({ promptId, onClose }: { promptId: string; onClose: () => void }) {
   const { t, format } = useWords();
@@ -93,14 +103,29 @@ function AllAnswersDrawer({ promptId, onClose }: { promptId: string; onClose: ()
   );
 }
 
-function SampleCard({ sampleId }: { sampleId: string }) {
+function SampleCard({
+  sampleId,
+  isArchived,
+  archivedReason,
+  onDone,
+}: {
+  sampleId: string;
+  isArchived: boolean;
+  archivedReason: string | undefined;
+  onDone: (says: string) => void;
+}) {
   const { t, format } = useWords();
   const sample = useRead('sample.get', { sample_id: sampleId }, { events: ['round.*'] });
+  const setVerdict = useAct('sample.verdict_set', {
+    refresh: ['sample.get', 'sample.prompt_get', 'sample.list', 'sample.share'],
+    onDone: () => onDone(t('answerPrompt.answers.verdict_saved')),
+  });
   return (
     <Card level={3} anchor={`answer-${sampleId}`} label={t('answerPrompt.answers.title')}>
       <Reading read={sample}>
         {(data) => {
           const text = sample.outside.find((o) => o.source === `sample:${data.sample.id}`);
+          const answer = data.sample.answer;
           return (
             <Stack gap={8}>
               <Row wrap gap={8}>
@@ -110,27 +135,90 @@ function SampleCard({ sampleId }: { sampleId: string }) {
                     {format.dateTime(data.sample.asked_at)}
                   </Text>
                 ) : null}
-                {data.sample.answer?.is_extra ? (
-                  <Chip state="watch">{t('answerPrompt.grid.extra')}</Chip>
+                {answer?.is_extra ? <Chip state="watch">{t('answerPrompt.grid.extra')}</Chip> : null}
+                {answer?.named_by === 'person' ? (
+                  <Chip state="sea">{t('answerPrompt.answers.verdict_by_person')}</Chip>
                 ) : null}
                 <Text size="small" tone="dim">
                   {t('answerPrompt.answers.sources_count', { count: data.sources.length })}
                 </Text>
               </Row>
+              {answer !== null ? (
+                <Row wrap gap={6} align="center">
+                  <Text size="small" tone="dim">
+                    {t('answerPrompt.answers.verdict_label')}
+                  </Text>
+                  <ActButton
+                    act={setVerdict}
+                    input={{ sample_id: data.sample.id, named: true, named_first: true }}
+                    label={t('answerPrompt.grid.cell_named_first')}
+                    size="small"
+                    kind={answer.named_first === true ? 'ink' : 'ghost'}
+                    disabled={isArchived}
+                    reason={archivedReason}
+                    elsewhere
+                    anchor={`verdict-first-${data.sample.id}`}
+                  />
+                  <ActButton
+                    act={setVerdict}
+                    input={{ sample_id: data.sample.id, named: true, named_first: false }}
+                    label={t('answerPrompt.grid.cell_named')}
+                    size="small"
+                    kind={answer.named === true && answer.named_first !== true ? 'ink' : 'ghost'}
+                    disabled={isArchived}
+                    reason={archivedReason}
+                    elsewhere
+                    anchor={`verdict-named-${data.sample.id}`}
+                  />
+                  <ActButton
+                    act={setVerdict}
+                    input={{ sample_id: data.sample.id, named: false, named_first: false }}
+                    label={t('answerPrompt.grid.cell_absent')}
+                    size="small"
+                    kind={answer.named === false ? 'ink' : 'ghost'}
+                    disabled={isArchived}
+                    reason={archivedReason}
+                    elsewhere
+                    anchor={`verdict-absent-${data.sample.id}`}
+                  />
+                </Row>
+              ) : null}
+              <ActAnswer act={setVerdict} label={t('answerPrompt.answers.verdict_label')} />
               {data.mentions.length > 0 ? (
                 <Stack gap={4}>
                   <Text size="small" weight={600}>
                     {t('answerPrompt.answers.mentions', { count: data.mentions.length })}
                   </Text>
                   <Row wrap gap={6}>
-                    {data.mentions.map((mention) => (
-                      <Chip
-                        key={mention.id}
-                        state={mention.is_ours ? 'fair' : mention.is_competitor ? 'watch' : 'plain'}
-                      >
-                        {`${mention.order}. ${mention.name} · ${t(stanceWords[mention.stance])}`}
-                      </Chip>
-                    ))}
+                    {data.mentions.map((mention) => {
+                      const quote =
+                        'quote' in mention && typeof mention.quote === 'string' && mention.quote.trim() !== ''
+                          ? mention.quote.trim()
+                          : null;
+                      const parts = [
+                        `${mention.order}. ${mention.name}`,
+                        t(stanceWords[mention.stance]),
+                        ...(mention.described !== null ? [t(describedWords[mention.described])] : []),
+                      ];
+                      return (
+                        <Stack key={mention.id} gap={2}>
+                          <Chip state={mention.is_ours ? 'fair' : mention.is_competitor ? 'watch' : 'plain'}>
+                            {parts.join(' · ')}
+                          </Chip>
+                          {quote !== null ? (
+                            <Outside
+                              text={{
+                                from: text?.from ?? data.sample.engine_name,
+                                source: text?.source ?? `sample:${data.sample.id}`,
+                                read_at: text?.read_at ?? data.sample.asked_at ?? '',
+                                text: quote,
+                              }}
+                              short
+                            />
+                          ) : null}
+                        </Stack>
+                      );
+                    })}
                   </Row>
                 </Stack>
               ) : null}
@@ -158,15 +246,18 @@ export function PromptDetail({
   productKey,
   promptId,
   window,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   promptId: string;
   window: string;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('answerPrompt.archived.about') : undefined;
   const { width } = useTheme();
   const go = useGo();
   const [showAll, setShowAll] = useState(false);
@@ -223,6 +314,8 @@ export function PromptDetail({
                       })}
                       size="small"
                       kind="ink"
+                      disabled={isArchived}
+                      reason={archivedReason}
                       elsewhere
                       anchor="rerun-prompt"
                     />
@@ -337,7 +430,12 @@ export function PromptDetail({
                     >
                       {sampleIds.map((id) => (
                         <View key={id} style={{ flex: 1, minWidth: 0 }}>
-                          <SampleCard sampleId={id} />
+                          <SampleCard
+                            sampleId={id}
+                            isArchived={isArchived}
+                            archivedReason={archivedReason}
+                            onDone={onDone}
+                          />
                         </View>
                       ))}
                     </View>

@@ -271,8 +271,16 @@ export function mostSure(claim: Claim, marks: readonly Marked[]): { level: Confi
   if (kind === 'test' && experiments && !isCompared && told.every(({ surface }) => surface === 'stores')) {
     return { level: 'measured', why: 'A test that was read on its date is measured' };
   }
-  // The difference between the same prompts in both windows is the paired one.
-  if (told.length > 0 && told.every((value) => isOfAnswers(value.metric) && isMove(value))) {
+  // Only a pooled multi-need answer difference whose bootstrap range leaves out zero is measured.
+  const isPooledAnswerMove = (value: Value): boolean =>
+    isOfAnswers(value.metric) &&
+    isMove(value) &&
+    value.dimensions.prompt === undefined &&
+    value.value !== null &&
+    value.state !== 'under_floor' &&
+    value.difference_low !== null &&
+    value.difference_high !== null;
+  if (told.length > 0 && told.every(isPooledAnswerMove)) {
     return { level: 'measured', why: 'A paired difference whose range leaves out zero is measured' };
   }
   if (!values.some(isShown) && !checks && !experiments) {
@@ -285,7 +293,21 @@ export function mostSure(claim: Claim, marks: readonly Marked[]): { level: Confi
       why: 'It rests on one source, or its sources do not move the same way in the same window',
     };
   }
-  const event = marks.find((mark) => isOutsideEvent(mark.kind));
+  const toldSubjects = new Set(
+    told.flatMap(({ dimensions }) => things.flatMap((thing) => dimensions[thing] ?? [])),
+  );
+  const toldMetrics = new Set(told.map(({ metric }) => metric));
+  const toldSurfaces = new Set(told.map(({ surface }) => surface));
+  const event = marks.find(
+    (mark) =>
+      isOutsideEvent(mark.kind) &&
+      mark.starts_on <= agreed.window.to &&
+      (mark.ends_on ?? mark.starts_on) >= agreed.window.from &&
+      (mark.subject === '' ||
+        toldSubjects.has(mark.subject) ||
+        toldMetrics.has(mark.subject) ||
+        toldSurfaces.has(mark.subject)),
+  );
   if (event !== undefined) {
     return { level: 'possible', why: `An outside event is marked in the window: ${event.kind}` };
   }

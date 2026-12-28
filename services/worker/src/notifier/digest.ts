@@ -128,7 +128,8 @@ async function collect(
 
   const open = await openFor(trx, words, person.membership_id);
   const news = await newsFor(trx, words, person.membership_id, week, now);
-  const { outs, held } = await leftUnderStanding(trx, since, now);
+  const linkedin = await linkedinChecksFor(trx, words, now);
+  const { outs, items, held } = await leftUnderStanding(trx, since, now);
   const organization = await find(trx, 'organizations', orgId);
   if (organization === undefined) throw new Error('The organization is gone');
   const products = await trx
@@ -163,9 +164,10 @@ async function collect(
       })),
       waiting: open.lines,
       went_out: outs,
+      went_out_items: items,
       held,
       decided: news.decided,
-      info: news.info,
+      info: [...news.info, ...linkedin],
       review,
     },
     told: [...open.ids, ...news.ids],
@@ -289,12 +291,38 @@ async function newsFor(
   return { decided, info, ids: notices.map(({ id }) => id) };
 }
 
-/** What left under a standing approval, by place, and what was held for a person instead, and why. */
+/** For 3 days after a LinkedIn post, ask the person to check comments and paste a comment URL (13 §5.10). */
+async function linkedinChecksFor(trx: Trx, words: Words, now: Date): Promise<readonly DigestLine[]> {
+  const since = new Date(now.getTime() - 3 * day);
+  const { rows } = await sql<{ id: string; venue_name: string }>`
+    select p.id, v.name as venue_name
+    from placements p
+    join venues v on v.id = p.venue_id
+    left join products pr on pr.org_id = p.org_id and pr.id = p.product_id
+    where v.network = 'linkedin'
+      and p.state in ('recorded', 'live')
+      and p.posted_at > ${since}
+      and p.posted_at <= ${now}
+      and coalesce(pr.state, '') <> 'archived'
+    order by p.posted_at desc, p.id
+  `.execute(trx);
+  return rows.map((row) => ({
+    title: noticeWords(words, 'linkedin.comments_check', 'line', { title: row.venue_name }),
+    detail: noticeWords(words, 'linkedin.comments_check', 'why', {}),
+    page: { name: 'Placements', params: { placement: row.id } },
+  }));
+}
+
+/** What left under a standing approval, by place plus individual items with links, and what was held instead. */
 async function leftUnderStanding(
   trx: Trx,
   since: Date,
   now: Date,
-): Promise<{ outs: DigestFacts['went_out']; held: DigestFacts['held'] }> {
+): Promise<{
+  outs: DigestFacts['went_out'];
+  items: NonNullable<DigestFacts['went_out_items']>;
+  held: DigestFacts['held'];
+}> {
   const { rows: outs } = await sql<{ count: number; place: string }>`
     select count(*)::integer as count,
       concat_ws(' · ', p.name, coalesce(v.name, m.address::text, a.handle)) as place
@@ -305,13 +333,43 @@ async function leftUnderStanding(
     left join accounts a on a.org_id = r.org_id and a.id = r.account_id
     where r.kind = 'standing' and r.used_at > ${since} and r.used_at <= ${now}
     group by 2 order by 1 desc, 2`.execute(trx);
+  const { rows: released } = await sql<{
+    id: string;
+    operation: string;
+    draft_title: string | null;
+    task_title: string | null;
+    place: string;
+  }>`
+    select r.id, r.operation,
+      d.title as draft_title,
+      t.title as task_title,
+      concat_ws(' · ', p.name, coalesce(v.name, m.address::text, a.handle)) as place
+    from approvals r
+    left join products p on p.org_id = r.org_id and p.id = r.product_id
+    left join venues v on v.id = r.venue_id
+    left join mailboxes m on m.org_id = r.org_id and m.id = r.mailbox_id
+    left join accounts a on a.org_id = r.org_id and a.id = r.account_id
+    left join draft_versions dv on dv.org_id = r.org_id and dv.id = r.draft_version_id
+    left join drafts d on d.org_id = dv.org_id and d.id = dv.draft_id
+    left join tasks t on t.org_id = r.org_id and t.id = r.task_id
+    where r.kind = 'standing' and r.used_at > ${since} and r.used_at <= ${now}
+    order by r.used_at desc, r.id desc`.execute(trx);
+  const items: DigestLine[] = released.map((row) => {
+    const fallback = (row.operation.split('.').at(-1) ?? row.operation).replaceAll('_', ' ');
+    const title = oneLine(row.draft_title?.trim() || row.task_title?.trim() || fallback);
+    return {
+      title,
+      ...(row.place === '' ? {} : { detail: row.place }),
+      page: { name: 'ApprovalDetail', params: { approval: row.id } },
+    };
+  });
   const { rows: held } = await sql<{ by_check: number; by_reader: number }>`
     select count(*) filter (where waits_because = 'check')::integer as by_check,
       count(*) filter (where waits_because = 'second_reader')::integer as by_reader
     from approvals where held_under_id is not null and created_at > ${since} and created_at <= ${now}`.execute(
     trx,
   );
-  return { outs, held: held[0] ?? { by_check: 0, by_reader: 0 } };
+  return { outs, items, held: held[0] ?? { by_check: 0, by_reader: 0 } };
 }
 
 async function reviewCounts(

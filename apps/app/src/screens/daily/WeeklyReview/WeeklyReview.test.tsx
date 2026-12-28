@@ -208,11 +208,14 @@ const week: Week = sample('weekly.get', {
     ...spent,
     held_by_a_check: 1,
     held_by_the_second_reader: 1,
+    held_by_writer: 0,
+    request_wait_hours: null,
     complaints: 0,
     account_warnings: 1,
     spent_micros: 520_000,
     budget_cents: 300,
     by_standing: [{ standing_approval: standing, ...spent }],
+    lessons_applied: [],
     days,
   },
   held: [
@@ -344,7 +347,7 @@ conformsToList('WeeklyReview', { answers });
 describe('the page', () => {
   it('has the seven parts in the order of the chapter', async () => {
     const drawn = await draw();
-    expect(title()).toBe('9 things went out by themselves. One decision was made without you.');
+    expect(title()).toBe('Runs alone until Mon 1 Feb');
     const headings = page.getAllByRole('heading', { level: 2 }).map((one) => one.textContent);
     const inOrder = [
       'What went out by itself',
@@ -413,7 +416,7 @@ describe('the page', () => {
     const drawn = await draw();
     const did = part('how-it-did');
     expect(did.getByText('8 still up')).not.toBeNull();
-    expect(did.getByText('1 by a check, 1 by the second reader')).not.toBeNull();
+    expect(did.getByText('1 by a check, 1 by the second reader, 0 by a writer')).not.toBeNull();
     expect(did.getByText('$0.52')).not.toBeNull();
     expect(did.getByText('41')).not.toBeNull();
     expect(page.getByTestId('how-it-did').textContent).not.toContain('%');
@@ -708,7 +711,7 @@ describe('what a person does', () => {
 describe('the states', () => {
   it('waits with its own title and no zero', async () => {
     await draw({ 'weekly.get': stuck });
-    expect(title()).toBe('Weekly review');
+    expect(title()).toBe('Runs alone until Mon 1 Feb');
     expect(page.queryByTestId('went-out')).toBeNull();
   });
 
@@ -725,7 +728,7 @@ describe('the states', () => {
         }),
       ),
     });
-    expect(title()).toBe('Nothing went out by itself.');
+    expect(title()).toBe('Runs alone until Mon 1 Feb');
     expect(page.getByText('No standing approval works yet.')).not.toBeNull();
     expect(page.getByRole('link', { name: 'Read what is proposed' }).getAttribute('href')).toBe(
       '/standing?state=proposed',

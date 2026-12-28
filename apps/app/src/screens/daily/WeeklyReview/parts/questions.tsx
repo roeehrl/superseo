@@ -1,4 +1,5 @@
 /** 5. The open questions about facts, with the drafts that went on without the claim. */
+import { stateWord } from '@superseo/i18n';
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import {
@@ -146,10 +147,13 @@ function One({ one, onDone }: { one: Question; onDone: () => void }) {
 }
 
 export function Questions({ week }: { week: Week }) {
-  const { t } = useWords();
+  const { t, format, locale } = useWords();
   // The question goes with its answer, so what was done is said here.
   const [isAnswered, setAnswered] = useState(false);
   const those = week.questions.filter((one): one is Question => one.what === 'question');
+  const outsideLessons = week.outside_lessons;
+  const rollbackTasks = week.rollback_tasks;
+  const isEmpty = those.length === 0 && outsideLessons.length === 0 && rollbackTasks.length === 0;
   const title = t('weeklyReview.questions.title');
   return (
     <Stack gap={12}>
@@ -157,19 +161,60 @@ export function Questions({ week }: { week: Week }) {
       <Announce>
         {isAnswered ? <Text weight={600}>{t('weeklyReview.questions.answered')}</Text> : null}
       </Announce>
-      {those.length === 0 ? (
+      {isEmpty ? (
         <Card label={title}>
           <Empty icon="check">{t('weeklyReview.questions.none')}</Empty>
         </Card>
       ) : (
-        <>
-          <Text tone="dim">{t('weeklyReview.questions.about')}</Text>
-          <Cols min={340}>
-            {those.map((one) => (
-              <One key={one.id} one={one} onDone={() => setAnswered(true)} />
-            ))}
-          </Cols>
-        </>
+        <Stack gap={12}>
+          {those.length === 0 ? null : (
+            <>
+              <Text tone="dim">{t('weeklyReview.questions.about')}</Text>
+              <Cols min={340}>
+                {those.map((one) => (
+                  <One key={one.id} one={one} onDone={() => setAnswered(true)} />
+                ))}
+              </Cols>
+            </>
+          )}
+          {outsideLessons.length === 0 ? null : (
+            <Card title={t('weeklyReview.questions.outside_title')} anchor="outside-lessons">
+              <Stack gap={8}>
+                {outsideLessons.map((lesson) => (
+                  <Col key={lesson.id} gap={2}>
+                    <Text weight={600}>{lesson.statement}</Text>
+                    {lesson.source === null ? null : (
+                      <Text size="small" tone="dim">
+                        {t('weeklyReview.questions.outside_source', { source: lesson.source })}
+                      </Text>
+                    )}
+                    {lesson.answer_by === null ? null : (
+                      <Text size="small" tone="dim">
+                        {t('weeklyReview.questions.outside_until', {
+                          at: format.dateTime(lesson.answer_by),
+                        })}
+                      </Text>
+                    )}
+                  </Col>
+                ))}
+              </Stack>
+            </Card>
+          )}
+          {rollbackTasks.length === 0 ? null : (
+            <Card title={t('weeklyReview.questions.rollback_title')} anchor="rollback-tasks">
+              <Stack gap={8}>
+                {rollbackTasks.map((task) => (
+                  <Col key={task.id} gap={2}>
+                    <Text weight={600}>{task.title}</Text>
+                    <Text size="small" tone="dim">
+                      {`${stateWord(locale, 'tasks', task.state)} · ${format.day(task.due_date)}`}
+                    </Text>
+                  </Col>
+                ))}
+              </Stack>
+            </Card>
+          )}
+        </Stack>
       )}
     </Stack>
   );

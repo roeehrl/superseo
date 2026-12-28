@@ -82,6 +82,12 @@ async function inputOf(
     if (typeof more !== 'object' || more === null || Array.isArray(more)) {
       throw new OpsError(`${command.file} holds no JSON object`);
     }
+    for (const name of Object.keys(more)) {
+      const field = schema.shape[name];
+      if (field !== undefined && isSecret(field)) {
+        throw new OpsError(`${name} is a secret: leave it out, and give it on standard input`);
+      }
+    }
     Object.assign(input, more);
   }
   for (const [name, value] of command.fields) {

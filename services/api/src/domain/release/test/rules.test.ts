@@ -335,7 +335,11 @@ describe('the ceiling of a cap', () => {
     expect(capCeiling('browser_post', place, null)).toEqual({ per_day: 1, per_week: 1 });
     expect(capCeiling('email_first', place, 12)).toEqual({ per_day: 12, per_week: 60 });
     expect(capCeiling('email_answer', place, 12)).toBeNull();
-    expect(capCeiling('reply_api', place, null)).toBeNull();
+    expect(capCeiling('reply_api', place, null)).toEqual({ per_day: 1, per_week: 3 });
+    expect(capCeiling('browser_post', placeOf({ pacing: { account_per_week: 1 } }), null)).toEqual({
+      per_day: 1,
+      per_week: 0,
+    });
     expect(capCeiling('reply_api', placeOf({ pacing: { account_per_day: 4 } }), null)).toEqual({
       per_day: 4,
       per_week: 3,

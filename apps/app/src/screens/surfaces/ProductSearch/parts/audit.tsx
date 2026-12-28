@@ -187,14 +187,17 @@ export function AuditSection({
   productId,
   productKey,
   audit,
+  isArchived,
   onDone,
 }: {
   productId: string;
   productKey: string;
   audit: Read<AuditData>;
+  isArchived: boolean;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const archivedReason = isArchived ? t('productSearch.archived.about') : undefined;
   const go = useGo();
   const [filter, setFilter] = useState<FindingFilter>('open');
   const [editing, setEditing] = useState<{ finding: Finding; action: 'dismiss' | 'reopen' } | null>(null);
@@ -397,6 +400,8 @@ export function AuditSection({
                             label={t('productSearch.findings.reopen')}
                             name={t('productSearch.findings.reopen_one', { check: row.check })}
                             size="small"
+                            disabled={isArchived}
+                            reason={archivedReason}
                             onPress={() => setEditing({ finding: row, action: 'reopen' })}
                             anchor={`finding-reopen-${row.id}`}
                           />
@@ -405,6 +410,8 @@ export function AuditSection({
                             label={t('productSearch.findings.dismiss')}
                             name={t('productSearch.findings.dismiss_one', { check: row.check })}
                             size="small"
+                            disabled={isArchived}
+                            reason={archivedReason}
                             onPress={() => setEditing({ finding: row, action: 'dismiss' })}
                             anchor={`finding-dismiss-${row.id}`}
                           />

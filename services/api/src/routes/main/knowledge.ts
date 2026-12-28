@@ -90,9 +90,11 @@ const refOf = (id: string | null, name: string | null) => (id === null ? null : 
 export default mainRoutes(contracts, {
   'knowledge.list': {
     async run(ctx, input) {
-      const { surface, product_type, kind, mine, changed_since, limit, cursor } = input;
+      const { surface, product_type, kind, mine, changed_since, effective_within_days, limit, cursor } =
+        input;
       const productId = await productAsked(ctx, input.product_id);
       const { where, readsAll } = await visibleItems(ctx);
+      const today = ctx.now.toISOString().slice(0, 10);
       // A veto of an item that was retired since still stands and can be taken back, so `mine` has it.
       const states = input.states ?? [
         'live',
@@ -102,6 +104,8 @@ export default mainRoutes(contracts, {
       const isMatch = sql`${where} and o.state = any (${states}::text[])
         and (${surface ?? null}::text is null or o.surface = ${surface ?? null}::text)
         and (${kind ?? null}::text is null or o.kind = ${kind ?? null}::text)
+        and (${effective_within_days ?? null}::int is null or (o.kind = 'dated_change' and o.effective_on is not null
+          and o.effective_on::date >= ${today}::date and o.effective_on::date <= ${today}::date + ${effective_within_days ?? null}::int))
         and (${product_type ?? null}::text is null or o.product_types = '{}'
           or ${product_type ?? null}::text = any (o.product_types))
         and (not ${mine}::boolean or o.has_say)
@@ -169,6 +173,7 @@ export default mainRoutes(contracts, {
         words,
         vector,
         textScope: visible.textScope,
+        effectiveWithinDays: input.effective_within_days,
         limit: visible.readsAll ? limit : searchedAtMost,
       });
       const ids = found.map(({ id }) => id);

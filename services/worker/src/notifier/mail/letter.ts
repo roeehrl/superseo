@@ -3,6 +3,8 @@
  * and EmailDigest of the mockups, chapter 18b sections 3.7 to 3.9. Mail programs read tables and styles on
  * the element, and few of them anything else. Every link opens a page of the app and nothing else is a link.
  */
+import { directionOfTag } from '../../../../../packages/i18n/src/index.ts';
+import { day as color, radius } from '../../../../../packages/ui/src/tokens/index.ts';
 
 export type Part =
   | { readonly kind: 'text'; readonly text: string; readonly strong?: string }
@@ -36,6 +38,7 @@ export interface Letter {
   readonly locale: string;
   readonly subject: string;
   readonly chip: string;
+  readonly chipKind?: 'stop' | 'needs_you' | 'plain';
   /** Above everything in a nudge: how long it has waited, or by when. */
   readonly top: string | null;
   /** Which product, place and account it is about. */
@@ -51,39 +54,12 @@ export interface Letter {
   readonly settings: Link;
 }
 
-// Mirrored from @superseo/ui (packages/ui/src/tokens/colors.ts day & space.ts radius) and @superseo/i18n
-// (directionOfTag/pseudoLocale) because @superseo/worker has no React/UI/i18n workspace dependency.
-const color = {
-  paper: '#F1F4F0',
-  chart: '#F8FAF7',
-  card: '#FFFFFF',
-  line: '#D3DAD2',
-  line2: '#B4BEB5',
-  ink: '#0C1A1D',
-  ink2: '#38494B',
-  ink3: '#586869',
-  magenta: '#A51F78',
-  magentaInk: '#7A1458',
-  magentaWash: '#F5E1EE',
-  onMagenta: '#FFFFFF',
-  seaInk: '#18379B',
-} as const;
-const radius = {
-  control: 6,
-  dialog: 10,
-  round: 999,
-} as const;
 const face = "'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const titleFace = "'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif";
+const monoFace = "'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace";
 const voiceFace = "Newsreader,'Iowan Old Style','Palatino Linotype',Georgia,serif";
-const rightToLeft = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi']);
-function directionOf(locale: string): 'ltr' | 'rtl' {
-  const [language = '', ...rest] = locale.toLowerCase().split(/[-_]/);
-  if (language === 'pseudo') return 'rtl';
-  const script = rest.find((part) => part.length === 4);
-  if (script !== undefined) return ['arab', 'hebr', 'thaa', 'syrc'].includes(script) ? 'rtl' : 'ltr';
-  return rightToLeft.has(language) ? 'rtl' : 'ltr';
-}
+const localeDirection = (locale: string): 'ltr' | 'rtl' =>
+  locale.toLowerCase().split(/[-_]/)[0] === 'pseudo' ? 'rtl' : directionOfTag(locale);
 
 export const safe = (text: string): string => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 const lines = (text: string): string => safe(text).replace(/\r?\n/g, '<br>');
@@ -118,13 +94,13 @@ function partHtml(part: Part): string {
     case 'outside':
       return `<div style="border:1px dashed ${color.line2};border-radius:${radius.control}px;padding:12px 14px;background:${color.card}">
 <p style="${style(12, 17, `color:${color.ink3};`)}">${safe(part.from)}</p>
-<p style="${style(14, 22, `color:${color.ink2};font-style:italic;`, voiceFace)}">${lines(part.text)}</p></div>`;
+<p style="${style(16, 24, `color:${color.ink};font-style:italic;`, voiceFace)}">${lines(part.text)}</p></div>`;
     case 'fields':
       return well(
         `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${part.rows
           .map(
             ([label, value]) =>
-              `<tr><td style="${style(13, 20, `color:${color.ink3};padding:2px 14px 2px 0;vertical-align:top;white-space:nowrap;`)}">${safe(label)}</td><td style="${style(14, 20, `color:${color.ink};padding:2px 0;`)}">${lines(value)}</td></tr>`,
+              `<tr><td style="${style(13, 20, `color:${color.ink3};padding-block:2px;padding-inline-start:0;padding-inline-end:14px;vertical-align:top;white-space:nowrap;`)}">${safe(label)}</td><td style="${style(14, 20, `color:${color.ink};padding-block:2px;padding-inline:0;`)}">${lines(value)}</td></tr>`,
           )
           .join('')}</table>`,
       );
@@ -140,23 +116,47 @@ function partHtml(part: Part): string {
               ? ''
               : `<div style="${style(13, 18, `color:${color.ink3};`)}">${safe(row.detail)}</div>`;
           const cell = `border-top:1px solid ${color.line};vertical-align:top;`;
-          return `<tr><td style="${cell}padding:10px 12px 10px 0"><div style="${style(15, 21, `color:${color.ink};`)}">${title}</div>${detail}</td><td align="right" style="${cell}${style(13, 21, `color:${color.ink3};padding:10px 0;white-space:nowrap;`)}">${safe(row.side ?? '')}</td></tr>`;
+          return `<tr><td style="${cell}padding-block:10px;padding-inline-start:0;padding-inline-end:12px"><div style="${style(15, 21, `color:${color.ink};`)}">${title}</div>${detail}</td><td style="${cell}${style(13, 21, `color:${color.ink3};padding-block:10px;padding-inline:0;white-space:nowrap;text-align:end;`)}">${safe(row.side ?? '')}</td></tr>`;
         })
         .join('')}</table>`;
   }
 }
 
 const eyebrow = (text: string): string =>
-  `<span style="${style(12, 17, `color:${color.ink3};font-weight:600;letter-spacing:0.04em;text-transform:uppercase;`)}">${safe(text)}</span>`;
+  `<span style="${style(11, 16, `color:${color.ink3};font-weight:500;letter-spacing:0.08em;text-transform:uppercase;`, monoFace)}">${safe(text)}</span>`;
 
+const headerChip = (text: string, kind: NonNullable<Letter['chipKind']>): string => {
+  if (kind === 'stop') {
+    return `<span style="${style(12, 18, `display:inline-block;padding:3px 10px;border-radius:${radius.round}px;background:${color.magenta};color:${color.onMagenta};font-weight:600;`)}">${safe(text)}</span>`;
+  }
+  if (kind === 'needs_you') {
+    return `<span style="${style(12, 18, `display:inline-block;padding:2px 10px;border-radius:${radius.round}px;background:${color.card};color:${color.magentaInk};border:1px solid ${color.magenta};font-weight:600;`)}">${safe(text)}</span>`;
+  }
+  return `<span style="${style(12, 18, `display:inline-block;padding:3px 10px;border-radius:${radius.round}px;background:${color.wash};color:${color.ink2};font-weight:500;`)}">${safe(text)}</span>`;
+};
+
+// Mail clients vary in logical-property support, so text-align:end and padding-inline-* are paired with dir on <html>.
 const sectionHtml = ({ heading, side, parts }: Section): string =>
-  `<tr><td style="padding:0 32px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 8px">${eyebrow(heading)}</td><td align="right" style="${style(13, 17, `color:${color.ink3};padding:0 0 8px;`)}">${safe(side ?? '')}</td></tr></table>${parts.map(partHtml).join(gap(10))}</td></tr>`;
+  `<tr><td style="padding:0 32px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 8px">${eyebrow(heading)}</td><td style="${style(13, 17, `color:${color.ink3};padding:0 0 8px;text-align:end;`)}">${safe(side ?? '')}</td></tr></table>${parts.map(partHtml).join(gap(10))}</td></tr>`;
 
 export function letterHtml(letter: Letter): string {
-  const { subject, chip, top, about, title, lead, sections, button, links, footer, promise } = letter;
+  const {
+    subject,
+    chip,
+    chipKind = 'needs_you',
+    top,
+    about,
+    title,
+    lead,
+    sections,
+    button,
+    links,
+    footer,
+    promise,
+  } = letter;
   const small = style(12, 18, `color:${color.ink3};`);
   return `<!doctype html>
-<html lang="${safe(letter.locale)}" dir="${directionOf(letter.locale)}">
+<html lang="${safe(letter.locale)}" dir="${localeDirection(letter.locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -167,7 +167,7 @@ export function letterHtml(letter: Letter): string {
 <body style="margin:0;padding:0;background:${color.paper}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.paper}"><tr><td align="center" style="padding:28px 12px 40px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:616px;background:${color.card};border:1px solid ${color.line};border-radius:${radius.dialog}px;border-collapse:separate">
-<tr><td style="padding:14px 32px;border-bottom:1px solid ${color.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="${style(16, 24, `color:${color.ink};font-weight:600;`, titleFace)}">Super<b style="color:${color.magenta}">SEO</b></td><td align="right"><span style="${style(12, 18, `display:inline-block;padding:3px 10px;border-radius:${radius.round}px;background:${color.magentaWash};color:${color.magentaInk};font-weight:600;`)}">${safe(chip)}</span></td></tr></table></td></tr>
+<tr><td style="padding:14px 32px;border-bottom:1px solid ${color.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="${style(16, 24, `color:${color.ink};font-weight:600;`, titleFace)}">Super<b style="color:${color.magenta}">SEO</b></td><td style="text-align:end">${headerChip(chip, chipKind)}</td></tr></table></td></tr>
 <tr><td style="padding:28px 32px 26px">${
     top === null
       ? ''

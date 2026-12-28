@@ -34,7 +34,10 @@ export default screenWords('ProductAIAnswers', {
   'share.skipped': 'Last round skipped: {reason}',
   'share.stopped': 'Last round stopped: {reason}',
   'share.label': '{engine}: {count} of {base} answers',
+  'share.count_of_base': '{count} of {base}',
   'share.thin_detail': '{count} of {base} answers · too few per-prompt answers for a range',
+  'share.few_needs_detail': '{count} of {base} answers · fewer than 10 needs, counts only',
+  'share.small_base_detail': '{count} of {base} answers · under 100 answers, counts only',
   'share.headline_sub': '{count} of {base} answers across sampled engines',
   'share.ai_overviews': 'Google AI Overviews',
   'share.ai_overviews_note': 'Not sampled separately in this window.',
@@ -47,6 +50,7 @@ export default screenWords('ProductAIAnswers', {
   'windows.window': 'Window',
   'windows.gap': 'No round',
   'windows.set_changed': 'Prompt set changed',
+  'windows.engine_release': 'Engine release',
   'windows.none_says': 'No completed windows yet',
   'windows.none_why': 'Run a round or wait for the first scheduled round to close.',
   // Rounds
@@ -155,4 +159,7 @@ export default screenWords('ProductAIAnswers', {
   cancel: 'Cancel',
   actions: 'Actions',
   show_more: 'Show more',
+  'archived.title': 'This product is archived',
+  'archived.about':
+    'AI answers are read-only while archived. Restore the product on Products to make changes.',
 });

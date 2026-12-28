@@ -3,6 +3,7 @@ import { autopostSites } from '@superseo/api-contract/manifest/providers';
 import type { Venue, VenueRow } from '@superseo/api-contract/ops/main/venue';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { hasUnreadRuleChange } from '../release/standing-stop.ts';
 import {
   changedFrom,
   changesSince,
@@ -29,19 +30,28 @@ export const autopostSite = ({ network }: Pick<Entry, 'network'>) =>
 async function unreadRules(ctx: ReadContext, venueIds: readonly string[]) {
   const rows = await ctx.trx
     .selectFrom('standing_approvals')
-    .select(['id', 'venue_id', 'trip_record_kind', 'trip_record_id'])
+    .select([
+      'id',
+      'state',
+      'venue_id',
+      'trip',
+      'trip_record_kind',
+      'trip_record_id',
+      'pause_reason',
+      'rule_read_at',
+    ])
     .where('org_id', '=', ctx.orgId)
     .where('state', '=', 'paused')
-    .where('trip', '=', 'rule_changed')
     .where('rule_read_at', 'is', null)
     .$if(ctx.productId !== null, (query) => query.where('product_id', '=', ctx.productId ?? ''))
     .orderBy('paused_at')
     .orderBy('id')
     .execute();
+  const unread = rows.filter((row) => hasUnreadRuleChange(row));
   return new Map(
     venueIds.map((venueId) => [
       venueId,
-      rows
+      unread
         .filter(
           (row) =>
             row.venue_id === venueId || (row.trip_record_kind === 'venue' && row.trip_record_id === venueId),
@@ -155,7 +165,21 @@ export async function showVenue(ctx: ReadContext, entry: Entry): Promise<Venue> 
   const [place] = held;
   if (row === undefined || place === undefined) throw new Error('The place was read and is not there');
   const accounts = await accountsOn(ctx, entry.network);
-  const rules = rulesOf(entry);
+  const parent = entry.is_network
+    ? null
+    : ((await ctx.trx
+        .selectFrom('venues')
+        .select([
+          'automation_rule',
+          'automation_rule_read_on',
+          'account_risk',
+          'disclosure_maker',
+          'disclosure_ai',
+        ])
+        .where('network', '=', entry.network)
+        .where('is_network', '=', true)
+        .executeTakeFirst()) ?? null);
+  const rules = rulesOf(entry, parent);
   const site = autopostSite(entry);
   return {
     ...row,

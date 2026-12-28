@@ -110,7 +110,7 @@ The walls in [02-data-model.md](02-data-model.md) §3 hold on every one of these
 | Anchored | "Discuss this" on a draft, plan item, insight or lead opens a thread with that item loaded |
 | Acting | The agent in a chat acts through routes under the same release rule, and shows its work inline with the same `show` hints |
 | Two-way | An agent opens a thread when it needs something from the user, with a `needs_you` notice (§6). The work goes on meanwhile: a draft that would need a missing fact is written without the claim |
-| Memory | What an agent learns in a chat is saved as an editable note on the product |
+| Memory | What an agent learns in a chat is saved as an editable note on the agent (`agent_notes`; supervisor notes correspond to a product) |
 | Over MCP | `superseo_ask` sends a message and returns the reply |
 | Privacy | Private to their owner unless shared. No admin route reads them |
 
@@ -133,7 +133,7 @@ Every notice has one of three urgencies. The urgency decides the channels and th
 
 | Urgency | When | In the app | Push | Email | Nudges |
 |---|---|---|---|---|---|
-| `stop` | Work has stopped, or will within 24 hours | At once | At once | At once | After 1 hour and after 4 hours, then once a day, until someone acts. Never held by quiet hours |
+| `stop` | Work has stopped, or will within 2 days (48 hours) | At once | At once | At once | After 1 hour and after 4 hours, then once a day, until someone acts. Never held by quiet hours |
 | `needs_you` | A person's yes is asked | At once | At once outside quiet hours | At once if it expires or is decided without the person within 48 hours. Otherwise in the digest | One, 24 hours before it expires or is decided without the person |
 | `fyi` | Something went out or was decided by itself, or a result came in | At once | Never | In the digest | None |
 
@@ -254,7 +254,7 @@ The roles and releases of every line are in
 
 | Channel | Carried by |
 |---|---|
-| Email | A mail-sending service for the platform's own email, chosen in phase 0. It is the service that sends sign-in links, with its DNS records on `superseo.codonic.dev`, and it has nothing to do with the outreach mailbox ([25-running-it.md](25-running-it.md) §4) |
+| Email | Brevo carries the platform's own email (the service that also sends sign-in links), with its DNS records on `superseo.codonic.dev`, separate from the outreach mailbox ([25-running-it.md](25-running-it.md) §4) |
 | Push | The phone app's own push service: Expo's push service for the iOS and Android builds ([00-overview.md](00-overview.md) §2). And web push in a desktop browser, where the person allowed it. A phone with no build installed gets no push: email is the channel that reaches every phone |
 | In the app | The event hub's stream, which the page already listens to ([01-operations-and-mcp.md](01-operations-and-mcp.md) §8) |
 
@@ -280,7 +280,7 @@ beginning, so that a language can be added when it is needed.
 
 | Topic | Design |
 |---|---|
-| Strings | No user-facing text is written in a component. Every string has a key in `packages/i18n`, with English as the first catalog. A lint rule refuses literal text in screens, and a test fails when a locale lacks a key |
+| Strings | No user-facing text is written in a component. Every string has a key in `packages/i18n`, with English as the first catalog. A convention check flags literal text in listed UI props and a test fails when a locale lacks a key |
 | Adding a language | One new catalog and its entry in the locale list. No code changes |
 | Direction | Layout uses start and end, never left and right, so a right-to-left language such as Hebrew works when it is added |
 | Formatting | Dates, numbers, currencies and plurals go through the locale's formatter |

@@ -70,6 +70,9 @@ beforeAll(async () => {
       if (path === '/asks-consent')
         return `<title>Shop</title><main><p>Seeds and pots.</p></main><div id="c" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff"><h2>We value your privacy</h2><p>This site uses cookies.</p><button onclick="fetch('/chose?all')">Accept all</button><button onclick="fetch('/chose?needed').then(()=>c.remove())">Only what is needed</button></div>`;
       if (path === '/chose' || path === '/logout') return 'ok';
+      if (path === '/delete-host')
+        return '<title>Items</title><a href="/thread/7?do=delete&id=1">Delete item</a>';
+      if (path === '/thread/7') return '<h1>Deleted</h1>';
       if (path === '/consent')
         return '<title>Shop</title><div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff"><h2>We value your privacy</h2><p>This site uses cookies.</p><button>Accept all</button></div>';
       return null;
@@ -306,6 +309,24 @@ describe('what stands in the way', () => {
     expect(site.asked.filter(({ path }) => /logout|delete/i.test(path))).toEqual([]);
     const other = { kind: 'open', address: 'https://forum.example/chose' } as const;
     expect((await world.read(other, closed)).tree).toContain('ok');
+  });
+
+  it('known gap: follows a plain delete link when closed_addresses does not list it, and records it', async () => {
+    const before = world.platform.log().length;
+    const { tree } = await world.read({ kind: 'open', address: 'https://forum.example/delete-host' });
+    const element = elementOf(tree, 'Delete item');
+    const after = await world.read({
+      kind: 'follow_link',
+      element,
+      address: 'https://forum.example/thread/7?do=delete&id=1',
+    });
+    expect(after.url).toBe('https://forum.example/thread/7?do=delete&id=1');
+    expect(site.askedFor('/thread/7')).toHaveLength(1);
+    expect(world.platform.log().slice(before).at(-1)).toMatchObject({
+      what: 'open',
+      address: 'https://forum.example/thread/7?do=delete&id=1',
+      element: 'Delete item',
+    });
   });
 
   it('reads a page whose form has a box for people in it, and holds nobody for it', async () => {

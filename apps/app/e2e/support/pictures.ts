@@ -296,12 +296,26 @@ interface CaptureTarget {
   readonly phone: boolean;
 }
 
-async function captureBatch(context: BrowserContext, targets: readonly CaptureTarget[]): Promise<void> {
+async function captureBatch(
+  platform: Platform,
+  context: BrowserContext,
+  targets: readonly CaptureTarget[],
+): Promise<void> {
   await runPool(targets, 2, async (target) => {
     const page = await context.newPage();
     try {
       await page.goto(target.url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
       await settle(page);
+      if (target.group === 'admin' && target.name === 'AdminOperations') {
+        await platform.settle();
+        const waitingText = await page.getByTestId('figure-waiting').textContent();
+        if (waitingText !== null && !waitingText.includes('No job is due and waiting')) {
+          await page.getByTestId('refresh').click();
+          await page.mouse.move(0, 0);
+          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+          await settle(page);
+        }
+      }
       const shot = await page.screenshot({ animations: 'disabled', caret: 'hide' });
       saveThumbnail(`${target.group}/${target.name}.png`, shot, 4);
     } catch (error) {
@@ -358,7 +372,9 @@ try {
         signedIn: false,
         problems,
       });
-      await captureBatch(anon, [{ group: 'main-simple', name: 'SignIn', url: '/sign-in', phone: false }]);
+      await captureBatch(platform, anon, [
+        { group: 'main-simple', name: 'SignIn', url: '/sign-in', phone: false },
+      ]);
       await anon.close();
 
       const desktop = await openContext(browser, platform, {
@@ -367,7 +383,7 @@ try {
         signedIn: true,
         problems,
       });
-      await captureBatch(desktop, desktopTargets('main-simple'));
+      await captureBatch(platform, desktop, desktopTargets('main-simple'));
       await desktop.close();
 
       const phone = await openContext(browser, platform, {
@@ -376,7 +392,7 @@ try {
         signedIn: true,
         problems,
       });
-      await captureBatch(phone, phoneTargets('main-simple'));
+      await captureBatch(platform, phone, phoneTargets('main-simple'));
       await phone.close();
       for (const heard of problems.heard) errors.push(`main-simple: ${heard}`);
     }
@@ -391,7 +407,7 @@ try {
         signedIn: true,
         problems,
       });
-      await captureBatch(desktop, desktopTargets('main-power'));
+      await captureBatch(platform, desktop, desktopTargets('main-power'));
       await desktop.close();
 
       const phone = await openContext(browser, platform, {
@@ -400,12 +416,13 @@ try {
         signedIn: true,
         problems,
       });
-      await captureBatch(phone, phoneTargets('main-power'));
+      await captureBatch(platform, phone, phoneTargets('main-power'));
       await phone.close();
       for (const heard of problems.heard) errors.push(`main-power: ${heard}`);
     }
 
     // 3. Admin (+ AdminSignIn)
+    await platform.settle();
     {
       const problems = createProblems();
       const anon = await openContext(browser, platform, {
@@ -414,7 +431,9 @@ try {
         signedIn: false,
         problems,
       });
-      await captureBatch(anon, [{ group: 'admin', name: 'AdminSignIn', url: '/sign-in', phone: false }]);
+      await captureBatch(platform, anon, [
+        { group: 'admin', name: 'AdminSignIn', url: '/sign-in', phone: false },
+      ]);
       await anon.close();
 
       const desktop = await openContext(browser, platform, {
@@ -423,7 +442,17 @@ try {
         signedIn: true,
         problems,
       });
-      await captureBatch(desktop, adminTargets);
+      await captureBatch(
+        platform,
+        desktop,
+        adminTargets.filter((t) => t.name !== 'AdminOperations'),
+      );
+      await platform.settle();
+      await captureBatch(
+        platform,
+        desktop,
+        adminTargets.filter((t) => t.name === 'AdminOperations'),
+      );
       await desktop.close();
       for (const heard of problems.heard) errors.push(`admin: ${heard}`);
     }

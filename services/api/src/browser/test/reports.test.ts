@@ -16,16 +16,7 @@ import {
 } from '../../../test/routes/main/browser/world.ts';
 import { channelOn, channels } from '../../hub/bus.ts';
 import { codonic } from '../../testing.ts';
-import {
-  cloudOf,
-  createLiveApp,
-  endAll,
-  type LiveApp,
-  noted,
-  runnerOf,
-  signedInAt,
-  takeAnyKind,
-} from './world.ts';
+import { cloudOf, createLiveApp, endAll, type LiveApp, noted, runnerOf, signedInAt } from './world.ts';
 
 const org_id = codonic.id;
 const origin = `https://${site}`;
@@ -159,6 +150,36 @@ it('reads a code by the fixed rule, seals it to the broker, and logs that it was
   await change(live.app, 'org_settings', org_id, { signin_from_vault: true });
 });
 
+it('logs access_log when a matching sign-in email was read even if no code could be parsed', async () => {
+  const { cloud, id, account, venue } = await signedInCloud();
+  await codesByMail(account.id, venue.id);
+  await buildConnection(live.app.build, { org_id, provider: 'gmail', state: 'healthy' });
+  mailbox.answer = { found: true, code: null };
+  const asked_at = live.app.clock.now().toISOString();
+  expect(
+    await cloud.report('code_source', { session_id: id, origin, asks_for: 'mail_code', asked_at, tries: 0 }),
+  ).toEqual(nobody);
+  const read = await live.app.owner.transaction(job, (trx) =>
+    trx
+      .selectFrom('access_log')
+      .selectAll()
+      .where('kind', '=', 'sign_in_code')
+      .where('record_id', '=', id)
+      .execute(),
+  );
+  expect(read.length).toBeGreaterThanOrEqual(1);
+  for (const row of read) {
+    expect(row).toMatchObject({
+      org_id,
+      account_id: account.id,
+      site: origin,
+      record_id: id,
+      subject: 'no-reply@forum.example',
+      reason: expect.stringContaining('without a usable code'),
+    });
+  }
+});
+
 it('does not end a browser that comes up while its mail is waited for', async () => {
   await switchOn(live.app, 'cloud_signed_in');
   const cloud = await cloudOf(live);
@@ -235,8 +256,8 @@ it('counts the codes that it gave, whatever the machine says of its tries', asyn
   const asked_at = live.app.clock.now().toISOString();
   const asked = { session_id: id, origin, asks_for: 'mail_code' as const, asked_at, tries: 0 };
   const answers = await Promise.all([1, 2, 3].map(() => cloud.report('code_source', asked)));
-  expect(answers.map(({ from }) => from).sort()).toEqual(['mailbox', 'mailbox', 'nobody']);
-  expect(answers).toContainEqual({ from: 'nobody', reason: 'code_refused' });
+  expect(answers.map(({ from }) => from).sort()).toEqual(['mailbox', 'nobody', 'nobody']);
+  expect(answers).toContainEqual({ from: 'nobody', reason: 'code_without_source' });
   // The page took one: what it asks next is another step.
   await live.pass(1_000);
   await cloud.report('code_entered', { session_id: id, origin, source: 'mailbox_rule', at: asked_at });
@@ -357,7 +378,6 @@ it('offers a runner the newest release of its channel, and keeps what came of it
   await machine.report('updated', result);
   expect((await live.app.find('runners', id))?.last_update).toEqual(result);
   // The app shows what became of it. Why is for the log and for the security list.
-  await takeAnyKind(live);
   const failed = { ...result, version: '1.2.0', stayed: false, back_to: '1.1.0' };
   await machine.report('updated', { ...failed, reason: 'did_not_start' });
   expect((await live.app.find('runners', id))?.last_update).toEqual(failed);
@@ -389,7 +409,6 @@ it('offers a release that comes out while the runner is connected, once', async 
 });
 
 it('puts a release that nobody signed on the security list, once, however it hears of it', async () => {
-  await takeAnyKind(live);
   const { id, machine } = await runnerOf(live, 'Lied to');
   const forged = {
     version: '9.9.9',

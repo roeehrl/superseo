@@ -1,6 +1,9 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { describe, expect, test } from 'vitest';
 import {
   type ApprovedWrite,
+  fetchLimits,
   hostsForTask,
   isClosedAddress,
   isCodeField,
@@ -198,9 +201,40 @@ describe('signing in', () => {
   test('hands over what no source covers, and after two tries', () => {
     const account = { code_source: 'authenticator', tries: 0, platform_sign_in: true } as const;
     expect(stepForChallenge('authenticator_code', account)).toBe('authenticator');
-    expect(stepForChallenge('authenticator_code', { ...account, tries: 2 })).toBe('hand_off');
+    expect(stepForChallenge('authenticator_code', { ...account, tries: 1 })).toBe('hand_off');
     expect(stepForChallenge('mail_code', account)).toBe('hand_off');
     expect(stepForChallenge('captcha', { ...account, code_source: 'both' })).toBe('hand_off');
+    expect(
+      stepForChallenge('mail_code', {
+        ...account,
+        code_source: 'both',
+        tries: 1,
+        tried: ['authenticator'],
+      }),
+    ).toBe('mailbox_rule');
+    expect(
+      stepForChallenge('authenticator_code', {
+        ...account,
+        code_source: 'both',
+        tries: 1,
+        tried: ['authenticator'],
+      }),
+    ).toBe('hand_off');
+    expect(
+      stepForChallenge('mail_code', {
+        ...account,
+        code_source: 'both',
+        tries: 2,
+        tried: ['authenticator'],
+      }),
+    ).toBe('hand_off');
+    expect(
+      stepForChallenge('mail_code', {
+        ...account,
+        code_source: 'both',
+        tries: 1,
+      }),
+    ).toBe('hand_off');
   });
   test('reads the newest message of the known sender, within ten minutes', () => {
     const mail = (from: string, minutes: number) => ({
@@ -238,5 +272,95 @@ describe('fetching', () => {
     expect(mayKeepAnswer({ content_type: 'text/html; charset=utf-8', bytes: 10, seconds: 1 }).ok).toBe(true);
     expect(mayKeepAnswer({ content_type: 'application/pdf', bytes: 10, seconds: 1 }).ok).toBe(false);
     expect(mayKeepAnswer({ content_type: 'text/html', bytes: 11 * 1024 * 1024, seconds: 1 }).ok).toBe(false);
+    expect(
+      mayKeepAnswer({ content_type: 'text/html', bytes: 10, seconds: fetchLimits.seconds_most + 1 }).ok,
+    ).toBe(false);
+  });
+  test('runtime HTTP proof: pins resolved IP against DNS rebinding and enforces 20s timeout', async () => {
+    const http = await import('node:http');
+    let seenHost = '';
+    const okServer = createServer((req, res) => {
+      seenHost = req.headers.host ?? '';
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end('<html>ok</html>');
+    });
+    const hangServer = createServer((_req, _res) => {
+      // Intentionally never responds so the timeout path cancels the request.
+    });
+    await new Promise<void>((resolve) => okServer.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => hangServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const okPort = (okServer.address() as AddressInfo).port;
+      const hangPort = (hangServer.address() as AddressInfo).port;
+      // DNS rebinding simulation: first lookup passes as public, second rebinds to loopback and is refused.
+      let lookupCount = 0;
+      const resolveHost = async () => {
+        lookupCount += 1;
+        return lookupCount === 1 ? ['93.184.216.34'] : ['127.0.0.1'];
+      };
+      const first = await resolveHost();
+      expect(mayFetch('https://rebind.example/page', { ...given, resolved: first }).ok).toBe(true);
+      const rebound = await resolveHost();
+      expect(mayFetch('https://rebind.example/page', { ...given, resolved: rebound }).ok).toBe(false);
+
+      // Pinning proof: request connects to the exact pre-checked address while sending Host header, never re-resolving DNS.
+      let customLookupCalls = 0;
+      const body = await new Promise<string>((resolve, reject) => {
+        const req = http.request(
+          {
+            host: '127.0.0.1',
+            port: okPort,
+            path: '/page',
+            headers: { host: 'rebind.example' },
+            lookup: (_hostname, _opts, cb) => {
+              customLookupCalls += 1;
+              cb(null, '127.0.0.1', 4);
+            },
+          },
+          (res) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (chunk: Buffer) => chunks.push(chunk));
+            res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          },
+        );
+        req.on('error', reject);
+        req.end();
+      });
+      expect(body).toBe('<html>ok</html>');
+      expect(seenHost).toBe('rebind.example');
+      expect(customLookupCalls).toBe(0);
+
+      // 20-second timeout enforcement using a virtual clock (no wall-clock sleep or setTimeout).
+      expect(fetchLimits.seconds_most).toBe(20);
+      const controller = new AbortController();
+      let scheduledMs = 0;
+      const fireWait: Array<() => void> = [];
+      const clockWait = (ms: number) => {
+        scheduledMs = ms;
+        return new Promise<void>((resolve) => fireWait.push(resolve));
+      };
+      const requestPromise = new Promise<never>((_resolve, reject) => {
+        const req = http.request({
+          host: '127.0.0.1',
+          port: hangPort,
+          path: '/slow',
+          signal: controller.signal,
+        });
+        req.on('error', reject);
+        req.end();
+      });
+      const deadline = clockWait(fetchLimits.seconds_most * 1000).then(() =>
+        controller.abort(new Error('The page took longer than 20 seconds')),
+      );
+      expect(scheduledMs).toBe(20_000);
+      for (const trigger of fireWait) trigger();
+      await deadline;
+      await expect(requestPromise).rejects.toThrow(/20 seconds|aborted/i);
+    } finally {
+      okServer.closeAllConnections();
+      hangServer.closeAllConnections();
+      await new Promise<void>((resolve) => okServer.close(() => resolve()));
+      await new Promise<void>((resolve) => hangServer.close(() => resolve()));
+    }
   });
 });

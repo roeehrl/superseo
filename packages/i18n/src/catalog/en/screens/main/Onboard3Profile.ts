@@ -153,6 +153,9 @@ export default screenWords('Onboard3Profile', {
   'confirm_bar.loading': 'Counting proposed items for {name}…',
   'confirm_bar.note':
     'Open questions do not block confirming. The Planner starts at once from the product type playbook.',
+  'profile.traits': 'Traits',
+  'profile.traits_hint':
+    'Tick every trait that fits this product so the Planner picks the right playbook rows.',
   not_found: 'This product could not be found.',
   back_products: 'Back to Products',
 });

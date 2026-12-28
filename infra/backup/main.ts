@@ -76,13 +76,53 @@ import {
 
 class Wrong extends Error {}
 
-const release = process.env.RELEASE ?? 'development';
+const logLevels = ['debug', 'info', 'warn', 'error'] as const;
+type LogLevel = (typeof logLevels)[number];
+const logRank: Readonly<Record<LogLevel, number>> = { debug: 10, info: 20, warn: 30, error: 40 };
+
+function parseLogLevel(raw: string | undefined): LogLevel {
+  if (raw === undefined || raw === '') return 'info';
+  const normalized = raw.trim().toLowerCase();
+  if ((logLevels as readonly string[]).includes(normalized)) return normalized as LogLevel;
+  throw new Wrong(`LOG_LEVEL must be one of ${logLevels.join(', ')}`);
+}
+
+function parsePositiveInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0 || String(parsed) !== raw.trim()) {
+    throw new Wrong(`${name} must be a positive integer`);
+  }
+  return parsed;
+}
+
+function readStartupEnv(): {
+  readonly release: string;
+  readonly logLevel: LogLevel;
+  readonly walPollMs: number;
+  readonly walHealthMaxAgeSeconds: number;
+} {
+  return {
+    release: process.env.RELEASE || 'development',
+    logLevel: parseLogLevel(process.env.LOG_LEVEL),
+    walPollMs: parsePositiveInt('WAL_POLL_MS', DEFAULT_WAL_POLL_MS),
+    walHealthMaxAgeSeconds: parsePositiveInt(
+      'WAL_HEALTH_MAX_AGE_SECONDS',
+      DEFAULT_WAL_HEALTH_MAX_AGE_SECONDS,
+    ),
+  };
+}
+
+let activeLogLevel: LogLevel = 'info';
+let release = process.env.RELEASE || 'development';
 /** One line of JSON for the journal of the server, as every program writes it (section 10). */
-function log(level: 'info' | 'error', message: string, fields: Readonly<Record<string, unknown>> = {}): void {
+function log(level: LogLevel, message: string, fields: Readonly<Record<string, unknown>> = {}): void {
+  if (logRank[level] < logRank[activeLogLevel]) return;
   const line = {
-    time: systemClock.now().toISOString(),
+    at: systemClock.now().toISOString(),
     level,
-    program: 'backup',
+    service: 'backup',
     release,
     ...fields,
     message,
@@ -187,16 +227,6 @@ function requireWalName(name: string | undefined): string {
 function optionalDbUrl(): string | undefined {
   if (process.env.DATABASE_URL_FILE || process.env.DATABASE_URL) return databaseUrl();
   return undefined;
-}
-
-function parsePositiveInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === '') return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0 || String(parsed) !== raw.trim()) {
-    throw new Wrong(`${name} must be a positive integer`);
-  }
-  return parsed;
 }
 
 type Handler = (argument: string | undefined, rest: readonly string[]) => Promise<void>;
@@ -395,6 +425,9 @@ const commands: Record<string, Handler> = {
 const [command = 'make', argument, ...rest] = process.argv.slice(2);
 const run = Object.hasOwn(commands, command) ? commands[command] : undefined;
 try {
+  const startup = readStartupEnv();
+  release = startup.release;
+  activeLogLevel = startup.logLevel;
   if (run === undefined) throw new Wrong(`backup ${Object.keys(commands).slice(1).join(' | ')}`);
   await run(argument, rest);
 } catch (error) {

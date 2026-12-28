@@ -532,7 +532,24 @@ export async function recordAudit(
     const unknown = new Set(
       all.filter(({ result }) => result === 'could_not_check').map(({ check }) => check),
     );
-    for (const before of left.values()) if (!unknown.has(before.check)) await carry(before, 'pass', {});
+    const coveredPages = new Set<string>();
+    const coveredTemplates = new Set<string>();
+    for (const finding of all) {
+      const place = placeOf(finding);
+      if (place.page_id !== null) coveredPages.add(place.page_id);
+      else if (place.template !== null) coveredTemplates.add(normalizePageKey(place.template));
+    }
+    const hasScopedTarget = coveredPages.size > 0 || coveredTemplates.size > 0;
+    for (const before of left.values()) {
+      if (unknown.has(before.check)) continue;
+      // A complete audit omits passing checks; skip only when scoped findings target specific pages/templates excluding this row.
+      const isPlaceCovered =
+        !hasScopedTarget ||
+        (before.page_id !== null
+          ? coveredPages.has(before.page_id)
+          : before.template === null || coveredTemplates.has(normalizePageKey(before.template)));
+      if (isPlaceCovered) await carry(before, 'pass', {});
+    }
   }
   for (const { result, asset_id, what } of given.findings) {
     if (!failed(result) || asset_id === undefined) continue;

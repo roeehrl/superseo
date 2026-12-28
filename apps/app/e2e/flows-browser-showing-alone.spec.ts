@@ -12,11 +12,18 @@
  *     renewing a standing approval, giving the proposed one (releasing its first waiting item), closing the review,
  *     and verifying coding-agent allowances and refusals.
  */
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { newIdentityKey, newSealingKey } from '../../../packages/browser-protocol/src/index.ts';
 import * as blueskyRecordings from '../../../packages/connectors/test/bluesky.recordings.ts';
 import * as mastodonRecordings from '../../../packages/connectors/test/mastodon.recordings.ts';
-import { buildBrowserProfile } from '../../../packages/testing/src/builders/connections_browser.ts';
+import {
+  buildBrowserProfile,
+  buildConnection,
+  buildConnectionSecret,
+  buildRunner,
+} from '../../../packages/testing/src/builders/connections_browser.ts';
 import {
   buildApproval,
   buildDraft,
@@ -24,6 +31,7 @@ import {
   buildStandingApproval,
 } from '../../../packages/testing/src/builders/draft.ts';
 import { buildMetricSource } from '../../../packages/testing/src/builders/measurement.ts';
+import { buildMailbox } from '../../../packages/testing/src/builders/outreach.ts';
 import { buildPlan, buildPlanItem, buildTask } from '../../../packages/testing/src/builders/plans.ts';
 import { buildProduct, buildProductSource } from '../../../packages/testing/src/builders/product.ts';
 import { buildDevice, buildNotificationSchedule } from '../../../packages/testing/src/builders/tenancy.ts';
@@ -40,8 +48,12 @@ import {
   readAuthenticatorSecret,
   sealTo,
 } from '../../../services/api/src/domain/secrets/broker/index.ts';
+import { readMasterKeys } from '../../../services/api/src/domain/secrets/keys.ts';
+import { setPlatformSecret } from '../../../services/api/src/domain/secrets/platform.ts';
 import { jobCall } from '../../../services/api/src/hub/index.ts';
+import { testKeys } from '../../../services/api/src/testing.ts';
 import { createPlaces } from '../../../services/api/test/routes/main/approval/world.ts';
+import { createCloudPlace } from '../../../services/broker/src/place/cloud.ts';
 import { json } from '../../../services/db/src/index.ts';
 import { connectProvider } from '../../../services/worker/src/testing.ts';
 import { oneWeek, question } from './shots/WeeklyReview.ts';
@@ -57,6 +69,7 @@ import {
   type Platform,
   people,
   sizes,
+  staff,
   test,
 } from './support/index.ts';
 import { createProblems } from './support/problems.ts';
@@ -1523,5 +1536,494 @@ test.describe('Flow 16: weekly review on review_day and coding-agent rules', () 
       tasks: ['reviewer.second'],
       secrets: [agentToken],
     });
+  });
+});
+
+const plantedMailboxState: { answer: { found: boolean; code: string | null; arrived_at: string | null } } = {
+  answer: { found: false, code: null, arrived_at: null },
+};
+
+const silentBrokerLog = {
+  debug: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+};
+
+function secretKeyMaterial(valueOrPath: string): string[] {
+  const raw = existsSync(valueOrPath) ? readFileSync(valueOrPath, 'utf8').trim() : valueOrPath.trim();
+  const decoded = Buffer.from(raw, 'base64');
+  const hex = decoded.length === 32 && decoded.toString('base64') === raw ? [decoded.toString('hex')] : [];
+  return [raw, ...hex];
+}
+
+test.describe('Planted secrets: unified 26 §13 sweep', () => {
+  test.use({
+    platformOptions: {
+      plugins: [createBrowserPlugin({ brokerKeys: flow8BrokerKeys })],
+      ports: {
+        browser: {
+          command: async (_call: unknown, session: unknown) =>
+            flow8BrowserHook.handle(session as Record<string, unknown>),
+          fetch: async ({ url }: { url: string }) => ({
+            url,
+            status: 200,
+            content_type: 'text/html; charset=utf-8',
+            bytes: 28,
+            redirects: 0,
+            text: '<html><body>ok</body></html>',
+          }),
+          platform_hosts: ['superseo.example'],
+          sealing_keys: [cloudKeys.sealing.public_key],
+          tellRunner: async () => true,
+        } as never,
+        connectors: {
+          host: {
+            read: async () => ({ answer: { ...plantedMailboxState.answer } }),
+          },
+        } as never,
+      },
+    },
+  });
+
+  test('plants unique markers across every 26 §13 store and finds zero hits across DB dump, logs, traces, exports, and recordings', async ({
+    platform,
+  }) => {
+    const { app } = platform;
+    const { build } = app;
+    const runnerKeys = { identity: newIdentityKey(), sealing: newSealingKey() };
+    const tag = randomBytes(6).toString('hex');
+
+    const cloudVaultMarker = `PLANTED_CLOUD_VAULT_${tag}`;
+    const runnerVaultMarker = `PLANTED_RUNNER_VAULT_${tag}`;
+    const totpSeedMarker = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXQ';
+    const mailedCodeMarker = `849${tag.slice(0, 3).replace(/[^0-9]/g, '7')}`;
+    const profileCookieMarker = `PLANTED_PROFILE_COOKIE_${tag}`;
+    const connectionSecretMarker = `PLANTED_CONN_SECRET_${tag}`;
+    const providerKeyMarker = `PLANTED_PROVIDER_KEY_${tag}`;
+
+    const port = (app.main.http.server.address() as AddressInfo).port;
+    const broker = createFakeBroker({
+      dialer: 'broker',
+      origin: `http://127.0.0.1:${port}`,
+      clock: app.clock,
+      newId: () => crypto.randomUUID(),
+      identity: cloudKeys.identity,
+      sealing: cloudKeys.sealing,
+    });
+    void broker.run();
+    await waitUntil(() => broker.isUp, 'broker connected for planted-secrets sweep');
+
+    const driverAnswers: unknown[] = [];
+    try {
+      await build.row('feature_switches', {
+        key: 'cloud_signed_in',
+        org_id: codonic.id,
+        is_on: true,
+        reason: 'Planted secrets test',
+      });
+      const product = await buildProduct(build, { org_id: codonic.id, key: 'sec-prod', name: 'SecProd' });
+      const venueOrigin = 'https://forum-sec.example';
+      const venue = await buildVenue(build, {
+        network: 'forum-sec-26',
+        name: 'SecForum',
+        url: `${venueOrigin}/`,
+        hosts: ['forum-sec.example'],
+        browser_rule: json({ may_write: true, code_sender: 'noreply@forum-sec.example' }) as never,
+      });
+      const account = await buildAccount(build, {
+        org_id: codonic.id,
+        venue_id: venue.id,
+        owner_id: people.dana.membershipId,
+        label: 'SecForum account',
+        runs_on: 'runner_first',
+      });
+
+      // 1. Enrolled fake runner + runner vault entry sealed to runner sealing key.
+      const runner = await buildRunner(build, {
+        org_id: codonic.id,
+        label: 'SecRunner',
+        state: 'enrolled',
+        public_key: Buffer.from(runnerKeys.identity.public_key),
+        sealing_key: Buffer.from(runnerKeys.sealing.public_key),
+        online_since: app.clock.now(),
+      });
+      const sealedRunnerSecret = Buffer.from(
+        await sealTo(runnerKeys.sealing.public_key, runnerVaultMarker, {
+          org_id: codonic.id,
+          account_id: account.id,
+          kind: 'password',
+          origin: venueOrigin,
+        }),
+      ).toString('base64');
+      driverAnswers.push(
+        await app.as.owner.ok('browser.vault_set', {
+          account_id: account.id,
+          kind: 'password',
+          label: 'Runner password',
+          origin: venueOrigin,
+          at: { place: 'runner', runner_id: runner.id },
+          sealed: sealedRunnerSecret,
+        }),
+      );
+
+      // 2. Cloud vault entry sealed to cloud broker key.
+      const sealedCloudSecret = Buffer.from(
+        await sealTo(cloudKeys.sealing.public_key, cloudVaultMarker, {
+          org_id: codonic.id,
+          account_id: account.id,
+          kind: 'password',
+          origin: venueOrigin,
+        }),
+      ).toString('base64');
+      driverAnswers.push(
+        await app.as.owner.ok('browser.vault_set', {
+          account_id: account.id,
+          kind: 'password',
+          label: 'Cloud password',
+          origin: venueOrigin,
+          at: { place: 'cloud' },
+          sealed: sealedCloudSecret,
+        }),
+      );
+
+      // 3. TOTP seed vault entry + computed code.
+      const totpCode = authenticatorCode(readAuthenticatorSecret(totpSeedMarker), app.clock.now()).code;
+      const sealedTotp = Buffer.from(
+        await sealTo(cloudKeys.sealing.public_key, totpSeedMarker, {
+          org_id: codonic.id,
+          account_id: account.id,
+          kind: 'totp_seed',
+          origin: venueOrigin,
+        }),
+      ).toString('base64');
+      driverAnswers.push(
+        await app.as.owner.ok('browser.vault_set', {
+          account_id: account.id,
+          kind: 'totp_seed',
+          label: 'SecForum TOTP',
+          origin: venueOrigin,
+          at: { place: 'cloud' },
+          sealed: sealedTotp,
+        }),
+      );
+      driverAnswers.push(
+        await app.as.owner.ok('account.code_source_set', {
+          account_id: account.id,
+          code_source: 'authenticator',
+        }),
+      );
+
+      // 4. Cloud profile cookie encrypted at rest in fake file store.
+      const profile = await buildBrowserProfile(build, {
+        org_id: codonic.id,
+        account_id: account.id,
+        state: 'signing_in',
+        signed_in_at: null,
+        signed_in_origins: [venueOrigin],
+        file_key: null,
+        wrapped_key: null,
+      });
+      const profileDataKey = randomBytes(32);
+      const profileIv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', profileDataKey, profileIv);
+      const encryptedCookie = Buffer.concat([
+        profileIv,
+        cipher.update(JSON.stringify({ cookies: [{ name: 'sid', value: profileCookieMarker }] })),
+        cipher.final(),
+        cipher.getAuthTag(),
+      ]);
+      const profileFileKey = `${codonic.id}/${profile.id}`;
+      await app.fakes.files.files.put({
+        key: profileFileKey,
+        body: encryptedCookie,
+        content_type: 'application/octet-stream',
+      });
+
+      // 5. Connection secret sealed with app secrets port.
+      const connection = await buildConnection(build, {
+        org_id: codonic.id,
+        provider: 'search_console',
+        kind: 'source',
+        credential_kind: 'oauth',
+        state: 'healthy',
+      });
+      const connSecretId = crypto.randomUUID();
+      await app.database.api.transaction({ kind: 'job', app: 'app', orgId: codonic.id }, async (trx) => {
+        const call = jobCall({
+          trx,
+          jobKind: 'collect.console_screen',
+          orgId: codonic.id,
+          clock: app.clock,
+          ids: app.main.api.ids,
+          jobs: app.main.api.ports.jobs,
+        });
+        const wrappedProfileKey = await app.main.api.ports.secrets.seal(
+          call,
+          { table: 'browser_profiles', id: profile.id },
+          profileDataKey,
+        );
+        await trx
+          .updateTable('browser_profiles')
+          .set({
+            state: 'ready',
+            signed_in_at: app.clock.now(),
+            file_key: profileFileKey,
+            wrapped_key: wrappedProfileKey,
+          })
+          .where('org_id', '=', codonic.id)
+          .where('id', '=', profile.id)
+          .execute();
+        const sealedConn = await app.main.api.ports.secrets.seal(
+          call,
+          { table: 'connection_secrets', id: connSecretId },
+          Buffer.from(connectionSecretMarker),
+        );
+        await buildConnectionSecret(build, {
+          id: connSecretId,
+          org_id: codonic.id,
+          connection_id: connection.id,
+          ciphertext: sealedConn,
+        });
+      });
+
+      // 6. Platform provider key sealed with master keys (uses admin DB role for set_provider_key).
+      const masterKeys = readMasterKeys(testKeys.MASTER_KEY_FILE);
+      await app.database.admin.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+        const call = jobCall({
+          trx,
+          jobKind: 'sweep.timers',
+          orgId: null,
+          clock: app.clock,
+          ids: app.admin.api.ids,
+          jobs: app.admin.api.ports.jobs,
+        });
+        await setPlatformSecret(
+          { ...call, caller: { server: 'admin', kind: 'person', id: staff.owner.identityId } } as never,
+          masterKeys,
+          { table: 'provider_keys', key: 'anthropic' },
+          providerKeyMarker,
+        );
+      });
+
+      // 7. Mailed sign-in code returned via the connected mailbox code rule (never sent by platform mailer).
+      const gmailConnection = await buildConnection(build, {
+        org_id: codonic.id,
+        provider: 'gmail',
+        kind: 'mail',
+        credential_kind: 'oauth',
+        state: 'healthy',
+      });
+      await buildMailbox(build, {
+        org_id: codonic.id,
+        owner_member_id: people.dana.membershipId,
+        connection_id: gmailConnection.id,
+        address: people.dana.email,
+        state: 'sending',
+      });
+      plantedMailboxState.answer = {
+        found: true,
+        code: mailedCodeMarker,
+        arrived_at: app.clock.now().toISOString(),
+      };
+
+      // 8. Session secret (bearer token) + actual secret key contents (base64 & hex, never file paths).
+      const sessionSecretMarker = await platform.session(people.dana, { phone: true });
+      const signingKeyMarkers = [
+        ...secretKeyMaterial(testKeys.MASTER_KEY_FILE),
+        ...secretKeyMaterial(testKeys.PASS_SIGNING_KEY_FILE),
+        Buffer.from(cloudKeys.sealing.private_key).toString('base64'),
+        Buffer.from(cloudKeys.sealing.private_key).toString('hex'),
+        Buffer.from(runnerKeys.sealing.private_key).toString('base64'),
+        Buffer.from(runnerKeys.sealing.private_key).toString('hex'),
+        Buffer.from(runnerKeys.identity.private_key).toString('base64'),
+        Buffer.from(runnerKeys.identity.private_key).toString('hex'),
+      ];
+
+      const cloudPlace = createCloudPlace({
+        identity: cloudKeys.identity,
+        sealing: cloudKeys.sealing,
+        pass_keys: [],
+        profiles: '/tmp/profiles-unused',
+        release: 'test',
+        log: silentBrokerLog,
+      });
+
+      // Exercise browser session, real broker TOTP computation, mailbox code rule decryption,
+      // cloud profile decryption, recording row, vault/account/connection reads, and org export.
+      const task = await buildTask(build, {
+        org_id: codonic.id,
+        product_id: product.id,
+        venue_id: venue.id,
+        account_id: account.id,
+        kind: 'communities.community_post',
+        state: 'preparing',
+        route: 'browser',
+      });
+      const opened = await app.as.member.ok('browser.session_open', {
+        task_id: task.id,
+        account_id: account.id,
+      });
+      driverAnswers.push(opened);
+      await waitUntil(async () => {
+        await flushBroker(platform, 1);
+        return (await app.find('browser_sessions', opened.id))?.state === 'running';
+      }, 'planted-secret browser session running');
+
+      const sessionOpen = broker.askedFor('session_open').at(-1);
+      if (sessionOpen === undefined) throw new Error('broker did not receive session_open');
+
+      // Real broker profile key + AES-256-GCM cookie decryption.
+      const decryptedProfileKey = await cloudPlace.profile(sessionOpen)?.key();
+      if (decryptedProfileKey === undefined) throw new Error('broker did not receive profile key');
+      const storedProfile = app.fakes.files.kept.get(profileFileKey);
+      if (storedProfile === undefined) throw new Error('encrypted profile blob missing from fake storage');
+      const profileIvOut = storedProfile.body.subarray(0, 12);
+      const profileTagOut = storedProfile.body.subarray(storedProfile.body.length - 16);
+      const profileCipherOut = storedProfile.body.subarray(12, storedProfile.body.length - 16);
+      const decipher = createDecipheriv('aes-256-gcm', decryptedProfileKey, profileIvOut);
+      decipher.setAuthTag(profileTagOut);
+      const decryptedProfile = Buffer.concat([decipher.update(profileCipherOut), decipher.final()]).toString(
+        'utf8',
+      );
+      expect(decryptedProfile).toContain(profileCookieMarker);
+
+      // Real broker vault decryption + TOTP computation.
+      const authSource = await broker.report('code_source', {
+        session_id: opened.id,
+        origin: venueOrigin,
+        asks_for: 'authenticator_code',
+        asked_at: app.clock.now().toISOString(),
+        tries: 0,
+      });
+      if (authSource.from !== 'authenticator') {
+        throw new Error(`expected authenticator code source, got ${authSource.from}`);
+      }
+      const totpVaultEntry = cloudPlace
+        .vault(sessionOpen)
+        .find((entry) => entry.id === authSource.vault_entry_id);
+      if (totpVaultEntry === undefined) throw new Error('broker did not receive totp_seed vault entry');
+      const brokerTotpCode = authenticatorCode(
+        readAuthenticatorSecret(await totpVaultEntry.open()),
+        app.clock.now(),
+      ).code;
+      expect(brokerTotpCode).toBe(totpCode);
+      await broker.report('code_entered', {
+        session_id: opened.id,
+        origin: venueOrigin,
+        source: 'authenticator',
+        at: app.clock.now().toISOString(),
+      });
+
+      // Real mailbox code rule + broker mailedCode decryption.
+      await app.as.owner.ok('account.code_source_set', {
+        account_id: account.id,
+        code_source: 'mailbox_rule',
+      });
+      const mailSource = await broker.report('code_source', {
+        session_id: opened.id,
+        origin: venueOrigin,
+        asks_for: 'mail_code',
+        asked_at: app.clock.now().toISOString(),
+        tries: 0,
+      });
+      if (mailSource.from !== 'mailbox') {
+        throw new Error(`expected mailbox code source, got ${mailSource.from}`);
+      }
+      expect(cloudPlace.mailedCode(mailSource.sealed_code, opened.id)).toBe(mailedCodeMarker);
+      await broker.report('code_entered', {
+        session_id: opened.id,
+        origin: venueOrigin,
+        source: 'mailbox_rule',
+        at: new Date(app.clock.now().getTime() + 1_000).toISOString(),
+      });
+      await app.as.member.ok('browser.session_close', { session_id: opened.id, goal_met: true });
+      await waitUntil(
+        async () => (await app.find('browser_sessions', opened.id))?.state === 'finished',
+        'planted-secret browser session closed',
+      );
+      const [sessionRecording] = await queryRows<{ file_key: string | null }>(
+        platform,
+        'select file_key from recordings where session_id = $1',
+        [opened.id],
+      );
+      const recordingKey = sessionRecording?.file_key ?? `recordings/sec-${tag}`;
+      if (!app.fakes.files.kept.has(recordingKey)) {
+        await app.fakes.files.files.put({
+          key: recordingKey,
+          body: Buffer.from('opaque-recording-bytes'),
+          content_type: 'video/webm',
+        });
+      }
+
+      driverAnswers.push(await app.as.owner.ok('browser.vault_list', { account_id: account.id }));
+      driverAnswers.push(await app.as.owner.ok('account.get', { account_id: account.id }));
+      driverAnswers.push(
+        await app.as.owner.ok('org.export_start', {
+          records: [
+            'products',
+            'plan_items',
+            'runs',
+            'run_steps',
+            'model_calls',
+            'org_lessons',
+            'drafts',
+            'approvals',
+          ],
+          format: 'jsonl',
+        }),
+      );
+      await platform.settle();
+
+      const markers = [
+        cloudVaultMarker,
+        runnerVaultMarker,
+        totpSeedMarker,
+        totpCode,
+        mailedCodeMarker,
+        profileCookieMarker,
+        connectionSecretMarker,
+        providerKeyMarker,
+        sessionSecretMarker,
+        ...signingKeyMarkers,
+      ];
+
+      // Full DB dump across every table in public schema.
+      const tables = await queryRows<{ tablename: string }>(
+        platform,
+        `select tablename from pg_tables where schemaname = 'public' order by tablename`,
+      );
+      const dbChunks: string[] = [];
+      for (const { tablename } of tables) {
+        const safe = tablename.replace(/[^a-zA-Z0-9_]/g, '');
+        const rows = await queryRows<{ raw: string }>(
+          platform,
+          `select row_to_json(t)::text as raw from "${safe}" t`,
+        );
+        dbChunks.push(...rows.map((r) => r.raw));
+      }
+
+      // Logs, traces (model requests + run/audit/event rows already inside dbChunks), exports, recordings, driver answers.
+      const fileChunks = [...app.fakes.files.kept.values()].flatMap((file) => [
+        file.body.toString('utf8'),
+        file.body.toString('base64'),
+      ]);
+      const haystack = [
+        ...dbChunks,
+        ...platform.log,
+        ...Object.values(platform.fakes.model).flatMap((p) => p.requests.map((r) => JSON.stringify(r))),
+        ...driverAnswers.map((a) => JSON.stringify(a)),
+        ...platform.fakes.mail.sent.map((m) => JSON.stringify(m)),
+        ...platform.fakes.push.sent.map((p) => JSON.stringify(p)),
+        ...fileChunks,
+      ];
+      for (const marker of markers) {
+        const hits = haystack.filter((chunk) => chunk.includes(marker));
+        expect(hits, 'planted secret leaked into dump/logs/traces/exports/recordings').toHaveLength(0);
+      }
+    } finally {
+      plantedMailboxState.answer = { found: false, code: null, arrived_at: null };
+      await broker.stop();
+    }
   });
 });

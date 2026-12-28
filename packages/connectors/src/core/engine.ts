@@ -217,7 +217,11 @@ export function createEngine(options: HostOptions) {
     const at = isFinal ? end : token;
     await call.trx
       .updateTable('connections')
-      .set({ access_ends_at: at === null ? null : new Date(at), renews_itself: at !== null && !isFinal })
+      .set({
+        access_ends_at: at === null ? null : new Date(at),
+        grant_ends_at: end === null ? null : new Date(end),
+        renews_itself: at !== null && !isFinal,
+      })
       .where('id', '=', connectionId)
       .execute();
   }

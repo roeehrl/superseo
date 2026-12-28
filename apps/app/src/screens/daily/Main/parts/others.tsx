@@ -1,7 +1,7 @@
 /** What waits for a person and is no task: a request, a hand-off, an open question and a gate only they can see. */
 import type { approvalWaitsBecause } from '@superseo/api-contract/manifest/machines/approval_request';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { RouteMark, TierMark } from '@superseo/screens/records';
+import { RouteMark, TierMark, UrgencyMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Link, ListRow, Row, Stack, Text } from '@superseo/ui';
 import type { Asked } from './ask.tsx';
@@ -44,6 +44,7 @@ function Request({ other, product, last }: Of<'approval'>) {
       last={last}
       meta={
         <Row wrap gap={8}>
+          <UrgencyMark urgency="needs_you" />
           {route === null ? null : <RouteMark route={route} />}
           {text_tier === null ? null : <TierMark tier={text_tier} />}
           <Text size="small" tone="dim">
@@ -91,7 +92,14 @@ function TakeOver({ other, handoffs, product, last }: Of<'handoff'> & { handoffs
       anchor={`handoff-${handoff.id}`}
       title={title}
       last={last}
-      meta={metaOf(product, minutes, whole?.account?.label || whole?.account?.handle)}
+      meta={
+        <Row wrap gap={8}>
+          <UrgencyMark urgency="needs_you" />
+          <Text size="small" tone="dim">
+            {metaOf(product, minutes, whole?.account?.label || whole?.account?.handle)}
+          </Text>
+        </Row>
+      }
     >
       <Stack gap={8}>
         <Text size="small">{handoff.detail}</Text>

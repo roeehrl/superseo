@@ -102,6 +102,9 @@ export const securityKindWords = {
   standing_release_invalid: 'adminRecords.security.kind_standing_release_invalid',
   failed_sign_ins: 'adminRecords.security.kind_failed_sign_ins',
   runner_new_address: 'adminRecords.security.kind_runner_new_address',
+  runner_two_connections: 'adminRecords.security.kind_runner_two_connections',
+  runner_key_changed: 'adminRecords.security.kind_runner_key_changed',
+  runner_release_refused: 'adminRecords.security.kind_runner_release_refused',
   admin_name_public: 'adminRecords.security.kind_admin_name_public',
   secret_in_log: 'adminRecords.security.kind_secret_in_log',
 } as const satisfies Record<SecurityEvent['kind'], string>;

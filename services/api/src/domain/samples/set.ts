@@ -21,6 +21,7 @@ export type Pacing = Wire<MainData<'sample.schedule_get'>>['pacing'];
 export interface ShownSetting {
   readonly country: string | null;
   readonly language: string | null;
+  readonly place?: string | null;
 }
 
 export interface Product {
@@ -259,7 +260,11 @@ export async function openNext(
         pacing: from.pacing as JsonObject,
         ends_on: from.ends_on,
       },
-      { ...unasked, created_via_login_id: waiting.created_via_login_id ?? from.created_via_login_id },
+      {
+        ...unasked,
+        created_via_login_id: waiting.created_via_login_id ?? from.created_via_login_id,
+        created_by_agent: waiting.created_by_agent || from.created_by_agent,
+      },
       hand,
     );
     return { set, withdrew_request: true };
@@ -282,6 +287,7 @@ export async function openNext(
       prompt_ids: await stillAsked(ctx, before?.prompt_ids ?? []),
       created_by: ctx.who.membership_id,
       created_via_login_id: hand.wrote ? ctx.who.login_id : null,
+      created_by_agent: hand.wrote && ctx.caller.kind === 'person_agent',
     })
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -303,11 +309,16 @@ export async function writeSet(
   set: SetRow,
   change: SetChange,
   more: Partial<
-    Pick<SetRow, 'answer_by' | 'default_action' | 'release_requested_at' | 'created_via_login_id'>
+    Pick<
+      SetRow,
+      'answer_by' | 'default_action' | 'release_requested_at' | 'created_via_login_id' | 'created_by_agent'
+    >
   > = {},
   { wrote }: Hand = writes,
 ): Promise<SetRow> {
   const flagged = more.created_via_login_id ?? set.created_via_login_id ?? (wrote ? ctx.who.login_id : null);
+  const byAgent =
+    Boolean(more.created_by_agent) || set.created_by_agent || (wrote && ctx.caller.kind === 'person_agent');
   return ctx.trx
     .updateTable('prompt_sets')
     .set({
@@ -322,6 +333,7 @@ export async function writeSet(
       ...(change.pacing === undefined ? {} : { pacing: json(change.pacing) }),
       ...(change.ends_on === undefined ? {} : { ends_on: change.ends_on }),
       created_via_login_id: flagged,
+      created_by_agent: byAgent,
     })
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', set.id)

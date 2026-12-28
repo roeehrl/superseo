@@ -277,6 +277,10 @@ export const metricSourceSchema = z.strictObject({
   expires_after_days: z.int().nullable(),
   /** The first day that is lost when nothing is read before it. */
   days_lost_from: dateSchema.nullable(),
+  /** Estimated cost in micros for a paid collector run. Null for free sources or unknown pricing. */
+  estimated_cost_micros: z.int().nonnegative().nullable(),
+  /** Active browser hand-off session ID when a collector waits on a person-only browser stop. */
+  handoff_session_id: idSchema.nullable(),
 });
 export type MetricSourceRow = z.infer<typeof metricSourceSchema>;
 

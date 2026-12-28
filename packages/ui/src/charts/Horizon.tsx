@@ -33,6 +33,8 @@ export interface HorizonLine {
   wouldRun?: readonly HorizonStop[] | undefined;
   /** What a person does by hand, which blocks nothing. */
   byHand?: readonly HorizonStop[] | undefined;
+  /** Explicit urgency override from clock time (`stop - clock.now < 2 * dayMs`). */
+  urgent?: boolean | undefined;
 }
 
 export interface HorizonSpan {
@@ -86,7 +88,7 @@ export function horizonShapes(
       { stroke: 'sea', width: 2 },
     );
   const stop = line.firstStop ?? line.until;
-  const near = isNear(stop.at, span.now);
+  const near = line.urgent ?? isNear(stop.at, span.now);
   const goesOn = line.firstStop !== undefined && line.until.at > line.firstStop.at;
   const would = line.wouldRun ?? [];
 
@@ -200,6 +202,8 @@ export interface HorizonProps extends HorizonSpan {
   children?: ReactNode;
   /** `runs-alone` where nothing is said. */
   anchor?: string | undefined;
+  /** Explicit urgency override from clock time (`stop - clock.now < 2 * dayMs`). */
+  urgent?: boolean | undefined;
 }
 
 /** One line with its words, as a phone, a review and a product show it. */
@@ -211,9 +215,11 @@ export function Horizon({
   captions = [],
   children,
   anchor = 'runs-alone',
+  urgent,
   ...span
 }: HorizonProps) {
-  const near = isNear((line.firstStop ?? line.until).at, span.now);
+  const near = urgent ?? line.urgent ?? isNear((line.firstStop ?? line.until).at, span.now);
+  const drawnLine = line.urgent === near ? line : { ...line, urgent: near };
   return (
     <Framed anchor={anchor} label={line.label} gap={8}>
       <View>
@@ -223,7 +229,7 @@ export function Horizon({
         </Text>
       </View>
       {captions.length === 0 ? null : <Days captions={captions} {...span} />}
-      <Level line={line} {...span} />
+      <Level line={drawnLine} {...span} />
       {stop === undefined ? null : (
         <Text weight={600} tone={near ? 'magenta' : 'ink'}>
           {stop}

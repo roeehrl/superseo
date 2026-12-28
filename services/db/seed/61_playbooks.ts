@@ -78,11 +78,12 @@ const firstDiff = (content: Content) =>
   );
 
 async function writeItem(trx: Trx, content: Content): Promise<void> {
-  const { sources, gates, ...values } = content;
+  const { sources, gates, not_for, ...values } = content;
   const item = await trx
     .insertInto('knowledge_items')
     .values({
       ...values,
+      not_for: not_for ?? [],
       gates: stored(gates),
       last_verified_at: sql<Date>`${verifiedOn}::timestamptz`,
       verify_due_at: sql<Date>`${verifiedOn}::timestamptz + make_interval(days => ${values.verify_every_days})`,

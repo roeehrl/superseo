@@ -10,6 +10,7 @@ import { ConnectorError } from '@superseo/connectors';
 import { z } from 'zod';
 import type { WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
+import type { Later } from '../define.ts';
 import type { Carrier, ProviderWrite, Sending } from '../sending/index.ts';
 import { setPictures } from './apple-pictures.ts';
 import {
@@ -29,6 +30,7 @@ export const isStore = (network: string): boolean => hasApi(network) || network 
 
 export interface StoreItem {
   readonly payload: TextPayload;
+  readonly task_kind: string | null;
   readonly store: string;
   readonly connection_id: string | null;
   /** The number of the app, or the name of its package. */
@@ -36,6 +38,8 @@ export interface StoreItem {
   readonly address: string | null;
   readonly locale: string | null;
   readonly review_id: string | null;
+  /** Existing reply text on Google Play when editing a prior reply. */
+  readonly replaces: string | null;
   readonly pictures: readonly Picture[];
   /** Why the listing may not change now: an experiment holds it. */
   readonly refused: string | null;
@@ -44,11 +48,20 @@ export interface StoreItem {
 async function sourceOf(ctx: WriteContext, row: ApprovalRow, store: string) {
   const { trx, orgId } = ctx;
   const { record } = row.payload as unknown as TextPayload;
+  const task =
+    row.task_id === null
+      ? undefined
+      : await trx
+          .selectFrom('tasks')
+          .select('kind')
+          .where('org_id', '=', orgId)
+          .where('id', '=', row.task_id)
+          .executeTakeFirst();
   const review =
     record?.kind === 'store_review'
       ? await trx
           .selectFrom('store_reviews')
-          .select(['external_review_id', 'product_source_id'])
+          .select(['external_review_id', 'product_source_id', 'store_reply_text'])
           .where('org_id', '=', orgId)
           .where('id', '=', record.id)
           .executeTakeFirst()
@@ -75,13 +88,13 @@ async function sourceOf(ctx: WriteContext, row: ApprovalRow, store: string) {
     .orderBy('created_at')
     .execute();
   // Where nothing says which of several apps it is about, none is changed.
-  return { review, listing, source: sources.length === 1 ? sources[0] : undefined };
+  return { task, review, listing, source: sources.length === 1 ? sources[0] : undefined };
 }
 
 export async function readStoreItem(ctx: WriteContext, row: ApprovalRow): Promise<StoreItem> {
   const payload = row.payload as unknown as TextPayload;
   const store = payload.venue.network;
-  const { review, listing, source } = await sourceOf(ctx, row, store);
+  const { task, review, listing, source } = await sourceOf(ctx, row, store);
   const locale = listing?.locale ?? payload.language;
   let refused: string | null = null;
   if (payload.action === 'listing_change' && row.product_id !== null) {
@@ -98,14 +111,21 @@ export async function readStoreItem(ctx: WriteContext, row: ApprovalRow): Promis
     }
   }
   const item_id = source?.store_item_id ?? null;
+  const payloadReplaces = payload.store_reply_text ?? payload.fields?.replaces;
+  const replaces =
+    typeof payloadReplaces === 'string' && payloadReplaces !== ''
+      ? payloadReplaces
+      : (review?.store_reply_text ?? null);
   return {
     payload,
+    task_kind: task?.kind ?? null,
     store,
     connection_id: source?.connection_id ?? null,
     item_id,
     address: item_id === null ? null : listingAddress(store, item_id, source?.storefront ?? null),
     locale,
     review_id: review?.external_review_id ?? null,
+    replaces,
     pictures: await picturesOf(
       ctx,
       payload.images.map(({ asset_id }) => asset_id),
@@ -136,15 +156,247 @@ function readyOf({ store, connection_id, item_id }: StoreItem): Ready {
 }
 
 const replyWrite = ({ store, connection_id, item_id }: Ready, item: StoreItem): ProviderWrite => {
-  const { review_id, payload } = item;
+  const { review_id, payload, replaces } = item;
   if (review_id === null) throw cannot(store, 'The review that it answers is not there any more');
   const text = payload.text ?? '';
   return {
     connection_id,
     method: 'reply_to_review',
-    args: store === 'app_store' ? { review_id, body: text } : { package_name: item_id, review_id, text },
+    args:
+      store === 'app_store'
+        ? { review_id, body: text }
+        : {
+            package_name: item_id,
+            review_id,
+            text,
+            ...(replaces !== null && replaces !== '' ? { replaces } : {}),
+          },
   };
 };
+
+type StoreAction = 'store_event' | 'featuring_nomination' | 'custom_page';
+const storeActionOf = (item: StoreItem): StoreAction | null => {
+  const action = item.payload.action;
+  if (action === 'store_event' || action === 'featuring_nomination' || action === 'custom_page') {
+    return action;
+  }
+  if (item.task_kind === 'stores.store_event') return 'store_event';
+  if (item.task_kind === 'stores.featuring_nomination') return 'featuring_nomination';
+  if (item.task_kind === 'stores.custom_page') return 'custom_page';
+  return null;
+};
+
+const storeEventFieldsSchema = z.strictObject({
+  name: z.string().trim().min(1).max(64),
+  badge: z.enum([
+    'LIVE_EVENT',
+    'PREMIERE',
+    'CHALLENGE',
+    'COMPETITION',
+    'NEW_SEASON',
+    'MAJOR_UPDATE',
+    'SPECIAL_EVENT',
+  ]),
+  deep_link: z.url(),
+  purchase_requirement: z
+    .enum([
+      'NO_COST_ASSOCIATED',
+      'IN_APP_PURCHASE',
+      'SUBSCRIPTION',
+      'IN_APP_PURCHASE_AND_SUBSCRIPTION',
+      'IN_APP_PURCHASE_OR_SUBSCRIPTION',
+    ])
+    .optional(),
+  primary_locale: z.string().min(2),
+  priority: z.enum(['HIGH', 'NORMAL']).optional(),
+  purpose: z.enum([
+    'APPROPRIATE_FOR_ALL_USERS',
+    'ATTRACT_NEW_USERS',
+    'KEEP_ACTIVE_USERS_INFORMED',
+    'BRING_BACK_LAPSED_USERS',
+  ]),
+  schedules: z
+    .array(
+      z.strictObject({
+        territories: z.array(z.string().regex(/^[A-Z]{3}$/)).min(1),
+        shown_from: z.string().min(1),
+        starts_at: z.string().min(1),
+        ends_at: z.string().min(1),
+      }),
+    )
+    .min(1),
+  localizations: z
+    .array(
+      z.strictObject({
+        locale: z.string().min(2),
+        name: z.string().trim().min(2).max(30),
+        short: z.string().trim().min(1).max(50),
+        long: z.string().trim().min(1).max(120),
+      }),
+    )
+    .min(1),
+});
+
+const nominationFieldsSchema = z.strictObject({
+  name: z.string().trim().min(1).max(60),
+  type: z.enum(['APP_LAUNCH', 'APP_ENHANCEMENTS', 'NEW_CONTENT']),
+  description: z.string().trim().min(1).max(1000),
+  release_from: z.string().min(1),
+  release_to: z.string().min(1).optional(),
+  device_families: z.array(z.enum(['IPHONE', 'IPAD', 'APPLE_TV', 'APPLE_WATCH', 'MAC', 'VISION'])).min(1),
+  locales: z.array(z.string().min(2)).min(1),
+  territories: z.array(z.string().regex(/^[A-Z]{3}$/)).optional(),
+  materials: z.array(z.url()).max(5).optional(),
+  notes: z.string().trim().min(1).max(500).optional(),
+  event_ids: z.array(z.string().min(1)).optional(),
+  is_first_in_some_markets: z.boolean().optional(),
+  has_pre_order: z.boolean().optional(),
+});
+
+const customPageFieldsSchema = z.strictObject({
+  name: z.string().trim().min(1).max(64),
+  deep_link: z.url().optional(),
+  localizations: z
+    .array(
+      z.strictObject({
+        locale: z.string().min(2),
+        promotional_text: z.string().trim().min(1).max(170).optional(),
+        keyword_ids: z.array(z.string().min(1)).max(100).optional(),
+      }),
+    )
+    .min(1),
+});
+
+const eventAnswerSchema = z.object({
+  event_id: z.string(),
+  localizations: z.array(z.object({ locale: z.string(), id: z.string() })),
+});
+const nominationAnswerSchema = z.object({ nomination_id: z.string() });
+const customPageAnswerSchema = z.object({
+  page_id: z.string(),
+  version_id: z.string(),
+  localizations: z.array(z.object({ locale: z.string(), id: z.string() })),
+});
+
+function parseActionFields<T>(store: string, action: StoreAction, schema: z.ZodType<T>, raw: unknown): T {
+  const parsed = schema.safeParse(raw ?? {});
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'fields'}: ${issue.message}`);
+  throw cannot(store, `The ${action.replaceAll('_', ' ')} fields are incomplete: ${issues.join('; ')}`);
+}
+
+async function sendStoreEvent(sending: Sending, item: StoreItem, ready: Ready): Promise<StoreAnswer | Later> {
+  const mapped = parseActionFields(ready.store, 'store_event', storeEventFieldsSchema, item.payload.fields);
+  const created = eventAnswerSchema.parse(
+    await sending.write(
+      {
+        connection_id: ready.connection_id,
+        method: 'create_event',
+        args: { app_id: ready.item_id, ...mapped },
+      },
+      'create',
+    ),
+  );
+  if (item.pictures.length > 0) {
+    const page =
+      created.localizations.find((one) => one.locale === (item.locale ?? mapped.primary_locale)) ??
+      created.localizations[0];
+    if (page === undefined) {
+      throw cannot(ready.store, 'The App Store returned no event localization for attaching images');
+    }
+    const waits = await setPictures(sending.ctx, sending, {
+      connection_id: ready.connection_id,
+      app_id: ready.item_id,
+      place: 'event',
+      localization_id: page.id,
+      pictures: item.pictures,
+    });
+    if (waits !== null) return waits;
+  }
+  await sending.write(
+    {
+      connection_id: ready.connection_id,
+      method: 'submit_for_review',
+      args: { app_id: ready.item_id, items: [{ kind: 'event', id: created.event_id }] },
+    },
+    'submit',
+  );
+  return { provider_ref: created.event_id };
+}
+
+async function sendNomination(sending: Sending, item: StoreItem, ready: Ready): Promise<StoreAnswer> {
+  const mapped = parseActionFields(
+    ready.store,
+    'featuring_nomination',
+    nominationFieldsSchema,
+    item.payload.fields,
+  );
+  const created = nominationAnswerSchema.parse(
+    await sending.write(
+      {
+        connection_id: ready.connection_id,
+        method: 'nominate',
+        args: { app_id: ready.item_id, ...mapped },
+      },
+      'nominate',
+    ),
+  );
+  return { provider_ref: created.nomination_id };
+}
+
+async function sendCustomPage(sending: Sending, item: StoreItem, ready: Ready): Promise<StoreAnswer | Later> {
+  const mapped = parseActionFields(ready.store, 'custom_page', customPageFieldsSchema, item.payload.fields);
+  const created = customPageAnswerSchema.parse(
+    await sending.write(
+      {
+        connection_id: ready.connection_id,
+        method: 'create_custom_page',
+        args: { app_id: ready.item_id, ...mapped },
+      },
+      'create',
+    ),
+  );
+  if (item.pictures.length > 0) {
+    const page = created.localizations.find((one) => one.locale === item.locale) ?? created.localizations[0];
+    if (page === undefined) {
+      throw cannot(ready.store, 'The App Store returned no custom page localization for attaching images');
+    }
+    const waits = await setPictures(sending.ctx, sending, {
+      connection_id: ready.connection_id,
+      app_id: ready.item_id,
+      place: 'custom_page',
+      localization_id: page.id,
+      pictures: item.pictures,
+    });
+    if (waits !== null) return waits;
+  }
+  await sending.write(
+    {
+      connection_id: ready.connection_id,
+      method: 'submit_for_review',
+      args: { app_id: ready.item_id, items: [{ kind: 'custom_page', id: created.version_id }] },
+    },
+    'submit',
+  );
+  return { provider_ref: created.page_id };
+}
+
+async function sendStoreAction(
+  sending: Sending,
+  item: StoreItem,
+  ready: Ready,
+  action: StoreAction,
+): Promise<StoreAnswer | Later> {
+  if (ready.store !== 'app_store') {
+    throw cannot(
+      ready.store,
+      `${networkName(ready.store)} takes no ${action.replaceAll('_', ' ')} from an application`,
+    );
+  }
+  if (action === 'store_event') return sendStoreEvent(sending, item, ready);
+  if (action === 'featuring_nomination') return sendNomination(sending, item, ready);
+  return sendCustomPage(sending, item, ready);
+}
 
 const versionFields = [
   'name',
@@ -342,6 +594,7 @@ export async function recordStoreItem(
       .execute();
     return;
   }
+  if (storeActionOf(item) !== null) return;
   await applyWinner(ctx, row, item);
 }
 
@@ -357,6 +610,8 @@ export const storeCarrier: Carrier<StoreItem, StoreAnswer> = {
         .parse(await write(replyWrite(ready, item)));
       return { provider_ref: answer.reply_id ?? answer.review_id ?? null };
     }
+    const storeAction = storeActionOf(item);
+    if (storeAction !== null) return sendStoreAction(sending, item, ready, storeAction);
     const change = ready.store === 'app_store' ? changeOnApple : changeOnPlay;
     return (await change(ctx, sending, item, ready)) ?? { provider_ref: null };
   },
@@ -382,7 +637,7 @@ export async function findReply(
     provider: providers[store],
     connection_id,
     method: 'review',
-    args: isApple ? { review_id } : { package_name: item_id, review_id },
+    args: isApple ? { app_id: item_id, review_id } : { package_name: item_id, review_id },
     keep_raw: false,
   });
   const { reply } = z

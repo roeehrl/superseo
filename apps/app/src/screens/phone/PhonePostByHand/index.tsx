@@ -83,7 +83,6 @@ function Content({
   onCloseWrite: () => void;
 }) {
   const { t, format } = useWords();
-  const go = useGo();
   const [savedNotice, setSavedNotice] = useState(false);
   const linkRead = useRead('link.get', draft.link_id === null ? null : { link_id: draft.link_id }, {
     events: [],
@@ -96,6 +95,8 @@ function Content({
     task?.route === 'by_hand' || draft.route === 'by_hand'
       ? 'by_hand'
       : (task?.route ?? task?.place?.post_route ?? draft.route ?? 'by_hand');
+
+  const isNotByHand = !isBrief && route !== 'by_hand';
 
   return (
     <Stack gap={8}>
@@ -118,6 +119,12 @@ function Content({
           </Text>
         )}
       </Row>
+
+      {isNotByHand ? (
+        <Note state="sea" icon="info" title={t('phonePostByHand.not_by_hand.title')} anchor="not-by-hand">
+          {t('phonePostByHand.not_by_hand.about')}
+        </Note>
+      ) : null}
 
       {savedNotice ? (
         <Note state="fair" icon="check" title={t('phonePostByHand.write.saved')} anchor="draft-saved" />
@@ -179,9 +186,9 @@ function Content({
         <Note state="plain" anchor="brief-only-note">
           <Stack gap={4}>
             <Text size="small">{t('phonePostByHand.brief_only.about')}</Text>
-            <Link size="small" href={go.to('Brief', { draft: draft.id })} anchor="open-brief">
-              {t('phonePostByHand.brief_only.open')}
-            </Link>
+            <Text size="small" tone="dim">
+              {t('phonePostByHand.brief_only.desktop_hint')}
+            </Text>
           </Stack>
         </Note>
       ) : version?.body != null ? (
@@ -191,18 +198,20 @@ function Content({
           anchor="draft-text"
           actions={
             <Row wrap gap={8} align="center">
-              <Link size="small" href={go.to('Draft', { draft: draft.id })} anchor="open-draft">
-                {t('phonePostByHand.draft.open')}
-              </Link>
               <CopyButton text={version.body} label={t('phonePostByHand.draft.copy')} anchor="copy-draft" />
             </Row>
           }
         >
-          <Prose>{version.body}</Prose>
+          <Stack gap={8}>
+            <Prose>{version.body}</Prose>
+            <Text size="tiny" tone="faint">
+              {t('phonePostByHand.draft.desktop_hint')}
+            </Text>
+          </Stack>
         </Card>
       ) : null}
 
-      {isWriting ? (
+      {isWriting && !isNotByHand ? (
         <WriteHereFirst
           draft={draft}
           version={version}
@@ -244,6 +253,13 @@ function PhonePostByHand() {
 
   const canSkip = task !== null && isOpen(task);
   const whyNotSkip = useWhyNot('task.skip');
+  const route =
+    draft === null
+      ? 'by_hand'
+      : task?.route === 'by_hand' || draft.route === 'by_hand'
+        ? 'by_hand'
+        : (task?.route ?? task?.place?.post_route ?? draft.route ?? 'by_hand');
+  const isNotByHand = draft !== null && draft.kind !== 'brief' && route !== 'by_hand';
   const title =
     task !== null && task.state === 'done'
       ? t('phonePostByHand.title.done', { venue: draft?.venue.name ?? '' })
@@ -285,7 +301,7 @@ function PhonePostByHand() {
         ) : undefined
       }
       foot={
-        draft === null ? undefined : (
+        draft === null || isNotByHand ? undefined : (
           <Foot
             draft={draft}
             task={task}

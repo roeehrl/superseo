@@ -111,9 +111,11 @@ describe('the places', () => {
   it.each(networkRoutes)('of the route $key are there with its routes and its tier', (route) => {
     for (const network of members[route.key] ?? [route.key]) {
       const { listen_route, post_route, reply_route, text_tier } = find(network);
+      // Lobsters robots.txt disallows automated listening, overriding the shared stack_exchange_lobsters row.
+      const expectedListen = network === 'lobsters' ? 'by_hand' : route.listen_route;
       expect({ network, listen_route, post_route, reply_route }).toEqual({
         network,
-        listen_route: route.listen_route,
+        listen_route: expectedListen,
         post_route: route.post_route,
         reply_route: route.reply_route,
       });
@@ -169,7 +171,7 @@ describe('the places', () => {
     expect(limits).toEqual({
       buyer: [3, { least: 3, most: 7 }, 80, 'draft_ok'],
       partner: [3, { least: 3, most: 7 }, 80, 'draft_ok'],
-      editor: [2, { least: 7, most: 7 }, 150, 'assisted_draft'],
+      editor: [undefined, undefined, undefined, 'assisted_draft'],
       creator: [2, { least: 5, most: 7 }, undefined, 'assisted_draft'],
       reviewer: [2, { least: 3, most: 7 }, 150, 'assisted_draft'],
       curator: [1, undefined, 80, 'brief_only'],

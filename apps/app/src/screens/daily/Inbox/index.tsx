@@ -40,11 +40,13 @@ function InboxPage() {
   const threads = useReadPages(
     'thread.list',
     isNamed
-      ? {
+      ? ({
           ...ofProduct,
           ...(params.kind == null ? {} : { kinds: [params.kind] }),
           ...(params.state == null ? {} : { states: [params.state] }),
-        }
+          ...(params.is_complaint === true ? { is_complaint: true } : {}),
+          ...(params.is_hostile === true ? { is_hostile: true } : {}),
+        } as Parameters<typeof useReadPages<'thread.list'>>[1])
       : null,
     // Beside an open thread the list stays still, and a new reply waits behind "1 new".
     { events: threadEvents, hold: params.thread != null },

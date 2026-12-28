@@ -880,6 +880,27 @@ describe('lesson.shared_get', () => {
     for (const word of [name, 'r/quill', codonic.name]) expect(JSON.stringify(shown)).not.toContain(word);
   });
 
+  test('maps did_not_fire checks to no_effect with relates_to.says as null', async () => {
+    const { id: product_id } = await product();
+    const item = await buildKnowledgeItem(app.build, { surface: 'communities' });
+    const [notFired] = await checks(product_id, ['did_not_fire']);
+    const row = await buildOrgLesson(app.build, {
+      org_id,
+      product_id,
+      state: 'applied',
+      statement: 'No effect seen here',
+      evidence: stored([notFired]),
+      knowledge_item_id: item.id,
+      prediction_held: true,
+      prediction_checked_at: app.clock.now(),
+    });
+    const shown = await app.as.viewer.ok('lesson.shared_get', { lesson_id: row.id });
+    expect(shown.record).toMatchObject({
+      direction: 'no_effect',
+      relates_to: { knowledge_item_id: item.id, says: null },
+    });
+  });
+
   test('shows word for word what left, and what the platform made of it', async () => {
     const { id: product_id } = await product();
     const at = app.clock.now();

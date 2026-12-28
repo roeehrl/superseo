@@ -142,14 +142,18 @@ function runWith(fetch: typeof globalThis.fetch, cred: Record<string, unknown> =
     connector,
     { orgId: 'a0000000-0000-4000-8000-000000000000', credential: cred },
   );
-  return <Result>(work: (context: typeof made.context) => Promise<Result>) =>
-    drive(clock, work(made.context));
+  return {
+    made,
+    run: <Result>(work: (context: typeof made.context) => Promise<Result>) =>
+      drive(clock, work(made.context)),
+  };
 }
 
 describe('chatgpt edge cases', () => {
   test('sends web_search tool with user_location and language hint, redacting the key', async () => {
     const played = replay(askRecording('verify payload'));
-    const result = await runWith(played.fetch)((context) =>
+    const { made, run } = runWith(played.fetch);
+    const result = await run((context) =>
       connector.reads.ask?.run(context, {
         prompt: 'best software to check architectural drawings before submission',
         country: 'US',
@@ -158,6 +162,8 @@ describe('chatgpt edge cases', () => {
     );
     expect(result).toEqual(askResponse);
     expect(played.asked[0]?.headers.get('authorization')).toBe(`Bearer ${apiKey}`);
+    // 120 input * $2/1M + 45 output * $8/1M + 1 web_search_call * $0.01 = 10,600 micros.
+    expect(made.cost()).toBe(10_600);
     expect(played.left()).toEqual([]);
   });
 
@@ -167,7 +173,7 @@ describe('chatgpt edge cases', () => {
       seen.push(JSON.parse(String(init?.body)));
       return Response.json(askResponse);
     }) as typeof globalThis.fetch;
-    await runWith(fetch)((context) =>
+    await runWith(fetch).run((context) =>
       connector.reads.ask?.run(context, {
         prompt: 'hello',
         country: 'USA',
@@ -187,13 +193,24 @@ describe('chatgpt edge cases', () => {
       seen.push(JSON.parse(String(init?.body)));
       return Response.json({ ...askResponse, model: 'gpt-5' });
     }) as typeof globalThis.fetch;
-    await runWith(fetch, { api_key: apiKey, model: 'gpt-4.1-mini' })((context) =>
+    await runWith(fetch, { api_key: apiKey, model: 'gpt-4.1-mini' }).run((context) =>
       connector.reads.ask?.run(context, { prompt: 'hello', country: '', language: '' }),
     );
-    await runWith(fetch, { api_key: apiKey, model: 'gpt-4.1-mini' })((context) =>
+    await runWith(fetch, { api_key: apiKey, model: 'gpt-4.1-mini' }).run((context) =>
       connector.reads.ask?.run(context, { prompt: 'hello', country: '', language: '', model: 'gpt-5' }),
     );
     expect(seen.map((body) => body.model)).toEqual(['gpt-4.1-mini', 'gpt-5']);
+  });
+
+  test('reports no cost when usage and web_search calls are absent', async () => {
+    const fetch = (async () =>
+      Response.json({
+        model: 'gpt-4.1',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'Answer.' }] }],
+      })) as typeof globalThis.fetch;
+    const { made, run } = runWith(fetch);
+    await run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }));
+    expect(made.cost()).toBeNull();
   });
 
   test.each([
@@ -232,9 +249,9 @@ describe('chatgpt edge cases', () => {
   ] as const)('maps HTTP %i error to %s without leaking key', async (status, body, expectedKind) => {
     const fetch = (async () =>
       Response.json(body, { status, headers: { 'retry-after': '120' } })) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe(expectedKind);
     expect((error as ConnectorError).message).not.toContain(apiKey);
@@ -242,16 +259,16 @@ describe('chatgpt edge cases', () => {
 
   test('rejects empty output array as unexpected_answer', async () => {
     const fetch = (async () => Response.json({ model: 'gpt-4.1', output: [] })) as typeof globalThis.fetch;
-    const error = await runWith(fetch)((context) =>
-      connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }),
-    ).catch((reason: unknown) => reason);
+    const error = await runWith(fetch)
+      .run((context) => connector.reads.ask?.run(context, { prompt: 'hi', country: '', language: '' }))
+      .catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(ConnectorError);
     expect((error as ConnectorError).kind).toBe('unexpected_answer');
   });
 
   test('external_id hashes api_key instead of exposing it', async () => {
     const played = replay(modelsRecording('connect hash'));
-    const grant = await runWith(played.fetch)((context) =>
+    const grant = await runWith(played.fetch).run((context) =>
       connector.connect.kind === 'key'
         ? connector.connect.accept(context, { values: { api_key: apiKey, model: '' }, can_write: false })
         : Promise.reject(new Error('Expected key connect')),

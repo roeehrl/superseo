@@ -71,7 +71,13 @@ export function createWaits(conditions: DecisionConditions = decisionConditions)
     /** For a set that is already stored: it is compared with the version before it. */
     promptSet: async (
       call: PortCall<Trx>,
-      set: { id: string; product_id: string; version: number; created_via_login_id: string | null },
+      set: {
+        id: string;
+        product_id: string;
+        version: number;
+        created_via_login_id: string | null;
+        created_by_agent?: boolean;
+      },
     ) => waits(call, 'release', await conditions.promptSet(inOrgOf(call), set)),
     /** The fields of one entry of `product_profile.questions`, which is JSON. */
     async question(call: PortCall<Trx>): Promise<OpenQuestionWaits> {

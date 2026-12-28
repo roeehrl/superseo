@@ -27,7 +27,7 @@ const lengths: Readonly<Record<string, Length>> = {
 
 export function lengthFor(lead: MailInput['lead'], entry: CheckInput['venue']['fields'] = {}): Length {
   if (lead === null) return {};
-  const kind = lead.kind === 'editor' ? (lead.editor_type ?? 'newsletter_writer') : lead.kind;
+  const kind = lead.kind === 'editor' ? (lead.editor_type ?? 'journalist') : lead.kind;
   const own = entry[kind] ?? entry.body;
   const least = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.min(a, b));
   const words = least(lengths[kind]?.words_most, own?.words_most);

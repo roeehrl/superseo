@@ -104,15 +104,38 @@ export async function checkFit(
   }
   if (account !== null) {
     if (account.removed) throw refuse.state('removed', 'Connect the account again.');
+    if (account.connection_state === 'lost') {
+      throw refuse.state(
+        'lost',
+        'The connection of the account was lost. Reconnect it first.',
+        'connection.reconnect',
+      );
+    }
     if (account.paused && !holds) {
       throw refuse.paused('The account is paused.', { operation: 'account.resume', screen: 'Accounts' });
     }
   }
-  if (mailbox !== null && !sendingStates.includes(mailbox.state) && !(holds && mailbox.state !== 'removed')) {
+  if (mailbox !== null) {
+    if (mailbox.connection_state === 'lost') {
+      throw refuse.state(
+        'lost',
+        'The connection of the mailbox was lost. Reconnect it first.',
+        'connection.reconnect',
+      );
+    }
+    if (!sendingStates.includes(mailbox.state) && !(holds && mailbox.state !== 'removed')) {
+      throw refuse.state(
+        mailbox.state.replaceAll('_', ' '),
+        'The mailbox is not sending. Look at its checks on Mailboxes.',
+        'outreach.mailbox_check',
+      );
+    }
+  }
+  if (facts.source_connection_state === 'lost') {
     throw refuse.state(
-      mailbox.state.replaceAll('_', ' '),
-      'The mailbox is not sending. Look at its checks on Mailboxes.',
-      'outreach.mailbox_check',
+      'lost',
+      'The connection of the source was lost. Reconnect it first.',
+      'connection.reconnect',
     );
   }
   if (!namesRecipients(item)) {

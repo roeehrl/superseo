@@ -18,6 +18,7 @@ export interface Pacing {
   readonly minutes_after_last_post: number;
   /** Null for a whole network that writes none. */
   readonly community: CommunityCap | null;
+  readonly listing_change: { readonly changes: number; readonly days: number } | null;
   /** Whether the entry or the organization states a number for posts, and it is not only the default. */
   readonly is_stated: boolean;
 }
@@ -29,6 +30,8 @@ export interface Place {
   readonly name: string;
   readonly directory_kind: string | null;
   readonly verify_state: string;
+  readonly rules_source: string | null;
+  readonly self_promotion: string | null;
   readonly text_tier: TextTier;
   readonly post_route: string;
   readonly reply_route: string;
@@ -149,6 +152,8 @@ export function placeFrom(held: Held, ownChannels: ReadonlySet<string> = new Set
     name: entry.name,
     directory_kind: entry.directory_kind,
     verify_state: entry.verify_state,
+    rules_source: entry.rules_source,
+    self_promotion: entry.self_promotion,
     text_tier: held.text_tier,
     post_route: held.routes.post_route,
     reply_route: held.routes.reply_route,
@@ -158,6 +163,7 @@ export function placeFrom(held: Held, ownChannels: ReadonlySet<string> = new Set
       account_per_week: limits.account_per_week ?? postPacing.account_promotional_per_week,
       minutes_after_last_post: limits.minutes_after_last_post ?? postPacing.minutes_after_last_post,
       community,
+      listing_change: limits.listing_change,
       is_stated: [account_per_day, account_per_week, minutes_after_last_post, stated].some(
         (value) => value !== undefined,
       ),

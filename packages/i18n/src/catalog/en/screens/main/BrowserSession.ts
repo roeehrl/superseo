@@ -67,7 +67,8 @@ export default screenWords('BrowserSession', {
   'live.frame_alt': 'Current browser page at {url}',
   'live.frame_meta': '{url} · {at} · {width}×{height}',
   'live.interactive_note':
-    'Interactive pointer and keyboard streaming over the live socket requires the platform live-view helper. Use Take over and Refresh view to inspect updates.',
+    'Take over to click, scroll, and type directly inside the live view. Input goes straight over the live socket and is never stored.',
+  'live.secret_hidden': 'Hidden while a secret or verification field is focused.',
 
   // Operator controls (browser.read & browser.act)
   'controls.title': 'Step in this session',

@@ -12,6 +12,18 @@ import { useRecordAddress } from './link.tsx';
 import { dayIn, midnightOf, plusDays, startOfDay, weeksOf } from './moment.ts';
 
 export type RunsAlone = DataOf<'main', 'queue.runway_get'>;
+/** Live events that affect "Runs alone until" on every screen displaying the horizon. */
+export const runwayEvents = [
+  'runway.low',
+  'standing.*',
+  'approval.*',
+  'decision.*',
+  'pause.*',
+  'connection.*',
+  'mailbox.*',
+  'handoff.*',
+  'product.*',
+] as const;
 type ProductLine = RunsAlone['products'][number];
 type Stream = ProductLine['streams'][number];
 type FirstStop = NonNullable<RunsAlone['first_stop']>;
@@ -53,6 +65,8 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
     isWhole: boolean,
   ): HorizonLine | null => {
     if (row.runs_alone_until === null) return null;
+    const stopAt =
+      isWhole && row.first_stop_at !== null ? timeOf(row.first_stop_at) : timeOf(row.runs_alone_until);
     const said = [
       runsAloneUntil(day(row.runs_alone_until)),
       ...(row.first_stop === null ? [] : [sayStop(row.first_stop)]),
@@ -61,6 +75,7 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
       id,
       label: `${said.join('. ')}.`,
       until: { at: timeOf(row.runs_alone_until) },
+      urgent: isNear(stopAt, now),
       // A product has one date, and its line ends at the mark.
       ...(isWhole && row.first_stop_at !== null ? { firstStop: { at: timeOf(row.first_stop_at) } } : {}),
     };
@@ -88,7 +103,7 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
           {runsAloneUntil(day(row.runs_alone_until))}
         </Text>
         {row.first_stop === null ? null : (
-          <Text size="small" tone={isNear(timeOf(row.first_stop.at), today) ? 'magenta' : 'ink'}>
+          <Text size="small" tone={isNear(timeOf(row.first_stop.at), now) ? 'magenta' : 'ink'}>
             {sayStop(row.first_stop)}
           </Text>
         )}

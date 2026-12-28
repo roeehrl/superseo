@@ -487,13 +487,13 @@ describe('Numbers', () => {
     expect(page.getByText(/Shown per product, not summed/i)).toBeTruthy();
     // base < 100 renders "9 of 38" inside matrix cell
     expect(page.getByTestId('cell-mrfix-answers').textContent).toMatch(/9 of 38/);
-    // 12w narrows lineage link window to 6w
+    // 12w preserves exact 28d/84d date pair instead of halving to 6w
     const lineageLinks = page
       .getByTestId('cell-mrfix-search')
       .querySelectorAll('a[href*="/numbers/lineage"]');
     for (const a of lineageLinks) {
-      expect(a.getAttribute('href')).toContain('window=6w');
-      expect(a.getAttribute('href')).not.toContain('window=12w');
+      expect(a.getAttribute('href')).toContain('window=2026-12-15..2027-01-11');
+      expect(a.getAttribute('href')).not.toContain('window=6w');
     }
     // Store installs KPI links to Pad, NOT MrFix
     const storesLink = page.getByTestId('kpi-stores').querySelector('a[href*="/numbers/lineage"]');

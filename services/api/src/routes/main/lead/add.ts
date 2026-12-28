@@ -2,7 +2,7 @@
 import { type MainInput, RefusedError, refuse } from '@superseo/api-contract/ops';
 import contracts, { type LeadNotTaken } from '@superseo/api-contract/ops/main/lead';
 import type { ReadContext } from '../../../context.ts';
-import { mainPart } from '../../../declare.ts';
+import { beforeTx, mainPart } from '../../../declare.ts';
 import {
   addLead,
   audienceOfRun,
@@ -12,9 +12,11 @@ import {
   checkAudience,
   checkRun,
   costOfOutreach,
+  type EmailCheckResult,
   findLead,
   openRunOn,
   readLead,
+  resolveEmailCheck,
   showLead,
   startOutreach,
 } from '../../../domain/leads/index.ts';
@@ -113,24 +115,48 @@ export const adding = mainPart(contracts, {
     },
   },
 
-  'lead.add': {
-    async run(ctx, input) {
+  'lead.add': beforeTx({
+    async before(_ctx, input) {
+      const checks = new Map<string, EmailCheckResult>();
+      for (const person of input.people) {
+        if (person.email == null) continue;
+        const result = await resolveEmailCheck(person.email);
+        if (result !== undefined) checks.set(person.email, result);
+      }
+      return checks;
+    },
+    async run(ctx, input, emailChecks) {
       const product = await findProduct(ctx, input.product_id, true);
       mustBeInUse(product);
       const batch = await batchOf(ctx, input, input.source);
       const { row, was_there, changed, not_taken } = await addLead(
         ctx,
-        await readLead(ctx, input, batch),
+        await readLead(ctx, input, batch, {
+          field: '',
+          needs_source: true,
+          ...(emailChecks === undefined ? {} : { emailChecks }),
+        }),
         batch,
       );
       ctx.record({ kind: 'lead', id: row.id, name: row.name, product_id: product.id });
       if (!changed) ctx.unchanged();
       return { lead: await showLead(ctx, row.id), was_there, not_taken };
     },
-  },
+  }),
 
-  'lead.import': {
-    async run(ctx, input) {
+  'lead.import': beforeTx({
+    async before(_ctx, input) {
+      const checks = new Map<string, EmailCheckResult>();
+      for (const lead of input.leads) {
+        for (const person of lead.people) {
+          if (person.email == null || checks.has(person.email)) continue;
+          const result = await resolveEmailCheck(person.email);
+          if (result !== undefined) checks.set(person.email, result);
+        }
+      }
+      return checks;
+    },
+    async run(ctx, input, emailChecks) {
       const product = await findProduct(ctx, input.product_id, true);
       mustBeInUse(product);
       const batch = await batchOf(ctx, input, 'import');
@@ -141,7 +167,11 @@ export const adding = mainPart(contracts, {
       for (const [row, given] of input.leads.entries()) {
         try {
           // An address without its page comes in. It cannot be written to until the page is recorded.
-          const ready = await readLead(ctx, given, batch, { field: '', needs_source: false });
+          const ready = await readLead(ctx, given, batch, {
+            field: '',
+            needs_source: false,
+            ...(emailChecks === undefined ? {} : { emailChecks }),
+          });
           const one = await addLead(ctx, ready, batch);
           const named = { id: one.row.id, name: one.row.name };
           if (!one.was_there) added.push(named);
@@ -178,5 +208,5 @@ export const adding = mainPart(contracts, {
       if (changes === 0) ctx.unchanged();
       return { added, were_there, not_added, without_source };
     },
-  },
+  }),
 });

@@ -98,7 +98,7 @@ async function queueFor(call: OrgCall, connectionId: string, notice: GitHubNotic
     return sources.length;
   }
   const tested = testedTag(notice);
-  if (tested === null && !['thread', 'comment', 'release'].includes(notice.kind)) return 0;
+  if (tested === null && !['thread', 'comment', 'release', 'push'].includes(notice.kind)) return 0;
   const sources = await trx
     .selectFrom('product_sources')
     .select(['id', 'product_id'])
@@ -173,8 +173,76 @@ export default definePlugin({
       }
     }
 
+    /**
+     * Member OAuth authorization revocation carries `installation_id: null`. Locate matching member-slot
+     * credentials across orgs that are readable in the current context and fall back open API tasks to by-hand.
+     */
+    async function revokeMemberAuthorization(login: string): Promise<number> {
+      const normalized = login.trim().toLowerCase();
+      if (normalized === '') return 0;
+      const handleWithAt = `@${normalized}`;
+      const matched = await inOrg(null, async ({ trx }) => {
+        const { rows } = await sql<{ org_id: string; connection_id: string; membership_id: string | null }>`
+          select cs.org_id, cs.connection_id, cs.membership_id
+          from connection_secrets cs
+          join connections c on c.org_id = cs.org_id and c.id = cs.connection_id
+          where cs.slot = 'member'
+            and c.provider = 'github'
+            and c.state <> 'removed'
+            and (
+              lower(cs.label) in (${normalized}, ${handleWithAt})
+              or lower(coalesce(c.external_name, '')) in (${normalized}, ${handleWithAt})
+              or exists (
+                select from accounts a
+                join venues v on v.id = a.venue_id
+                where a.org_id = cs.org_id
+                  and v.network = 'github'
+                  and a.removed_at is null
+                  and a.owner_id = cs.membership_id
+                  and lower(a.handle) in (${normalized}, ${handleWithAt})
+              )
+            )`.execute(trx);
+        return rows;
+      });
+      let revoked = 0;
+      for (const { org_id, connection_id, membership_id } of matched) {
+        await inOrg(org_id, async (call) => {
+          const deleted = await call.trx
+            .deleteFrom('connection_secrets')
+            .where('org_id', '=', org_id)
+            .where('connection_id', '=', connection_id)
+            .where('slot', '=', 'member')
+            .$if(membership_id !== null, (query) => query.where('membership_id', '=', membership_id))
+            .returning('id')
+            .execute();
+          if (deleted.length === 0) return;
+          revoked += deleted.length;
+          if (membership_id !== null) {
+            await call.trx
+              .updateTable('tasks')
+              .set({ route: 'by_hand', queue_group: 'post_by_hand' })
+              .where('org_id', '=', org_id)
+              .where('route', '=', 'api')
+              .where('kind', '=', 'oss.issue_reply')
+              .where('owner_id', '=', membership_id)
+              .where('state', 'in', ['scheduled', 'preparing', 'needs_person', 'held'])
+              .execute();
+          }
+          await call.enqueue({
+            kind: 'connection.health_check',
+            payload: { connection_id },
+            key: `connection.health_check:${connection_id}`,
+          });
+        });
+      }
+      return revoked;
+    }
+
     /** Two organizations may have connected the same installation. */
     async function act(notice: GitHubNotice): Promise<number> {
+      if (notice.kind === 'authorization_revoked') {
+        return revokeMemberAuthorization(notice.login);
+      }
       const { installation_id } = notice;
       if (installation_id === null) return 0;
       const { rows } = await inOrg(null, ({ trx }) =>

@@ -515,7 +515,17 @@ function Whole({ payload }: { payload: Exclude<Payload, { kind: 'sequence' }> })
   }
 }
 
-export function Shown({ request, payload }: { request: Request; payload: Payload }) {
+export function Shown({
+  request,
+  payload,
+  selectedPersonIds,
+  onTogglePerson,
+}: {
+  request: Request;
+  payload: Payload;
+  selectedPersonIds?: readonly string[];
+  onTogglePerson?: (personId: string, checked: boolean) => void;
+}) {
   const { t } = useWords();
   const { language, place } = request;
   return (
@@ -532,7 +542,12 @@ export function Shown({ request, payload }: { request: Request; payload: Payload
       />
       <Col gap={16} anchor="payload" label={t(titles[payload.kind])}>
         {payload.kind === 'sequence' ? (
-          <Sequence request={request} payload={payload} />
+          <Sequence
+            request={request}
+            payload={payload}
+            {...(selectedPersonIds === undefined ? {} : { selectedPersonIds })}
+            {...(onTogglePerson === undefined ? {} : { onTogglePerson })}
+          />
         ) : (
           <Card label={t(titles[payload.kind])}>
             <Whole payload={payload} />

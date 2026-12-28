@@ -2,6 +2,7 @@
 import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { RouteMark } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -121,13 +122,13 @@ function Rulebook() {
     {
       key: 'post',
       head: t('rulebook.table.col.post'),
-      cell: (row) => <RouteChip route={row.post_route}>{t(routeWords[row.post_route])}</RouteChip>,
+      cell: (row) => <RouteMark route={row.post_route} postsAsYou={row.posts_as_you === true} />,
       text: (row) => t(routeWords[row.post_route]),
     },
     {
       key: 'reply',
       head: t('rulebook.table.col.reply'),
-      cell: (row) => <RouteChip route={row.reply_route}>{t(routeWords[row.reply_route])}</RouteChip>,
+      cell: (row) => <RouteMark route={row.reply_route} postsAsYou={row.posts_as_you === true} />,
       text: (row) => t(routeWords[row.reply_route]),
     },
     {

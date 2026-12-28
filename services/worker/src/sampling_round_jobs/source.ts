@@ -2,6 +2,8 @@
  * Reads one cited page: whether it names the product, what it is and the way into it. Chapter 10 section 5.3. A page
  * that cannot be read is `unknown`, and never `no`.
  */
+import { json } from '@superseo/db';
+import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
 import { settleAnswersSourceNames } from '../mechanism_checks.ts';
@@ -22,7 +24,14 @@ async function findSource(call: OrgCall, { org_id, cited_source_id }: SourceOf) 
     .innerJoin('products as product', (join) =>
       join.onRef('product.org_id', '=', 'source.org_id').onRef('product.id', '=', 'source.product_id'),
     )
-    .select(['source.id', 'source.url', 'source.product_id', 'source.venue_id', 'source.checked_at'])
+    .select([
+      'source.id',
+      'source.url',
+      'source.product_id',
+      'source.venue_id',
+      'source.checked_at',
+      'source.names_us as previous_names_us',
+    ])
     .select((eb) =>
       eb
         .selectFrom('answer_citations as cited')
@@ -94,6 +103,45 @@ export async function readSource(ctx: JobContext, of: SourceOf): Promise<Later |
       { ...call, orgId: of.org_id },
       { product_id: source.product_id, cited_source_id: source.id, url: at.url, names_us },
     );
+    if (source.previous_names_us === 'yes' && names_us === 'no') {
+      const marker = `cited_source:${source.id}`;
+      const existing = await sql<{ id: string }>`
+        select id from insights
+        where org_id = ${of.org_id} and product_id = ${source.product_id}
+          and surface = 'answers' and kind = 'source_lost' and state = 'new'
+          and evidence ? ${marker} and evidence ? 'names_us:yes_to_no'
+        limit 1
+      `.execute(call.trx);
+      if (existing.rows.length === 0) {
+        const { rows: planItems } = await sql<{ id: string }>`
+          select id from plan_items
+          where org_id = ${of.org_id} and product_id = ${source.product_id}
+            and state in ('proposed', 'accepted', 'running')
+            and (evidence::text like ${`%${source.id}%`} or evidence::text like ${`%${at.url}%`})
+          order by id
+        `.execute(call.trx);
+        await call.trx
+          .insertInto('insights')
+          .values({
+            id: call.ids.next(),
+            org_id: of.org_id,
+            product_id: source.product_id,
+            surface: 'answers',
+            kind: 'source_lost',
+            sentence: `A cited source (${at.url}) no longer names the product.`,
+            confidence: 'fact',
+            confidence_reason: 'The page named the product on a prior check and no longer names it.',
+            evidence: json([
+              marker,
+              at.url,
+              'names_us:yes_to_no',
+              ...planItems.map(({ id }) => `plan_item:${id}`),
+            ]),
+            state: 'new',
+          })
+          .execute();
+      }
+    }
   });
   if (!page.ok) {
     ctx.log.info({ cited_source_id: source.id, reason: page.reason }, 'A cited page could not be read');

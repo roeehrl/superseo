@@ -47,6 +47,129 @@ const defaultStores = ['app_store', 'google_play'] as const;
 const storeWindows = ['28d', 'prev', '6w', '3m'] as const;
 const twoDatesPattern = /^(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/;
 
+function StoreListingCard({
+  productId,
+  storeKey,
+  covered,
+  isArchived,
+  archivedReason,
+  onHistory,
+  refreshListing,
+}: {
+  productId: string;
+  storeKey: string;
+  covered: ReadonlySet<string>;
+  isArchived: boolean;
+  archivedReason: string | undefined;
+  onHistory: (storeKey: string) => void;
+  refreshListing: ReturnType<typeof useAct<'store.listing_refresh'>>;
+}) {
+  const { t, format } = useWords();
+  const storeLabel = useStoreLabel();
+  const read = useRead(
+    'store.listing_get',
+    { product_id: productId, store: storeKey },
+    { events: ['experiment.*', 'product.*'] },
+  );
+  return (
+    <Card
+      key={storeKey}
+      title={storeLabel(storeKey)}
+      level={2}
+      anchor={`listing-${storeKey}`}
+      actions={
+        <Row wrap gap={6}>
+          <Button
+            label={t('productStores.action.history')}
+            size="small"
+            kind="ghost"
+            onPress={() => onHistory(storeKey)}
+            anchor={`history-${storeKey}`}
+          />
+          <ActButton
+            act={refreshListing}
+            input={{ product_id: productId, store: storeKey }}
+            label={t('productStores.action.refresh')}
+            size="small"
+            disabled={isArchived}
+            reason={archivedReason}
+            anchor={`refresh-${storeKey}`}
+            elsewhere
+          />
+        </Row>
+      }
+    >
+      <Reading read={read}>
+        {(listing) => (
+          <Stack gap={12}>
+            <Row wrap gap={8}>
+              <Text size="small" tone="dim">
+                {listing.reading !== null
+                  ? t('productStores.listings.last_read', {
+                      at: format.dateTime(listing.reading.last_checked_at),
+                    })
+                  : t('productStores.listings.never_read')}
+              </Text>
+              {listing.source.connection_id === null ? (
+                <Chip state="watch">{t('productStores.listings.not_connected')}</Chip>
+              ) : null}
+            </Row>
+            {listing.frozen !== null ? (
+              <Note
+                state="watch"
+                icon="clock"
+                title={t('productStores.listings.frozen', {
+                  day: listing.frozen.last_day ? format.day(listing.frozen.last_day) : '–',
+                })}
+              />
+            ) : null}
+            <Stack gap={12}>
+              {listing.fields.map((field) => {
+                const isCovered = covered.has(field.field);
+                const chars = field.characters ?? field.count ?? 0;
+                const most = field.characters_most ?? field.count_most ?? null;
+                return (
+                  <Panel key={field.field} anchor={`field-${field.field}`}>
+                    <Stack gap={4}>
+                      <Row wrap gap={8}>
+                        <Text size="small" weight={600}>
+                          {field.label ?? field.field}
+                        </Text>
+                        <Chip state={isCovered ? 'sea' : 'plain'}>
+                          {isCovered
+                            ? t('productStores.listings.covered')
+                            : t('productStores.listings.needs_yes')}
+                        </Chip>
+                        <Grow />
+                        {most !== null ? (
+                          <Text size="small" face="mono">
+                            {`${chars} / ${most}`}
+                          </Text>
+                        ) : null}
+                      </Row>
+                      <Text size="small" tone="dim">
+                        {field.value?.text ?? t('productStores.listings.hidden')}
+                      </Text>
+                      {most !== null ? (
+                        <Progress
+                          label={field.label ?? field.field}
+                          share={chars / Math.max(most, 1)}
+                          value={`${chars} / ${most}`}
+                          state="plain"
+                        />
+                      ) : null}
+                    </Stack>
+                  </Panel>
+                );
+              })}
+            </Stack>
+          </Stack>
+        )}
+      </Reading>
+    </Card>
+  );
+}
+
 function toMetricWindow(raw: string | null): string {
   if (raw === null || raw === '' || raw === '28d') return '28d';
   if (raw === '3m') return '12w';
@@ -127,6 +250,7 @@ const tripWords = {
   rule_changed: 'productStores.trip.rule_changed',
   budget: 'productStores.trip.budget',
   paused: 'productStores.trip.paused',
+  removed: 'productStores.trip.removed',
 } as const;
 
 const sourceStateWords = {
@@ -248,13 +372,6 @@ function OneProduct({ product }: { product: Product }) {
   const availableStores = discoveredStores.size > 0 ? [...discoveredStores] : [...defaultStores];
   const visibleStores = store !== null ? [store] : availableStores;
 
-  const showApple = visibleStores.includes('app_store');
-  const showPlay = visibleStores.includes('google_play');
-  const showCws = visibleStores.includes('chrome_web_store');
-  const extraStores = visibleStores.filter(
-    (s) => s !== 'app_store' && s !== 'google_play' && s !== 'chrome_web_store',
-  );
-
   const metrics = useRead(
     'metric.query',
     {
@@ -265,21 +382,6 @@ function OneProduct({ product }: { product: Product }) {
       limit: 50,
     },
     { events: ['product.*', 'connection.*'] },
-  );
-  const appleListing = useRead(
-    'store.listing_get',
-    showApple ? { product_id: product.id, store: 'app_store' } : null,
-    { events: ['experiment.*', 'product.*'] },
-  );
-  const playListing = useRead(
-    'store.listing_get',
-    showPlay ? { product_id: product.id, store: 'google_play' } : null,
-    { events: ['experiment.*', 'product.*'] },
-  );
-  const cwsListing = useRead(
-    'store.listing_get',
-    showCws ? { product_id: product.id, store: 'chrome_web_store' } : null,
-    { events: ['experiment.*', 'product.*'] },
   );
 
   const chosenExp =
@@ -317,6 +419,8 @@ function OneProduct({ product }: { product: Product }) {
     { events: ['standing.*', 'placement.*'] },
   );
 
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productStores.archived.about') : undefined;
   const refreshListing = useAct('store.listing_refresh', { refresh: ['store.listing_get'] });
   const keywordSave = useAct('store.keyword_save', { refresh: ['store.keyword_list'] });
   const startExp = useAct('store.experiment_start', {
@@ -357,16 +461,18 @@ function OneProduct({ product }: { product: Product }) {
         ? [pageViewMetricsByStore[store]]
         : []
       : Object.values(pageViewMetricsByStore);
-  const impressionKeys =
-    store !== null
-      ? impressionMetricsByStore[store] !== undefined
-        ? [impressionMetricsByStore[store]]
-        : []
-      : Object.values(impressionMetricsByStore);
-
   const installsKpi = sumExact(installKeys);
   const pageViewsKpi = sumExact(pageViewKeys);
-  const impressionsKpi = sumExact(impressionKeys);
+  const singleImpressionKey = store !== null ? impressionMetricsByStore[store] : undefined;
+  const singleImpressionMetric = singleImpressionKey !== undefined ? exactOf(singleImpressionKey) : undefined;
+  const singleImpressionValue =
+    singleImpressionMetric === undefined
+      ? '–'
+      : singleImpressionMetric.state === 'under_floor' || singleImpressionMetric.state === 'withheld'
+        ? t('productStores.kpi.under_5')
+        : singleImpressionMetric.value !== null
+          ? format.number(singleImpressionMetric.value)
+          : '–';
 
   const rateMetric = exactOf('store.page_to_install');
   const rateValue =
@@ -374,9 +480,19 @@ function OneProduct({ product }: { product: Product }) {
       ? '–'
       : rateMetric.state === 'under_floor' || rateMetric.state === 'withheld'
         ? t('productStores.kpi.under_5')
-        : rateMetric.value !== null
-          ? format.percent(rateMetric.value, 1)
-          : '–';
+        : rateMetric.base !== null && rateMetric.base < 100 && rateMetric.value !== null
+          ? t('productStores.kpi.count_of_base', {
+              count: rateMetric.count ?? Math.round(rateMetric.value * rateMetric.base),
+              base: format.number(rateMetric.base),
+            })
+          : rateMetric.base !== null && rateMetric.base < 100 && rateMetric.count !== null
+            ? t('productStores.kpi.count_of_base', {
+                count: rateMetric.count,
+                base: format.number(rateMetric.base),
+              })
+            : rateMetric.value !== null
+              ? format.percent(rateMetric.value, 1)
+              : '–';
 
   const searchItems = metricItems.filter(
     (item) => installKeys.includes(item.metric) && item.dimensions.source === 'search' && matchingStore(item),
@@ -426,6 +542,7 @@ function OneProduct({ product }: { product: Product }) {
           });
 
   const pendingApprovals = approvals.items;
+  const pendingListingApprovals = pendingApprovals.filter((a) => a.standing_kind === 'listing_change');
   const activeListingStandings = listingStandings.filter((s) => s.state === 'active');
   const coveredFieldsFor = (storeKey: string) =>
     new Set(
@@ -434,112 +551,21 @@ function OneProduct({ product }: { product: Product }) {
         .flatMap((s) => s.scope.fields ?? []),
     );
 
-  const renderListingCard = (storeKey: string, read: typeof appleListing) => {
-    const covered = coveredFieldsFor(storeKey);
-    return (
-      <Card
-        key={storeKey}
-        title={storeLabel(storeKey)}
-        level={2}
-        anchor={`listing-${storeKey}`}
-        actions={
-          <Row wrap gap={6}>
-            <Button
-              label={t('productStores.action.history')}
-              size="small"
-              kind="ghost"
-              onPress={() => setHistoryStore(storeKey)}
-              anchor={`history-${storeKey}`}
-            />
-            <ActButton
-              act={refreshListing}
-              input={{ product_id: product.id, store: storeKey }}
-              label={t('productStores.action.refresh')}
-              size="small"
-              anchor={`refresh-${storeKey}`}
-              elsewhere
-            />
-          </Row>
-        }
-      >
-        <Reading read={read}>
-          {(listing) => (
-            <Stack gap={12}>
-              <Row wrap gap={8}>
-                <Text size="small" tone="dim">
-                  {listing.reading !== null
-                    ? t('productStores.listings.last_read', {
-                        at: format.dateTime(listing.reading.last_checked_at),
-                      })
-                    : t('productStores.listings.never_read')}
-                </Text>
-                {listing.source.connection_id === null ? (
-                  <Chip state="watch">{t('productStores.listings.not_connected')}</Chip>
-                ) : null}
-              </Row>
-              {listing.frozen !== null ? (
-                <Note
-                  state="watch"
-                  icon="clock"
-                  title={t('productStores.listings.frozen', {
-                    day: listing.frozen.last_day ? format.day(listing.frozen.last_day) : '–',
-                  })}
-                />
-              ) : null}
-              <Stack gap={12}>
-                {listing.fields.map((field) => {
-                  const isCovered = covered.has(field.field);
-                  const chars = field.characters ?? field.count ?? 0;
-                  const most = field.characters_most ?? field.count_most ?? null;
-                  return (
-                    <Panel key={field.field} anchor={`field-${field.field}`}>
-                      <Stack gap={4}>
-                        <Row wrap gap={8}>
-                          <Text size="small" weight={600}>
-                            {field.label ?? field.field}
-                          </Text>
-                          <Chip state={isCovered ? 'sea' : 'plain'}>
-                            {isCovered
-                              ? t('productStores.listings.covered')
-                              : t('productStores.listings.needs_yes')}
-                          </Chip>
-                          <Grow />
-                          {most !== null ? (
-                            <Text size="small" face="mono">
-                              {`${chars} / ${most}`}
-                            </Text>
-                          ) : null}
-                        </Row>
-                        <Text size="small" tone="dim">
-                          {field.value?.text ?? t('productStores.listings.hidden')}
-                        </Text>
-                        {most !== null ? (
-                          <Progress
-                            label={field.label ?? field.field}
-                            share={chars / Math.max(most, 1)}
-                            value={`${chars} / ${most}`}
-                            state="plain"
-                          />
-                        ) : null}
-                      </Stack>
-                    </Panel>
-                  );
-                })}
-              </Stack>
-            </Stack>
-          )}
-        </Reading>
-      </Card>
-    );
-  };
+  const renderListingCard = (storeKey: string) => (
+    <StoreListingCard
+      key={storeKey}
+      productId={product.id}
+      storeKey={storeKey}
+      covered={coveredFieldsFor(storeKey)}
+      onHistory={setHistoryStore}
+      refreshListing={refreshListing}
+      isArchived={isArchived}
+      archivedReason={archivedReason}
+    />
+  );
 
-  const listingEntries: readonly { key: string; read: typeof appleListing }[] = [
-    ...(showApple ? [{ key: 'app_store', read: appleListing }] : []),
-    ...(showPlay ? [{ key: 'google_play', read: playListing }] : []),
-    ...(showCws ? [{ key: 'chrome_web_store', read: cwsListing }] : []),
-  ];
-  const primaryListing = listingEntries[0] ?? null;
-  const secondaryListing = listingEntries[1] ?? null;
+  const primaryStore = visibleStores[0] ?? null;
+  const secondaryStore = visibleStores[1] ?? null;
 
   const formatChange = (row: (typeof keywords.items)[number]) => {
     const ch = row.change;
@@ -644,12 +670,34 @@ function OneProduct({ product }: { product: Product }) {
             value: searchValue,
             source: metricSource,
           },
-          {
-            key: 'impressions',
-            label: t('productStores.kpi.impressions'),
-            value: impressionsKpi.value,
-            source: metricSource,
-          },
+          ...(store === null
+            ? Object.entries(impressionMetricsByStore)
+                .filter(([storeKey]) => availableStores.includes(storeKey))
+                .map(([storeKey, metricKey]) => {
+                  const m = exactOf(metricKey);
+                  const val =
+                    m === undefined
+                      ? '–'
+                      : m.state === 'under_floor' || m.state === 'withheld'
+                        ? t('productStores.kpi.under_5')
+                        : m.value !== null
+                          ? format.number(m.value)
+                          : '–';
+                  return {
+                    key: `impressions-${storeKey}`,
+                    label: t('productStores.kpi.impressions_store', { store: storeLabel(storeKey) }),
+                    value: val,
+                    source: metricSource,
+                  };
+                })
+            : [
+                {
+                  key: 'impressions',
+                  label: t('productStores.kpi.impressions'),
+                  value: singleImpressionValue,
+                  source: metricSource,
+                },
+              ]),
           {
             key: 'rating',
             label: t('productStores.kpi.rating'),
@@ -660,30 +708,56 @@ function OneProduct({ product }: { product: Product }) {
       />
 
       {/* Render secondary listing in aside ONLY when >= 2 listings are visible (finding #3). */}
-      {primaryListing !== null ? (
-        <MainAside
-          width="wide"
-          aside={
-            secondaryListing !== null ? renderListingCard(secondaryListing.key, secondaryListing.read) : null
-          }
-        >
-          {renderListingCard(primaryListing.key, primaryListing.read)}
+      {isArchived ? (
+        <Note state="watch" title={t('productStores.archived.title')} anchor="archived-readonly">
+          {t('productStores.archived.about')}
+        </Note>
+      ) : null}
+      {primaryStore !== null ? (
+        <MainAside width="wide" aside={secondaryStore !== null ? renderListingCard(secondaryStore) : null}>
+          {renderListingCard(primaryStore)}
         </MainAside>
       ) : (
         <Empty icon="box">{t('productStores.listings.empty')}</Empty>
       )}
-      {listingEntries.slice(2).map((entry) => renderListingCard(entry.key, entry.read))}
-      {extraStores.map((key) => (
-        <Card key={key} title={storeLabel(key)} level={2} anchor={`listing-${key}`}>
-          <Text size="small" tone="dim">
-            {t('productStores.listings.never_read')}
-          </Text>
-        </Card>
-      ))}
+      {visibleStores.slice(2).map((key) => renderListingCard(key))}
 
-      {listingStandings.length > 0 ? (
+      {listingStandings.length > 0 || pendingListingApprovals.length > 0 ? (
         <Card title={t('productStores.reviews.listing_standing_title')} level={2}>
           <Stack gap={12}>
+            {pendingListingApprovals.length > 0 ? (
+              <Stack gap={8} anchor="pending-listing-approvals">
+                <Text size="small" weight={600}>
+                  {t('productStores.listings.pending_approvals_title')}
+                </Text>
+                {pendingListingApprovals.map((appItem) => (
+                  <Panel key={appItem.id} anchor={`listing-approval-${appItem.id}`}>
+                    <Stack gap={4}>
+                      <Row wrap gap={8} align="center">
+                        <Text size="small" weight={600}>
+                          {appItem.title}
+                        </Text>
+                        <Chip state="watch">{t('productStores.listings.needs_yes')}</Chip>
+                        <Grow />
+                        <Button
+                          label={t('productStores.action.open_approval')}
+                          size="small"
+                          kind="ghost"
+                          href={go.to('ApprovalDetail', { approval: appItem.id })}
+                        />
+                      </Row>
+                      {appItem.waits !== null ? (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.waits_because', {
+                            reason: appItem.waits.says || appItem.waits.because,
+                          })}
+                        </Text>
+                      ) : null}
+                    </Stack>
+                  </Panel>
+                ))}
+              </Stack>
+            ) : null}
             {listingStandings.map((s) => (
               <Panel key={s.id} anchor={`standing-${s.id}`}>
                 <Stack gap={6}>
@@ -746,8 +820,8 @@ function OneProduct({ product }: { product: Product }) {
             label={t('productStores.action.add_term')}
             size="small"
             icon="plus"
-            disabled={whyNotKeyword !== null}
-            reason={whyNotKeyword ?? undefined}
+            disabled={isArchived || whyNotKeyword !== null}
+            reason={archivedReason ?? whyNotKeyword ?? undefined}
             onPress={() => setShowAddTerm(true)}
             anchor="add-term"
           />
@@ -862,6 +936,8 @@ function OneProduct({ product }: { product: Product }) {
                       label={t('productStores.action.drop_term')}
                       size="small"
                       kind="ghost"
+                      disabled={isArchived}
+                      reason={archivedReason}
                       anchor={`drop-term-${row.id}`}
                       elsewhere
                     />
@@ -881,8 +957,8 @@ function OneProduct({ product }: { product: Product }) {
             label={t('productStores.action.plan_experiment')}
             size="small"
             icon="plus"
-            disabled={whyNotPlan !== null}
-            reason={whyNotPlan ?? undefined}
+            disabled={isArchived || whyNotPlan !== null}
+            reason={archivedReason ?? whyNotPlan ?? undefined}
             onPress={() => setShowPlanExp(true)}
             anchor="plan-experiment"
           />
@@ -942,30 +1018,34 @@ function OneProduct({ product }: { product: Product }) {
                               input={{ experiment_id: shown.id }}
                               label={t('productStores.action.start')}
                               size="small"
+                              disabled={isArchived}
+                              reason={archivedReason}
                               anchor={`start-exp-${shown.id}`}
                               elsewhere
                             />
                           ) : null}
+                          {(shown.state === 'running' || shown.state === 'ended') && shown.result === null ? (
+                            <Button
+                              label={t('productStores.action.record')}
+                              size="small"
+                              disabled={isArchived || whyNotRecord !== null}
+                              reason={archivedReason ?? whyNotRecord ?? undefined}
+                              onPress={() => setRecordExp(shown)}
+                              anchor={`record-exp-${shown.id}`}
+                            />
+                          ) : null}
                           {shown.state === 'running' ? (
-                            <>
-                              <Button
-                                label={t('productStores.action.record')}
-                                size="small"
-                                disabled={whyNotRecord !== null}
-                                reason={whyNotRecord ?? undefined}
-                                onPress={() => setRecordExp(shown)}
-                                anchor={`record-exp-${shown.id}`}
-                              />
-                              <ActButton
-                                act={stopExp}
-                                input={{ experiment_id: shown.id }}
-                                label={t('productStores.action.stop')}
-                                size="small"
-                                kind="ghost"
-                                anchor={`stop-exp-${shown.id}`}
-                                elsewhere
-                              />
-                            </>
+                            <ActButton
+                              act={stopExp}
+                              input={{ experiment_id: shown.id }}
+                              label={t('productStores.action.stop')}
+                              size="small"
+                              kind="ghost"
+                              disabled={isArchived}
+                              reason={archivedReason}
+                              anchor={`stop-exp-${shown.id}`}
+                              elsewhere
+                            />
                           ) : null}
                           <Button
                             label={t('productStores.action.open_approval')}
@@ -1047,8 +1127,8 @@ function OneProduct({ product }: { product: Product }) {
                 <Button
                   label={t('productStores.action.propose_standing')}
                   size="small"
-                  disabled={whyNotPropose !== null}
-                  reason={whyNotPropose ?? undefined}
+                  disabled={isArchived || whyNotPropose !== null}
+                  reason={archivedReason ?? whyNotPropose ?? undefined}
                   onPress={() => setShowPropose(true)}
                   anchor="propose-store-standing"
                 />
@@ -1195,6 +1275,30 @@ function OneProduct({ product }: { product: Product }) {
                             </Text>
                           ),
                         },
+                        {
+                          key: 'keeps',
+                          head: t('productStores.collectors.col_keeps'),
+                          text: (row) => row.source_keeps ?? t('productStores.collectors.keeps_forever'),
+                          cell: (row) => (
+                            <Stack gap={2}>
+                              <Text size="small" tone={row.state === 'at_risk' ? 'foul' : 'ink'}>
+                                {row.source_keeps ??
+                                  (row.expires_after_days !== null
+                                    ? t('productStores.collectors.expires_in', {
+                                        days: format.number(row.expires_after_days),
+                                      })
+                                    : t('productStores.collectors.keeps_forever'))}
+                              </Text>
+                              {row.days_lost_from !== null ? (
+                                <Text size="small" tone="foul">
+                                  {t('productStores.collectors.lost_from', {
+                                    day: format.day(row.days_lost_from),
+                                  })}
+                                </Text>
+                              ) : null}
+                            </Stack>
+                          ),
+                        },
                       ]}
                     />
                   )
@@ -1222,133 +1326,191 @@ function OneProduct({ product }: { product: Product }) {
             label={t('productStores.action.approve_reply')}
             done={t('productStores.reviews.approved')}
           />
+          <Note state="plain" title={t('productStores.reviews.never_rewarded')} />
           <ListReading read={reviews} empty={<Empty icon="chat">{t('productStores.reviews.empty')}</Empty>}>
-            {(items) => (
-              <Stack gap={12}>
-                {items.map((review) => {
-                  const reviewOutside = reviews.outside.find(
-                    (entry) => entry.source === `store_review:${review.id}`,
-                  );
-                  const storeReplyOutside = reviews.outside.find(
-                    (entry) => entry.source === `store_reply:${review.id}`,
-                  );
-                  const pendingApproval =
-                    review.reply.request !== null
-                      ? pendingApprovals.find((a) => a.id === review.reply.request?.id)
-                      : undefined;
-                  const replyWord = lookupOf(replyStateWords, review.reply.state);
-                  const replyLabel = replyWord !== undefined ? t(replyWord) : review.reply.state;
-                  const kindWord = review.kind !== null ? lookupOf(reviewKindWords, review.kind) : undefined;
-                  const kindLabel = kindWord !== undefined ? t(kindWord) : null;
-                  const req = review.reply.request;
-                  return (
-                    <Card key={review.id} level={3} anchor={`review-${review.id}`}>
-                      <Stack gap={8}>
-                        <Row wrap gap={8}>
-                          <Text size="small" face="mono" weight={600}>
-                            {t('productStores.reviews.stars', { stars: review.stars })}
-                          </Text>
+            {(items) => {
+              const renderReviewCard = (review: (typeof items)[number]) => {
+                const reviewOutside = reviews.outside.find(
+                  (entry) => entry.source === `store_review:${review.id}`,
+                );
+                const storeReplyOutside = reviews.outside.find(
+                  (entry) => entry.source === `store_reply:${review.id}`,
+                );
+                const pendingApproval =
+                  review.reply.request !== null
+                    ? pendingApprovals.find((a) => a.id === review.reply.request?.id)
+                    : undefined;
+                const replyWord = lookupOf(replyStateWords, review.reply.state);
+                const replyLabel = replyWord !== undefined ? t(replyWord) : review.reply.state;
+                const kindWord = review.kind !== null ? lookupOf(reviewKindWords, review.kind) : undefined;
+                const kindLabel = kindWord !== undefined ? t(kindWord) : null;
+                const req = review.reply.request;
+                return (
+                  <Card key={review.id} level={3} anchor={`review-${review.id}`}>
+                    <Stack gap={8}>
+                      <Row wrap gap={8}>
+                        <Text size="small" face="mono" weight={600}>
+                          {t('productStores.reviews.stars', { stars: review.stars })}
+                        </Text>
+                        <Text size="small" tone="dim">
+                          {`${storeLabel(review.store)} · ${format.day(review.written_at)}`}
+                        </Text>
+                        <Chip state="plain">{replyLabel}</Chip>
+                        {kindLabel !== null ? <Chip state="plain">{kindLabel}</Chip> : null}
+                        {review.hostile === true ? (
+                          <Chip state="foul">{t('productStores.reviews.hostile')}</Chip>
+                        ) : null}
+                      </Row>
+                      {review.reply_until !== null ? (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.reply_until', {
+                            at: format.dateTime(review.reply_until),
+                          })}
+                        </Text>
+                      ) : null}
+                      {reviewOutside !== undefined ? <Outside text={reviewOutside} short /> : null}
+                      {storeReplyOutside !== undefined ? (
+                        <Stack gap={4}>
                           <Text size="small" tone="dim">
-                            {`${storeLabel(review.store)} · ${format.day(review.written_at)}`}
+                            {t('productStores.reviews.store_reply_label')}
                           </Text>
-                          <Chip state="plain">{replyLabel}</Chip>
-                          {kindLabel !== null ? <Chip state="plain">{kindLabel}</Chip> : null}
-                          {review.hostile === true ? (
-                            <Chip state="foul">{t('productStores.reviews.hostile')}</Chip>
-                          ) : null}
+                          <Outside text={storeReplyOutside} short />
+                        </Stack>
+                      ) : null}
+                      {req?.waits_because ? (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.waits_because', { reason: req.waits_because })}
+                        </Text>
+                      ) : null}
+                      {req?.waits_check ? (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.waits_check', { check: req.waits_check })}
+                        </Text>
+                      ) : null}
+                      {req?.second_reader ? (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.second_reader', {
+                            note: t(secondReaderWords[req.second_reader]),
+                          })}
+                        </Text>
+                      ) : null}
+                      {pendingApproval?.waits?.held_under ? (
+                        <Row wrap gap={6} align="center">
+                          <Chip state="watch">{t('productStores.reviews.held_under_standing')}</Chip>
+                          <Button
+                            label={pendingApproval.waits.held_under.sentence}
+                            size="small"
+                            kind="ghost"
+                            href={go.to('StandingApprovalDetail', {
+                              standing: pendingApproval.waits.held_under.id,
+                            })}
+                          />
                         </Row>
-                        {review.reply_until !== null ? (
+                      ) : req?.standing_approval_id ? (
+                        <Row>
+                          <Button
+                            label={
+                              req.state === 'pending' || review.reply.state === 'waiting_approval'
+                                ? t('productStores.reviews.held_under_standing')
+                                : t('productStores.reviews.under_standing')
+                            }
+                            size="small"
+                            kind="ghost"
+                            href={go.to('StandingApprovalDetail', {
+                              standing: req.standing_approval_id,
+                            })}
+                          />
+                        </Row>
+                      ) : null}
+                      {review.reply.draft !== null ? (
+                        <Stack gap={6}>
+                          <Text size="small">
+                            {review.reply.draft.text ?? t('productStores.reviews.no_draft')}
+                          </Text>
                           <Text size="small" tone="dim">
-                            {t('productStores.reviews.reply_until', {
-                              at: format.dateTime(review.reply_until),
+                            {t('productStores.reviews.checks', {
+                              passed: review.reply.draft.checks_passed,
+                              total: review.reply.draft.checks,
                             })}
                           </Text>
-                        ) : null}
-                        {reviewOutside !== undefined ? <Outside text={reviewOutside} short /> : null}
-                        {storeReplyOutside !== undefined ? (
-                          <Stack gap={4}>
-                            <Text size="small" tone="dim">
-                              {t('productStores.reviews.store_reply_label')}
-                            </Text>
-                            <Outside text={storeReplyOutside} short />
-                          </Stack>
-                        ) : null}
-                        {req?.waits_because ? (
-                          <Text size="small" tone="dim">
-                            {t('productStores.reviews.waits_because', { reason: req.waits_because })}
-                          </Text>
-                        ) : null}
-                        {req?.waits_check ? (
-                          <Text size="small" tone="dim">
-                            {t('productStores.reviews.waits_check', { check: req.waits_check })}
-                          </Text>
-                        ) : null}
-                        {req?.second_reader ? (
-                          <Text size="small" tone="dim">
-                            {t('productStores.reviews.second_reader', {
-                              note: t(secondReaderWords[req.second_reader]),
-                            })}
-                          </Text>
-                        ) : null}
-                        {req?.standing_approval_id ? (
-                          <Row>
+                          <Row wrap gap={6}>
                             <Button
-                              label={t('productStores.reviews.under_standing')}
+                              label={t('productStores.action.edit_reply')}
                               size="small"
-                              kind="ghost"
-                              href={go.to('StandingApprovalDetail', {
-                                standing: req.standing_approval_id,
-                              })}
+                              disabled={whyNotEdit !== null}
+                              reason={whyNotEdit ?? undefined}
+                              onPress={() => setEditReview(review)}
+                              anchor={`edit-reply-${review.id}`}
                             />
-                          </Row>
-                        ) : null}
-                        {review.reply.draft !== null ? (
-                          <Stack gap={6}>
-                            <Text size="small">
-                              {review.reply.draft.text ?? t('productStores.reviews.no_draft')}
-                            </Text>
-                            <Text size="small" tone="dim">
-                              {t('productStores.reviews.checks', {
-                                passed: review.reply.draft.checks_passed,
-                                total: review.reply.draft.checks,
-                              })}
-                            </Text>
-                            <Row wrap gap={6}>
-                              <Button
-                                label={t('productStores.action.edit_reply')}
+                            {pendingApproval !== undefined ? (
+                              <ActButton
+                                act={approveReply}
+                                input={{
+                                  approval_id: pendingApproval.id,
+                                  fingerprint: pendingApproval.fingerprint,
+                                }}
+                                label={t('productStores.action.approve_reply')}
                                 size="small"
-                                disabled={whyNotEdit !== null}
-                                reason={whyNotEdit ?? undefined}
-                                onPress={() => setEditReview(review)}
-                                anchor={`edit-reply-${review.id}`}
+                                kind="ink"
+                                disabled={isArchived}
+                                reason={archivedReason}
+                                anchor={`approve-reply-${review.id}`}
+                                elsewhere
                               />
-                              {pendingApproval !== undefined ? (
-                                <ActButton
-                                  act={approveReply}
-                                  input={{
-                                    approval_id: pendingApproval.id,
-                                    fingerprint: pendingApproval.fingerprint,
-                                  }}
-                                  label={t('productStores.action.approve_reply')}
-                                  size="small"
-                                  kind="ink"
-                                  anchor={`approve-reply-${review.id}`}
-                                  elsewhere
-                                />
-                              ) : null}
-                            </Row>
-                          </Stack>
-                        ) : (
-                          <Text size="small" tone="dim">
-                            {t('productStores.reviews.no_draft')}
-                          </Text>
-                        )}
-                      </Stack>
-                    </Card>
-                  );
-                })}
-              </Stack>
-            )}
+                            ) : null}
+                          </Row>
+                        </Stack>
+                      ) : (
+                        <Text size="small" tone="dim">
+                          {t('productStores.reviews.no_draft')}
+                        </Text>
+                      )}
+                    </Stack>
+                  </Card>
+                );
+              };
+              const isHeldOrPending = (r: (typeof items)[number]) =>
+                r.reply.request?.state === 'pending' || r.reply.state === 'waiting_approval';
+              const standingReleased = items.filter(
+                (r) => Boolean(r.reply.request?.standing_approval_id) && !isHeldOrPending(r),
+              );
+              const answeredManually = items.filter(
+                (r) =>
+                  !r.reply.request?.standing_approval_id &&
+                  (r.reply.state === 'approved' || r.reply.state === 'sent' || r.reply.state === 'answered'),
+              );
+              const waitingReplies = items.filter(
+                (r) => !standingReleased.includes(r) && !answeredManually.includes(r),
+              );
+              return (
+                <Stack gap={16}>
+                  {standingReleased.length > 0 ? (
+                    <Stack gap={8} anchor="reviews-standing-released">
+                      <Text size="small" weight={600}>
+                        {t('productStores.reviews.standing_group_title')}
+                      </Text>
+                      {standingReleased.map(renderReviewCard)}
+                    </Stack>
+                  ) : null}
+                  {waitingReplies.length > 0 ? (
+                    <Stack gap={8} anchor="reviews-waiting">
+                      <Text size="small" weight={600}>
+                        {t('productStores.reviews.waiting_group_title')}
+                      </Text>
+                      {waitingReplies.map(renderReviewCard)}
+                    </Stack>
+                  ) : null}
+                  {answeredManually.length > 0 ? (
+                    <Stack gap={8} anchor="reviews-answered">
+                      <Text size="small" weight={600}>
+                        {t('productStores.reviews.answered_group_title')}
+                      </Text>
+                      {answeredManually.map(renderReviewCard)}
+                    </Stack>
+                  ) : null}
+                </Stack>
+              );
+            }}
           </ListReading>
         </Card>
       </MainAside>

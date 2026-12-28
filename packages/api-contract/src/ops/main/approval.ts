@@ -188,7 +188,17 @@ export const approvalSchema = z.strictObject(approvalFields);
 
 /** What `approval.request` puts into the payload: 24 section 7. The person reads it, and the sender keeps to it. */
 export const releasePayloadSchema = z.strictObject({
-  action: z.enum(['post', 'reply', 'review_reply', 'listing_change', 'directory_form', 'pull_request']),
+  action: z.enum([
+    'post',
+    'reply',
+    'review_reply',
+    'listing_change',
+    'directory_form',
+    'pull_request',
+    'store_event',
+    'featuring_nomination',
+    'custom_page',
+  ]),
   draft_version_id: idSchema,
   venue: z.strictObject({ id: idSchema, network: z.string(), community: z.string().nullable() }),
   account: z.strictObject({ id: idSchema, handle: z.string() }).nullable(),
@@ -208,6 +218,10 @@ export const releasePayloadSchema = z.strictObject({
   images: z.array(z.strictObject({ asset_id: idSchema, file_id: idSchema })),
   /** Not before this moment. Null: once it is approved. */
   send_at: timestampSchema.nullable(),
+  /** Optional deadline after which the store window closes (e.g. Google Play 7-day review reply window). */
+  not_after: timestampSchema.nullable().optional(),
+  /** Existing store reply text when replacing a Google Play review reply. */
+  store_reply_text: z.string().nullable().optional(),
 });
 
 export default mainContracts('approval', {
@@ -329,6 +343,8 @@ export default mainContracts('approval', {
       approval_id: idSchema,
       /** What the page showed: the hash of the payload, or its first 12 characters. */
       fingerprint: z.string().trim().min(12).max(80),
+      /** Optional person IDs kept ticked when the new_person breakpoint applies. Unticked people are removed. */
+      selected_person_ids: z.array(idSchema).optional(),
     }),
     output: z.strictObject({
       approval: approvalSchema,

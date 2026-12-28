@@ -16,6 +16,7 @@ import {
   Kpis,
   Link,
   MainAside,
+  Note,
   PageHead,
   Row,
   Segments,
@@ -240,7 +241,12 @@ function CampaignBody({
           refresh={[...refresh]}
         />
       )}
-      <CampaignControls campaign={campaign} onEdit={onEdit} onDone={onDone} />
+      <CampaignControls
+        campaign={campaign}
+        isArchived={product.state === 'archived'}
+        onEdit={onEdit}
+        onDone={onDone}
+      />
       <CampaignKpis campaign={campaign} />
       {campaign.goal !== null ||
       campaign.language !== null ||
@@ -290,7 +296,12 @@ function CampaignBody({
         aside={
           <Stack>
             <AudienceCard product={product} campaign={campaign} decisions={decisions} onDone={onDone} />
-            <RevisionsCard campaign={campaign} decisions={decisions} onDone={onDone} />
+            <RevisionsCard
+              campaign={campaign}
+              decisions={decisions}
+              isArchived={product.state === 'archived'}
+              onDone={onDone}
+            />
             <WorkCard product={product} campaign={campaign} />
           </Stack>
         }
@@ -308,8 +319,10 @@ function OneProduct({ product }: { product: Product }) {
   const { t } = useWords();
   const [params, setParams] = useParams();
   const [told, tell] = useTold();
+  const isArchived = product.state === 'archived';
   const [formState, setFormState] = useState<'new' | 'edit' | null>(null);
   const { whyNot: saveWhyNot } = useAct('campaign.save');
+  const cannotSave = isArchived ? t('campaign.archived.about') : saveWhyNot;
 
   const list = useReadPages(
     'campaign.list',
@@ -334,6 +347,11 @@ function OneProduct({ product }: { product: Product }) {
 
   return (
     <Stack gap={16}>
+      {isArchived ? (
+        <Note state="watch" title={t('campaign.archived.title')} anchor="archived-readonly">
+          {t('campaign.archived.about')}
+        </Note>
+      ) : null}
       {told}
       <ListReading
         read={list}
@@ -347,8 +365,8 @@ function OneProduct({ product }: { product: Product }) {
                 icon="plus"
                 kind="ink"
                 anchor="campaign-new"
-                disabled={saveWhyNot !== null}
-                reason={saveWhyNot ?? undefined}
+                disabled={cannotSave !== null}
+                reason={cannotSave ?? undefined}
                 call={{ operation: 'campaign.save', input: { product_id: product.id } }}
                 onPress={() => setFormState('new')}
               />
@@ -377,8 +395,8 @@ function OneProduct({ product }: { product: Product }) {
                 icon="plus"
                 size="small"
                 anchor="campaign-new"
-                disabled={saveWhyNot !== null}
-                reason={saveWhyNot ?? undefined}
+                disabled={cannotSave !== null}
+                reason={cannotSave ?? undefined}
                 call={{ operation: 'campaign.save', input: { product_id: product.id } }}
                 onPress={() => setFormState('new')}
               />

@@ -620,8 +620,21 @@ export async function rollBackProposals(
       id,
       from: ['approved'],
       to: 'rolled_back',
+      set: { rollback_reason: reason },
       as: 'review.rollback',
       event: 'proposal.rolled_back',
     });
+    const stored = await ctx.trx
+      .selectFrom('learning_proposals')
+      .select('shared_ref')
+      .where('id', '=', id)
+      .executeTakeFirst();
+    if (stored?.shared_ref !== null && stored?.shared_ref !== undefined) {
+      await ctx.enqueue({
+        kind: 'knowledge.apply_change',
+        payload: { learning_proposal_id: id },
+        key: `knowledge.apply_change:${id}`,
+      });
+    }
   }
 }

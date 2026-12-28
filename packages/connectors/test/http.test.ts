@@ -332,6 +332,19 @@ test('the network calls public addresses alone', async () => {
     const inside = await createOutsideFetch({ mayCall: () => true })(`http://localhost:${port}/`);
     expect(inside.status).toBe(302);
     expect(await inside.text()).toBe('here');
+    const pinnedMixed = createOutsideFetch({
+      resolvePinned: () => ['93.184.216.34', '127.0.0.1'],
+    });
+    const mixedError = await pinnedMixed(`http://mixed.example:${port}/`).then(
+      () => null,
+      (reason: unknown) => reason as Error & { cause?: unknown },
+    );
+    expect(String(mixedError?.cause ?? mixedError)).toContain('is not on the public internet');
+    const pinnedAllowed = await createOutsideFetch({
+      mayCall: () => true,
+      resolvePinned: (host) => (host === 'pinned.example' ? '127.0.0.1' : undefined),
+    })(`http://pinned.example:${port}/`);
+    expect(pinnedAllowed.status).toBe(302);
   } finally {
     server.close();
   }

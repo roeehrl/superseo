@@ -8,6 +8,7 @@ import { adapters } from '../connections/adapters.ts';
 import { platformApps } from '../connections/apps.ts';
 import { pauseOn } from '../release/pauses.ts';
 import { isInOwnThread, readPlaces } from '../release/place.ts';
+import { localTime } from '../release/zone.ts';
 import type { AccountRow, EnrollmentRow, Rows, SequenceRow, TaskRow } from './types.ts';
 
 const microsPerCent = 10_000;
@@ -49,7 +50,17 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
     .execute();
   const connections = await trx
     .selectFrom('connections')
-    .select(['id', 'provider', 'host', 'label', 'owner_id', 'state', 'access_ends_at', 'renews_itself'])
+    .select([
+      'id',
+      'provider',
+      'host',
+      'label',
+      'owner_id',
+      'state',
+      'access_ends_at',
+      'grant_ends_at',
+      'renews_itself',
+    ])
     .where('org_id', '=', orgId)
     .execute();
   const apps = await platformApps({ trx }, await adapters());
@@ -94,12 +105,15 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
       'ends_on',
       'default_action',
       'created_via_login_id',
+      'created_by_agent',
       'engines',
     ])
     .where('org_id', '=', orgId)
     .where('state', 'in', ['waiting_release', 'released'])
     .orderBy('version', 'desc')
     .execute();
+
+  const overdueExperiments = await readOverdueExperiments(trx, orgId, now, time_zone);
 
   return {
     now,
@@ -111,13 +125,14 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
       await readPlaceRows(trx, orgId, [
         ...standing.map((row) => row.venue_id),
         ...tasks.map((row) => row.venue_id),
+        ...overdueExperiments.map((row) => row.venue_id),
       ]),
     ),
     connections: byId(
-      connections.map(({ access_ends_at, renews_itself, host, ...row }) => ({
+      connections.map(({ access_ends_at, grant_ends_at, renews_itself, host, ...row }) => ({
         ...row,
         switched_off: apps.isOff(row.provider, host),
-        ends_at: renews_itself ? null : access_ends_at,
+        ends_at: grant_ends_at ?? (renews_itself ? null : access_ends_at),
       })),
     ),
     accounts: byId(accounts),
@@ -138,13 +153,14 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
     sequences: await readSequences(trx, orgId),
     budgets: await readBudgets(trx, orgId, now, time_zone),
     decisions: await readDecisions(trx, orgId),
-    prompt_sets: promptSets.map(({ default_action, created_via_login_id, ...row }) => ({
+    prompt_sets: promptSets.map(({ default_action, created_via_login_id, created_by_agent, ...row }) => ({
       ...row,
       waits: default_action === 'wait',
-      by_agent: created_via_login_id !== null,
+      by_agent: created_via_login_id !== null || created_by_agent,
     })),
     sources: [...sources.values()],
     listing_connections: new Map(listings.map((row) => [row.id, row.connection_id ?? ''])),
+    overdue_experiments: overdueExperiments,
   };
 }
 
@@ -178,12 +194,38 @@ async function readAccounts(trx: Trx, orgId: string, signsIn: boolean): Promise<
   }>`
     select a.id, a.venue_id, v.network, a.handle, a.owner_id, a.connection_id,
       a.first_used_at is null as never_used, a.paused_at is not null as paused, a.runs_on,
-      (a.code_source in ('authenticator', 'both') and exists (
-        select from vault_entries e
-        where e.org_id = a.org_id and e.account_id = a.id and e.kind = 'totp_seed'))
-      or (a.code_source in ('mailbox_rule', 'both') and exists (
-        select from mailboxes m where m.org_id = a.org_id and m.state in ('ramping', 'sending'))) as has_code
-    from accounts a join venues v on v.id = a.venue_id
+      (
+        exists (
+          select from vault_entries pw
+          where pw.org_id = a.org_id and pw.account_id = a.id and pw.kind = 'password'
+            and exists (
+              select from unnest(coalesce(nullif(v.hosts, '{}'::text[]), coalesce(nullif(net.hosts, '{}'::text[]), '{}'::text[]))) as h(host)
+              where lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) = lower(h.host)
+                or lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) like '%.' || lower(h.host)
+            )
+            and (
+              (a.code_source in ('authenticator', 'both') and exists (
+                select from vault_entries e
+                where e.org_id = a.org_id and e.account_id = a.id and e.kind = 'totp_seed'
+                  and e.origin = pw.origin))
+              or (a.code_source in ('mailbox_rule', 'both')
+                and coalesce(nullif(v.browser_rule ->> 'code_sender', ''), nullif(net.browser_rule ->> 'code_sender', '')) is not null
+                and exists (
+                  select from connections c
+                  left join mailboxes m on m.org_id = c.org_id and m.connection_id = c.id
+                  where c.org_id = a.org_id and c.provider = 'gmail' and c.state in ('healthy', 'degraded')
+                    and (m.id is null or m.state not in ('reconnect_needed', 'removed'))
+                    and (a.owner_id is null or m.owner_member_id = a.owner_id)))
+            )
+        )
+        and not exists (
+          select from browser_profiles bp
+          where bp.org_id = a.org_id and bp.account_id = a.id and bp.state = 'needs_sign_in'
+        )
+      ) as has_code
+    from accounts a
+    join venues v on v.id = a.venue_id
+    left join venues net on net.network = v.network and net.is_network and not v.is_network
     where a.org_id = ${orgId} and a.removed_at is null
     order by a.handle, a.id`.execute(trx);
   const profiles = await trx
@@ -459,5 +501,32 @@ async function readDecisions(trx: Trx, orgId: string) {
       from audiences a
       where a.org_id = ${orgId} and a.state = 'proposed' and a.default_action = 'wait'
     order by kind, id`.execute(trx);
+  return rows;
+}
+
+/** Running store experiments past `read_after` whose by-hand `stores.experiment_read` task is still waiting. */
+async function readOverdueExperiments(trx: Trx, orgId: string, now: Date, zone: string) {
+  const today = localTime(now, zone).date;
+  const { rows } = await sql<{
+    id: string;
+    product_id: string;
+    store: string;
+    venue_id: string | null;
+    task_id: string;
+    owner_id: string | null;
+    read_after: string;
+  }>`
+    select e.id, e.product_id, e.store, t.venue_id, t.id as task_id, t.owner_id, e.read_after::text as read_after
+    from store_experiments e
+    join tasks t on t.org_id = e.org_id
+      and t.record_kind = 'store_experiment'
+      and t.record_id = e.id
+      and t.kind = 'stores.experiment_read'
+      and t.state in ('scheduled', 'preparing', 'needs_person', 'held', 'sending')
+    where e.org_id = ${orgId}
+      and e.state = 'running'
+      and e.read_after is not null
+      and e.read_after <= ${today}::date
+    order by e.read_after, e.id, t.id`.execute(trx);
   return rows;
 }

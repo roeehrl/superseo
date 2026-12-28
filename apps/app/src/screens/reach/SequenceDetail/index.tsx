@@ -2,7 +2,7 @@
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, NotRefreshed, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Chip, Cols, Kpis, MainAside, Note, PageHead, Row, Stack } from '@superseo/ui';
+import { Button, Chip, Cols, Kpis, MainAside, Note, PageHead, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { GuardsCard, ResultsCard } from './parts/guards.tsx';
 import { EditSequenceModal, EnrollModal, StartSequenceModal } from './parts/modals.tsx';
@@ -185,7 +185,30 @@ function LoadedSequence({
               href={go.to('StandingApprovalDetail', { standing: standingData.id })}
             />
           }
-        />
+        >
+          {standingData.paused !== null &&
+          (standingData.paused.trip !== null ||
+            standingData.paused.says !== null ||
+            standingData.paused.reason !== null) ? (
+            <Stack gap={4}>
+              {standingData.paused.trip !== null || standingData.paused.says !== null ? (
+                <Text size="small">
+                  {standingData.paused.trip !== null && standingData.paused.says !== null
+                    ? t('sequenceDetail.banner.standing_paused_trip', {
+                        trip: standingData.paused.trip.replaceAll('_', ' '),
+                        says: standingData.paused.says,
+                      })
+                    : (standingData.paused.says ?? standingData.paused.trip?.replaceAll('_', ' '))}
+                </Text>
+              ) : null}
+              {standingData.paused.reason !== null ? (
+                <Text size="small" tone="dim">
+                  {t('sequenceDetail.banner.standing_reason', { reason: standingData.paused.reason })}
+                </Text>
+              ) : null}
+            </Stack>
+          ) : null}
+        </Note>
       ) : standingData?.state === 'ended' ? (
         <Note
           state="plain"
@@ -197,7 +220,13 @@ function LoadedSequence({
               href={go.to('StandingApprovalDetail', { standing: standingData.id })}
             />
           }
-        />
+        >
+          {standingData.ended?.reason != null ? (
+            <Text size="small" tone="dim">
+              {t('sequenceDetail.banner.standing_reason', { reason: standingData.ended.reason })}
+            </Text>
+          ) : null}
+        </Note>
       ) : null}
 
       <Kpis

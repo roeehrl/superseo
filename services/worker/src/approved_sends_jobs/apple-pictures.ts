@@ -33,9 +33,20 @@ type Specs = z.output<typeof specsSchema>;
 const isVideo = ({ kind }: Picture): boolean => kind === 'preview_video';
 const kindOf = (picture: Picture) => (isVideo(picture) ? ('video' as const) : ('image' as const));
 const typeOf = (picture: Picture) => (isVideo(picture) ? 'APP_PREVIEW' : 'APP_SCREENSHOT');
+const eventTypeOf = (picture: Picture, index: number): 'EVENT_CARD_ASSET' | 'EVENT_DETAILS_PAGE_ASSET' => {
+  const hint = (picture.store_size ?? '').toLowerCase();
+  if (/\bdetails?\b/.test(hint)) return 'EVENT_DETAILS_PAGE_ASSET';
+  if (/\bcard\b/.test(hint)) return 'EVENT_CARD_ASSET';
+  return index === 0 ? 'EVENT_CARD_ASSET' : 'EVENT_DETAILS_PAGE_ASSET';
+};
 
 /** The kind of screen that takes a picture of this size. */
-function groupOf({ images, videos, groups }: Specs, picture: Picture): string {
+function groupOf(
+  { images, videos, groups }: Specs,
+  picture: Picture,
+  wantedType: string = typeOf(picture),
+  allowNull = false,
+): string | null {
   const { width, height, name } = picture;
   const holds = ([least = 0, most = 0]: readonly number[], size: number) => size >= least && size <= most;
   const fits = (isVideo(picture) ? videos : images).filter(
@@ -43,18 +54,17 @@ function groupOf({ images, videos, groups }: Specs, picture: Picture): string {
   );
   const found = groups.find(
     ({ type, group, platform, specs }) =>
-      type === typeOf(picture) &&
+      type === wantedType &&
       group !== null &&
       (platform === null || platform === 'IOS') &&
       fits.some(({ id }) => specs.includes(id)),
   );
-  if (found?.group == null) {
-    throw cannot(
-      provider,
-      `The App Store takes no picture of the size of ${name} (${width ?? '?'} by ${height ?? '?'})`,
-    );
-  }
-  return found.group;
+  if (found?.group != null) return found.group;
+  if (allowNull) return null;
+  throw cannot(
+    provider,
+    `The App Store takes no picture of the size of ${name} (${width ?? '?'} by ${height ?? '?'})`,
+  );
 }
 
 /** The bytes of a file in the pieces that Apple asked for, which follow each other. */
@@ -128,7 +138,7 @@ async function upload(
 export interface PagePictures {
   readonly connection_id: string;
   readonly app_id: string;
-  readonly place: 'experiment' | 'version';
+  readonly place: 'experiment' | 'version' | 'custom_page' | 'event';
   readonly localization_id: string;
   readonly pictures: readonly Picture[];
 }
@@ -149,16 +159,24 @@ export async function setPictures(
     (await ctx.ports.connectors.host.read(org_id, { provider, connection_id, method, args, keep_raw: false }))
       .answer;
   const specs = specsSchema.parse(await ask('asset_specs', {}));
-  const rows = new Map<string, { type: string; group: string; kind: string; asset_ids: string[] }>();
+  const rows = new Map<string, { type: string; group: string | null; kind: string; asset_ids: string[] }>();
   const placed: { id: string; kind: string; name: string }[] = [];
   // The sizes are looked at before the first file goes up.
-  const grouped = pictures.map((picture) => ({ picture, group: groupOf(specs, picture) }));
-  for (const { picture, group } of grouped) {
+  const isEvent = place === 'event';
+  const grouped = pictures.map((picture, index) => {
+    const type = isEvent ? eventTypeOf(picture, index) : typeOf(picture);
+    return { picture, type, group: groupOf(specs, picture, type, isEvent) };
+  });
+  for (const { picture, type, group } of grouped) {
     const id = await upload(sending, ctx.ports.files, { connection_id, app_id, picture });
-    const type = typeOf(picture);
-    const row = rows.get(`${type}:${group}`) ?? { type, group, kind: kindOf(picture), asset_ids: [] };
+    const row = rows.get(`${type}:${group ?? ''}`) ?? {
+      type,
+      group,
+      kind: kindOf(picture),
+      asset_ids: [],
+    };
     row.asset_ids.push(id);
-    rows.set(`${type}:${group}`, row);
+    rows.set(`${type}:${group ?? ''}`, row);
     placed.push({ id, kind: row.kind, name: picture.name });
   }
   for (const { id, kind, name } of placed) {
@@ -179,7 +197,7 @@ export async function setPictures(
         method: 'place_assets',
         args: { place, localization_id, kind, type, group, asset_ids },
       },
-      `place:${type}:${group}`,
+      `place:${type}:${group ?? 'default'}`,
     );
   }
   return null;

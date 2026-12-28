@@ -87,22 +87,39 @@ export async function pauseItself(desk: Act, id: string, cause: PauseCause): Pro
 export const tripIt = (desk: Act, id: string, trip: StandingTripKey, record: RecordRef): Promise<boolean> =>
   pauseItself(desk, id, { trip, record, reason: standingTripRule(trip).what });
 
+const ruleChangedText = () => standingTripRule('rule_changed').what;
+
+/** Whether a paused standing approval still requires a person to read a tightened rule before resuming. */
+export const hasUnreadRuleChange = (
+  row: Pick<StandingRow, 'state' | 'trip' | 'pause_reason' | 'rule_read_at'>,
+): boolean =>
+  row.state === 'paused' &&
+  row.rule_read_at === null &&
+  (row.trip === 'rule_changed' || (row.pause_reason?.includes(ruleChangedText()) ?? false));
+
 /**
  * The rule of its place was tightened while it was paused already. It stays paused, and from now on a person
- * has to read this change before it is resumed, whatever paused it and whatever they read before.
+ * has to read this change before it is resumed, whatever paused it and whatever they read before. When it was
+ * already paused for another structured trip, preserve that trip and its record metadata.
  */
 export async function noteRuleChange(desk: Act, id: string, record: RecordRef): Promise<void> {
   const row = await lockStanding(desk, id);
   if (row.state !== 'paused') return;
-  const { what } = standingTripRule('rule_changed');
+  const what = ruleChangedText();
+  const hasOtherTrip = row.trip !== null && row.trip !== 'rule_changed';
   const before = row.trip === 'rule_changed' ? null : row.pause_reason;
+  const pause_reason = before === null ? what : before.includes(what) ? before : `${before}. ${what}`;
   await desk.trx
     .updateTable('standing_approvals')
     .set({
-      trip: 'rule_changed',
-      trip_record_kind: record.kind,
-      trip_record_id: record.id,
-      pause_reason: before === null ? what : `${before}. ${what}`,
+      ...(hasOtherTrip
+        ? {}
+        : {
+            trip: 'rule_changed',
+            trip_record_kind: record.kind,
+            trip_record_id: record.id,
+          }),
+      pause_reason,
       rule_read_at: null,
       rule_read_by: null,
     })

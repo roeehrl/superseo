@@ -1,6 +1,7 @@
 /** A person says that a post of ours was taken down. Chapter 13 section 5.9, chapter 21 section 9. */
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/placement';
+import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { tripStanding } from '../release/trips.ts';
 import { runwayJob } from '../runway/index.ts';
@@ -47,6 +48,10 @@ export async function recordRemoval(ctx: WriteContext, input: Input) {
       removal_recorded_via_login_id: ctx.who.login_id,
     },
   });
+  if (input.rule === undefined || input.rule === null || input.rule.trim() === '') {
+    const seenOn = ctx.now.toISOString().slice(0, 10);
+    await sql`select app.venue_observe_removal(${row.venue_id}::uuid, ${seenOn}::date)`.execute(ctx.trx);
+  }
   const { paused } = await tripStanding(asideOf(ctx), 'removed', { kind: 'placement', id: row.id });
 
   let tasks_held = 0;

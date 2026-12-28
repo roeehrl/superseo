@@ -141,7 +141,7 @@ export function ListenDialog({
   venue: VenueRow;
   onClose: () => void;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   useHold('dialog', true);
   const listen = useRead(
     'venue.listen_get',
@@ -176,9 +176,46 @@ export function ListenDialog({
       onClose={onClose}
     >
       <Reading read={listen}>
-        {() => (
+        {(listenData) => (
           <Stack gap={12}>
             <ChangedNote changed={form.changed} labels={{ queries: t('productCommunities.listen.query') }} />
+            {listenData.sources.length > 0 ? (
+              <Stack gap={4}>
+                <Text size="small" weight={600}>
+                  {t('productCommunities.listen.sources')}
+                </Text>
+                {listenData.sources.map((src) => (
+                  <Row
+                    key={`${src.provider}:${src.kind}:${src.connection_id ?? src.account?.id ?? src.name}`}
+                    wrap
+                    gap={8}
+                    align="center"
+                  >
+                    <Text size="small">{src.name}</Text>
+                    <Text size="small" tone="dim">
+                      {src.state}
+                    </Text>
+                    {src.last_ok_at !== null ? (
+                      <Text size="small" face="mono" tone="faint">
+                        {format.dateTime(src.last_ok_at)}
+                      </Text>
+                    ) : null}
+                  </Row>
+                ))}
+              </Stack>
+            ) : null}
+            {listenData.paid_reads !== null ? (
+              <Text size="small" tone={listenData.paid_reads.is_spent ? 'foul' : 'dim'}>
+                {t('productCommunities.listen.paid_reads', {
+                  month: listenData.paid_reads.month,
+                  cost: format.money(listenData.paid_reads.cost_micros),
+                  budget:
+                    listenData.paid_reads.budget_micros !== null
+                      ? format.money(listenData.paid_reads.budget_micros)
+                      : '—',
+                })}
+              </Text>
+            ) : null}
             {queries.length === 0 ? (
               <Text size="small" tone="dim">
                 {t('productCommunities.listen.empty')}

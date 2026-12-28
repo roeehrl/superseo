@@ -193,6 +193,8 @@ export function NeverSayList({
     .toSorted((one, other) => Number(other.state === 'proposed') - Number(one.state === 'proposed'));
   const title = t('productProfile.never.title');
   const stopped = list.beside?.stopped_28_days ?? null;
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productProfile.archived.about') : undefined;
   const done = (says: string) => {
     setOpen(null);
     tell(says);
@@ -210,8 +212,8 @@ export function NeverSayList({
           icon="plus"
           size="small"
           anchor="open-add-phrase"
-          disabled={confirm.whyNot !== null}
-          reason={confirm.whyNot ?? undefined}
+          disabled={isArchived || confirm.whyNot !== null}
+          reason={archivedReason ?? confirm.whyNot ?? undefined}
           call={{ operation: 'fact.never_say_add', input: { product_id: product.id } }}
           onPress={() => setOpen('add')}
         />
@@ -273,11 +275,13 @@ export function NeverSayList({
                         name={t('productProfile.never.confirm_name', { value: entry.value })}
                         size="small"
                         kind="primary"
+                        disabled={isArchived}
+                        reason={archivedReason}
                         anchor={`confirm-phrase-${entry.id}`}
                         elsewhere
                       />
                     ) : (
-                      <RemoveButton entry={entry} onPress={() => setOpen(entry)} />
+                      <RemoveButton entry={entry} isArchived={isArchived} onPress={() => setOpen(entry)} />
                     )}
                   </Stack>
                 }
@@ -295,9 +299,18 @@ export function NeverSayList({
 }
 
 /** Only an admin takes an entry away, and the button says so to everybody else. */
-function RemoveButton({ entry, onPress }: { entry: NeverSay; onPress: () => void }) {
+function RemoveButton({
+  entry,
+  isArchived,
+  onPress,
+}: {
+  entry: NeverSay;
+  isArchived: boolean;
+  onPress: () => void;
+}) {
   const { t } = useWords();
   const { whyNot } = useAct('fact.never_say_remove');
+  const archivedReason = isArchived ? t('productProfile.archived.about') : undefined;
   return (
     <Button
       label={t('productProfile.never.remove')}
@@ -305,8 +318,8 @@ function RemoveButton({ entry, onPress }: { entry: NeverSay; onPress: () => void
       size="small"
       kind="ghost"
       anchor={`remove-phrase-${entry.id}`}
-      disabled={whyNot !== null}
-      reason={whyNot ?? undefined}
+      disabled={isArchived || whyNot !== null}
+      reason={archivedReason ?? whyNot ?? undefined}
       call={{ operation: 'fact.never_say_remove', input: { entry_id: entry.id } }}
       onPress={onPress}
     />

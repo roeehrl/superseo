@@ -121,16 +121,14 @@ describe('the page', () => {
     expect(page.getByTestId('approvals-tab-standing').getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows Runs alone until and First stop as visible text', async () => {
+  it('shows Runs alone until and First stop as visible text without duplicating RunsAloneSummary', async () => {
     await draw();
-    const summary = part('runs-alone-summary');
+    expect(page.queryByTestId('runs-alone-summary')).toBeNull();
+    const horizon = part('horizon');
+    expect(horizon.getAllByText('Runs alone until Mon 1 Feb').length).toBeGreaterThanOrEqual(3);
     expect(
-      summary.getByText('Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (MrFix · Email outreach)'),
-    ).not.toBeNull();
-    expect(
-      summary.getByText('MrFix: Runs alone until Mon 1 Feb. First stop: Thu 14 Jan (Email outreach)'),
-    ).not.toBeNull();
-    expect(summary.getByText('hopsesh: Runs alone until Mon 1 Feb.')).not.toBeNull();
+      horizon.getAllByText('First stop: Thu 14 Jan, MrFix: Email outreach').length,
+    ).toBeGreaterThanOrEqual(2);
   });
 
   it('has the closed lists whole', async () => {
@@ -512,6 +510,9 @@ describe('what a person does', () => {
       },
     );
     await click(drawn, 'propose');
+    await drawn.user.click(
+      within(page.getByTestId('propose-mode')).getByRole('button', { name: 'Copy existing' }),
+    );
     await drawn.user.selectOptions(part('propose-from').getByRole('combobox'), ids.bluesky);
     await drawn.settle();
     expect(page.getByText('Never above 9, by the rules of the place')).not.toBeNull();
@@ -536,10 +537,11 @@ describe('what a person does', () => {
     expect(drawn.address()).toBe(`/standing/${ids.mastodon}`);
   });
 
-  it('says how the first one comes, where there is no scope to start from', async () => {
+  it('opens the full creation form where there is no scope to start from', async () => {
     const drawn = await draw({}, { 'standing.list': listed([], { active: 0, paused: 0, proposed: 0 }) });
     await click(drawn, 'propose');
-    expect(page.getByText(/^There is no scope to start from yet/)).not.toBeNull();
+    expect(page.queryByTestId('propose-mode')).toBeNull();
+    expect(page.getByTestId('propose-new-send')).not.toBeNull();
   });
 
   it('is off with the rule in words for whom the rule leaves out', async () => {

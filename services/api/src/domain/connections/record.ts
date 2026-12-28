@@ -279,7 +279,11 @@ export async function showConnections(ctx: ReadContext, rows: readonly Connectio
       last_used_at: row.last_used_at,
       last_used_by: lastUse(row.last_used_run_id, runs),
       lapse:
-        row.access_ends_at === null ? null : { at: row.access_ends_at, renews_itself: row.renews_itself },
+        row.grant_ends_at !== null
+          ? { at: row.grant_ends_at, renews_itself: false }
+          : row.access_ends_at === null
+            ? null
+            : { at: row.access_ends_at, renews_itself: row.renews_itself },
       consent_expires_at:
         row.consent_state_hash === null && state !== 'connecting' ? null : row.consent_expires_at,
       slowed_until: row.slowed_until !== null && row.slowed_until > ctx.now ? row.slowed_until : null,

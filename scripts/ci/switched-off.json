@@ -1,5 +1,21 @@
 [
   {
+    "file": "apps/app/test/pictures-diff.test.ts",
+    "form": "it.skipIf",
+    "times": 1,
+    "since": "2026-12-28",
+    "owner": "apps/app",
+    "why": "Compares fresh PNG captures against committed baselines only when COMPARE_CURRENT_PICTURES=1 is set by scripts/check-pictures.sh"
+  },
+  {
+    "file": "services/db/test/pool-isolation.test.ts",
+    "form": "describe.skipIf",
+    "times": 1,
+    "since": "2026-12-28",
+    "owner": "services/db",
+    "why": "Requires Docker to run PgBouncer pool-isolation checks; runs on machines where Docker is available"
+  },
+  {
     "file": "services/broker/test/approved-post.test.ts",
     "form": "test.runIf",
     "times": 1,

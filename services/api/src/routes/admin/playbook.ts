@@ -98,13 +98,16 @@ export default adminRoutes(contracts, {
     async run(ctx, input) {
       const { rows: products } = await sql<{ product_type: string | null; n: number }>`
         select product_type, n from app.products_by_type()`.execute(ctx.trx);
+      const untriedTypes = new Set(['browser_extension', 'desktop_plugin', 'appliance']);
       const playbooks = [];
       for (const type of input.product_type === undefined ? types : [input.product_type]) {
         const versions = await readVersions(ctx, type);
         const shown = await describeVersions(ctx, versions, versions);
+        const count = products.find((one) => one.product_type === type)?.n ?? 0;
         playbooks.push({
           product_type: type,
-          products: products.find((one) => one.product_type === type)?.n ?? 0,
+          products: count,
+          is_untried: untriedTypes.has(type) && count === 0,
           live_version: liveOf(versions)?.version ?? null,
           waiting: shown
             .filter(({ state, gate }) => (state === 'in_evaluation' || state === 'in_shadow') && gate.is_met)

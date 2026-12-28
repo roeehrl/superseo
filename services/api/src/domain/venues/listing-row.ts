@@ -17,7 +17,7 @@ export const listingKinds: Partial<Record<TaskKind, ListingKind>> = {
 };
 
 /** Registries that are a network of their own, and those that are a repository whose files are the entries. */
-const registries = new Set(['npm', 'mcp_registry']);
+const registries = new Set(['npm', 'mcp_registry', 'pypi', 'crates', 'docker_hub']);
 const registryRepositories = new Set([
   'homebrew/homebrew-core',
   'homebrew/homebrew-cask',

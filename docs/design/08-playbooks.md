@@ -65,13 +65,14 @@ already gives an item what most catalog columns need:
 | The playbook it belongs to | `product_types` |
 | The engine | `surface`, written with the engine keys of [07-blueprint.md](07-blueprint.md) §4. Rows that only collect, tag or confirm facts carry `measure` or `knowledge`, two values that chapter 16's list of six surfaces must add |
 
-A catalog row needs six more. They are **new fields** of `knowledge_items`:
+A catalog row needs seven more. They are **new fields** of `knowledge_items`:
 
 | Field | Meaning |
 |---|---|
 | `key` | A stable name, such as `store.test`. A plan item cites the row by its key and version |
 | `also_for` | Traits that bring the row to a product of another type, such as `direct_download` |
 | `needs` | Traits the product must have in any case, such as `ios` or `freemium` |
+| `not_for` | Traits that exclude the row for a product, such as `launched` on `store.pricing` |
 | `phase` | `before_launch`, `launch` or `weekly` |
 | `route`, `text_tier` | The defaults. The venue's rulebook entry wins where the two differ |
 
@@ -93,8 +94,8 @@ where it runs (`ios`, `android`, `mac`, `windows`, `web`), how it is distributed
 `source_available`, `closed`), and a few more that rows name in their `needs`: `has_site`,
 `audio_plugin`, `agent_tool` (a server, plugin or skill for coding agents), `one_profession`,
 `hr_buyer`, `via_partners`, `launched`. A row applies when the product's type is in the row's
-`product_types` or the product has a trait in its `also_for`, and the product has every trait
-in its `needs`. That is how Pad, a store app whose host apps are direct downloads, also gets the
+`product_types` or the product has a trait in its `also_for`, the product has every trait
+in its `needs`, and the product has none of the traits in its `not_for`. That is how Pad, a store app whose host apps are direct downloads, also gets the
 download-page rows of the desktop playbook.
 
 ## 2. How the Planner turns a playbook into a plan  (Proposed)
@@ -483,7 +484,7 @@ creation and in the documentation an agent reads (oss §4).
 | `oss.packages` | Package managers in order: the project's own Homebrew tap first, Homebrew core at 30 days and 75 stars (225 if self-submitted), Scoop's main bucket at about 500 stars, winget with no threshold | Published thresholds. Since Homebrew 6.0.0 a user must trust a third-party tap explicitly (oss §3, documented) | The thresholds, and an open licence for Homebrew core | 30 days of age | By hand. The platform prepares the manifest | — | 15 each |
 | `oss.accounts` | Keep the posting accounts active well ahead: about two useful comments a week, none about the product. Never ask for a vote | Show HN is restricted for new accounts since March 2026, with thresholds kept unpublished. Lobsters blocks self-promotion for an account's first 70 days. Hacker News penalises solicited votes (oss §2, community §2, documented) | — | Four weeks at the least. Months are better | By hand, by the person only | Brief only | 10 a week |
 | `oss.show_hn` | A Show HN: something people can run without signing up, a short plain title, the maker there to answer, the launch kept inside one or two days | The median Show HN scores 2 points and 1.7% reach 100. Titles under 30 characters did better and titles with an AI word did worse, both correlations (community §2, measured) | The four gates of [13-engine-communities.md](13-engine-communities.md) §5.11, the one list | The maker free for 48 hours | By hand | Brief only | 60 on the day |
-| `oss.lists` | Curated lists, in the order the project's age allows: 30 days for the main `awesome` list, 4 months for awesome-selfhosted, a year for r/opensource | Each list's entry rules, and its ban on machine-written submissions (oss §2, documented) | The project's age. An open licence where asked. r/opensource also shuts out projects meant for AI, by press reports | As gated | By hand: the person opens the pull request in their own words | Brief only | 15 each |
+| `oss.lists` | Curated lists, in the order the project's age allows: 30 days for lists submitted to the main `awesome` list (which lists lists, not single projects), 4 months for awesome-selfhosted, a year for r/opensource | Each list's entry rules, and its ban on machine-written submissions (oss §2, documented) | The project's age. An open licence where asked. r/opensource also shuts out projects meant for AI, by press reports | As gated | By hand: the person opens the pull request in their own words | Brief only | 15 each |
 | `oss.newsletters` | Pitch Console by email, and submit to a language's newsletter through its own process | Console reviews two or three tools a week and asks whether the documentation is good. This Week in Rust refuses LLM-written articles (oss §2, documented) | Good documentation | — | API from the outreach mailbox, or By hand through the newsletter's own form | Assisted draft | 10 each |
 | `oss.agent_dirs` | For a server, plugin or skill for coding agents: publish to the official MCP Registry and submit to the assistant's plugin directory | The registry is a preview that feeds other directories. The plugin directory shows installs, runs and error rates, with no API (oss §4, documented) | `agent_tool` | — | By hand | Draft ok | 20 once |
 | `oss.agent_ready` | Link `llms.txt` from the README, the documentation header and the package metadata. Serve the documentation as Markdown. Test that a coding agent can install and use the project from the documentation alone | 97% of published `llms.txt` files got no requests, and coding agents are the likeliest readers when something points to the file (oss §4, vendor). It is useful for developer tools only | — | — | Pull request | Draft ok | 10 |
@@ -571,7 +572,7 @@ Rows with the prefix `b2b` belong to this playbook and to the next one.
 | `sec.free_edition` | A free edition that runs: a virtual machine or container image with no registration, bounded by size | An established pattern. It qualifies for a Show HN, which a landing page does not. No conversion figure exists for appliance trials (b2b §9, practice) | A product decision | — | —. Its launch is By hand | Brief only for the launch | A decision |
 | `sec.design_partners` | One cohort of five to twelve design partners: a discount, regular meetings, a hard end date and a yes-or-no ask | Investor guidance and success stories only (b2b §10, practice) | — | A quarter | By hand, tracked in the CRM | — | The founder's own time |
 | `b2b.cases` | Case studies with the size of the deployment, the time to deploy and a measured before and after | The same expectation of evidence that can be checked (b2b §10) | The customer's permission, recorded with its date | — | Pull request | Draft ok | 20 each |
-| `b2b.outbound` | Outreach in campaigns of 20 to 50 people who share one trigger: up to three short messages over about two weeks, one or two people per company | Lists of 21 to 50 replied at 6.2% against 2.4% for lists over 500. One or two people per company: 5.1% against 3.5% (email, b2b §8, vendor) | A healthy outreach mailbox. A list approved by hand, or an audience rule that a person approved in a standing approval of kind `email_first` | A new mailbox ramps for 4 to 6 weeks, from 5 to 10 a day | API from the mailbox, after one release of the sequence, or under `email_first` for new people who match its audience rule ([14-engine-outreach.md](14-engine-outreach.md) §6) | Draft ok. Each message names the public fact about the recipient that it rests on, so the approver can check it, and the weekly review can | 10 a campaign, then the replies. Under `email_first` and `email_answer`: the weekly review, and the replies that say they are interested |
+| `b2b.outbound` | Outreach in campaigns of 20 to 50 people who share one trigger: up to three short messages over about two weeks, one or two people per company | Lists of 21 to 50 replied at 6.2% against 2.4% for lists over 500. One or two people per company: 5.1% against 3.5% (email, b2b §8, vendor) | A healthy outreach mailbox. A list approved by hand, or an audience rule that a person approved in a standing approval of kind `email_first` | A new mailbox ramps for about eight weeks to the ceiling (starting from 5 a day) | API from the mailbox, after one release of the sequence, or under `email_first` for new people who match its audience rule ([14-engine-outreach.md](14-engine-outreach.md) §6) | Draft ok. Each message names the public fact about the recipient that it rests on, so the approver can check it, and the weekly review can | 10 a campaign, then the replies. Under `email_first` and `email_answer`: the weekly review, and the replies that say they are interested |
 | `b2b.linkedin` | Posts from the founder's own profile on two or three buyer problems, with an answer to everyone who comments | LinkedIn says its feed favours identifiable expertise and is curbing automated comments (b2b §7, documented) | — | — | API for the post. Replies By hand | Draft ok | 10 a week |
 | `b2b.threads` | Answer existing questions in the buyers' communities from a disclosed personal account. Use the weekly vendor thread. Ask the moderators before any announcement | Almost all of these communities ban or ration promotion, and one counts a request for product feedback as promotion (b2b §6, documented and third-party) | The account's history there | Months | By hand | Assisted draft | 5 each |
 | `b2b.security_package` | Send the security documents during evaluation, and keep the security and budget review as its own stage | The security review is the largest delay after a vendor is chosen, for 39% of buyers (b2b §4 and §12, vendor) | `sec.trust`, or its equivalent | — | API from the mailbox | Draft ok | 5 each |
@@ -823,9 +824,9 @@ student artists with a tablet and no pen display. Traits: `ios`, `android`, `mac
 `free`, `store`, `direct_download`, `has_site`, `launched`. Playbook: §4, and through
 `direct_download` the download-page rows of §6. Weekly effort: 35 minutes.
 
-Because Pad is already live, the Planner marks `store.closed_test` and `store.pricing` as
-done, and the Auditor checks `desk.sign` on the host apps: if a build is not signed and
-notarized, that becomes the first item.
+Because Pad is already live, `store.closed_test` and `store.pricing` are skipped via
+`not_for: ["launched"]`. `desk.sign` on the host apps is currently checked manually (a
+binary signing/notarization probe is not yet automated in the Auditor).
 
 | # | Key | The item, for Pad | Week | Route | Text tier |
 |---|---|---|---|---|---|
@@ -922,7 +923,7 @@ mockup's.
 | 11 | `oss.lists` | Pull requests to three curated lists, as the project's age allows | From 15 January. The third from 2 September | By hand | Brief only |
 | 12 | `oss.newsletters` | One pitch to a developer-tools newsletter | Disputed, see below | API from the mailbox | Assisted draft |
 | 13 | `base.panel` | 24 prompts on 4 engines, in weekly rounds | First 28-day reading Tuesday 12 January | — | — |
-| 14 | `oss.agent_ready` | Link `llms.txt` from the README and the documentation | Week 1 | Pull request | — |
+| 14 | `oss.agent_ready` | Link `llms.txt` from the README and the documentation | Week 1 | Pull request | Draft ok |
 | 15 | `oss.pages` | Two comparison pages and one migration guide | Weeks 1 to 3 | Pull request | Draft ok |
 
 Gates, a dispute and what was left out:
@@ -934,7 +935,7 @@ Gates, a dispute and what was left out:
   account's gate is unknown until Dana checks, so week 1 asks her to.
 - Item 04 is blocked on a number: Homebrew core needs 75 stars if someone else submits and 225
   if Dana does. The repository has 14 at registration and 23 four weeks later.
-- Item 11 is gated by age: 30 days is met, 4 months is met on 2 January, and a year on 2
+- Item 11 is gated by age: 30 days is met (for `sindresorhus/awesome` lists of lists, not single projects), 4 months is met on 2 January, and a year on 2
   September 2027.
 - Item 12 is disputed by Dana: "Not before 0.9 has been out for a week. Ask me again on 21
   Jan." The Planner answers in the item's thread and moves the item. It does not propose it
@@ -943,13 +944,13 @@ Gates, a dispute and what was left out:
   Scoop's main bucket, which expects about 500 stars. A post in r/opensource, which wants a
   project at least a year old with several contributors. Press reports say it also shuts out
   tooling meant for AI, so the Researcher reads the rule itself before 2 September 2027.
-- If the Auditor finds a desktop build that is not signed, `desk.sign` joins the plan as its
-  first item, through the trait `direct_download`.
+- `desk.sign` on desktop host builds is currently checked manually (no automated binary
+  signing/notarization Auditor probe yet); when unsigned, it joins the plan through `direct_download`.
 - Never: an email to anyone found through GitHub, a request for votes, a bought or rewarded
   star.
 
-The mockup counts the catalog a little differently from §7: it shows 12 of 14 open-source
-tactics and three that every product with a site gets. The catalog of §7 is the reference,
+The mockup counts the catalog a little differently from §7: the table above lists 14 `oss.*`
+tactics and one `base.*` tactic (`base.panel`). The catalog of §7 is the reference,
 and chapter [18a](18a-screens-product-work.md) brings the screen in line. The plan's 15 items are within the 5 to 15 that
 [22-agent-specs.md](22-agent-specs.md) §7 gives for a first plan. **Proposed:** that range
 counts the items that take the person's time in the first eight weeks. Items that only wait

@@ -12,6 +12,7 @@ import {
   useInsets,
   useTheme,
 } from '@superseo/ui';
+import { Graticule } from '@superseo/ui/charts';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
 import { type HostInstance, Pressable, View } from 'react-native';
 import { AgentProvider, LinkedBar, ScrolledPage } from '../agent/index.ts';
@@ -35,6 +36,7 @@ import { SideMenu } from './side-menu.tsx';
 import { StepLadder } from './step-ladder.tsx';
 import { Suspended, SuspendedNote, useSuspension } from './suspended.tsx';
 import { TopBar } from './top-bar.tsx';
+import { ViewAsLine } from './view-as-line.tsx';
 import { useFrameWords } from './words.ts';
 
 export interface FrameProps {
@@ -121,7 +123,7 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   if (width === 'phone')
     return (
       <Chrome registry={chrome}>
-        <PhoneShell screen={screen} pattern={pattern} counts={counts} product={product}>
+        <PhoneShell screen={screen} pattern={pattern} counts={counts} product={product} bar={bar}>
           <OfPage>
             {screen?.shell === 'phone' ? null : over}
             {children}
@@ -144,7 +146,15 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
           />
           <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
             <TopBar screen={screen} product={product} />
-            {app.server === 'main' ? <PauseLine product={product} /> : <KillLine />}
+            <Graticule inset={width === 'wide' ? 24 : 16} />
+            {app.server === 'main' ? (
+              <PauseLine product={product} />
+            ) : (
+              <>
+                <ViewAsLine />
+                <KillLine />
+              </>
+            )}
             <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
               <InsideMainContext value={true}>
                 <OfPage>
@@ -216,7 +226,7 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
   const products = useProducts();
   const key = typeof raw.product === 'string' ? raw.product : null;
   const product = products.data?.items.find((one) => one.key === key) ?? null;
-  const { flush = false, end } = usePageBare() ?? {};
+  const { flush = false, end, stepNotes } = usePageBare() ?? {};
   return (
     <Chrome registry={chrome}>
       <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
@@ -242,7 +252,9 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
             )}
           </Row>
         </View>
-        {isStep && screen !== null ? <StepLadder screen={screen} product={product} /> : null}
+        {isStep && screen !== null ? (
+          <StepLadder screen={screen} product={product} notes={stepNotes} />
+        ) : null}
         <View role="main" style={{ flex: 1, minHeight: 0, paddingBottom: insets.bottom }}>
           <InsideMainContext value={true}>
             <OfPage>

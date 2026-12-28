@@ -42,6 +42,7 @@ export default screenWords('AdminInstructions', {
   'assembly.no_live': 'No live version',
   'assembly.waiting_note': 'Version {version} waits for you',
   'assembly.locked_badge': 'Owner only',
+  'assembly.untried_badge': 'Untried',
   'assembly.empty': 'No platform instruction layers found.',
   'assembly.playbooks_empty': 'No playbooks found.',
 

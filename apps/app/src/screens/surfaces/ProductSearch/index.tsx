@@ -1,14 +1,14 @@
 /** Search for one product: `/p/:product/search`. Chapter 18a section 10.1. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
-import { Button, Grow, PageHead, Row, Segments, Stack } from '@superseo/ui';
+import { Button, Grow, Note, PageHead, Row, Segments, Stack } from '@superseo/ui';
 import { AuditSection } from './parts/audit.tsx';
 import { DayByDay } from './parts/chart.tsx';
 import { PagesSection } from './parts/pages.tsx';
 import { PullsAndPlanSection } from './parts/pulls.tsx';
 import { QueriesSection } from './parts/queries.tsx';
-import { isDatePair, OfProduct, useTold } from './parts/shared.tsx';
+import { isDatePair, OfProduct, toScreenWindow, useTold } from './parts/shared.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('ProductSearch');
 
@@ -23,6 +23,7 @@ const windowWords = {
 
 function SearchView({ product }: { product: Product }) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const [told, tell] = useTold();
@@ -58,6 +59,8 @@ function SearchView({ product }: { product: Product }) {
     },
     { events: ['placement.*', 'run.*'] },
   );
+  const isArchived = product.state === 'archived';
+  const archivedReason = isArchived ? t('productSearch.archived.about') : undefined;
   const auditStart = useAct('source.audit_start', {
     refresh: ['source.audit_get', 'source.finding_list'],
     onDone: () => tell(t('productSearch.audit_started')),
@@ -97,6 +100,8 @@ function SearchView({ product }: { product: Product }) {
                 input={{ source_id: siteSourceId, engine: 'search' }}
                 label={runAuditLabel}
                 icon="refresh"
+                disabled={isArchived}
+                reason={archivedReason}
                 anchor="run-audit"
                 elsewhere
               />
@@ -124,6 +129,11 @@ function SearchView({ product }: { product: Product }) {
       />
       <ActAnswer act={auditStart} label={t('productSearch.run_audit')} />
       {told}
+      {isArchived ? (
+        <Note state="watch" title={t('productSearch.archived.title')} anchor="archived-readonly">
+          {t('productSearch.archived.about')}
+        </Note>
+      ) : null}
       <Row wrap gap={12}>
         <Segments
           label={t('productSearch.window')}
@@ -164,7 +174,7 @@ function SearchView({ product }: { product: Product }) {
           kind="ghost"
           href={go.to('ProductNumbers', {
             product: product.key,
-            window: window === '3m' || window === '16m' ? '28d' : window,
+            window: toScreenWindow(window, rep?.window ?? null, clock.now().getTime()),
           })}
         />
         <Button
@@ -183,11 +193,31 @@ function SearchView({ product }: { product: Product }) {
         groupId={groupId}
         onSelectGroup={(next) => setParams({ group: next })}
         pages={pages.items}
+        isArchived={isArchived}
         onDone={tell}
       />
-      <PagesSection productId={product.id} window={window} pages={pages} onDone={tell} />
-      <AuditSection productId={product.id} productKey={product.key} audit={audit} onDone={tell} />
-      <PullsAndPlanSection productId={product.id} productKey={product.key} window={window} onDone={tell} />
+      <PagesSection
+        productId={product.id}
+        window={window}
+        pages={pages}
+        isArchived={isArchived}
+        onDone={tell}
+      />
+      <AuditSection
+        productId={product.id}
+        productKey={product.key}
+        audit={audit}
+        isArchived={isArchived}
+        onDone={tell}
+      />
+      <PullsAndPlanSection
+        productId={product.id}
+        productKey={product.key}
+        window={window}
+        range={rep?.window ?? null}
+        isArchived={isArchived}
+        onDone={tell}
+      />
     </Stack>
   );
 }

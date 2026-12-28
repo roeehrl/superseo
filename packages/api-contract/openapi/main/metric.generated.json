@@ -1937,6 +1937,15 @@
                                   },
                                   "days_lost_from": {
                                     "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "estimated_cost_micros": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "handoff_session_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   }
                                 },
                                 "required": [
@@ -1963,7 +1972,9 @@
                                   "next_run_at",
                                   "source_keeps",
                                   "expires_after_days",
-                                  "days_lost_from"
+                                  "days_lost_from",
+                                  "estimated_cost_micros",
+                                  "handoff_session_id"
                                 ],
                                 "additionalProperties": false
                               }
@@ -2365,6 +2376,15 @@
                             },
                             "days_lost_from": {
                               "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                            },
+                            "estimated_cost_micros": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "handoff_session_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                             }
                           },
                           "required": [
@@ -2391,7 +2411,9 @@
                             "next_run_at",
                             "source_keeps",
                             "expires_after_days",
-                            "days_lost_from"
+                            "days_lost_from",
+                            "estimated_cost_micros",
+                            "handoff_session_id"
                           ],
                           "additionalProperties": false
                         },
