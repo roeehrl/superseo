@@ -4,7 +4,7 @@ import contracts from '@superseo/api-contract/ops/main/lead';
 import type { LeadPeople } from '@superseo/db';
 import type { Updateable } from 'kysely';
 import type { ReadContext } from '../../../context.ts';
-import { mainPart } from '../../../declare.ts';
+import { beforeTx, mainPart } from '../../../declare.ts';
 import {
   aboutLead,
   addPeople,
@@ -21,6 +21,7 @@ import {
   preListEmailCheck,
   readPerson,
   releasedPlace,
+  resolveEmailCheck,
   type ShownPerson,
   showPeople,
 } from '../../../domain/leads/index.ts';
@@ -69,10 +70,15 @@ async function checkCanChange(ctx: ReadContext, person: PersonRow, email: string
 }
 
 export const people = mainPart(contracts, {
-  'lead.person_add': {
-    async run(ctx, { lead_id, ...given }) {
+  'lead.person_add': beforeTx({
+    before: (_ctx, input) => (input.email == null ? undefined : resolveEmailCheck(input.email)),
+    async run(ctx, { lead_id, ...given }, emailCheck) {
       const lead = await findLead(ctx, lead_id, true);
-      const ready = await readPerson(ctx, given, { field: '', needs_source: true });
+      const ready = await readPerson(ctx, given, {
+        field: '',
+        needs_source: true,
+        ...(emailCheck === undefined ? {} : { emailCheck }),
+      });
       if (ready.email != null) await checkFree(ctx, lead.id, String(ready.email), null);
       const [added] = await addPeople(ctx, lead.id, [ready]);
       if (added === undefined) {
@@ -85,10 +91,27 @@ export const people = mainPart(contracts, {
       ctx.audit({ details: { person_id: added.id } });
       return shown(ctx, added.id);
     },
-  },
+  }),
 
-  'lead.person_update': {
-    async run(ctx, { person_id, ...given }) {
+  'lead.person_update': beforeTx({
+    async before(ctx, input) {
+      if (input.email == null || ctx.orgId === null) return undefined;
+      const orgId = ctx.orgId;
+      const existing = await ctx.read((trx) =>
+        trx
+          .selectFrom('lead_people')
+          .select('email')
+          .where('org_id', '=', orgId)
+          .where('id', '=', input.person_id)
+          .where('removed_at', 'is', null)
+          .executeTakeFirst(),
+      );
+      if (existing === undefined) return undefined;
+      const held = existing.email?.toLowerCase() ?? null;
+      if (input.email.trim().toLowerCase() === held) return undefined;
+      return resolveEmailCheck(input.email);
+    },
+    async run(ctx, { person_id, ...given }, emailCheck) {
       if (Object.values(given).every((value) => value === undefined)) {
         throw refuse.invalid('person_id', 'Give at least one thing to change.');
       }
@@ -122,7 +145,7 @@ export const people = mainPart(contracts, {
         await checkCanChange(ctx, person, email);
         if (email !== null) await checkFree(ctx, lead.id, email, person.id);
         set.email = email;
-        set.email_check = email === null ? 'unchecked' : await preListEmailCheck(email);
+        set.email_check = email === null ? 'unchecked' : (emailCheck ?? (await preListEmailCheck(email)));
       }
       const page =
         given.email_source_url !== undefined
@@ -172,7 +195,7 @@ export const people = mainPart(contracts, {
       }
       return shown(ctx, person.id);
     },
-  },
+  }),
 
   'lead.person_remove': {
     async run(ctx, input) {

@@ -16,6 +16,7 @@ import { limitsOfEntry } from '../src/checks/pacing.ts';
 import { checkReviewer, reviewerRequests } from '../src/checks/reviewer.ts';
 import { hasTitleForm, routeOf } from '../src/checks/rulebook.ts';
 import { checkTextTier, tierOf } from '../src/checks/text-tier.ts';
+import { resolveCommunityCap } from '../src/index.ts';
 import { acceptRefused, barsStandingRelease, loosens } from '../src/overrides.ts';
 import { toStored } from '../src/result.ts';
 import { readAgain } from '../src/second-reader.ts';
@@ -84,6 +85,21 @@ describe('the entry of a place', () => {
       account_day: { posts: 1 },
       community: { posts: 1, days: 14 },
     });
+  });
+  test('applies the 1-in-14 default per community, not to a whole network without a written cap', () => {
+    const network = change(post, {
+      venue: { community: null, verify_state: 'verified', pacing: {} },
+    });
+    expect(limitsOfEntry(network).community).toBeNull();
+    expect(resolveCommunityCap({ pacing: {}, is_community: false, is_unverified: true })).toBeNull();
+    const writtenNetwork = change(post, {
+      venue: { community: null, verify_state: 'verified', pacing: { community: { posts: 2, days: 30 } } },
+    });
+    expect(limitsOfEntry(writtenNetwork).community).toEqual({ posts: 2, days: 30, links: null });
+    const community = change(post, {
+      venue: { community: 'ipad', verify_state: 'verified', pacing: {} },
+    });
+    expect(limitsOfEntry(community).community).toEqual({ posts: 1, days: 14, links: null });
   });
   test('"Posts as you" goes at half the pace of the place, and once a day', () => {
     const entry = change(post, { override: { autopost: true }, venue: { pacing: { account_per_day: 3 } } });

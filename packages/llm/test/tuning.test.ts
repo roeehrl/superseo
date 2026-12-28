@@ -615,6 +615,31 @@ describe('an evaluation', () => {
       },
     });
     await shadows.end(shadow.id, 'by_hand', null);
+    const gradeShadow = (count: number) =>
+      Promise.all(
+        Array.from({ length: count }, () =>
+          on.build.row('shadow_calls', {
+            shadow_run_id: shadow.id,
+            live_call_id: crypto.randomUUID(),
+            live_call_at: startsAt,
+            candidate_call_id: crypto.randomUUID(),
+            candidate_call_at: startsAt,
+            candidate_was_first: true,
+            grade: 'same',
+            graded_at: startsAt,
+          }),
+        ),
+      );
+    await gradeShadow(19);
+    expect(await drafter()).toMatchObject({
+      allowed: false,
+      why: expect.stringContaining('1 more graded'),
+    });
+    expect(await drafter({ overrideReason: 'The other provider is gone' })).toMatchObject({
+      allowed: true,
+      overridden: true,
+    });
+    await gradeShadow(1);
     expect(await drafter()).toMatchObject({ allowed: true, overridden: false });
     // Another effort is another candidate, and it was not tried.
     expect(await drafter({ settings: { effort: 'high' } })).toMatchObject({ allowed: false });

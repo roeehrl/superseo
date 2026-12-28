@@ -485,6 +485,7 @@ function firstDay(
   const window = rereads ?? 1;
   const again = addDays(today, 1 - window);
   const read = addDays(localTime(source.last_ok_at, zone).date, 1 - window);
+  // biome-ignore lint/complexity/useMathMinMax: YYYY-MM-DD strings, Math.min returns NaN
   return read < again ? read : again;
 }
 

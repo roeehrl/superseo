@@ -8,7 +8,7 @@ import type { ReadContext, WriteContext } from '../../context.ts';
 import { entriesFor, plainValue } from '../outreach/index.ts';
 import { deskOf } from '../release/desk.ts';
 import { checkFacts, recordFacts } from './facts.ts';
-import { addPeople, type ReadyPerson, readPerson } from './people.ts';
+import { addPeople, type EmailCheckResult, type ReadyPerson, readPerson } from './people.ts';
 import { addedTo, placeAndSize } from './place-and-size.ts';
 import { findLead, type LeadRow, toStoredSource, writeLine } from './shared.ts';
 
@@ -67,7 +67,11 @@ export async function readLead(
   ctx: ReadContext,
   given: NewLead,
   batch: Batch,
-  at: { readonly field: string; readonly needs_source: boolean } = { field: '', needs_source: true },
+  at: {
+    readonly field: string;
+    readonly needs_source: boolean;
+    readonly emailChecks?: ReadonlyMap<string, EmailCheckResult>;
+  } = { field: '', needs_source: true },
 ): Promise<ReadyLead> {
   checkSource(given, batch, at.field);
   checkFacts(given.facts);
@@ -81,9 +85,11 @@ export async function readLead(
       : await checkDomain(ctx, given.domain, `${at.field}domain`);
   const people: ReadyPerson[] = [];
   for (const [index, person] of given.people.entries()) {
+    const emailCheck = person.email == null ? undefined : at.emailChecks?.get(person.email);
     const ready = await readPerson(ctx, person, {
       field: `${at.field}people.${index}.`,
       needs_source: at.needs_source,
+      ...(emailCheck === undefined ? {} : { emailCheck }),
     });
     if (ready.email != null && people.some(({ email }) => email === ready.email)) {
       throw refuse.invalid(`${at.field}people.${index}.email`, 'Two people of this lead have one address.');

@@ -1,11 +1,19 @@
 /** Check 6. Pacing is code, and it is not a choice the approver makes. 23 section 8, 13 section 5.5. */
 import { emailPacing, type GuardrailFlagKey, postPacing } from '@superseo/api-contract/manifest/guardrails';
 import { type CheckInput, linksIn, type PlacementInput } from '../input.ts';
-import { type Cap, type CommunityCap, communityCapOf, halved, stricter } from '../limits.ts';
+import {
+  type Cap,
+  type CommunityCap,
+  halved,
+  communityCapOf as resolveCommunityCap,
+  stricter,
+} from '../limits.ts';
 import { type Flag, finding, flag } from '../result.ts';
 import type { Pacing } from '../shapes.ts';
 import { isPromotional } from './promotional.ts';
 import { daysSince } from './rulebook.ts';
+
+export { type CommunityCap, resolveCommunityCap };
 
 const minute = 60_000;
 const day = 86_400_000;
@@ -42,7 +50,7 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
     gap_minutes: isUnverified
       ? Math.max(pacing.minutes_after_last_post ?? 0, postPacing.minutes_after_last_post)
       : (pacing.minutes_after_last_post ?? postPacing.minutes_after_last_post),
-    community: communityCapOf({
+    community: resolveCommunityCap({
       pacing,
       is_community: input.venue.community !== null,
       is_unverified: isUnverified,

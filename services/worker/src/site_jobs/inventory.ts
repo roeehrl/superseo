@@ -145,6 +145,34 @@ export function keepPages(
   });
 }
 
+export interface PriorPage {
+  readonly content_hash: string | null;
+  readonly lastmod_declared: string | null;
+}
+
+/** Previous `content_hash` and `lastmod_declared` from `site_pages`, keyed by `samePage(url)`. */
+export const readPrior = (
+  ctx: JobContext,
+  { org_id, product_id }: OwnSource,
+): Promise<Map<string, PriorPage>> =>
+  ctx.inOrg(org_id, async ({ trx }) => {
+    const rows = await trx
+      .selectFrom('site_pages')
+      .select(['url', 'content_hash', 'lastmod_declared'])
+      .where('org_id', '=', org_id)
+      .where('product_id', '=', product_id)
+      .execute();
+    return new Map(
+      rows.map((row) => [
+        safeKey(row.url),
+        {
+          content_hash: row.content_hash,
+          lastmod_declared: row.lastmod_declared?.toISOString() ?? null,
+        },
+      ]),
+    );
+  });
+
 const safeKey = (url: string): string => (URL.canParse(url) ? samePage(url) : url);
 
 /** The facts that were read from these pages and still stand are looked at again. Chapter 07 and 09 section 5.5. */

@@ -38,3 +38,33 @@ test('about a record, the supervisor of its product is asked', async () => {
   expect(answer).toMatchObject({ status: 'ok' });
   expect(await mcp.app.find('runs', answer.data.run_id)).toMatchObject({ agent_id: supervisor.id });
 });
+
+test('forwards traceContext from chat.send into the started chat run', async () => {
+  const traceContext = '00-9af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+  const opened = await mcp.app.as.member.ok('chat.thread_open', {});
+  const answer = await mcp.app.main.api.pipeline.call({
+    caller: {
+      kind: 'person',
+      server: 'main',
+      name: 'Lin Wei',
+      channel: 'app',
+      orgId: org_id,
+      identityId: people.lin.identityId,
+      membershipId: people.lin.membershipId,
+      role: 'member',
+      sessionId: null,
+      scopeOrgIds: null,
+      signedInAt: mcp.app.clock.now(),
+    },
+    operation: 'chat.send',
+    input: { thread_id: opened.thread_id, body: 'Trace check?' },
+    idempotencyKey: 'trace-chat-send-001',
+    traceContext,
+  });
+  expect(answer.status).toBe('ok');
+  if (answer.status !== 'ok') throw new Error('expected ok');
+  const data = answer.data as { run_id: string };
+  expect(await mcp.app.find('runs', data.run_id)).toMatchObject({
+    trace_context: traceContext,
+  });
+});

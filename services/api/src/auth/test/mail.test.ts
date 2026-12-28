@@ -1,6 +1,8 @@
 /** The platform's own mail: Brevo's adapter, and its authenticated reports. Chapter 25 section 4. */
 import { randomUUID } from 'node:crypto';
 import { codonic, people } from '@superseo/api/testing';
+import { charactersHeader } from '@superseo/api-contract/ops';
+import { untranslated } from '@superseo/i18n/testing';
 import { buildNotification, buildNotificationDelivery } from '@superseo/testing/builders/tenancy';
 import type { FakeMailReport } from '@superseo/testing/fakes/platform-mail';
 import { sql } from 'kysely';
@@ -8,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { busOf, channels } from '../../hub/bus.ts';
 import { createBrevoMailer, idempotencyKeyOf } from '../mail/brevo.ts';
 import { isWorthRetry, type Mail } from '../mail/mailer.ts';
-import { invitationMail } from '../mail/messages.ts';
+import { invitationMail, signInMail, staffMail } from '../mail/messages.ts';
 import { endsMailTo, isSigned } from '../mail/report.ts';
 import { type AuthWorld, createAuthWorld } from './world.ts';
 
@@ -120,6 +122,111 @@ test('a name that someone typed is text in the mail', () => {
   expect(made.html).not.toContain('<img');
   expect(made.html).toContain('token=a&#38;b=c');
   expect(made.text).toContain('open until 19 January 2027');
+});
+
+test('renders sign-in, member invitation, customer invitation, and staff mails in en and pseudo', () => {
+  const mails = {
+    signInMain: {
+      en: signInMail({
+        to: 'dana@codonic.dev',
+        url: 'https://app.superseo.example/sign-in?token=x',
+        app: 'main',
+        key: 's1',
+      }),
+      pseudo: signInMail({
+        to: 'dana@codonic.dev',
+        url: 'https://app.superseo.example/sign-in?token=x',
+        app: 'main',
+        key: 's1',
+        locale: 'pseudo',
+      }),
+    },
+    signInAdmin: {
+      en: signInMail({
+        to: 'ops@superseo.example',
+        url: 'https://admin.superseo.example/sign-in?token=x',
+        app: 'admin',
+        key: 's2',
+      }),
+      pseudo: signInMail({
+        to: 'ops@superseo.example',
+        url: 'https://admin.superseo.example/sign-in?token=x',
+        app: 'admin',
+        key: 's2',
+        locale: 'pseudo',
+      }),
+    },
+    memberInvite: {
+      en: invitationMail({
+        to: 'new@people.example',
+        url: 'https://app.superseo.example/invite?token=x',
+        organization: 'Codonic',
+        invitedBy: 'Dana',
+        role: 'member',
+        expiresAt: new Date('2027-01-19T09:00:00Z'),
+        key: 'i1',
+      }),
+      pseudo: invitationMail({
+        to: 'new@people.example',
+        url: 'https://app.superseo.example/invite?token=x',
+        organization: 'Codonic',
+        invitedBy: 'Dana',
+        role: 'member',
+        expiresAt: new Date('2027-01-19T09:00:00Z'),
+        key: 'i1',
+        locale: 'pseudo',
+      }),
+    },
+    customerInvite: {
+      en: invitationMail({
+        to: 'owner@newco.example',
+        url: 'https://app.superseo.example/invite?token=y',
+        organization: 'NewCo',
+        invitedBy: null,
+        role: 'owner',
+        expiresAt: new Date('2027-01-19T09:00:00Z'),
+        key: 'i2',
+      }),
+      pseudo: invitationMail({
+        to: 'owner@newco.example',
+        url: 'https://app.superseo.example/invite?token=y',
+        organization: 'NewCo',
+        invitedBy: null,
+        role: 'owner',
+        expiresAt: new Date('2027-01-19T09:00:00Z'),
+        key: 'i2',
+        locale: 'pseudo',
+      }),
+    },
+    staffInvite: {
+      en: staffMail({
+        to: 'staff@superseo.example',
+        url: 'https://admin.superseo.example/sign-in',
+        role: 'support',
+        key: 'st1',
+      }),
+      pseudo: staffMail({
+        to: 'staff@superseo.example',
+        url: 'https://admin.superseo.example/sign-in',
+        role: 'support',
+        key: 'st1',
+        locale: 'pseudo',
+      }),
+    },
+  };
+
+  expect(mails.signInMain.en.subject).toBe('Your sign-in link for SuperSEO');
+  expect(mails.signInAdmin.en.subject).toBe('Your sign-in link for the SuperSEO admin app');
+  expect(mails.customerInvite.en.subject).toBe('SuperSEO invited you to NewCo on SuperSEO');
+  expect(mails.staffInvite.en.subject).toBe("You were invited to the SuperSEO platform's team");
+
+  for (const [name, pair] of Object.entries(mails)) {
+    expect(pair.en.html, `${name}:en-dir`).toContain('<html lang="en" dir="ltr">');
+    expect(pair.pseudo.html, `${name}:pseudo-dir`).toContain('<html lang="pseudo" dir="rtl">');
+    expect(untranslated(pair.pseudo.subject), `${name}:subject`).toBe('');
+    const bodyWithoutUrl = pair.pseudo.text.replace(/https?:\/\/\S+/g, '');
+    expect(untranslated(bodyWithoutUrl), `${name}:text`).toBe('');
+  }
 });
 
 test('accepts either token while the webhook secret rotates', () => {
@@ -252,5 +359,143 @@ describe('a report of the mail service', () => {
       payload,
     });
     expect(response.statusCode).toBe(404);
+  });
+
+  test('localizes person-facing HTTP refusals for pseudo while keeping bearer/MCP paths English', async () => {
+    const notFoundEn = await world.app.main.http.inject({
+      method: 'GET',
+      url: '/no-such-route-for-i18n-test',
+    });
+    expect(notFoundEn.statusCode).toBe(404);
+    expect(notFoundEn.json()).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'not_found', next: { text: 'There is no such address.' } },
+    });
+
+    const notFoundPseudo = await world.app.main.http.inject({
+      method: 'GET',
+      url: '/no-such-route-for-i18n-test',
+      headers: { 'accept-language': 'pseudo' },
+    });
+    expect(notFoundPseudo.statusCode).toBe(404);
+    const notFoundBody = notFoundPseudo.json();
+    expect(notFoundBody.refusal.reason).toBe('not_found');
+    expect(untranslated(notFoundBody.refusal.next.text)).toBe('');
+
+    const opRoute = world.app.main.api.routes.routes.find(({ method }) => method === 'GET');
+    if (opRoute === undefined) throw new Error('No GET operation route registered');
+
+    const unauthEn = await world.app.main.http.inject({
+      method: 'GET',
+      url: opRoute.path,
+    });
+    expect(unauthEn.statusCode).toBe(401);
+    expect(unauthEn.json().refusal).toMatchObject({ reason: 'expired', next: { text: 'Sign in first.' } });
+
+    const unauthPseudo = await world.app.main.http.inject({
+      method: 'GET',
+      url: opRoute.path,
+      headers: { 'accept-language': 'pseudo' },
+    });
+    expect(unauthPseudo.statusCode).toBe(401);
+    expect(unauthPseudo.json().refusal.reason).toBe('expired');
+    expect(untranslated(unauthPseudo.json().refusal.next.text)).toBe('');
+
+    const bearerPseudo = await world.app.main.http.inject({
+      method: 'GET',
+      url: opRoute.path,
+      headers: { authorization: 'Bearer not-a-valid-token', 'accept-language': 'pseudo' },
+    });
+    expect(bearerPseudo.statusCode).toBe(401);
+    expect(bearerPseudo.json().refusal.next.text).toBe('Sign in first.');
+
+    const browser = world.main();
+    const signedIn = await world.withLink(browser, people.dana.email);
+    expect(signedIn.status).toBe(200);
+    const badCharsEn = await browser.get(opRoute.path, { [charactersHeader]: 'nope' });
+    expect(badCharsEn.status).toBe(400);
+    expect(badCharsEn.body.refusal).toMatchObject({
+      reason: 'invalid',
+      next: { text: 'A whole number, 1 or more.' },
+    });
+
+    const badCharsPseudo = await browser.get(opRoute.path, {
+      [charactersHeader]: 'nope',
+      'accept-language': 'pseudo',
+    });
+    expect(badCharsPseudo.status).toBe(400);
+    expect(badCharsPseudo.body.refusal.reason).toBe('invalid');
+    expect(untranslated(badCharsPseudo.body.refusal.next.text)).toBe('');
+
+    // Person's saved identities.locale also drives HTTP refusal localization when Accept-Language is absent.
+    const previousLocale = await world.app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+      const row = await trx
+        .selectFrom('identities')
+        .select('locale')
+        .where('id', '=', people.dana.identityId)
+        .executeTakeFirstOrThrow();
+      await trx
+        .updateTable('identities')
+        .set({ locale: 'pseudo' })
+        .where('id', '=', people.dana.identityId)
+        .execute();
+      return row.locale;
+    });
+    try {
+      const savedLocaleRefusal = await browser.get(opRoute.path, { [charactersHeader]: 'nope' });
+      expect(savedLocaleRefusal.status).toBe(400);
+      expect(savedLocaleRefusal.body.refusal.reason).toBe('invalid');
+      expect(untranslated(savedLocaleRefusal.body.refusal.next.text)).toBe('');
+
+      // Rate-limit (429) refusals skip the identities.locale DB lookup and use Accept-Language only.
+      const dbSpy = vi.spyOn(world.app.main.api.database, 'transaction');
+      let callsAfterPipeline = -1;
+      const retryAt = new Date(world.app.clock.now().getTime() + 60_000).toISOString();
+      const pipelineSpy = vi
+        .spyOn(world.app.main.api.pipeline, 'call')
+        .mockImplementationOnce(async () => {
+          callsAfterPipeline = dbSpy.mock.calls.length;
+          return {
+            status: 'refused',
+            refusal: {
+              reason: 'limit',
+              next: { text: 'Over the limit of 10 calls a minute.', retry_at: retryAt },
+            },
+          };
+        })
+        .mockImplementationOnce(async () => {
+          callsAfterPipeline = dbSpy.mock.calls.length;
+          return {
+            status: 'refused',
+            refusal: {
+              reason: 'limit',
+              next: { text: 'Over the limit of 10 calls a minute.', retry_at: retryAt },
+            },
+          };
+        });
+      try {
+        const limitedDefault = await browser.get(opRoute.path);
+        expect(limitedDefault.status).toBe(429);
+        expect(limitedDefault.body.refusal.next.text).toBe('Over the limit of 10 calls a minute.');
+        expect(callsAfterPipeline).toBeGreaterThanOrEqual(0);
+        expect(dbSpy.mock.calls.length).toBe(callsAfterPipeline);
+
+        const limitedPseudo = await browser.get(opRoute.path, { 'accept-language': 'pseudo' });
+        expect(limitedPseudo.status).toBe(429);
+        expect(untranslated(limitedPseudo.body.refusal.next.text)).toBe('');
+        expect(dbSpy.mock.calls.length).toBe(callsAfterPipeline);
+      } finally {
+        pipelineSpy.mockRestore();
+        dbSpy.mockRestore();
+      }
+    } finally {
+      await world.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx
+          .updateTable('identities')
+          .set({ locale: previousLocale })
+          .where('id', '=', people.dana.identityId)
+          .execute(),
+      );
+    }
   });
 });

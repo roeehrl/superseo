@@ -212,4 +212,78 @@ describe('a start by rule', () => {
     // The Sorter holds no tool.
     expect(world.asked('sorter.classify')[0]?.tools ?? []).toHaveLength(0);
   });
+
+  it('forwards parent run trace_context to rule-triggered child runs and event-triggered turns', async () => {
+    world.script('sorter.classify', { output: { kind: 'question' } });
+    const traceContext = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+    const parent = await world.build.row('runs', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      agent_id: world.supervisorId,
+      agent_type: 'supervisor',
+      trigger: 'person',
+      trigger_detail: '{"kind":"job"}',
+      state: 'done',
+      finished_at: world.clock.now(),
+      budget_micros: 1,
+      max_steps: 1,
+      trace_context: traceContext,
+    });
+    const ruleEvent = await world.query(async (trx) => {
+      const row = await trx
+        .insertInto('events')
+        .values({
+          org_id: world.orgId,
+          name: 'thread.opened',
+          record_kind: 'thread',
+          record_id: randomIds.next(),
+          product_id: world.productId,
+          params: '{}',
+          caller_kind: 'platform_agent',
+          run_id: parent.id,
+        })
+        .returning('number')
+        .executeTakeFirstOrThrow();
+      return Number(row.number);
+    });
+    await trigger(world.deps, world.orgId, ruleEvent);
+    const [sorterRun] = await turns('sorter');
+    expect(sorterRun?.trace_context).toBe(traceContext);
+
+    const turnTrace = '00-9af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+    const turnParent = await world.build.row('runs', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      agent_id: world.supervisorId,
+      agent_type: 'supervisor',
+      trigger: 'person',
+      trigger_detail: '{"kind":"job"}',
+      state: 'done',
+      finished_at: world.clock.now(),
+      budget_micros: 1,
+      max_steps: 1,
+      trace_context: turnTrace,
+    });
+    await world.query((trx) =>
+      trx
+        .insertInto('events')
+        .values({
+          org_id: world.orgId,
+          name: 'product.planned',
+          record_kind: 'product',
+          record_id: world.productId,
+          product_id: world.productId,
+          params: '{}',
+          caller_kind: 'platform_agent',
+          run_id: turnParent.id,
+        })
+        .execute(),
+    );
+    world.script('supervisor.step', { text: 'Done' });
+    await world.drain();
+    await afterWake();
+    const supervisorRuns = await turns('supervisor');
+    const eventTurn = supervisorRuns.find(({ trigger }) => trigger === 'event');
+    expect(eventTurn?.trace_context).toBe(turnTrace);
+  });
 });

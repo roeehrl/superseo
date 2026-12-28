@@ -36,6 +36,7 @@ import type {
 import {
   type Answer,
   type Clock,
+  formatTraceparent,
   type IdSource,
   idempotencyKeySchema,
   type OtelTracer,
@@ -983,7 +984,8 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       const tracer = options.tracer ?? pipelineTracerOf(pipeline);
       const activeSpan = currentApiSpan();
       const requestId = currentApiRequestId();
-      const parent = parseTraceparent(request.traceContext) ?? activeSpan?.context ?? null;
+      const parsedRequestTrace = parseTraceparent(request.traceContext);
+      const parent = parsedRequestTrace ?? activeSpan?.context ?? null;
       const span = tracer?.enabled
         ? tracer.startSpan(`operation ${operationName}`, {
             kind: SPAN_KIND_INTERNAL,
@@ -997,7 +999,8 @@ export function createPipeline(options: PipelineOptions): Pipeline {
             },
           })
         : null;
-      const traceContext = request.traceContext ?? span?.traceparent ?? null;
+      const traceContext =
+        parsedRequestTrace !== null ? formatTraceparent(parsedRequestTrace) : (span?.traceparent ?? null);
       const timings: CallTimings | null =
         span === null
           ? null

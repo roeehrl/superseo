@@ -64,6 +64,81 @@ export function pseudoText(text: string): string {
   return `${open}${longer} ${said}${close}`;
 }
 
+function accentPlain(text: string): string {
+  return text.replace(/[A-Za-z]/g, (letter) => accented[letter] ?? letter);
+}
+
+function closingBrace(text: string, from: number): number {
+  let depth = 1;
+  for (let at = from; at < text.length; at += 1) {
+    if (text[at] === '{') depth += 1;
+    else if (text[at] === '}') depth -= 1;
+    if (depth === 0) return at;
+  }
+  throw new Error(`A brace is not closed: ${text}`);
+}
+
+/** Transforms literal segments inside an ICU MessageFormat string while keeping syntax and keys intact. */
+function transformIcuBody(text: string): { text: string; literalLength: number } {
+  let out = '';
+  let literalLength = 0;
+  let at = 0;
+  while (at < text.length) {
+    const openAt = text.indexOf('{', at);
+    if (openAt === -1) {
+      const tail = text.slice(at);
+      literalLength += tail.length;
+      out += accentPlain(tail);
+      return { text: out, literalLength };
+    }
+    const head = text.slice(at, openAt);
+    literalLength += head.length;
+    out += accentPlain(head);
+    const closeAt = closingBrace(text, openAt + 1);
+    const inner = text.slice(openAt + 1, closeAt);
+    const parts = inner.split(',');
+    const kind = parts[1]?.trim();
+    if (kind === 'plural' || kind === 'select') {
+      const header = `${parts[0] ?? ''},${parts[1] ?? ''},`;
+      const rest = parts.slice(2).join(',');
+      let branches = '';
+      let pos = 0;
+      for (;;) {
+        const branchOpen = rest.indexOf('{', pos);
+        if (branchOpen === -1) {
+          branches += rest.slice(pos);
+          break;
+        }
+        const branchClose = closingBrace(rest, branchOpen + 1);
+        const body = transformIcuBody(rest.slice(branchOpen + 1, branchClose));
+        literalLength += body.literalLength;
+        branches += `${rest.slice(pos, branchOpen + 1)}${body.text}}`;
+        pos = branchClose + 1;
+      }
+      out += `{${header}${branches}}`;
+    } else {
+      out += `{${inner}}`;
+    }
+    at = closeAt + 1;
+  }
+  return { text: out, literalLength };
+}
+
+/**
+ * Pseudo-transforms an ICU MessageFormat string: wraps the whole message in `⟦...⟧`, adds RTL filler
+ * proportional to visible literal text, accents literal segments, and leaves `{var}`, `date`/`time`/`datetime`,
+ * `plural`/`select` keywords, option keys, and `#` untouched.
+ */
+export function pseudoIcuText(text: string): string {
+  const transformed = transformIcuBody(text);
+  const fillerLength = Math.ceil(transformed.literalLength * 0.3);
+  const longer =
+    fillerLength === 0
+      ? ''
+      : `${filler.repeat(Math.ceil(fillerLength / filler.length)).slice(0, fillerLength)} `;
+  return `${open}${longer}${transformed.text}${close}`;
+}
+
 export function pseudoMessage(message: Message): Message {
   if (typeof message === 'string') return pseudoText(message);
   return Object.fromEntries(

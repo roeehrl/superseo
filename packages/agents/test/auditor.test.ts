@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   crawlFindings,
   listingFindings,
+  normalizePageKey,
   pageFindings,
   readmeFindings,
   robotsFindings,
   sitemapFindings,
 } from '../src/types/auditor/checks.ts';
+import { normalizePageKey as reExportedNormalizePageKey } from '../src/types/auditor/index.ts';
 import { id, outside, quote, readAt, useTypes } from './typed.ts';
 import { ok, refused } from './world.ts';
 
@@ -146,6 +148,37 @@ describe('what code finds', () => {
     ]);
     expect(checks(clean)).toEqual([]);
   });
+  it('normalizes canonical page keys consistently across www, scheme, query, fragment, index files, and trailing slashes', () => {
+    expect(reExportedNormalizePageKey).toBe(normalizePageKey);
+    const variants = [
+      'https://www.example.com/page/',
+      'https://example.com/page',
+      'http://EXAMPLE.COM/page/?utm_source=x#top',
+      'https://www.example.com/page/index.html',
+      'https://example.com/page/index.php/',
+    ];
+    for (const variant of variants) expect(normalizePageKey(variant)).toBe('example.com/page');
+    expect(normalizePageKey('https://www.example.com/')).toBe('example.com');
+    expect(normalizePageKey('https://example.com/index.htm')).toBe('example.com');
+    expect(normalizePageKey('README.md')).toBe('README.md');
+
+    const found = crawlFindings([
+      {
+        url: 'https://www.example.com/',
+        is_home: true,
+        status: 200,
+        links: [{ url: 'https://www.example.com/page/?ref=home#nav', text: 'Read the full page' }],
+      },
+      { url: 'https://example.com/page', status: 200, links: [] },
+    ]);
+    expect(found).toContainEqual(
+      expect.objectContaining({
+        check: 'internal_links',
+        result: 'pass',
+        evidence: expect.objectContaining({ address: 'https://example.com/page' }),
+      }),
+    );
+  });
   it('finds a README with no install line and a listing that repeats a word more than 5 times', () => {
     expect(checks(readmeFindings(outside('README.md', '# Swap\nIt swaps.')))).toEqual(['readme_install']);
     expect(readmeFindings(outside('README.md', '# Swap\n```\nbrew install swap\n```'))).toMatchObject([
@@ -196,7 +229,11 @@ describe('the Auditor', () => {
     },
   });
   const found = (run: { result: unknown }) =>
-    (run.result as { value: { findings: { check: string; what: string; result: string }[] } }).value.findings;
+    (
+      run.result as {
+        value: { findings: { check: string; what: string; result: string; evidence: { address: string } }[] };
+      }
+    ).value.findings;
   const pagesRead = (run: { result: unknown }) =>
     (run.result as { value: { pages_read: number } }).value.pages_read;
   const own = {
@@ -302,6 +339,81 @@ describe('the Auditor', () => {
     types.answers(pages(good));
     types.world.script('auditor.check', { output: { findings: [] } });
     expect(checks(found(await types.run('auditor', brief)))).toEqual([]);
+  });
+  it('runs crawlFindings across linked and sitemap-listed pages and deduplicates results', async () => {
+    const sitemapXml = `<urlset><url><loc>${site}</loc></url><url><loc>${site}orphan</loc></url><url><loc>${site}heavy</loc></url><url><loc>${site}chain</loc></url></urlset>`;
+    const homeWithBare = good.replace(
+      '</body>',
+      `<a href="/bare">click here</a><a href="/heavy">Download report</a><a href="/chain">Old guide</a></body>`,
+    );
+    types.answers({
+      'source.list': { items: [{ id: source_id, kind: 'site', url: site }] },
+      'browser.fetch': ({ input }: { input: unknown }) => {
+        const { url } = input as { url: string };
+        if (url.endsWith('robots.txt')) {
+          return ok(
+            { status: 200 },
+            { outside: [outside(url, `User-agent: *\nSitemap: ${site}sitemap.xml`)] },
+          );
+        }
+        if (url.endsWith('.xml')) {
+          return ok({ status: 200 }, { outside: [outside(url, sitemapXml)] });
+        }
+        if (url.endsWith('/heavy')) {
+          return ok(
+            { status: 200, bytes: 2 * 1024 * 1024 + 100, redirects: 0 },
+            { outside: [outside(url, good.replaceAll(site, url))] },
+          );
+        }
+        if (url.endsWith('/chain')) {
+          return ok(
+            { status: 200, bytes: 200, redirects: 2 },
+            { outside: [outside(url, good.replaceAll(site, url))] },
+          );
+        }
+        if (url.endsWith('/bare') || url.endsWith('/orphan')) {
+          return ok(
+            { status: 200, bytes: 200, redirects: 0 },
+            { outside: [outside(url, good.replaceAll(site, url))] },
+          );
+        }
+        return ok({ status: 200, bytes: 200, redirects: 0 }, { outside: [outside(url, homeWithBare)] });
+      },
+    });
+    types.world.script('auditor.check', { output: { findings: [] } });
+    const run = await types.run('auditor', brief);
+    const all = found(run);
+    const failedKeys = all
+      .filter(({ result }) => result === 'fail' || result === 'warn')
+      .map(({ check, evidence }) => `${check}:${evidence.address}`);
+    expect(failedKeys).toContain(`size:${site}heavy`);
+    expect(failedKeys).toContain(`redirects:${site}chain`);
+    expect(failedKeys).toContain(`internal_links:${site}bare`);
+    expect(failedKeys).toContain(`internal_links:${site}orphan`);
+    // Home size/redirects passes are deduplicated across pageFindings and crawlFindings.
+    expect(all.filter(({ check, evidence }) => check === 'size' && evidence.address === site)).toHaveLength(
+      1,
+    );
+    expect(pagesRead(run)).toBe(5);
+  });
+  it('deduplicates code and model findings when addresses differ only by www or trailing slash', async () => {
+    types.answers(pages(good));
+    const dup = {
+      ...own,
+      check: 'canonical',
+      result: 'warn',
+      what: 'Canonical points elsewhere.',
+      evidence: {
+        address: 'https://www.swap.example/',
+        passage: quote(site, 'Swap'),
+        screenshot_file_id: null,
+      },
+    };
+    types.world.script('auditor.check', { output: { findings: [dup] } });
+    const run = await types.run('auditor', brief);
+    const canonicals = found(run).filter(({ check }) => check === 'canonical');
+    expect(canonicals).toHaveLength(1);
+    expect(canonicals[0]).toMatchObject({ result: 'warn', what: 'Canonical points elsewhere.' });
   });
   it('makes one finding of a surface that cannot be reached', async () => {
     types.answers({ ...pages(good), 'browser.fetch': () => refused() });

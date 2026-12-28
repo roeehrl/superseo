@@ -232,12 +232,23 @@ export function pageFindings({ url, status, block, bytes, redirects }: Fetched):
 
 const searchCrawlers = ['googlebot', 'bingbot', 'oai-searchbot', 'perplexitybot', 'claude-searchbot'];
 
-const graphKey = (url: string): string => {
-  if (!URL.canParse(url)) return url;
-  const parsed = new URL(url);
-  const pathname = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, '') : parsed.pathname;
-  return `${parsed.origin}${pathname}`;
-};
+/**
+ * Canonical page-address key shared across crawl checks, auditor deduplication, and finding persistence:
+ * strips scheme, leading `www.`, query string, fragment, `/index.{htm,html,php}`, and trailing slashes,
+ * keeping lowercased host and path.
+ */
+export function normalizePageKey(url: string): string {
+  const trimmed = url.trim();
+  if (!URL.canParse(trimmed)) return trimmed;
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return trimmed;
+  const host = parsed.host.toLowerCase().replace(/^www\./, '');
+  const path = parsed.pathname
+    .replace(/\/+$/, '')
+    .replace(/\/index\.(?:html?|php)$/i, '')
+    .replace(/\/+$/, '');
+  return `${host}${path}`;
+}
 
 const isBareAnchor = (text: string): boolean =>
   bareAnchors.has(
@@ -259,9 +270,9 @@ export function crawlFindings(pages: readonly CrawlPageInput[]): Finding[] {
   const incoming = new Map<string, CrawledLink[]>();
   if (hasGraph) {
     for (const page of pages) {
-      const from = graphKey(page.url);
+      const from = normalizePageKey(page.url);
       for (const link of page.links ?? []) {
-        const to = graphKey(link.url);
+        const to = normalizePageKey(link.url);
         if (to === from) continue;
         const list = incoming.get(to) ?? [];
         list.push(link);
@@ -336,7 +347,7 @@ export function crawlFindings(pages: readonly CrawlPageInput[]): Finding[] {
       !page.is_home &&
       (page.status === undefined || page.status === null || page.status === 200)
     ) {
-      const links = incoming.get(graphKey(page.url)) ?? [];
+      const links = incoming.get(normalizePageKey(page.url)) ?? [];
       if (links.length === 0) {
         findings.push(
           finding('internal_links', 'No other page links to this page.', at, { severity: 'minor' }),

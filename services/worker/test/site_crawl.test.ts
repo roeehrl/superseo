@@ -1,6 +1,7 @@
 /** `collect.site_crawl`: chapter 09 sections 3, 4 and 5.5, chapter 21 section 25. */
 import { refuse } from '@superseo/api-contract/ops';
 import { orgFileKey } from '@superseo/api-contract/ports';
+import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildFact } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
@@ -253,6 +254,13 @@ describe('the first crawl', () => {
 describe('the days after', () => {
   test('only what is new or newly dated is read, and a real change is dated', async () => {
     const site = await smallSite();
+    site.serve(
+      '/',
+      html(
+        'Pad',
+        `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+      ),
+    );
     await toTheEnd(site);
     const before = await rowsOf(site);
     const fact = await buildFact(world.app.build, {
@@ -372,6 +380,13 @@ describe('the days after', () => {
 describe('the crawl of the next week', () => {
   test('retires a page that was gone twice or leads elsewhere, and only then', async () => {
     const site = await smallSite();
+    site.serve(
+      '/',
+      html(
+        'Pad',
+        `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+      ),
+    );
     await toTheEnd(site);
     site.gone('/guides/one', 410);
     world.browser.serve(
@@ -445,6 +460,13 @@ describe('the crawl of the next week', () => {
 
   test('a page without a real change for a year needs a refresh, and has it once its text changed', async () => {
     const site = await smallSite();
+    site.serve(
+      '/',
+      html(
+        'Pad',
+        `${words('Home')}<a href="/guides/one">Guide one</a><a href="/guides/two">Guide two</a><a href="/pricing">Pricing</a>`,
+      ),
+    );
     await toTheEnd(site);
     await world.inOrg(sql`update site_pages set content_changed_at = '2026-05-01'
       where product_id = ${site.product_id}`);
@@ -632,4 +654,442 @@ test('a site that was removed, or whose product is archived, is read no more', a
   await world.inOrg(sql`update products set state = 'archived' where id = ${other.product_id}`);
   expect(await crawl(other)).toMatchObject([{ outcome: 'done' }]);
   expect(world.browser.fetched.length).toBe(from);
+});
+
+describe('crawlFindings integration', () => {
+  test('persists size, redirects, internal_links, dates_honest, and server_rendered findings and closes fixed ones', async () => {
+    const site = await world.site();
+    site.serve('/robots.txt', 'User-agent: *\n');
+    site.serve(
+      '/sitemap.xml',
+      sitemap(
+        [site.at('/')],
+        [site.at('/heavy')],
+        [site.at('/chain')],
+        [site.at('/bare')],
+        [site.at('/orphan')],
+        [site.at('/dishonest'), '2027-01-02'],
+      ),
+      { content_type: 'application/xml' },
+    );
+    site.serve(
+      '/',
+      html('Pad', `${words('Home')}<a href="/bare">click here</a><a href="/dishonest">Honest guide</a>`),
+    );
+    const heavyPadding = 'x'.repeat(2 * 1024 * 1024 + 64);
+    site.serve('/heavy', html('Heavy', `${words('Heavy')}<p>${heavyPadding}</p>`));
+    world.browser.serve(
+      site.at('/chain'),
+      webPage(site.at('/final'), html('Final', words('Final')), { redirects: 2 }),
+    );
+    site.serve('/bare', html('Bare', words('Bare')));
+    site.serve('/orphan', html('Orphan', words('Orphan')));
+    site.serve('/dishonest', html('Dishonest', words('Same body')));
+    await toTheEnd(site);
+
+    const findingsOf = (product_id: string) =>
+      world.inOrg(sql<{
+        check: string;
+        result: string;
+        state: string;
+        page_id: string | null;
+        url: string | null;
+        template: string | null;
+      }>`
+        select f."check", f.result, f.state, f.page_id, p.url, f.template
+        from audit_findings f
+        left join site_pages p on p.org_id = f.org_id and p.id = f.page_id
+        where f.product_id = ${product_id}
+        order by f."check", coalesce(p.url, f.template)`);
+
+    const firstRows = await findingsOf(site.product_id);
+    const failedKeys = firstRows
+      .filter(({ result }) => result === 'fail')
+      .map(({ check, url, template }) => `${check}:${(url ?? template ?? '').replace(site.origin, '')}`);
+    expect(failedKeys).toContain('size:/heavy');
+    expect(failedKeys).toContain('redirects:/chain');
+    expect(failedKeys).toContain('internal_links:/bare');
+    expect(failedKeys).toContain('internal_links:/orphan');
+    expect(failedKeys).toContain('internal_links:/heavy');
+    expect(failedKeys).toContain('internal_links:/final');
+    const keptFirst = await read(site);
+    expect(keptFirst?.summary).toMatchObject({
+      size: 1,
+      redirects: 1,
+      internal_links: expect.any(Number),
+      dates_honest: 0,
+    });
+    expect(keptFirst?.summary?.internal_links).toBeGreaterThanOrEqual(2);
+
+    // Move lastmod without changing content, and add a descriptive link to /orphan so it becomes fixed.
+    await later(day);
+    site.serve(
+      '/sitemap.xml',
+      sitemap(
+        [site.at('/')],
+        [site.at('/heavy')],
+        [site.at('/chain')],
+        [site.at('/bare')],
+        [site.at('/orphan')],
+        [site.at('/dishonest'), '2027-01-13'],
+      ),
+      { content_type: 'application/xml' },
+    );
+    site.serve(
+      '/',
+      html(
+        'Pad',
+        `${words('Home')}<a href="/bare">Read bare page</a><a href="/orphan">Read orphan guide</a><a href="/dishonest">Honest guide</a>`,
+      ),
+    );
+    await toTheEnd(site);
+
+    const secondRows = await findingsOf(site.product_id);
+    expect(
+      secondRows.find(({ check, url }) => check === 'dates_honest' && url === site.at('/dishonest')),
+    ).toMatchObject({ result: 'fail', state: 'open' });
+    expect(
+      secondRows.find(({ check, url }) => check === 'internal_links' && url === site.at('/orphan')),
+    ).toMatchObject({ result: 'pass', state: 'fixed' });
+    expect((await read(site))?.summary?.dates_honest).toBe(1);
+
+    // Verify server_rendered finding when browser-rendered text far exceeds initial HTML.
+    const spa = await world.site();
+    spa.serve('/robots.txt', 'User-agent: *\n');
+    spa.serve('/sitemap.xml', sitemap([spa.at('/')]), { content_type: 'application/xml' });
+    spa.serve(
+      '/',
+      '<html><head><title>App</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>',
+    );
+    const { id: task_id } = await buildTask(world.app.build, { org_id, product_id: spa.product_id });
+    const worker = await createTestWorker(world.app, { jobs: [opensWith({ task_id })] });
+    try {
+      world.browser.answer(() => ({
+        title: 'App',
+        tree: `document "App"\n  main "${'rendered content '.repeat(30)}"`,
+      }));
+      await worker.add(kind, payloadOf(spa));
+      await world.browser.workThrough(worker);
+      const spaFindings = await findingsOf(spa.product_id);
+      expect(
+        spaFindings.find(({ check, url }) => check === 'server_rendered' && url === spa.at('/')),
+      ).toMatchObject({
+        result: 'fail',
+        state: 'open',
+      });
+      expect(
+        (await readCrawl(world.app.main.api.ports.files, org_id, spa.source_id))?.summary?.server_rendered,
+      ).toBe(1);
+    } finally {
+      await worker.close();
+    }
+  });
+
+  test('keeps historical finished audit snapshots immutable and closes stale findings only on complete whole crawls', async () => {
+    const { jobCall } = await import('../src/api.ts');
+    const { recordCrawlFindings } = await import('../src/site_jobs/findings.ts');
+    const { readState, writePart, writeState } = await import('../src/site_jobs/store.ts');
+    const fakeCtx = {
+      ports: world.app.main.api.ports,
+      inOrg: <Result>(orgId: string, work: (call: ReturnType<typeof jobCall>) => Promise<Result>) =>
+        world.app.main.api.database.transaction({ kind: 'job', app: 'app', orgId }, (trx) =>
+          work(
+            jobCall({
+              trx,
+              jobKind: kind,
+              orgId,
+              clock: world.app.clock,
+              ids: world.app.main.api.ids,
+              jobs: world.app.main.api.ports.jobs,
+            }),
+          ),
+        ),
+    } as never;
+    const site = await world.site();
+    site.serve('/robots.txt', 'User-agent: *\n');
+    site.serve('/sitemap.xml', sitemap([site.at('/')], [site.at('/vanish')], [site.at('/turn404')]), {
+      content_type: 'application/xml',
+    });
+    site.serve('/', html('Pad', words('Home')));
+    site.serve('/vanish', html('Vanish', words('Vanish')));
+    site.serve('/turn404', html('Turn404', words('Turn404')));
+
+    // Seed a finished Auditor search audit snapshot that must remain immutable.
+    const historicalRun = await buildRun(world.app.build, {
+      org_id,
+      product_id: site.product_id,
+      agent_type: 'auditor',
+      state: 'done',
+    });
+    const historicalAudit = await buildAudit(world.app.build, {
+      org_id,
+      product_id: site.product_id,
+      source_id: site.source_id,
+      engine: 'search',
+      run_id: historicalRun.id,
+      finished_at: new Date('2027-01-10T00:00:00Z'),
+    });
+    const historicalFinding = await buildAuditFinding(world.app.build, {
+      org_id,
+      product_id: site.product_id,
+      audit_id: historicalAudit.id,
+      engine: 'search',
+      check: 'titles',
+      result: 'fail',
+      state: 'open',
+      template: site.at('/vanish'),
+    });
+    const originalResults = [{ finding_id: historicalFinding.id, result: 'fail' }];
+    await world.inOrg(
+      sql`update audits set results = ${JSON.stringify(originalResults)}::jsonb where id = ${historicalAudit.id}`,
+    );
+
+    await toTheEnd(site);
+
+    const findingsOf = (product_id: string) =>
+      world.inOrg(sql<{
+        check: string;
+        result: string;
+        state: string;
+        url: string | null;
+        template: string | null;
+      }>`
+        select f."check", f.result, f.state, p.url, f.template
+        from audit_findings f
+        left join site_pages p on p.org_id = f.org_id and p.id = f.page_id
+        where f.product_id = ${product_id}
+        order by f."check", coalesce(p.url, f.template)`);
+
+    const initial = await findingsOf(site.product_id);
+    expect(
+      initial.find(({ check, url }) => check === 'internal_links' && url === site.at('/vanish')),
+    ).toMatchObject({ result: 'fail', state: 'open' });
+    expect(
+      initial.find(({ check, url }) => check === 'internal_links' && url === site.at('/turn404')),
+    ).toMatchObject({ result: 'fail', state: 'open' });
+    expect((await world.app.find('audits', historicalAudit.id))?.results).toEqual(originalResults);
+
+    // Replace stored crawl with only `/` (without /vanish) and `/turn404` as 404, first marked partial (`is_cut: true`).
+    const { files } = world.app.main.api.ports;
+    const state = await readState(files, org_id, site.source_id);
+    const crawl = await read(site);
+    const home = crawl?.pages.get(site.at('/'));
+    const turn404 = crawl?.pages.get(site.at('/turn404'));
+    if (state.kept === null || home === undefined || turn404 === undefined) {
+      throw new Error('Expected initial crawl state with home and turn404');
+    }
+    const nextStartedAt = new Date(world.app.clock.now().getTime() + day).toISOString();
+    const partKey = await writePart(files, org_id, site.source_id, { started_at: nextStartedAt, n: 0 }, [
+      { ...home, markup: home.markup === null ? null : { ...home.markup, links: [] } },
+      { ...turn404, status: 404, markup: null },
+    ]);
+    await writeState(files, org_id, site.source_id, {
+      running: null,
+      kept: { ...state.kept, started_at: nextStartedAt, parts: [partKey], is_cut: true },
+    });
+    const partialSource = {
+      org_id,
+      product_id: site.product_id,
+      source_id: site.source_id,
+      url: site.at('/'),
+    };
+    // Partial crawl must NOT close stale findings.
+    await recordCrawlFindings(fakeCtx, partialSource, {
+      isWhole: true,
+      auditStartedAt: new Date(nextStartedAt),
+    });
+    const afterPartial = await findingsOf(site.product_id);
+    expect(
+      afterPartial.find(({ check, url }) => check === 'internal_links' && url === site.at('/vanish')),
+    ).toMatchObject({ state: 'open' });
+    expect(
+      afterPartial.find(({ check, url }) => check === 'internal_links' && url === site.at('/turn404')),
+    ).toMatchObject({ state: 'open' });
+
+    // Non-whole crawl must NOT close stale findings either.
+    await writeState(files, org_id, site.source_id, {
+      running: null,
+      kept: { ...state.kept, started_at: nextStartedAt, parts: [partKey], is_cut: false },
+    });
+    await recordCrawlFindings(fakeCtx, partialSource, {
+      isWhole: false,
+      auditStartedAt: new Date(nextStartedAt),
+    });
+    const afterIncremental = await findingsOf(site.product_id);
+    expect(
+      afterIncremental.find(({ check, url }) => check === 'internal_links' && url === site.at('/vanish')),
+    ).toMatchObject({ state: 'open' });
+
+    // Completed whole crawl closes stale crawl findings for vanished and 404 pages, leaving Auditor checks alone.
+    await recordCrawlFindings(fakeCtx, partialSource, {
+      isWhole: true,
+      auditStartedAt: new Date(nextStartedAt),
+    });
+    const afterWhole = await findingsOf(site.product_id);
+    expect(
+      afterWhole.find(({ check, url }) => check === 'internal_links' && url === site.at('/vanish')),
+    ).toMatchObject({ result: 'not_applicable', state: 'fixed' });
+    expect(
+      afterWhole.find(({ check, url }) => check === 'internal_links' && url === site.at('/turn404')),
+    ).toMatchObject({ result: 'not_applicable', state: 'fixed' });
+    expect(
+      afterWhole.find(({ check, template }) => check === 'titles' && template === site.at('/vanish')),
+    ).toMatchObject({ state: 'open' });
+    expect((await world.app.find('audits', historicalAudit.id))?.results).toEqual(originalResults);
+  });
+
+  test('closes stale findings when a complete whole crawl has no failing findings for vanished pages', async () => {
+    const { jobCall } = await import('../src/api.ts');
+    const { recordCrawlFindings } = await import('../src/site_jobs/findings.ts');
+    const { writePart, writeState } = await import('../src/site_jobs/store.ts');
+    const { files } = world.app.main.api.ports;
+    const fakeCtx = {
+      ports: world.app.main.api.ports,
+      inOrg: <Result>(orgId: string, work: (call: ReturnType<typeof jobCall>) => Promise<Result>) =>
+        world.app.main.api.database.transaction({ kind: 'job', app: 'app', orgId }, (trx) =>
+          work(
+            jobCall({
+              trx,
+              jobKind: kind,
+              orgId,
+              clock: world.app.clock,
+              ids: world.app.main.api.ids,
+              jobs: world.app.main.api.ports.jobs,
+            }),
+          ),
+        ),
+    } as never;
+    const site = await world.site();
+    const priorAudit = await buildAudit(world.app.build, {
+      org_id,
+      product_id: site.product_id,
+      source_id: site.source_id,
+      engine: 'search',
+      run_id: null,
+      started_at: new Date('2027-01-11T00:00:00Z'),
+      finished_at: new Date('2027-01-11T00:01:00Z'),
+    });
+    const staleFinding = await buildAuditFinding(world.app.build, {
+      org_id,
+      product_id: site.product_id,
+      audit_id: priorAudit.id,
+      engine: 'search',
+      check: 'size',
+      result: 'fail',
+      state: 'open',
+      template: site.at('/gone-heavy'),
+    });
+    await world.inOrg(
+      sql`update audits set results = ${JSON.stringify([{ finding_id: staleFinding.id, result: 'fail' }])}::jsonb where id = ${priorAudit.id}`,
+    );
+    const startedAt = '2027-01-12T00:00:00.000Z';
+    const cleanPart = await writePart(files, org_id, site.source_id, { started_at: startedAt, n: 0 }, [
+      {
+        url: site.at('/'),
+        fetched_at: startedAt,
+        status: 200,
+        fault: null,
+        final_url: site.at('/'),
+        redirects: 0,
+        content_type: 'text/html',
+        bytes: 100,
+        in_sitemap: true,
+        lastmod: null,
+        markup: null,
+      },
+    ]);
+    await writeState(files, org_id, site.source_id, {
+      running: null,
+      kept: {
+        started_at: startedAt,
+        ended_at: startedAt,
+        last_started_at: startedAt,
+        site: { hosts: [new URL(site.origin).host], folder: '/' },
+        robots: {},
+        sitemaps: [],
+        seen: [site.at('/')],
+        parts: [cleanPart],
+        is_cut: false,
+        gone: [],
+        rendered: [],
+      },
+    });
+    const siteSource = { org_id, product_id: site.product_id, source_id: site.source_id, url: site.at('/') };
+    await recordCrawlFindings(fakeCtx, siteSource, { isWhole: true, auditStartedAt: new Date(startedAt) });
+    expect(await world.app.find('audit_findings', staleFinding.id)).toMatchObject({
+      result: 'not_applicable',
+      state: 'fixed',
+    });
+    expect((await world.app.find('audits', priorAudit.id))?.results).toEqual([
+      { finding_id: staleFinding.id, result: 'fail' },
+    ]);
+  });
+
+  test('deduplicates findings when www and trailing-slash URL variants both appear in a crawl', async () => {
+    const { jobCall } = await import('../src/api.ts');
+    const { recordCrawlFindings } = await import('../src/site_jobs/findings.ts');
+    const { writePart, writeState } = await import('../src/site_jobs/store.ts');
+    const { files } = world.app.main.api.ports;
+    const fakeCtx = {
+      ports: world.app.main.api.ports,
+      inOrg: <Result>(orgId: string, work: (call: ReturnType<typeof jobCall>) => Promise<Result>) =>
+        world.app.main.api.database.transaction({ kind: 'job', app: 'app', orgId }, (trx) =>
+          work(
+            jobCall({
+              trx,
+              jobKind: kind,
+              orgId,
+              clock: world.app.clock,
+              ids: world.app.main.api.ids,
+              jobs: world.app.main.api.ports.jobs,
+            }),
+          ),
+        ),
+    } as never;
+    const site = await world.site();
+    const startedAt = '2027-01-12T00:00:00.000Z';
+    const base = {
+      fetched_at: startedAt,
+      status: 200,
+      fault: null,
+      redirects: 0,
+      content_type: 'text/html',
+      bytes: 3 * 1024 * 1024,
+      in_sitemap: true,
+      lastmod: null,
+      markup: null,
+    };
+    const part = await writePart(files, org_id, site.source_id, { started_at: startedAt, n: 0 }, [
+      { ...base, url: 'https://www.example.com/page/', final_url: 'https://www.example.com/page/' },
+      { ...base, url: 'https://example.com/page', final_url: 'https://example.com/page' },
+    ]);
+    await writeState(files, org_id, site.source_id, {
+      running: null,
+      kept: {
+        started_at: startedAt,
+        ended_at: startedAt,
+        last_started_at: startedAt,
+        site: { hosts: ['example.com', 'www.example.com'], folder: '/' },
+        robots: {},
+        sitemaps: [],
+        seen: ['https://www.example.com/page/', 'https://example.com/page'],
+        parts: [part],
+        is_cut: false,
+        gone: [],
+        rendered: [],
+      },
+    });
+    const siteSource = { org_id, product_id: site.product_id, source_id: site.source_id, url: site.at('/') };
+    await recordCrawlFindings(fakeCtx, siteSource, { isWhole: true, auditStartedAt: new Date(startedAt) });
+    const rows = await world.inOrg(sql<{
+      check: string;
+      result: string;
+      state: string;
+      template: string | null;
+    }>`
+      select "check", result, state, template from audit_findings
+      where product_id = ${site.product_id} order by "check", template`);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ check: 'size', result: 'fail', state: 'open' });
+  });
 });

@@ -24,10 +24,23 @@ export const crawledPageSchema = z.object({
   /** A sitemap names it, and when that says it was last changed. */
   in_sitemap: z.boolean(),
   lastmod: z.string().nullable(),
+  /** What `site_pages` held before this reading, for honest-date checks. */
+  previous_content_hash: z.string().nullable().optional(),
+  previous_lastmod: z.string().nullable().optional(),
   /** What its first HTML says. Null for a redirect, an error and what is no HTML. */
   markup: markupFactsSchema.nullable(),
 });
 export type CrawledPage = z.infer<typeof crawledPageSchema>;
+
+export const crawlSummarySchema = z.object({
+  pages: z.int().nonnegative(),
+  size: z.int().nonnegative(),
+  redirects: z.int().nonnegative(),
+  server_rendered: z.int().nonnegative(),
+  internal_links: z.int().nonnegative(),
+  dates_honest: z.int().nonnegative(),
+});
+export type CrawlSummary = z.infer<typeof crawlSummarySchema>;
 
 const waitingSchema = z.object({
   url: z.string(),
@@ -90,6 +103,8 @@ const keptSchema = z.object({
   /** Known pages that were not there. */
   gone: z.array(z.string()),
   rendered: z.array(renderedSchema),
+  /** Deterministic crawl health counts computed by `crawlFindings`. */
+  summary: crawlSummarySchema.optional(),
 });
 export type Kept = z.infer<typeof keptSchema>;
 

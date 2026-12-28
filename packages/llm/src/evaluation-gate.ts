@@ -4,7 +4,7 @@ import { type ModelTaskKey, modelTask } from '@superseo/api-contract/manifest/mo
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { loadRoute, pairKey } from './routes.ts';
-import { summarizeShadow } from './shadow.ts';
+import { fewestGraded, summarizeShadow } from './shadow.ts';
 
 /** A passing run opens the way for this long. */
 export const passHoldsMs = 7 * 86_400_000;
@@ -248,7 +248,10 @@ export const neverSampled: readonly ModelTaskKey[] = [
   'decide.judge',
 ];
 
-/** Why the shadow run of a candidate does not carry it. Null where it was made and was not lost. */
+/**
+ * Why the shadow run of a candidate does not carry it. Null where it ended, had at least `fewestGraded`
+ * graded requests, and was not lost.
+ */
 async function shadowMissing(
   trx: Trx,
   ask: Pick<
@@ -282,8 +285,13 @@ async function shadowMissing(
   );
   if (last === undefined) return 'No shadow run was made of this candidate beside the live version';
   if (last.ended_at === null) return 'The shadow run of this candidate has not ended';
-  const { verdict } = await summarizeShadow(trx, last.id);
-  return verdict === 'lost' ? 'The candidate lost its shadow run' : null;
+  const { verdict, graded } = await summarizeShadow(trx, last.id);
+  if (verdict === 'lost') return 'The candidate lost its shadow run';
+  // A result from too few requests is not read (18b section 5.10).
+  if (verdict === 'too_few') {
+    return `The shadow run of this candidate needs ${fewestGraded - graded} more graded requests`;
+  }
+  return null;
 }
 
 export interface Promotion {

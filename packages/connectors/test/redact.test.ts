@@ -14,6 +14,8 @@ const shaped = [
   `whsec_${long}`,
   `np_live_${long}`,
   `np_test_${long}`,
+  ['np_live', '0'.repeat(24)].join('_'),
+  ['np_test', '0'.repeat(24)].join('_'),
   `eyJhbGciOiJF.${long}.${long}`,
   `AKIA${'ABCDEFGH12345678'}`,
   `otpauth://totp/Site?secret=${long}`,
@@ -55,6 +57,20 @@ test('leaves ordinary words, ids and numbers alone', () => {
   }
   for (const name of ['clientSecret', 'X-Api-Key', 'refresh_token', 'Set-Cookie', 'app_password']) {
     expect(isSecretName(name)).toBe(true);
+  }
+});
+
+test('redacts NimerPay live and test API keys without over-redacting short prefixes or prose', () => {
+  const liveKey = ['np_live', '0'.repeat(24)].join('_');
+  const testKey = ['np_test', 'a'.repeat(8)].join('_');
+  expect(redactText(`Authorization: Bearer ${liveKey}`)).toBe(`Authorization: Bearer ${hidden}`);
+  expect(redactText(`using ${liveKey} and ${testKey}`)).toBe(`using ${hidden} and ${hidden}`);
+  for (const text of [
+    'Use the np_live_ or np_test_ prefix in NimerPay docs',
+    'flags: np_live_flag np_test_env np_live_1234567',
+    'prefix np_live_ and np_test_ are documented here',
+  ]) {
+    expect(redactText(text)).toBe(text);
   }
 });
 

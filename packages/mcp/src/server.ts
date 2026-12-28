@@ -12,7 +12,7 @@ import {
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server';
 import { RefusedError, refuse, type Server } from '@superseo/api-contract/ops';
-import type { Answer } from '@superseo/api-contract/primitives';
+import { type Answer, formatTraceparent, parseTraceparent } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { levelTooLow, noSuchTool, refusedWith, type ToolResult, toMcpResult } from './answers.ts';
 import { levelReaches } from './catalog.ts';
@@ -74,18 +74,9 @@ const failedText = (key: string | undefined): string =>
 
 type Input = AnswerSize & { readonly idempotency_key?: string };
 
-const traceparentPattern = /^[\da-f]{2}-([\da-f]{32})-([\da-f]{16})-[\da-f]{2}$/i;
-const zeroTraceId = '00000000000000000000000000000000';
-const zeroParentId = '0000000000000000';
-
 function validTraceparent(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  const match = traceparentPattern.exec(trimmed);
-  if (match === null) return null;
-  const [, traceId, parentId] = match;
-  if (traceId === zeroTraceId || parentId === zeroParentId) return null;
-  return trimmed.toLowerCase();
+  const parsed = parseTraceparent(value);
+  return parsed === null ? null : formatTraceparent(parsed);
 }
 
 /** One caller and what it is shown. */

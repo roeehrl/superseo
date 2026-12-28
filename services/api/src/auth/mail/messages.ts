@@ -1,17 +1,21 @@
-/** The words of the two mails that the sign-in sends. Neither holds a code to type. */
+/** The words of the platform auth and invitation mails, formatted through `@superseo/i18n`. */
+import { type AnyLocale, defaultLocale, directionOf, formatSystemMail, localeEntry } from '@superseo/i18n';
 import type { Mail } from './mailer.ts';
 
 const safe = (text: string): string => text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 /** A name that someone typed goes on one line. */
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-function letter(parts: { before: readonly string[]; button: string; url: string; after: readonly string[] }) {
+function letter(
+  locale: AnyLocale,
+  parts: { before: readonly string[]; button: string; url: string; after: readonly string[] },
+) {
   const paragraph = (text: string) =>
     `<p style="margin:0 0 16px;font:16px/1.5 sans-serif;color:#1c1c1c">${safe(text)}</p>`;
   return {
     text: [...parts.before, `${parts.button}:\n${parts.url}`, ...parts.after].join('\n\n'),
     html: [
-      '<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#ffffff">',
+      `<!doctype html><html lang="${safe(locale)}" dir="${directionOf(locale)}"><body style="margin:0;padding:24px;background:#ffffff">`,
       ...parts.before.map(paragraph),
       `<p style="margin:0 0 16px"><a href="${safe(parts.url)}" style="font:16px/1.5 sans-serif">${safe(parts.button)}</a></p>`,
       ...parts.after.map(paragraph),
@@ -20,20 +24,30 @@ function letter(parts: { before: readonly string[]; button: string; url: string;
   };
 }
 
-export function signInMail(options: { to: string; url: string; app: 'main' | 'admin'; key: string }): Mail {
-  const place = options.app === 'main' ? 'SuperSEO' : 'the SuperSEO admin app';
+export function signInMail(options: {
+  to: string;
+  url: string;
+  app: 'main' | 'admin';
+  key: string;
+  locale?: AnyLocale;
+}): Mail {
+  const locale = options.locale ?? defaultLocale;
+  const place = formatSystemMail(
+    locale,
+    options.app === 'main' ? 'system_mail.sign_in.place.main' : 'system_mail.sign_in.place.admin',
+  );
   return {
     kind: 'sign_in',
     to: options.to,
     key: options.key,
-    subject: `Your sign-in link for ${place}`,
-    ...letter({
-      before: [`Someone asked to sign in to ${place} with this address.`],
-      button: 'Open the sign-in page',
+    subject: formatSystemMail(locale, 'system_mail.sign_in.subject', { place }),
+    ...letter(locale, {
+      before: [formatSystemMail(locale, 'system_mail.sign_in.body', { place })],
+      button: formatSystemMail(locale, 'system_mail.sign_in.button'),
       url: options.url,
       after: [
-        'The link works once, for 15 minutes, in the browser that asked for it.',
-        'If it was not you, do nothing. Nobody is signed in without this link.',
+        formatSystemMail(locale, 'system_mail.sign_in.expires'),
+        formatSystemMail(locale, 'system_mail.sign_in.ignore'),
       ],
     }),
   };
@@ -43,45 +57,78 @@ export function invitationMail(options: {
   to: string;
   url: string;
   organization: string;
-  /** Null when the platform invites the first owner. */
+  /** Null when the platform invites the first owner (customer invitation). */
   invitedBy: string | null;
   role: string;
   expiresAt: Date;
   key: string;
+  locale?: AnyLocale;
 }): Mail {
+  const locale = options.locale ?? defaultLocale;
   const organization = oneLine(options.organization);
-  const who = options.invitedBy === null ? 'SuperSEO' : oneLine(options.invitedBy);
-  const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    options.expiresAt,
-  );
+  const { intl } = localeEntry(locale);
+  const day = new Intl.DateTimeFormat(intl, { dateStyle: 'long', timeZone: 'UTC' }).format(options.expiresAt);
+  if (options.invitedBy === null) {
+    const values = { organization, role: options.role, email: options.to, day };
+    return {
+      kind: 'invitation',
+      to: options.to,
+      key: options.key,
+      subject: formatSystemMail(locale, 'system_mail.customer_invitation.subject', values),
+      ...letter(locale, {
+        before: [formatSystemMail(locale, 'system_mail.customer_invitation.body', values)],
+        button: formatSystemMail(locale, 'system_mail.customer_invitation.button'),
+        url: options.url,
+        after: [
+          formatSystemMail(locale, 'system_mail.customer_invitation.accept', values),
+          formatSystemMail(locale, 'system_mail.customer_invitation.ignore'),
+        ],
+      }),
+    };
+  }
+  const values = {
+    who: oneLine(options.invitedBy),
+    organization,
+    role: options.role,
+    email: options.to,
+    day,
+  };
   return {
     kind: 'invitation',
     to: options.to,
     key: options.key,
-    subject: `${who} invited you to ${organization} on SuperSEO`,
-    ...letter({
-      before: [`${who} invited you to join ${organization} on SuperSEO, with the role ${options.role}.`],
-      button: 'See the invitation',
+    subject: formatSystemMail(locale, 'system_mail.member_invitation.subject', values),
+    ...letter(locale, {
+      before: [formatSystemMail(locale, 'system_mail.member_invitation.body', values)],
+      button: formatSystemMail(locale, 'system_mail.member_invitation.button'),
       url: options.url,
       after: [
-        `Sign in with this address, ${options.to}, to accept it. The invitation is open until ${day}.`,
-        'If you do not know them, do nothing.',
+        formatSystemMail(locale, 'system_mail.member_invitation.accept', values),
+        formatSystemMail(locale, 'system_mail.member_invitation.ignore'),
       ],
     }),
   };
 }
 
-export function staffMail(options: { to: string; url: string; role: string; key: string }): Mail {
+export function staffMail(options: {
+  to: string;
+  url: string;
+  role: string;
+  key: string;
+  locale?: AnyLocale;
+}): Mail {
+  const locale = options.locale ?? defaultLocale;
+  const values = { role: options.role, email: options.to };
   return {
     kind: 'invitation',
     to: options.to,
     key: options.key,
-    subject: "You were invited to the SuperSEO platform's team",
-    ...letter({
-      before: [`You were invited to the platform's own team, with the role ${options.role}.`],
-      button: 'Open the admin app',
+    subject: formatSystemMail(locale, 'system_mail.staff_invitation.subject'),
+    ...letter(locale, {
+      before: [formatSystemMail(locale, 'system_mail.staff_invitation.body', values)],
+      button: formatSystemMail(locale, 'system_mail.staff_invitation.button'),
       url: options.url,
-      after: [`Sign in with this address, ${options.to}. Your place opens with the first sign-in.`],
+      after: [formatSystemMail(locale, 'system_mail.staff_invitation.accept', values)],
     }),
   };
 }

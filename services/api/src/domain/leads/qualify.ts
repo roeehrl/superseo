@@ -4,7 +4,7 @@ import type { LeadKind, leadContactSchema, leadLacksSchema } from '@superseo/api
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
-import { addPeople, type PersonInput, readPerson } from './people.ts';
+import { addPeople, type EmailCheckResult, type PersonInput, readPerson } from './people.ts';
 import { isAddressListed, type LeadRow } from './shared.ts';
 
 export type Lack = z.output<typeof leadLacksSchema>;
@@ -22,7 +22,12 @@ export const noAddress = 'No public address';
  * Keeps the address that a page shows, with the name and the role that stand beside it. Without a name it goes to the
  * first person when they have no address, or else to somebody without a name, for whom a lead is not Qualified.
  */
-export async function keepContact(ctx: WriteContext, lead: LeadRow, contact: Contact): Promise<void> {
+export async function keepContact(
+  ctx: WriteContext,
+  lead: LeadRow,
+  contact: Contact,
+  emailCheck?: EmailCheckResult,
+): Promise<void> {
   if (contact.route !== 'email' || contact.address === null || inTheirProject.has(lead.kind)) return;
   // An address that was guessed, or taken from a commit, is nobody's published one.
   if (contact.shown_as === 'guessed' || contact.shown_as === 'commit' || contact.source_url === null) return;
@@ -32,7 +37,11 @@ export async function keepContact(ctx: WriteContext, lead: LeadRow, contact: Con
     email: contact.address,
     email_source_url: contact.source_url,
   };
-  const ready = await readPerson(ctx, given, { field: 'contact.', needs_source: true }).catch((error) => {
+  const ready = await readPerson(ctx, given, {
+    field: 'contact.',
+    needs_source: true,
+    ...(emailCheck === undefined ? {} : { emailCheck }),
+  }).catch((error) => {
     // A run is not lost for an address that nobody may use: its facts are kept, and the lead lacks an address.
     if (error instanceof RefusedError && ctx.who.membership_id === null) return null;
     throw error;

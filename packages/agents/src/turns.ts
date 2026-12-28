@@ -13,7 +13,7 @@ import {
 import { jobKindSchema } from '@superseo/api-contract/manifest/jobs';
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
-import type { Answer } from '@superseo/api-contract/primitives';
+import { type Answer, formatTraceparent, parseTraceparent } from '@superseo/api-contract/primitives';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { converse, promptFor, recordResults, shapesOf, type Working } from './conversation.ts';
@@ -208,6 +208,19 @@ async function wakeWaiting(
   }
 }
 
+/** Preserves the W3C `trace_context` of the run that emitted an event when starting a child run. */
+async function traceContextOfRun(trx: Trx, orgId: string, runId: string | null): Promise<string | null> {
+  if (runId === null) return null;
+  const row = await trx
+    .selectFrom('runs')
+    .select('trace_context')
+    .where('org_id', '=', orgId)
+    .where('id', '=', runId)
+    .executeTakeFirst();
+  const parsed = parseTraceparent(row?.trace_context);
+  return parsed === null ? null : formatTraceparent(parsed);
+}
+
 /** One run for one event and type, however often the event is handed on. */
 async function startByRule(
   call: PortCall<Trx>,
@@ -231,6 +244,7 @@ async function startByRule(
     )
     .executeTakeFirst();
   if (before !== undefined) return null;
+  const traceContext = await traceContextOfRun(trx, orgId, event.run_id);
   return startRun(call, deps, {
     orgId,
     agent: { type: key },
@@ -239,6 +253,7 @@ async function startByRule(
     triggerDetail: { event_number: event.number, event: event.name, record: event.record },
     brief: asked.brief,
     mode: asked.mode ?? null,
+    traceContext,
   });
 }
 
@@ -328,6 +343,25 @@ async function markWakes(
   }
 }
 
+async function traceContextForAgent(
+  trx: Trx,
+  deps: Pick<EngineDeps, 'catalog'>,
+  orgId: string,
+  agent: AgentRow,
+): Promise<string | null> {
+  const rules = deps.catalog.all.find(({ key }) => key === agent.kind)?.turn?.rules ?? {};
+  const names = Object.keys(rules);
+  if (names.length === 0) return null;
+  const events = await readEvents(trx, orgId, {
+    after: agent.cursor,
+    most: eventsPerTurn,
+    names,
+    productId: agent.productId,
+  });
+  const sourceRunId = events.findLast((event) => event.run_id !== null)?.run_id ?? null;
+  return traceContextOfRun(trx, orgId, sourceRunId);
+}
+
 async function startDueTurns(call: PortCall<Trx>, deps: EngineDeps, orgId: string): Promise<Started[]> {
   const now = call.clock.now();
   const started: Started[] = [];
@@ -340,7 +374,8 @@ async function startDueTurns(call: PortCall<Trx>, deps: EngineDeps, orgId: strin
       .where('id', '=', agent.id)
       .execute();
     if (await activeTurn(call.trx, orgId, agent.id)) continue;
-    const run = await startTurn(call, deps, orgId, agent, null);
+    const traceContext = await traceContextForAgent(call.trx, deps, orgId, agent);
+    const run = await startTurn(call, deps, orgId, agent, null, traceContext);
     if (run !== null) started.push(run);
   }
   return started;
@@ -353,6 +388,7 @@ async function startTurn(
   orgId: string,
   agent: AgentRow,
   schedule: string | null,
+  traceContext: string | null = null,
 ): Promise<Started | null> {
   try {
     return await startRun(call, deps, {
@@ -362,6 +398,7 @@ async function startTurn(
       trigger: schedule === null ? 'event' : 'schedule',
       triggerDetail: schedule === null ? {} : { schedule },
       turn: { schedule },
+      traceContext,
     });
   } catch (error) {
     if (error instanceof RefusedError && error.refusal.reason === 'switch') return null;
@@ -372,16 +409,21 @@ async function startTurn(
 /** The jobs `run.orchestrator_turn` and `run.supervisor_turn`. A turn that is under way ends before this one begins. */
 export function scheduledTurn(
   deps: EngineDeps,
-  of: { readonly orgId: string; readonly productId: string | null; readonly schedule?: string },
+  of: {
+    readonly orgId: string;
+    readonly productId: string | null;
+    readonly schedule?: string;
+    readonly traceContext?: string | null;
+  },
 ): Promise<Started | null> {
-  const { orgId, productId, schedule = 'daily' } = of;
+  const { orgId, productId, schedule = 'daily', traceContext = null } = of;
   const jobKind = productId === null ? 'run.orchestrator_turn' : 'run.supervisor_turn';
   return deps.asJob({ orgId, jobKind }, async (call) => {
     const kind = productId === null ? 'orchestrator' : 'supervisor';
     const agent = (await agentRows(call.trx, orgId)).find(
       (row) => row.kind === kind && row.productId === productId,
     );
-    return agent === undefined ? null : startTurn(call, deps, orgId, agent, schedule);
+    return agent === undefined ? null : startTurn(call, deps, orgId, agent, schedule, traceContext);
   });
 }
 

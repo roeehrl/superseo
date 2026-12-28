@@ -9,6 +9,7 @@
  * ended and the switch `MCP=off` end a request before its body is read.
  */
 import type { PersonAgentCaller } from '@superseo/api-contract/ports';
+import { formatTraceparent, parseTraceparent } from '@superseo/api-contract/primitives';
 import { createMcpEndpoint } from '@superseo/mcp';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { directoryPath } from '../oauth/addresses.ts';
@@ -22,19 +23,6 @@ const wrongRequest = (code: number, message: string) => ({
   id: null,
   error: { code, message },
 });
-
-const traceparentPattern = /^[\da-f]{2}-([\da-f]{32})-([\da-f]{16})-[\da-f]{2}$/i;
-const zeroTraceId = '00000000000000000000000000000000';
-const zeroParentId = '0000000000000000';
-
-function validTraceparent(value: string): string | null {
-  const trimmed = value.trim();
-  const match = traceparentPattern.exec(trimmed);
-  if (match === null) return null;
-  const [, traceId, parentId] = match;
-  if (traceId === zeroTraceId || parentId === zeroParentId) return null;
-  return trimmed.toLowerCase();
-}
 
 export default definePlugin({
   routes: ['mcp', 'mcp_directory'],
@@ -88,8 +76,8 @@ export default definePlugin({
             if (value === undefined || name === 'authorization' || name === 'cookie') continue;
             const joined = Array.isArray(value) ? value.join(', ') : value;
             if (name === 'traceparent') {
-              const trace = validTraceparent(joined);
-              if (trace !== null) headers.set(name, trace);
+              const trace = parseTraceparent(joined);
+              if (trace !== null) headers.set(name, formatTraceparent(trace));
               continue;
             }
             headers.set(name, joined);

@@ -19,6 +19,7 @@ import { GiveUpError, type Later, later } from '../define.ts';
 import { isLater, mayCrawl, readWhole, rulesFor, withSession } from '../reading/index.ts';
 import { isOfSite, isPageLike, oneOfEach, pageAddress, samePage, siteOf } from './address.ts';
 import { fetchPlain, type NoAnswer } from './fetch.ts';
+import { recordCrawlFindings } from './findings.ts';
 import {
   closeInventory,
   countPages,
@@ -26,6 +27,7 @@ import {
   keepPages,
   type OwnSource,
   readKnown,
+  readPrior,
 } from './inventory.ts';
 import { readMarkup } from './markup.ts';
 import { readSitemap, sitemapsIn } from './sitemap.ts';
@@ -464,15 +466,27 @@ async function keepSlice(at: Crawling, pages: readonly CrawledPage[]): Promise<v
   const { ctx, source, running, kept } = at;
   const { org_id, source_id } = source;
   if (pages.length > 0) {
+    const prior = await readPrior(ctx, source);
+    const stamped = pages.map((page) => {
+      if (page.previous_content_hash !== undefined) return page;
+      const before = prior.get(samePage(page.url));
+      return before === undefined
+        ? page
+        : {
+            ...page,
+            previous_content_hash: before.content_hash,
+            previous_lastmod: before.lastmod_declared,
+          };
+    });
     const n = running.parts.length;
     const key = await writePart(
       ctx.ports.files,
       org_id,
       source_id,
       { started_at: running.started_at, n },
-      pages,
+      stamped,
     );
-    running.changed += await keepPages(ctx, source, pages, {
+    running.changed += await keepPages(ctx, source, stamped, {
       site: running.site,
       started_at: new Date(running.started_at),
       is_first: kept === null,
@@ -563,6 +577,14 @@ async function finish(at: Crawling): Promise<Kept> {
       if (!parts.includes(key)) await ctx.ports.files.remove(key);
     }
   }
+  const summary = await recordCrawlFindings(ctx, source, {
+    isWhole: running.is_whole,
+    auditStartedAt: new Date(started_at),
+  });
+  const keptWithSummary: Kept = summary === null ? next : { ...next, summary };
+  if (summary !== null) {
+    await writeState(ctx.ports.files, org_id, source_id, { running: left, kept: keptWithSummary });
+  }
   ctx.log.info(
     {
       source_id,
@@ -571,10 +593,11 @@ async function finish(at: Crawling): Promise<Kept> {
       changed: running.changed,
       gone: running.gone.length,
       is_cut,
+      ...(summary === null ? {} : { summary }),
     },
     'The site was read',
   );
-  return next;
+  return keptWithSummary;
 }
 
 /** One page of each template as a browser has it, beside its first HTML. */
@@ -634,6 +657,13 @@ async function render(
     await writeState(ctx.ports.files, org_id, source_id, { running, kept });
   }
   await writeState(ctx.ports.files, org_id, source_id, { running: null, kept });
+  const summary = await recordCrawlFindings(ctx, source, {
+    isWhole: true,
+    auditStartedAt: new Date(running.started_at),
+  });
+  if (summary !== null) {
+    await writeState(ctx.ports.files, org_id, source_id, { running: null, kept: { ...kept, summary } });
+  }
   return undefined;
 }
 

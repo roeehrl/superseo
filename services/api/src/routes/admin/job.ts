@@ -41,13 +41,18 @@ async function showJob(ctx: ReadContext, row: JobRow) {
   return shown;
 }
 
-/** The job that a call is about, which names the organization of the job. */
+/**
+ * The job that a call is about. An organization's job must name its organization; a platform job
+ * (`org_id = null`) belongs to none and may only be changed by an unscoped admin.
+ */
 async function findJob(
   ctx: ReadContext,
   input: { readonly org_id?: string | undefined; readonly job_id: string },
+  scope: 'read' | 'write' = 'read',
 ): Promise<JobRow> {
   const row = await readJob(ctx, input.job_id);
   mustName(input.org_id, row.org_id, 'job');
+  if (scope === 'write' && row.org_id === null) ctx.needRole('admin');
   return row;
 }
 
@@ -169,9 +174,7 @@ export default adminRoutes(contracts, {
 
   'job.retry': {
     async run(ctx, input) {
-      const row = await findJob(ctx, input);
-      // A job of the platform works for every organization, and a scoped admin has only some.
-      if (row.org_id === null) ctx.needRole('admin');
+      const row = await findJob(ctx, input, 'write');
       const instead = row.state === 'failed' ? insteadOfRetry(row.kind) : null;
       if (instead !== null) {
         throw refuse.state('failed', `The same job would find nothing left to do. ${instead}`, 'job.ack');
@@ -205,7 +208,7 @@ export default adminRoutes(contracts, {
         ctx.audit({ reason: note, details: { event: notice.event, org_id: notice.org_id } });
         return { job: null, notice: await findUnreached(ctx, notification_id) };
       }
-      const row = await findJob(ctx, { org_id, job_id: job_id ?? '' });
+      const row = await findJob(ctx, { org_id, job_id: job_id ?? '' }, 'write');
       if (row.state !== 'failed') {
         throw refuse.state(row.state, 'Only a job that failed for good is marked as looked at.', 'job.get');
       }
@@ -218,7 +221,7 @@ export default adminRoutes(contracts, {
 
   'job.cancel': {
     async would(ctx, input) {
-      const row = await findJob(ctx, input);
+      const row = await findJob(ctx, input, 'write');
       mustWait(row);
       const { org_name } = await showJob(ctx, row);
       const about = org_name === null ? 'of the platform' : `of ${org_name}`;
@@ -226,7 +229,7 @@ export default adminRoutes(contracts, {
       return { what: `Takes the job ${row.kind} ${about} out of the queue for good.${what}` };
     },
     async run(ctx, input) {
-      const row = await findJob(ctx, input);
+      const row = await findJob(ctx, input, 'write');
       mustWait(row);
       const { rows } = await sql<{ is_gone: boolean }>`
         select app.queue_cancel(${row.id}::bigint) as is_gone`.execute(ctx.trx);

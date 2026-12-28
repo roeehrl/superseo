@@ -361,4 +361,35 @@ describe('product.learn', () => {
     await app.as.member.ok('source.remove', { source_id: first });
     expect(await learn(first)).toMatchObject({ reason: 'state' });
   });
+
+  test('forwards traceContext from product.register into the started Learner run', async () => {
+    const traceContext = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+    const answer = await app.main.api.pipeline.call({
+      caller: {
+        kind: 'person',
+        server: 'main',
+        name: 'Lin Wei',
+        channel: 'app',
+        orgId: codonic.id,
+        identityId: people.lin.identityId,
+        membershipId: people.lin.membershipId,
+        role: 'member',
+        sessionId: null,
+        scopeOrgIds: null,
+        signedInAt: app.clock.now(),
+      },
+      operation: 'product.register',
+      input: { name: 'Traced Product', links: ['https://traced.example/'] },
+      idempotencyKey: 'trace-product-register-001',
+      traceContext,
+    });
+    expect(answer.status).toBe('ok');
+    if (answer.status !== 'ok') throw new Error('expected ok');
+    const data = answer.data as { run_id: string | null };
+    expect(data.run_id).toBeTruthy();
+    expect(await app.find('runs', data.run_id ?? '')).toMatchObject({
+      agent_type: 'learner',
+      trace_context: traceContext,
+    });
+  });
 });

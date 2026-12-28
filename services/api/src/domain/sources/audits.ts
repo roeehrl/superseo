@@ -2,6 +2,7 @@
  * Audits and their findings: how both are shown, and how the supervisor records what an Auditor returns.
  * Chapter 09 section 5.1, chapter 21 section 25, chapter 22 section 6.
  */
+import { normalizePageKey } from '@superseo/agents/types/auditor';
 import type { AuditFindingState } from '@superseo/api-contract/manifest/machines/audit_finding';
 import { refuse } from '@superseo/api-contract/ops';
 import {
@@ -290,7 +291,12 @@ export interface RecordedAudit {
   readonly fixed: readonly string[];
 }
 
-const plain = (address: string): string => address.replace(/#.*$/, '').replace(/\/+$/, '');
+const findingKey = (check: string, pageId: string | null, template: string | null): string =>
+  JSON.stringify([
+    check,
+    pageId,
+    pageId === null && template !== null ? normalizePageKey(template) : template,
+  ]);
 
 /** The worst of the results for one place stands, and the sentences of all of them. */
 function together(a: ReturnedFinding, b: ReturnedFinding): ReturnedFinding {
@@ -362,16 +368,17 @@ export async function recordAudit(
     .where('org_id', '=', orgId)
     .where('product_id', '=', given.product_id)
     .execute();
-  const pageAt = new Map(pages.map(({ id, url }) => [plain(url), id]));
+  const pageAt = new Map(pages.map(({ id, url }) => [normalizePageKey(url), id]));
   const placeOf = (finding: ReturnedFinding) => {
     const template = finding.template ?? null;
-    const pageId = template === null ? (pageAt.get(plain(finding.evidence.address)) ?? null) : null;
+    const pageId =
+      template === null ? (pageAt.get(normalizePageKey(finding.evidence.address)) ?? null) : null;
     return { page_id: pageId, template: pageId === null ? (template ?? finding.evidence.address) : null };
   };
   const returned = new Map<string, ReturnedFinding>();
   for (const finding of given.findings) {
     const { page_id: pageId, template } = placeOf(finding);
-    const key = JSON.stringify([finding.check, pageId, template]);
+    const key = findingKey(finding.check, pageId, template);
     const other = returned.get(key);
     returned.set(key, other === undefined ? finding : together(other, finding));
   }
@@ -415,7 +422,7 @@ export async function recordAudit(
     .execute();
   const left = new Map<string, Finding>();
   for (const finding of known) {
-    const key = JSON.stringify([finding.check, finding.page_id, finding.template]);
+    const key = findingKey(finding.check, finding.page_id, finding.template);
     if (!left.has(key)) left.set(key, finding);
   }
   const results: { finding_id: string; result: FindingResult }[] = [];
@@ -474,8 +481,8 @@ export async function recordAudit(
     const { address } = finding.evidence;
     // A page that was not known when the finding was made was kept by its address.
     const keys = [
-      JSON.stringify([finding.check, place.page_id, place.template]),
-      JSON.stringify([finding.check, null, address]),
+      findingKey(finding.check, place.page_id, place.template),
+      findingKey(finding.check, null, address),
     ];
     const key = keys.find((one) => left.has(one));
     const before = key === undefined ? undefined : left.get(key);

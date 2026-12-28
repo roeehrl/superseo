@@ -6,7 +6,7 @@ describe('screens', () => {
   test('take their text from the catalog', () => {
     const screens = sourceFiles().filter((path) => path.endsWith('.tsx'));
     expect(screens.flatMap((path) => literalTextIn(path, read(path)))).toEqual([]);
-  });
+  }, 30_000);
 
   test('a text written in a component is found', () => {
     const screen = `

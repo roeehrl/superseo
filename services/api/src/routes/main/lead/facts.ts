@@ -3,7 +3,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import contracts from '@superseo/api-contract/ops/main/lead';
 import type { Leads } from '@superseo/db';
 import type { Updateable } from 'kysely';
-import { mainPart } from '../../../declare.ts';
+import { beforeTx, mainPart } from '../../../declare.ts';
 import {
   aboutLead,
   addedTo,
@@ -18,6 +18,7 @@ import {
   noAddress,
   placeAndSize,
   recordFacts,
+  resolveEmailCheck,
   sayLack,
   showEvent,
   showLead,
@@ -86,8 +87,35 @@ export const facts = mainPart(contracts, {
     },
   },
 
-  'lead.qualify': {
-    async run(ctx, { lead_id, kind, fit_summary, facts: given, contact, run_id, ...about }) {
+  'lead.qualify': beforeTx({
+    async before(ctx, input) {
+      const { contact } = input;
+      if (
+        contact === undefined ||
+        contact.route !== 'email' ||
+        contact.address === null ||
+        contact.shown_as === 'guessed' ||
+        contact.shown_as === 'commit' ||
+        contact.source_url === null ||
+        ctx.orgId === null
+      ) {
+        return undefined;
+      }
+      const orgId = ctx.orgId;
+      const lead = await ctx.read((trx) =>
+        trx
+          .selectFrom('leads')
+          .select(['stage', 'kind'])
+          .where('org_id', '=', orgId)
+          .where('id', '=', input.lead_id)
+          .executeTakeFirst(),
+      );
+      if (lead === undefined || lead.stage === 'closed') return undefined;
+      const effectiveKind = lead.stage === 'found' && input.kind !== undefined ? input.kind : lead.kind;
+      if (effectiveKind === 'maintainer' || effectiveKind === 'contributor') return undefined;
+      return resolveEmailCheck(contact.address);
+    },
+    async run(ctx, { lead_id, kind, fit_summary, facts: given, contact, run_id, ...about }, emailCheck) {
       const lead = await findLead(ctx, lead_id, true);
       if (lead.stage === 'closed') {
         throw refuse.state('closed', 'Open it again before it is qualified.', 'lead.reopen');
@@ -109,7 +137,7 @@ export const facts = mainPart(contracts, {
       }
       const now = { ...lead, ...set } as typeof lead;
       const brought = given.length > 0 || contact !== undefined || Object.keys(set).length > 0;
-      if (contact !== undefined) await keepContact(ctx, now, contact);
+      if (contact !== undefined) await keepContact(ctx, now, contact, emailCheck);
       const { score, lacks } = await judgeLead(ctx, now);
       if (score !== lead.fit_score) set.fit_score = score;
       const isFound = lead.stage === 'found';
@@ -154,5 +182,5 @@ export const facts = mainPart(contracts, {
         facts: recorded,
       };
     },
-  },
+  }),
 });

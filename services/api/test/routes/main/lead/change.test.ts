@@ -250,6 +250,199 @@ describe('the people of a lead', () => {
     expect(await preListEmailCheck('info@studio.example', { namedPerson: false })).toBe('ok');
   });
 
+  test('wires injectable MX verification through lead.person_add, lead.person_update, and lead.qualify', async () => {
+    const { createMxResolver, setMxResolverForTests } = await import(
+      '../../../../src/domain/leads/people.ts'
+    );
+    const resolverCalls: string[] = [];
+    const resolver = createMxResolver({
+      resolveMx: async (domain) => {
+        resolverCalls.push(domain);
+        if (domain === 'has-mx.example') return [{ exchange: 'mail.has-mx.example', priority: 10 }];
+        if (domain === 'null-mx.example') return [{ exchange: '.', priority: 0 }];
+        if (domain === 'no-mx.example') {
+          const error = new Error('not found') as NodeJS.ErrnoException;
+          error.code = 'ENOTFOUND';
+          throw error;
+        }
+        const error = new Error('servfail') as NodeJS.ErrnoException;
+        error.code = 'ESERVFAIL';
+        throw error;
+      },
+    });
+    expect(await resolver('has-mx.example')).toBe(true);
+    expect(await resolver('has-mx.example')).toBe(true);
+    expect(resolverCalls.filter((domain) => domain === 'has-mx.example')).toHaveLength(1);
+    expect(await resolver('null-mx.example')).toBe(false);
+    expect(await resolver('no-mx.example')).toBe(false);
+    expect(await resolver('flaky.example')).toBeUndefined();
+    expect(await resolver('flaky.example')).toBeUndefined();
+    expect(resolverCalls.filter((domain) => domain === 'flaky.example')).toHaveLength(2);
+
+    setMxResolverForTests(resolver);
+    try {
+      const lead = await buildLead(app.build, { org_id, product_id: pad });
+      const goodPerson = await app.as.member.ok('lead.person_add', {
+        lead_id: lead.id,
+        name: 'Good MX',
+        email: 'good@has-mx.example',
+        email_source_url: page,
+      });
+      expect(goodPerson).toMatchObject({ email_check: 'ok' });
+
+      const badPerson = await app.as.member.ok('lead.person_add', {
+        lead_id: lead.id,
+        name: 'No MX',
+        email: 'gone@no-mx.example',
+        email_source_url: page,
+      });
+      expect(badPerson).toMatchObject({ email_check: 'bad' });
+
+      const flakyPerson = await app.as.member.ok('lead.person_add', {
+        lead_id: lead.id,
+        name: 'Flaky MX',
+        email: 'temp@flaky.example',
+        email_source_url: page,
+      });
+      expect(flakyPerson).toMatchObject({ email_check: 'risky' });
+
+      expect(
+        await app.as.member.ok('lead.person_update', {
+          person_id: goodPerson.id,
+          email: 'updated@no-mx.example',
+          email_source_url: page,
+        }),
+      ).toMatchObject({ email_check: 'bad' });
+      expect(
+        await app.as.member.ok('lead.person_update', {
+          person_id: badPerson.id,
+          email: 'recovered@has-mx.example',
+          email_source_url: page,
+        }),
+      ).toMatchObject({ email_check: 'ok' });
+
+      const audience = await buildAudience(app.build, {
+        org_id,
+        product_id: pad,
+        state: 'confirmed',
+        traits: ['Builds sites'],
+      });
+      const qualifyLead = await buildLead(app.build, { org_id, product_id: pad, audience_id: audience.id });
+      const qualified = await app.as.member.ok('lead.qualify', {
+        lead_id: qualifyLead.id,
+        facts: [
+          {
+            claim: 'Builds sites',
+            evidence: { quote: 'We build sites.', from: 'page', source: page },
+            used_for: 'trait',
+            criterion: 'Builds sites',
+            result: 'met',
+          },
+        ],
+        contact: {
+          route: 'email',
+          address: 'dead@no-mx.example',
+          source_url: page,
+          shown_as: 'contact_page',
+          name: 'Dead Contact',
+          role: 'Owner',
+        },
+      });
+      expect(qualified.qualified).toBe(false);
+      expect(qualified.lacks).toEqual([{ what: 'address', criterion: null }]);
+      const [contactRow] = (await app.as.viewer.ok('lead.get', { lead_id: qualifyLead.id })).people;
+      expect(contactRow).toMatchObject({ email: 'dead@no-mx.example', email_check: 'bad' });
+    } finally {
+      setMxResolverForTests(undefined);
+    }
+  });
+
+  test('runs MX resolution outside PostgreSQL FOR UPDATE locks and skips lookup when email is unchanged or omitted', async () => {
+    const { createMxResolver, setMxResolverForTests } = await import(
+      '../../../../src/domain/leads/people.ts'
+    );
+    const { sql } = await import('kysely');
+    const lead = await buildLead(app.build, { org_id, product_id: pad });
+    const existing = await buildLeadPerson(app.build, {
+      org_id,
+      lead_id: lead.id,
+      email: 'kept@same.example',
+      email_source_url: page,
+    });
+    const looked: string[] = [];
+    const lockCheckLeadId: string | null = lead.id;
+    let lockCheckPersonId: string | null = null;
+    const assertUnlocked = async () => {
+      await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+        if (lockCheckLeadId !== null) {
+          await sql`select id from leads where id = ${lockCheckLeadId} for update nowait`.execute(trx);
+        }
+        if (lockCheckPersonId !== null) {
+          await sql`select id from lead_people where id = ${lockCheckPersonId} for update nowait`.execute(
+            trx,
+          );
+        }
+      });
+    };
+    setMxResolverForTests(
+      createMxResolver({
+        resolveMx: async (domain) => {
+          looked.push(domain);
+          await assertUnlocked();
+          return [{ exchange: `mail.${domain}`, priority: 10 }];
+        },
+      }),
+    );
+    try {
+      const added = await app.as.member.ok('lead.person_add', {
+        lead_id: lead.id,
+        name: 'Unlocked Add',
+        email: 'unlocked@add-mx.example',
+        email_source_url: page,
+      });
+      expect(added).toMatchObject({ email_check: 'ok' });
+
+      lockCheckPersonId = existing.id;
+      await app.as.member.ok('lead.person_update', { person_id: existing.id, role: 'CTO' });
+      await app.as.member.ok('lead.person_update', {
+        person_id: existing.id,
+        email: 'kept@same.example',
+        email_source_url: page,
+      });
+      expect(looked).toEqual(['add-mx.example']);
+
+      const updated = await app.as.member.ok('lead.person_update', {
+        person_id: existing.id,
+        email: 'fresh@update-mx.example',
+        email_source_url: page,
+      });
+      expect(updated).toMatchObject({ email_check: 'ok' });
+
+      lockCheckPersonId = null;
+      await app.as.member.ok('lead.qualify', {
+        lead_id: lead.id,
+        facts: [
+          {
+            claim: 'Has site',
+            evidence: { quote: 'We have a site.', from: 'page', source: page },
+            used_for: 'signal',
+          },
+        ],
+        contact: {
+          route: 'email',
+          address: 'contact@qualify-mx.example',
+          source_url: page,
+          shown_as: 'contact_page',
+          name: 'Qualify Contact',
+          role: 'Owner',
+        },
+      });
+      expect(looked).toEqual(['add-mx.example', 'update-mx.example', 'qualify-mx.example']);
+    } finally {
+      setMxResolverForTests(undefined);
+    }
+  });
+
   test('the address of somebody in a released sequence stays the one that a person said yes to', async () => {
     const { studios } = await started(app, pad, { people: 1 });
     const human = studios[0]?.person.id ?? '';

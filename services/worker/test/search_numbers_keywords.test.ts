@@ -127,11 +127,56 @@ describe('collect.bing_webmaster', () => {
       { text: 'png', origin: 'bing' },
     ]);
     expect((await app.find('metric_sources', id))?.settings).toMatchObject({
-      crawl: { newest: { date: '2027-01-09', in_index: 39, crawl_errors: 3 }, issues: 1 },
+      crawl: {
+        newest: { date: '2027-01-09', in_index: 39, crawl_errors: 3 },
+        issues: 1,
+        issue_items: [{ url: guide, http_status: 404, issues: ['error_4xx'], in_links: 1 }],
+      },
     });
     // Only the total of the days is a number of Bing's. The clicks of the weeks are not added to it.
     const { items } = await app.as.viewer.ok('metric.query', { product_id, metrics: ['bing.clicks'] });
     expect(items).toMatchObject([{ value: 4 }]);
+  });
+
+  test('persists a bounded top-100 crawl issue summary sorted by in_links desc and preserves full count', async () => {
+    const { app } = world;
+    const { id } = await source();
+    const many = Array.from({ length: 120 }, (_, index) => ({
+      Url: `https://shop.example/page-${String(index).padStart(3, '0')}#section`,
+      HttpCode: index % 2 === 0 ? 404 : 500,
+      Issues: index % 2 === 0 ? 4 : 8,
+      InLinks: index,
+    }));
+    many.push({
+      Url: 'https://user:secret@shop.example/secret-url?token=secret&api_key=abc#frag',
+      HttpCode: 404,
+      Issues: 4,
+      InLinks: 999,
+    });
+    world.answer(bing({ ...given, GetCrawlIssues: many }));
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    const settings = (await app.find('metric_sources', id))?.settings as {
+      crawl: {
+        issues: number;
+        issue_items: { url: string; http_status: number; issues: string[]; in_links: number }[];
+      };
+    };
+    expect(settings.crawl.issues).toBe(121);
+    expect(settings.crawl.issue_items).toHaveLength(100);
+    expect(settings.crawl.issue_items[0]).toEqual({
+      url: 'https://shop.example/secret-url',
+      http_status: 404,
+      issues: ['error_4xx'],
+      in_links: 999,
+    });
+    expect(JSON.stringify(settings.crawl.issue_items)).not.toMatch(/token=|api_key=|#frag/);
+    expect(settings.crawl.issue_items[1]).toEqual({
+      url: 'https://shop.example/page-119',
+      http_status: 500,
+      issues: ['error_5xx'],
+      in_links: 119,
+    });
+    expect(settings.crawl.issue_items.at(-1)?.in_links).toBe(21);
   });
 
   test('a link of another site is kept once, with the task that earned it, and is seen again', async () => {

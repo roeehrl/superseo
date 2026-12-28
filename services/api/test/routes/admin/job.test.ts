@@ -485,14 +485,121 @@ describe('job.retry', () => {
   });
 });
 
-test('a job of the platform itself is not a scoped admin’s to queue again', async () => {
-  const job_id = await failed({ kind: 'retention.purge', org_id: null });
-  // An admin with a scope names an organization of it, and this job has none.
-  expect(await app.staff.scoped.refused('job.retry', { job_id })).toMatchObject({ field: 'org_id' });
-  expect(await app.staff.scoped.refused('job.retry', { org_id: codonic.id, job_id })).toMatchObject({
-    reason: 'not_found',
+test('platform jobs and org jobs share one scope rule across retry, ack, and cancel', async () => {
+  const retryPlatform = await failed({ kind: 'retention.purge', org_id: null });
+  const ackPlatform = await failed({ kind: 'retention.purge', org_id: null });
+  const cancelPlatform = await add({ kind: 'retention.purge', org_id: null });
+  const retryOrg = await failed({ org_id: codonic.id });
+  const ackOrg = await failed({ org_id: codonic.id });
+  const cancelOrg = await add({ org_id: codonic.id });
+  const otherOrg = await failed({ org_id: tidewater.id });
+  const { id: supportSessionId } = await buildSupportSession(app.build, {
+    identity_id: staff.owner.identityId,
+    org_id: codonic.id,
+    org_name: 'Codonic',
+    write_enabled_at: app.clock.now(),
+    write_reason: 'Checking job scope',
   });
-  expect(await app.staff.admin.ok('job.retry', { job_id })).toMatchObject({ org_id: null, state: 'waiting' });
+  const caller = await app.admin.api.identify(
+    { kind: 'session', value: sessionOf(staff.owner.identityId) },
+    { supportSessionId },
+  );
+  if (caller.kind !== 'support') throw new Error('No session is open');
+  const viewAs = app.adminCaller(caller);
+
+  try {
+    // Support cannot mutate any job, platform or org.
+    for (const [op, input] of [
+      ['job.retry', { job_id: retryPlatform }],
+      ['job.ack', { job_id: ackPlatform, note: 'Seen' }],
+      ['job.cancel', { job_id: cancelPlatform }],
+      ['job.retry', { org_id: codonic.id, job_id: retryOrg }],
+      ['job.ack', { org_id: codonic.id, job_id: ackOrg, note: 'Seen' }],
+      ['job.cancel', { org_id: codonic.id, job_id: cancelOrg }],
+    ] as const) {
+      expect(await app.staff.support.refused(op, input), `support ${op}`).toMatchObject({ reason: 'role' });
+    }
+
+    // Scoped admin cannot mutate platform jobs (missing org_id or bogus org_id) or out-of-scope org jobs.
+    expect(await app.staff.scoped.refused('job.retry', { job_id: retryPlatform })).toMatchObject({
+      field: 'org_id',
+    });
+    expect(
+      await app.staff.scoped.refused('job.retry', { org_id: codonic.id, job_id: retryPlatform }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(await app.staff.scoped.refused('job.ack', { job_id: ackPlatform, note: 'Seen' })).toMatchObject({
+      field: 'org_id',
+    });
+    expect(
+      await app.staff.scoped.refused('job.ack', { org_id: codonic.id, job_id: ackPlatform, note: 'Seen' }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(await app.staff.scoped.refused('job.cancel', { job_id: cancelPlatform })).toMatchObject({
+      reason: 'role',
+    });
+    expect(
+      await app.staff.scoped.refused('job.ack', { org_id: tidewater.id, job_id: otherOrg, note: 'Seen' }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(
+      await app.staff.scoped.refused('job.cancel', { org_id: codonic.id, job_id: cancelOrg }),
+    ).toMatchObject({ reason: 'role' });
+
+    // "View as" is scoped to its single organization, so platform jobs are out of bounds on all three ops.
+    for (const [op, input] of [
+      ['job.retry', { job_id: retryPlatform }],
+      ['job.ack', { job_id: ackPlatform, note: 'Seen' }],
+      ['job.cancel', { job_id: cancelPlatform }],
+    ] as const) {
+      expect(await viewAs.refused(op, input), `viewAs missing org ${op}`).toMatchObject({
+        field: 'org_id',
+      });
+      expect(await viewAs.refused(op, { ...input, org_id: codonic.id }), `viewAs org ${op}`).toMatchObject({
+        reason: 'not_found',
+      });
+    }
+
+    // Scoped admin may retry and ack jobs of its own organization.
+    expect(await app.staff.scoped.ok('job.retry', { org_id: codonic.id, job_id: retryOrg })).toMatchObject({
+      org_id: codonic.id,
+      state: 'waiting',
+    });
+    expect(
+      await app.staff.scoped.ok('job.ack', { org_id: codonic.id, job_id: ackOrg, note: 'Seen' }),
+    ).toMatchObject({ job: { id: ackOrg, org_id: codonic.id, looked_at: { note: 'Seen' } } });
+
+    // Unscoped admin may mutate platform jobs (without org_id) and org jobs (with org_id).
+    expect(
+      await app.staff.admin.refused('job.ack', { org_id: codonic.id, job_id: ackPlatform, note: 'Seen' }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(
+      await app.staff.admin.refused('job.cancel', { org_id: codonic.id, job_id: cancelPlatform }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(await app.staff.admin.ok('job.retry', { job_id: retryPlatform })).toMatchObject({
+      org_id: null,
+      state: 'waiting',
+    });
+    expect(await app.staff.admin.ok('job.ack', { job_id: ackPlatform, note: 'Seen' })).toMatchObject({
+      job: { id: ackPlatform, org_id: null, looked_at: { note: 'Seen' } },
+      notice: null,
+    });
+    expect(await app.staff.admin.ok('job.cancel', { job_id: cancelPlatform })).toMatchObject({
+      job_id: cancelPlatform,
+      org_id: null,
+      org_name: null,
+    });
+    expect(await app.staff.admin.ok('job.cancel', { org_id: codonic.id, job_id: cancelOrg })).toMatchObject({
+      job_id: cancelOrg,
+      org_id: codonic.id,
+      org_name: 'Codonic',
+    });
+  } finally {
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('support_sessions')
+        .set({ ended_at: app.clock.now(), how_ended: 'by_hand', ended_by: staff.owner.identityId })
+        .where('id', '=', supportSessionId)
+        .execute(),
+    );
+  }
 });
 
 describe('a job that closed its record when it gave up', () => {

@@ -17,13 +17,19 @@ import {
 import { knowledgeFor } from '../../knowledge.ts';
 import { type Row, read, readAll, referenceOf, rowOf, textOf } from '../shared.ts';
 import {
+  type CrawledLink,
+  type CrawlPageInput,
+  crawlFindings,
   type Finding,
   listingFindings,
+  normalizePageKey,
   pageFindings,
   readmeFindings,
   robotsFindings,
   sitemapFindings,
 } from './checks.ts';
+
+export { type CrawledLink, type CrawlPageInput, crawlFindings, normalizePageKey };
 
 export const findingSchema = z.strictObject({
   /** The key of the knowledge item that states the rule. */
@@ -59,7 +65,7 @@ const isFailed = ({ result }: Finding) => result === 'fail' || result === 'warn'
  * gives way to a defect: code looks for one title, and only a reader sees that it says nothing.
  */
 const together = (byCode: readonly Finding[], more: readonly Finding[]): Finding[] => {
-  const key = ({ check, evidence }: Finding) => `${check} ${evidence.address}`;
+  const key = ({ check, evidence }: Finding) => `${check} ${normalizePageKey(evidence.address)}`;
   const mine = new Map(byCode.map((finding) => [key(finding), finding]));
   const added = more.filter((finding) => {
     const known = mine.get(key(finding));
@@ -198,6 +204,79 @@ async function assetsOn(
 const shownVersion = (version: string | null): string =>
   version === null ? 'Its version is not known.' : `It shows version ${version}.`;
 
+/** The maximum number of pages fetched during deterministic crawl checks (including the home page). */
+const maxCrawlPages = 20;
+const nonPagePath =
+  /\.(?:pdf|png|jpe?g|gif|webp|svg|ico|css|js|mjs|json|xml|zip|gz|tar|mp4|webm|mp3|woff2?|ttf|eot|csv)$/i;
+
+const readAttr = (tag: string, name: string): string =>
+  new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')
+    .exec(tag)
+    ?.slice(1)
+    .find((value) => value !== undefined) ?? '';
+
+const stripTags = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const normalizePageUrl = (raw: string, base: string, origin: string): string | null => {
+  const trimmed = raw.trim();
+  if (trimmed === '' || trimmed.startsWith('#') || /^(?:mailto|javascript|tel|data):/i.test(trimmed)) {
+    return null;
+  }
+  if (!URL.canParse(trimmed, base)) return null;
+  const parsed = new URL(trimmed, base);
+  if (parsed.origin !== origin || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) return null;
+  if (nonPagePath.test(parsed.pathname)) return null;
+  parsed.hash = '';
+  return parsed.href;
+};
+
+/** Linear scan of `<a href="...">` tags so untrusted HTML cannot trigger catastrophic backtracking. */
+function extractLinks(html: string, base: string, origin: string): CrawledLink[] {
+  const lower = html.toLowerCase();
+  const links: CrawledLink[] = [];
+  let at = 0;
+  while (links.length < 500) {
+    const start = lower.indexOf('<a', at);
+    if (start === -1) break;
+    const next = lower[start + 2];
+    if (next !== undefined && !/[\s>]/.test(next)) {
+      at = start + 2;
+      continue;
+    }
+    const openEnd = html.indexOf('>', start + 2);
+    if (openEnd === -1) break;
+    const closeStart = lower.indexOf('</a>', openEnd + 1);
+    const openTag = html.slice(start, openEnd + 1);
+    const href = readAttr(openTag, 'href');
+    const url = normalizePageUrl(href, base, origin);
+    const inner = closeStart === -1 ? '' : html.slice(openEnd + 1, closeStart);
+    if (url !== null) links.push({ url, text: stripTags(inner).slice(0, 200) });
+    at = closeStart === -1 ? openEnd + 1 : closeStart + 4;
+  }
+  return links;
+}
+
+function extractSitemapUrls(xml: string, origin: string): string[] {
+  if (!/<urlset\b/i.test(xml)) return [];
+  const urls: string[] = [];
+  const lower = xml.toLowerCase();
+  let at = 0;
+  while (urls.length < 100) {
+    const start = lower.indexOf('<loc>', at);
+    if (start === -1) break;
+    const end = lower.indexOf('</loc>', start + 5);
+    if (end === -1) break;
+    const url = normalizePageUrl(xml.slice(start + 5, end), `${origin}/`, origin);
+    if (url !== null) urls.push(url);
+    at = end + 6;
+  }
+  return urls;
+}
+
 /** Reads the surface once and holds it to every rule that needs no judgement. */
 async function examine(sourceId: string, productId: string | null, kit: Kit): Promise<Examined> {
   const sources = await readAll(kit, 'source.list', { product_id: productId });
@@ -220,19 +299,68 @@ async function examine(sourceId: string, productId: string | null, kit: Kit): Pr
       const got = await read(kit, 'browser.fetch', { url, raw: true });
       return got === null
         ? null
-        : { url, status: Number(got.data.status ?? 200), block: got.outside[0] ?? null };
+        : {
+            url,
+            status: Number(got.data.status ?? 200),
+            block: got.outside[0] ?? null,
+            ...(typeof got.data.bytes === 'number' ? { bytes: got.data.bytes } : {}),
+            ...(typeof got.data.redirects === 'number' ? { redirects: got.data.redirects } : {}),
+          };
     };
     const page = await fetched(address);
     const robots = await fetched(`${origin}/robots.txt`);
     const sitemap = await fetched(`${origin}/sitemap.xml`);
+    if (page === null) {
+      return { source, findings: [unreached(address)], outside: [], opened: [] };
+    }
+    const homeLinks = page.status === 200 ? extractLinks(page.block?.text ?? '', address, origin) : [];
+    const crawlPages: CrawlPageInput[] = [
+      {
+        url: address,
+        is_home: true,
+        status: page.status,
+        ...(page.bytes === undefined ? {} : { bytes: page.bytes }),
+        ...(page.redirects === undefined ? {} : { redirects: page.redirects }),
+        links: homeLinks,
+      },
+    ];
+    const openedUrls: string[] = [address];
+    const seen = new Set<string>([normalizePageKey(address)]);
+    const queue: string[] = [];
+    const enqueue = (url: string) => {
+      const key = normalizePageKey(url);
+      if (seen.has(key) || queue.length >= maxCrawlPages - 1) return;
+      seen.add(key);
+      queue.push(url);
+    };
+    for (const link of homeLinks) enqueue(link.url);
+    if (sitemap?.status === 200) {
+      for (const url of extractSitemapUrls(sitemap.block?.text ?? '', origin)) enqueue(url);
+    }
+    for (const url of queue) {
+      const sub = await fetched(url);
+      if (sub === null) continue;
+      openedUrls.push(url);
+      crawlPages.push({
+        url,
+        is_home: false,
+        status: sub.status,
+        ...(sub.bytes === undefined ? {} : { bytes: sub.bytes }),
+        ...(sub.redirects === undefined ? {} : { redirects: sub.redirects }),
+        links: sub.status === 200 ? extractLinks(sub.block?.text ?? '', url, origin) : [],
+      });
+    }
+    const baseFindings = [
+      ...pageFindings(page),
+      ...robotsFindings(robots, origin),
+      ...sitemapFindings(sitemap, origin),
+    ];
+    const merged = together(baseFindings, crawlFindings(crawlPages));
     return {
       source,
-      findings:
-        page === null
-          ? [unreached(address)]
-          : [...pageFindings(page), ...robotsFindings(robots, origin), ...sitemapFindings(sitemap, origin)],
-      outside: page?.block == null ? [] : [page.block],
-      opened: page === null ? [] : [address],
+      findings: merged,
+      outside: page.block == null ? [] : [page.block],
+      opened: openedUrls,
     };
   }
   const path = source?.kind === 'repository' ? { path: 'README.md' } : {};

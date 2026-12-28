@@ -1,6 +1,9 @@
 /** The people of a lead and where their addresses come from. Chapter 14 sections 4.2, 5.3 and 7. */
+import type { MxRecord } from 'node:dns';
+import { resolveMx as nodeResolveMx } from 'node:dns/promises';
 import { refuse } from '@superseo/api-contract/ops';
 import type { leadPersonInputSchema } from '@superseo/api-contract/ops/main/lead';
+import { type Clock, systemClock } from '@superseo/api-contract/primitives';
 import type { LeadPeople } from '@superseo/db';
 import type { Insertable } from 'kysely';
 import type { z } from 'zod';
@@ -84,12 +87,114 @@ export const isSharedRoleAddress = (address: string): boolean => {
 };
 
 export type EmailCheckResult = 'ok' | 'risky' | 'bad';
-export type MxLookup = (domain: string) => Promise<boolean>;
+/**
+ * `true`: domain has at least one non-null MX record.
+ * `false`: domain definitively has zero MX records (`ENOTFOUND`, `ENODATA`, empty, or RFC 7505 null MX).
+ * `undefined`: transient DNS error or timeout (do not mark `'bad'`).
+ */
+export type MxLookup = (domain: string) => Promise<boolean | undefined>;
+
+const mxTimeoutMs = 3_000;
+const mxCacheTtlMs = 5 * 60_000;
+const mxCacheMaxEntries = 1_000;
+const absentMxCodes = new Set(['ENOTFOUND', 'ENODATA']);
+const mxTimedOut = Symbol('mxTimedOut');
+
+export interface MxResolverOptions {
+  readonly resolveMx?: (domain: string) => Promise<MxRecord[]>;
+  readonly timeoutMs?: number;
+  readonly cacheTtlMs?: number;
+  readonly clock?: Clock;
+}
+
+const isTestEnv = (): boolean => process.env.NODE_ENV === 'test' || process.env.RELEASE === 'test';
 
 /**
- * Pre-list email check (chapter 14 section 5.2): format and suppression are verified by `checkAddress`, an
- * optional MX hook marks domains accepting no mail as `'bad'`, shared role prefixes are flagged `'risky'`
- * when a named person is expected, and valid individual addresses are `'ok'`.
+ * Builds an injectable MX resolver using `node:dns/promises` `resolveMx` with a short timeout,
+ * RFC 7505 null-MX filtering, brief per-domain caching for definitive answers, and safe fallback on
+ * transient DNS failures (`ETIMEOUT`, `ESERVFAIL`, etc.).
+ */
+export function createMxResolver(options: MxResolverOptions = {}): MxLookup {
+  const resolve = options.resolveMx ?? nodeResolveMx;
+  const timeoutMs = options.timeoutMs ?? mxTimeoutMs;
+  const cacheTtlMs = options.cacheTtlMs ?? mxCacheTtlMs;
+  const clock = options.clock ?? systemClock;
+  const cache = new Map<string, { readonly result: boolean; readonly expiresAt: number }>();
+
+  const remember = (domain: string, result: boolean): boolean => {
+    if (cacheTtlMs > 0) {
+      if (cache.size >= mxCacheMaxEntries) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+      cache.set(domain, { result, expiresAt: clock.now().getTime() + cacheTtlMs });
+    }
+    return result;
+  };
+
+  return async (rawDomain: string): Promise<boolean | undefined> => {
+    const domain = rawDomain.trim().toLowerCase().replace(/\.$/, '');
+    if (domain === '') return false;
+    const cached = cache.get(domain);
+    if (cached !== undefined && cached.expiresAt > clock.now().getTime()) return cached.result;
+    const done = new AbortController();
+    try {
+      const records = await Promise.race([
+        resolve(domain),
+        clock.wait(timeoutMs, done.signal).then(
+          () => mxTimedOut,
+          () => mxTimedOut,
+        ),
+      ]);
+      if (!Array.isArray(records)) return undefined;
+      // RFC 7505 null MX (`.` or empty exchange) declares the domain accepts no mail.
+      const hasMailServer = records.some(({ exchange }) => exchange.replace(/\.$/, '').trim() !== '');
+      return remember(domain, hasMailServer);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code;
+      if (code !== undefined && absentMxCodes.has(code)) return remember(domain, false);
+      return undefined;
+    } finally {
+      done.abort();
+    }
+  };
+}
+
+const defaultMxResolver: MxLookup = createMxResolver();
+let configuredMxResolver: MxLookup | null | undefined;
+
+/** Overrides the MX resolver in tests (`null` disables MX lookups; `undefined` restores default). */
+export function setMxResolverForTests(resolver: MxLookup | null | undefined): void {
+  configuredMxResolver = resolver;
+}
+
+/** Active MX checker: injected resolver when set, disabled in test environments, live DNS in runtime. */
+export function activeMxLookup(): MxLookup | undefined {
+  if (configuredMxResolver !== undefined) return configuredMxResolver ?? undefined;
+  return isTestEnv() ? undefined : defaultMxResolver;
+}
+
+/**
+ * Extracts a candidate email address without refusing invalid input so pre-transaction MX checks can run
+ * before `checkAddress` performs full validation and suppression checks inside the transaction.
+ */
+const candidateAddress = (raw: string): string | null => {
+  const inside = /<([^<>]*)>\s*$/.exec(raw)?.[1] ?? raw;
+  const address = inside
+    .trim()
+    .toLowerCase()
+    .replace(/^mailto:/, '');
+  const at = address.indexOf('@');
+  if (at <= 0 || at !== address.lastIndexOf('@') || at === address.length - 1 || isNobody(address)) {
+    return null;
+  }
+  return address;
+};
+
+/**
+ * Pre-list email check (chapter 14 section 5.2): format and suppression are verified by `checkAddress`.
+ * Only runs MX verification when `options.checkMx` is explicitly supplied, so callers inside a database
+ * transaction cannot accidentally perform DNS I/O while holding locks.
  */
 export async function preListEmailCheck(
   address: string,
@@ -97,10 +202,31 @@ export async function preListEmailCheck(
 ): Promise<EmailCheckResult> {
   if (options.checkMx !== undefined) {
     const domain = address.trim().toLowerCase().split('@')[1] ?? '';
-    if (domain === '' || !(await options.checkMx(domain))) return 'bad';
+    if (domain === '') return 'bad';
+    const mx = await options.checkMx(domain);
+    if (mx === false) return 'bad';
+    if (mx === undefined) return 'risky';
   }
   if ((options.namedPerson ?? true) && isSharedRoleAddress(address)) return 'risky';
   return 'ok';
+}
+
+/**
+ * Pre-transaction email check for route `before` hooks: runs the active MX resolver outside any database
+ * transaction and returns `undefined` when DNS lookup is disabled or the input is not a candidate address.
+ */
+export async function resolveEmailCheck(
+  rawAddress: string,
+  options: { readonly namedPerson?: boolean; readonly checkMx?: MxLookup } = {},
+): Promise<EmailCheckResult | undefined> {
+  const checkMx = options.checkMx ?? activeMxLookup();
+  if (checkMx === undefined) return undefined;
+  const address = candidateAddress(rawAddress);
+  if (address === null) return undefined;
+  return preListEmailCheck(address, {
+    ...(options.namedPerson === undefined ? {} : { namedPerson: options.namedPerson }),
+    checkMx,
+  });
 }
 
 /** `needs_source`: an address with neither its page nor somebody who knows them is refused. */
@@ -112,6 +238,7 @@ export async function readPerson(
     readonly needs_source: boolean;
     readonly namedPerson?: boolean;
     readonly checkMx?: MxLookup;
+    readonly emailCheck?: EmailCheckResult;
   },
 ): Promise<ReadyPerson> {
   const field = (name: string) => `${at.field}${name}`;
@@ -129,13 +256,13 @@ export async function readPerson(
       'Give the page where they publish this address, or say that you know them with known_contact.',
     );
   }
+  const namedOption = at.namedPerson === undefined ? {} : { namedPerson: at.namedPerson };
   const email_check =
     email === null
       ? undefined
-      : await preListEmailCheck(email, {
-          ...(at.namedPerson === undefined ? {} : { namedPerson: at.namedPerson }),
-          ...(at.checkMx === undefined ? {} : { checkMx: at.checkMx }),
-        });
+      : at.checkMx !== undefined
+        ? await preListEmailCheck(email, { ...namedOption, checkMx: at.checkMx })
+        : (at.emailCheck ?? (await preListEmailCheck(email, namedOption)));
   return {
     name: given.name,
     role: given.role ?? null,

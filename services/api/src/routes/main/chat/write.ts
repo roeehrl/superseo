@@ -264,6 +264,7 @@ export default mainPart(contracts, {
         threadId,
         messageId,
         startedBy: startedBy(ctx),
+        traceContext: ctx.traceContext ?? null,
       });
       // The run is written on the message it answers, so that the page and `superseo_wait` find the answer.
       await ctx.trx

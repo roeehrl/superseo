@@ -37,11 +37,12 @@ export interface StartChat {
   /** The person's message, which is stored in the same transaction. */
   readonly messageId: string;
   readonly startedBy?: { readonly membershipId: string | null; readonly loginId: string | null };
+  readonly traceContext?: string | null;
 }
 
 /** For `chat.send`, in the transaction of the person who wrote: starts the run that answers. */
 export async function startChat(call: PortCall<Trx>, deps: RunDeps, asked: StartChat): Promise<Started> {
-  const { orgId, threadId, messageId, startedBy } = asked;
+  const { orgId, threadId, messageId, startedBy, traceContext } = asked;
   const thread = await call.trx
     .selectFrom('chat_threads')
     .select(['owner_identity_id', 'agent_id', 'agent_type', 'product_id'])
@@ -59,6 +60,7 @@ export async function startChat(call: PortCall<Trx>, deps: RunDeps, asked: Start
     triggerDetail: { thread_id: threadId, message_id: messageId },
     chat: { thread_id: threadId, message_id: messageId, owner_identity_id: thread.owner_identity_id },
     ...(startedBy === undefined ? {} : { startedBy }),
+    ...(traceContext === undefined ? {} : { traceContext }),
   });
 }
 

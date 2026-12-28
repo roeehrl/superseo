@@ -27,6 +27,8 @@ import {
 } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { keepReplies } from '../../../src/domain/placements/index.ts';
+import { placeFrom } from '../../../src/domain/release/place.ts';
+import { heldOf } from '../../../src/domain/venues/override.ts';
 import { conforms } from '../../conforms.ts';
 
 let app: TestApp;
@@ -318,6 +320,23 @@ describe('placement.record', () => {
       const three = await mine();
       await over({ ...three, posted_at: ago(300 * minute).toISOString() });
       expect(await over(three)).toEqual(['account_gap']);
+    });
+
+    test('does not cap a whole network without a written cap, while capping an uncapped community', async () => {
+      const network = await verified({}, { network: 'uncapped_net', community: null });
+      const community = await verified({}, { network: 'uncapped_net', community: 'c/uncapped' });
+      expect(placeFrom(heldOf(network, null, null, null)).pacing.community).toBeNull();
+      expect(placeFrom(heldOf(community, null, null, null)).pacing.community).toEqual({
+        posts: 1,
+        days: 14,
+        links: null,
+      });
+      await record({ product_id: pad, venue_id: network.id, posted_at: ago(5 * day).toISOString() });
+      expect(await over({ product_id: pad, venue_id: network.id })).toEqual([]);
+      await record({ product_id: pad, venue_id: community.id, posted_at: ago(5 * day).toISOString() });
+      expect((await record({ product_id: pad, venue_id: community.id })).over_pace).toMatchObject([
+        { limit: 'community', says: '2 posts that promote in 14 days, and 1 is the most.' },
+      ]);
     });
 
     test('by the cap of the community, also where no account is named', async () => {

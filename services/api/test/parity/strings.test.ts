@@ -77,7 +77,7 @@ describe('19: nothing that a person reads says "runway"', () => {
   });
 
   test('no notice, no email and no page that a server writes', () => {
-    const files = ['services/worker/src/notifier/words/en.ts', 'services/api/src/oauth/words.ts'];
+    const files = ['packages/i18n/src/catalog/en/server/notifier.ts', 'services/api/src/oauth/words.ts'];
     for (const file of files) {
       const texts = textsIn(file);
       expect(texts.length, file).toBeGreaterThan(20);

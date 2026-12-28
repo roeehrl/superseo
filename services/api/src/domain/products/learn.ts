@@ -105,6 +105,7 @@ export async function costOfLearning(
       venueId: null,
       budgetMicros: null,
       startedBy: startedBy(ctx),
+      traceContext: ctx.traceContext ?? null,
     }),
   );
 }

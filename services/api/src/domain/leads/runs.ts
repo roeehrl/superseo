@@ -143,6 +143,7 @@ export const costOfOutreach = (ctx: ReadContext, given: Outing): Promise<number>
       venueId: null,
       budgetMicros: null,
       startedBy: startedBy(ctx),
+      traceContext: ctx.traceContext ?? null,
     }),
   );
 

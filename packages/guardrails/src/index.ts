@@ -2,6 +2,7 @@
 
 export type { Frames, FramesOf } from './asset.ts';
 export * from './cannot-run.ts';
+export { type CommunityCap, resolveCommunityCap } from './checks/pacing.ts';
 export type { CheckInput } from './input.ts';
 export { SubjectMissing } from './load.ts';
 export * from './overrides.ts';

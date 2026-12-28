@@ -1,7 +1,8 @@
 /** Which limits a post that is out already went over. Chapter 23 section 8, the row "By hand". */
 import { postPacing } from '@superseo/api-contract/manifest/guardrails';
 import type { MainData } from '@superseo/api-contract/ops';
-import { communityCapOf, halved, type CommunityCap as PlaceCap } from '@superseo/guardrails/limits';
+import { type CommunityCap as PlaceCap, resolveCommunityCap } from '@superseo/guardrails';
+import { halved } from '@superseo/guardrails/limits';
 import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
 import type { Act } from '../release/desk.ts';
@@ -26,7 +27,7 @@ function placeCaps(
   isCommunity: boolean,
   isHalved: boolean,
 ): PlaceCap[] {
-  const written = communityCapOf({ pacing, is_community: isCommunity, is_unverified: isUnverified });
+  const written = resolveCommunityCap({ pacing, is_community: isCommunity, is_unverified: isUnverified });
   const caps: PlaceCap[] =
     written === null ? [] : [{ ...(isHalved ? halved(written) : written), links: written.links }];
   if (own.community !== undefined) caps.push({ ...own.community, links: own.community.links ?? null });

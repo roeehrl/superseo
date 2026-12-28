@@ -154,6 +154,7 @@ export async function costOfPlanning(ctx: ReadContext, asked: Asked): Promise<nu
       venueId: null,
       budgetMicros: null,
       startedBy: startedBy(ctx),
+      traceContext: ctx.traceContext ?? null,
     }),
   );
 }

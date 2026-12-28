@@ -10,12 +10,27 @@ import {
   refuse,
 } from '@superseo/api-contract/ops';
 import type { ApiCaller } from '@superseo/api-contract/ports';
-import type { Answer, RefusalReason } from '@superseo/api-contract/primitives';
+import {
+  type Answer,
+  formatTraceparent,
+  parseTraceparent,
+  type RefusalReason,
+} from '@superseo/api-contract/primitives';
+import {
+  type AnyLocale,
+  defaultLocale,
+  isAnyLocale,
+  localizeRefusal,
+  parseAcceptLanguage,
+  pseudoLocale,
+  resolveAnyLocale,
+} from '@superseo/i18n';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { touch } from '../oauth/index.ts';
 import { type CallRequest, UnbuiltOperationError } from '../pipeline/run.ts';
 import type { AnswerSize } from '../pipeline/size.ts';
+import { currentApiSpan } from '../telemetry/index.ts';
 import type { Api } from '../wiring/define.ts';
 import { UnbuiltPartError } from '../wiring/unbuilt.ts';
 import { setRequestMeta } from './metrics.ts';
@@ -57,6 +72,52 @@ export const refused = (error: RefusedError): Answer<never> => ({
   status: 'refused',
   refusal: error.refusal,
 });
+
+/**
+ * Resolves the locale for a person-facing HTTP refusal. MCP callers, agent tokens, and background jobs
+ * stay in English per `docs/design/05-apps.md` §7.
+ */
+async function refusalLocale(
+  request: FastifyRequest,
+  api: Api,
+  caller: ApiCaller | null,
+  reason: RefusalReason,
+): Promise<AnyLocale> {
+  if (caller !== null && caller.kind !== 'person' && caller.kind !== 'support') return defaultLocale;
+  if (caller === null && bearerOf(request) !== undefined) return defaultLocale;
+  const headerLocale = resolveAnyLocale(...parseAcceptLanguage(request.headers['accept-language']));
+  if (headerLocale === pseudoLocale.key) return pseudoLocale.key;
+  // Skip the identities lookup on rate-limit refusals so 429 floods cannot amplify DB load.
+  if (reason === 'limit') return headerLocale;
+  if (caller !== null) {
+    const app = api.server === 'main' ? 'app' : 'admin';
+    const row = await api.database.transaction(
+      { kind: 'person', app, identityId: caller.identityId },
+      (trx) =>
+        trx.selectFrom('identities').select('locale').where('id', '=', caller.identityId).executeTakeFirst(),
+      { readOnly: true },
+    );
+    const saved = row?.locale?.trim().toLowerCase();
+    if (saved !== undefined && saved !== '') {
+      const resolved = resolveAnyLocale(saved);
+      if (resolved !== defaultLocale || isAnyLocale(saved)) return resolved;
+    }
+  }
+  return headerLocale;
+}
+
+async function sendLocalizedRefusal(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  api: Api,
+  caller: ApiCaller | null,
+  answer: Answer<unknown>,
+): Promise<FastifyReply> {
+  if (answer.status !== 'refused') return sendAnswer(reply, answer);
+  const locale = await refusalLocale(request, api, caller, answer.refusal.reason);
+  if (locale === defaultLocale) return sendAnswer(reply, answer);
+  return sendAnswer(reply, { ...answer, refusal: localizeRefusal(locale, answer.refusal) });
+}
 
 function checkSessionOrganization(
   request: FastifyRequest,
@@ -179,8 +240,15 @@ export function registerOperations(app: FastifyInstance, api: Api): void {
       } catch (error) {
         if (!(error instanceof RefusedError)) throw error;
         setRequestMeta(request, { operation: entry.name, callerKind: null, orgId: null });
+        const locale = await refusalLocale(request, api, null, error.refusal.reason);
         const no = refused(error);
-        return error.refusal.reason === 'expired' ? reply.code(401).send(no) : sendAnswer(reply, no);
+        const answerBody =
+          locale === defaultLocale
+            ? no
+            : { status: 'refused' as const, refusal: localizeRefusal(locale, error.refusal) };
+        return error.refusal.reason === 'expired'
+          ? reply.code(401).send(answerBody)
+          : sendAnswer(reply, answerBody);
       }
       setRequestMeta(request, { operation: entry.name, callerKind: caller.kind, orgId: caller.orgId });
       let asked: Asked & AnswerSize & Pick<CallRequest, 'malformed'>;
@@ -190,7 +258,21 @@ export function registerOperations(app: FastifyInstance, api: Api): void {
         if (!(error instanceof RefusedError)) throw error;
         asked = { input: {}, malformed: error };
       }
-      return sendAnswer(reply, await api.pipeline.call({ operation: entry.name, caller, ...asked }));
+      const parsedTrace = parseTraceparent(request.headers.traceparent);
+      const traceContext =
+        currentApiSpan() === undefined && parsedTrace !== null ? formatTraceparent(parsedTrace) : undefined;
+      return sendLocalizedRefusal(
+        request,
+        reply,
+        api,
+        caller,
+        await api.pipeline.call({
+          operation: entry.name,
+          caller,
+          ...asked,
+          ...(traceContext === undefined ? {} : { traceContext }),
+        }),
+      );
     }
 
     app.route({
@@ -231,14 +313,14 @@ export function registerUnbuilt(app: FastifyInstance, keys: readonly string[]): 
 
 /** The answers to what is no operation, and to a fault. */
 export function registerFaults(app: FastifyInstance, api: Api): void {
-  app.setNotFoundHandler((_request, reply) =>
-    sendAnswer(reply, {
+  app.setNotFoundHandler((request, reply) =>
+    sendLocalizedRefusal(request, reply, api, null, {
       status: 'refused',
       refusal: { reason: 'not_found', next: { text: 'There is no such address.' } },
     }),
   );
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
-    if (error instanceof RefusedError) return sendAnswer(reply, refused(error));
+    if (error instanceof RefusedError) return sendLocalizedRefusal(request, reply, api, null, refused(error));
     if (error instanceof UnbuiltPartError) {
       return reply.code(501).send({ error: 'unbuilt', part: error.part, request_id: request.id });
     }
@@ -247,7 +329,13 @@ export function registerFaults(app: FastifyInstance, api: Api): void {
     }
     const code = error.statusCode ?? 500;
     if (code >= 400 && code < 500) {
-      return sendAnswer(reply, refused(refuse.invalid('body', error.message))).code(code);
+      return sendLocalizedRefusal(
+        request,
+        reply,
+        api,
+        null,
+        refused(refuse.invalid('body', error.message)),
+      ).then((sent) => sent.code(code));
     }
     api.log.error({ error, request_id: request.id }, 'A request failed');
     return reply.code(500).send({ error: 'internal', request_id: request.id });

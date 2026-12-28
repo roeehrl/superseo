@@ -18,7 +18,7 @@ import {
   type MainScreenName,
   mainScreenManifest,
 } from '@superseo/api-contract/screens';
-import { type AnyLocale, type Locale, pseudoLocale, sourceLocale } from './locales.ts';
+import { type AnyLocale, type Locale, locales, pseudoLocale, sourceLocale } from './locales.ts';
 import { pseudoText } from './pseudo.ts';
 
 export interface OperationNames {
@@ -52,8 +52,14 @@ const english: ScreenTexts = {
   ),
 };
 
-/** The type makes a new locale without the sentences of the screens not compile. */
-const screens: { readonly [Key in Locale]: ScreenTexts } = { en: english };
+/** Translated screen manifests by locale; locales without a dedicated manifest fall back to English. */
+const translatedScreens: Readonly<Partial<Record<Locale, ScreenTexts>>> = { en: english };
+
+const screens: Readonly<Record<Locale, ScreenTexts>> = Object.fromEntries(
+  locales.map(({ key }) => [key, translatedScreens[key] ?? english]),
+) as Record<Locale, ScreenTexts>;
+
+const screensFor = (locale: AnyLocale): ScreenTexts => screens[sourceLocale(locale)] ?? english;
 
 const found = <Value>(value: Value | undefined, name: string): Value => {
   if (value === undefined) throw new Error(`No sentence for ${name}`);
@@ -64,7 +70,7 @@ export const operationSentence = <Of extends App>(app: Of, name: OperationNames[
   found(operations[app].get(name), name);
 
 export function screenSentence<Of extends App>(locale: AnyLocale, app: Of, name: ScreenNames[Of]): string {
-  const { sentence } = found(screens[sourceLocale(locale)][app].get(name), name);
+  const { sentence } = found(screensFor(locale)[app].get(name), name);
   return locale === pseudoLocale.key ? pseudoText(sentence) : sentence;
 }
 
@@ -78,7 +84,7 @@ export function agentShows<Of extends App>(
   name: ScreenNames[Of],
   values: Readonly<Record<string, string>> = {},
 ): string | null {
-  const { bar } = found(screens[sourceLocale(locale)][app].get(name), name);
+  const { bar } = found(screensFor(locale)[app].get(name), name);
   if (bar === null) return null;
   let known = true;
   const text = (locale === pseudoLocale.key ? pseudoText(bar) : bar).replace(

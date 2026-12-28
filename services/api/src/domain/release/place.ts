@@ -5,10 +5,12 @@
 import { postPacing, type TextTier, textTier } from '@superseo/api-contract/manifest/guardrails';
 import { networkRoutes } from '@superseo/api-contract/manifest/providers';
 import type { Trx } from '@superseo/db';
-import type { CommunityCap } from '@superseo/guardrails/limits';
+import { type CommunityCap, resolveCommunityCap } from '@superseo/guardrails';
+import { stricter } from '@superseo/guardrails/limits';
 import { sql } from 'kysely';
 import { type Entry, writtenPacingOf } from '../venues/entry.ts';
 import { type Held, placesOf, switchCovers } from '../venues/override.ts';
+import { pacedOf } from '../venues/pacing.ts';
 
 export interface Pacing {
   readonly account_per_day: number;
@@ -115,12 +117,31 @@ export async function isInOwnThread(
 
 export function placeFrom(held: Held, ownChannels: ReadonlySet<string> = new Set()): Place {
   const { entry, limits } = held;
+  const written = writtenPacingOf(entry.pacing);
   const {
     account_per_day,
     account_per_week,
     minutes_after_last_post,
     community: stated,
-  } = { ...writtenPacingOf(entry.pacing), ...held.own_pacing };
+  } = { ...written, ...held.own_pacing };
+  const isPost = pacedOf(entry) === 'post';
+  const entryCommunity = isPost
+    ? resolveCommunityCap({
+        pacing: written,
+        is_community: entry.community !== null,
+        is_unverified: entry.verify_state === 'unverified',
+      })
+    : null;
+  const ownCommunity =
+    isPost && held.own_pacing.community !== undefined
+      ? { ...held.own_pacing.community, links: held.own_pacing.community.links ?? null }
+      : null;
+  // `Place.pacing.community` exposes one representative cap to callers (`slots.ts`, guardrail `load.ts`);
+  // pick the stricter rate here while `pacing.ts` and `over-pace.ts` evaluate entry and own caps independently.
+  const community =
+    entryCommunity === null || ownCommunity === null
+      ? (entryCommunity ?? ownCommunity)
+      : stricter(entryCommunity, ownCommunity);
   return {
     id: entry.id,
     network: entry.network,
@@ -136,7 +157,7 @@ export function placeFrom(held: Held, ownChannels: ReadonlySet<string> = new Set
       account_per_day: limits.account_per_day ?? postPacing.account_promotional_per_day,
       account_per_week: limits.account_per_week ?? postPacing.account_promotional_per_week,
       minutes_after_last_post: limits.minutes_after_last_post ?? postPacing.minutes_after_last_post,
-      community: limits.community,
+      community,
       is_stated: [account_per_day, account_per_week, minutes_after_last_post, stated].some(
         (value) => value !== undefined,
       ),

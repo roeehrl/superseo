@@ -46,6 +46,9 @@ const mostPagesOfLinks = 5;
 /** So many addresses are looked up in Bing's index in one run, and so many answers are kept. */
 const mostInspected = 100;
 const mostKept = 500;
+const mostCrawlIssues = 100;
+const mostIssueLabels = 32;
+const maxIssueLabelLength = 64;
 /** A page has so many days to be in the index after it was made or changed, and is looked up each day until it is. */
 const daysToBeIndexed = 14;
 
@@ -260,6 +263,39 @@ const byDate = <Row extends { readonly date: string }>(rows: readonly Row[]): Ma
   return found;
 };
 
+type CrawlIssue = z.infer<typeof issuesShape>[number];
+
+/** Bounded, deterministic summary of Bing `GetCrawlIssues` sorted by `in_links` descending. */
+function summarizeCrawlIssues(issues: readonly CrawlIssue[]): CrawlIssue[] {
+  const cleaned: CrawlIssue[] = [];
+  for (const item of issues) {
+    if (!isAddress(item.url) || !Number.isFinite(item.http_status) || !Number.isFinite(item.in_links)) {
+      continue;
+    }
+    const parsed = new URL(item.url);
+    parsed.username = '';
+    parsed.password = '';
+    parsed.search = '';
+    parsed.hash = '';
+    const labels = [
+      ...new Set(
+        item.issues
+          .map((label) => label.trim().slice(0, maxIssueLabelLength))
+          .filter((label) => label.length > 0),
+      ),
+    ].slice(0, mostIssueLabels);
+    cleaned.push({
+      url: parsed.href,
+      http_status: Math.trunc(item.http_status),
+      issues: labels,
+      in_links: Math.max(0, Math.trunc(item.in_links)),
+    });
+  }
+  return cleaned
+    .sort((a, b) => b.in_links - a.in_links || a.url.localeCompare(b.url))
+    .slice(0, mostCrawlIssues);
+}
+
 const points = ({ totals }: Answer, { days: { to } }: CollectorRun): Point[] =>
   totals.flatMap(({ date: day, clicks, impressions }, raw_row) => {
     const about = { day, raw_row, provisional: day > addDays(to, -settlesAfter) };
@@ -339,7 +375,14 @@ export default collectNumbers<Answer>({
     );
     await putSettings(call, source.id, {
       ...(isCrawled
-        ? { crawl: { read_at: call.clock.now().toISOString(), newest, issues: issues.length } }
+        ? {
+            crawl: {
+              read_at: call.clock.now().toISOString(),
+              newest,
+              issues: issues.length,
+              issue_items: summarizeCrawlIssues(issues),
+            },
+          }
         : {}),
       // Chapter 27 has no field for the state of a page in Bing's index. The newest answers are kept.
       index: [...index, ...before].sort((a, b) => (a.read_at < b.read_at ? 1 : -1)).slice(0, mostKept),

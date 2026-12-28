@@ -108,6 +108,7 @@ export default mainPart(contracts, {
             venueId: null,
             budgetMicros: null,
             startedBy: startedBy(ctx),
+            traceContext: ctx.traceContext ?? null,
           }),
         ),
       };

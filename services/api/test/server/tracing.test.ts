@@ -673,3 +673,93 @@ describe('api request & operation tracing', () => {
     }
   });
 });
+
+describe('traceContext validation and persistence without OTLP', () => {
+  let noOtelApp: TestApp;
+  let http: FastifyInstance;
+
+  beforeAll(async () => {
+    noOtelApp = await createTestApp();
+    http = await createServer(noOtelApp.main.api, []);
+    await http.ready();
+  });
+
+  afterAll(async () => {
+    await http?.close();
+    await noOtelApp?.close();
+  });
+
+  test('persists valid normalized traceparent and drops invalid traceContext when OTLP is unset', async () => {
+    const runStartRoute = noOtelApp.main.api.routes.routes.find((r) => r.entry.name === 'run.start');
+    if (runStartRoute === undefined) throw new Error('run.start route not found');
+    const cookie = `__Host-superseo_session=${sessionOf(people.dana.identityId)}`;
+    const validUpper = '00-4BF92F3577B34DA6A3CE929D0E0E4736-00F067AA0BA902B7-01';
+    const validLower = validUpper.toLowerCase();
+    const versionFf = 'ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+    const zeroTrace = '00-00000000000000000000000000000000-00f067aa0ba902b7-01';
+
+    const startHttp = async (traceparent: string | undefined, key: string) => {
+      const response = await http.inject({
+        method: runStartRoute.method,
+        url: runStartRoute.path,
+        headers: {
+          cookie,
+          origin: noOtelApp.main.api.config.appOrigin,
+          'x-superseo-app': '1',
+          ...(traceparent === undefined ? {} : { traceparent }),
+        },
+        payload: {
+          input: { agent_type: 'researcher', brief: { question: 'trace persistence' } },
+          idempotency_key: key,
+        },
+      });
+      expect(response.statusCode, response.payload).toBe(200);
+      const runId = response.json()?.data?.run_id as string | undefined;
+      expect(runId).toBeTruthy();
+      return noOtelApp.find('runs', runId ?? '');
+    };
+
+    expect(await startHttp(validUpper, 'http-trace-valid-001')).toMatchObject({
+      trace_context: validLower,
+    });
+    expect(await startHttp(versionFf, 'http-trace-ff-001')).toMatchObject({ trace_context: null });
+    expect(await startHttp(zeroTrace, 'http-trace-zero-001')).toMatchObject({ trace_context: null });
+    expect(await startHttp('not-a-valid-traceparent', 'http-trace-bad-001')).toMatchObject({
+      trace_context: null,
+    });
+
+    const caller = {
+      kind: 'person' as const,
+      server: 'main' as const,
+      name: 'Dana',
+      identityId: people.dana.identityId,
+      membershipId: people.dana.membershipId,
+      orgId: codonic.id,
+      role: 'owner' as const,
+      channel: 'app' as const,
+      sessionId: null,
+      scopeOrgIds: null,
+      signedInAt: noOtelApp.clock.now(),
+    };
+    const startDirect = async (traceContext: string, key: string) => {
+      const answer = await noOtelApp.main.api.pipeline.call({
+        operation: 'run.start',
+        input: { agent_type: 'researcher', brief: { question: 'direct trace test' } },
+        idempotencyKey: key,
+        caller,
+        traceContext,
+      });
+      expect(answer.status).toBe('ok');
+      const runId =
+        answer.status === 'ok' ? (answer.data as { run_id?: string } | undefined)?.run_id : undefined;
+      expect(runId).toBeTruthy();
+      return noOtelApp.find('runs', runId ?? '');
+    };
+
+    expect(await startDirect(versionFf, 'direct-trace-ff-001')).toMatchObject({ trace_context: null });
+    expect(await startDirect('garbage', 'direct-trace-bad-001')).toMatchObject({ trace_context: null });
+    expect(await startDirect(validUpper, 'direct-trace-ok-001')).toMatchObject({
+      trace_context: validLower,
+    });
+  });
+});
