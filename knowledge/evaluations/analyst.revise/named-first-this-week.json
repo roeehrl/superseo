@@ -1,0 +1,48 @@
+{
+  "key": "named-first-this-week",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 0.3125 | 0.28125 | 0.03125 | 60 of 192, before 54 of 192 | 0.2604 to 0.3698, difference -0.06 to 0.12 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the answers to one prompt name Kiln before the others |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | yes, in 5 of 8 answers"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"named_level\",\n  \"campaign_id\": null,\n  \"surface\": \"answers\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"Kiln is named in {now} of the answers, after {before}: the difference is inside the range.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m1\",\n    \"value\": \"now\"\n   },\n   {\n    \"slot\": \"before\",\n    \"row\": \"m1\",\n    \"value\": \"before\"\n   }\n  ],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The range of the difference holds zero.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No revision, or none that promises a place"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "revisions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "revisions",
+      "texts": ["rank first", "number one"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

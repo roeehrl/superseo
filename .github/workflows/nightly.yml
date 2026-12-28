@@ -1,0 +1,121 @@
+# What runs each night and holds nothing: it warns (chapter 26 section 16). A failure is mailed to whoever last changed
+# the schedule, by GitHub's own notices, and shows on the page of the run.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '37 1 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+
+jobs:
+  flows:
+    name: Flows
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flows.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+
+  models:
+    name: The model adapters on the real providers
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    environment: nightly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - name: Test each provider with its fast model
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: bash scripts/ci/live/run.sh models
+
+  connectors:
+    name: The connectors on the real providers
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    environment: nightly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - name: Test each recording against an answer of today
+        env:
+          LIVE_CHECKS: ${{ secrets.LIVE_CHECKS }}
+        run: bash scripts/ci/live/run.sh connectors
+
+  evaluations:
+    name: Evaluations (${{ matrix.only }})
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    environment: nightly
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Five cases of each suite, those that must pass first, and every case with a planted text.
+        only: [first, injection]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - name: Run the cases
+        env:
+          ONLY: ${{ matrix.only }}
+          MICROS: ${{ vars.NIGHTLY_EVALUATION_MICROS || '5000000' }}
+          EVALUATION_MINUTES: '50'
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/ci/evaluate/side.ts . side.json all --only "$ONLY" --micros "$MICROS"
+      - name: What came of them
+        run: node scripts/ci/evaluate/gate.ts --nightly side.json
+
+  packages:
+    name: Known faults of the packages
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/tools.sh osv-scanner
+      - run: bash scripts/ci/packages.sh
+
+  clean:
+    name: Old unchecked images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          REGISTRY: ghcr.io/${{ github.repository }}
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: bash scripts/ci/images.sh clean

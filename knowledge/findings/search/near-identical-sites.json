@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Several near-identical sites look like doorways",
+  "summary": "Google names several sites with small differences in address or home page as doorway abuse. One small site per keyword or per city is the pattern to avoid.",
+  "statement": "Doorways are sites or pages made to rank for similar searches that all lead to the same place. Google's examples include several sites with slight variations of the address or the home page, and pages for cities that funnel to one page. Spreading content over sites to hide its amount is named as scaled content abuse.",
+  "works_when": "Each product has one home, and products that share an audience share a domain.",
+  "fails_when": "A studio starts a microsite for each keyword and links them to each other.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "multiple sites with slight URL or home page variations"
+    }
+  ]
+}

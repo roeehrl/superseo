@@ -1,0 +1,44 @@
+{
+  "network": "edge_addons",
+  "community": null,
+  "name": "Microsoft Edge Add-ons",
+  "url": "https://microsoftedge.microsoft.com/addons",
+  "hosts": ["microsoftedge.microsoft.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Search terms may not exceed seven unique terms, and should be relevant to your extension.”",
+      "source_url": "https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies"
+    },
+    {
+      "text": "“There should be distinct and informative details about your extension and its functionality in the listing”",
+      "source_url": "https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies"
+    },
+    {
+      "text": "No manipulation of ratings and reviews.",
+      "source_url": "https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies"
+    }
+  ],
+  "works_there": "The listing of the Chrome Web Store, with search terms of its own.",
+  "gets_removed": "Terms that do not fit the extension, and reviews that were arranged.",
+  "fields": {
+    "search_terms": {
+      "count_most": 7
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A Chrome Web Store publisher starts with two extension slots",
+  "summary": "Since August 2026 each publisher has a limit, two by default. It grows with the quality and the use of what is published, on request.",
+  "statement": "Each publisher has had a limit on published extensions since 20 August 2026, with two slots as the default. It rises with the quality and the use of the extensions there, and more are asked for in the dashboard. Publishers from before keep at least the number they had. Near copies of an extension count as spam as well, so a light and a full version cost a slot and carry a risk.",
+  "works_when": "The two slots are kept for products that stand by themselves.",
+  "fails_when": "An experiment is published and takes the slot of the next product.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The next extension can be published when it is ready.",
+  "mechanism_check": "The number of used and free slots in the dashboard.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-review-updates-2026",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": "2026-08-20",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "two extension slots"
+    }
+  ]
+}

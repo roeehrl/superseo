@@ -85,7 +85,13 @@ connection therefore cannot carry one caller's settings to the next.
   ([27-data-model-full.md](27-data-model-full.md) §20).
 - Platform tables, such as `knowledge_items`, `venues`, `model_routes`, `prices` and
   `notification_rules`, carry no organization. The main API may read them, and the route
-  filters by observability level. Only the admin API may write them.
+  filters by observability level. Only the admin API may write them, except the narrow
+  `apiWrite: true` tables `mcp_clients`, `shadow_runs`, `shadow_calls` and `provider_notices`.
+  `support_sessions`, `platform_approvals`, `feature_switches`, `plan_limits`, `shadow_calls`
+  and `provider_notices` use `shape_platform` (with nullable `org_id`), and `customer_notes`
+  uses `shape_org(..., api_write => false)`; tenant isolation on them is enforced by route
+  omission and the query console's `search_path = pg_catalog` sandbox (which blocks direct
+  `public.*` queries).
 - Secrets sit in tables of their own (`vault_entries`, and `connection_secrets` and
   `provider_keys`, both new), never in a column beside ordinary fields. A wall is then a table
   grant, which is simple to test.
@@ -126,8 +132,9 @@ The tests are in [26-testing.md](26-testing.md) §5.
 - Each API answers browser requests from its own app's address only: the main API from
   `superseo.codonic.dev`, the admin API from `admin.superseo.codonic.dev`.
 - A person's agent works at the lower of its approved level and the person's role today (01
-  §1). A Viewer's agent is Read only whatever was approved. Only an admin or the owner can hold
-  Administer.
+  §1). A Viewer's agent is Read only whatever was approved. On the main server, only an admin
+  or the owner can hold Administer; on the admin server, a scoped admin may hold Administer
+  constrained to their role's operations and assigned orgs (`scopeOrgIds`).
 - A platform agent's role is its agent type: a fixed list of operations
   ([22-agent-specs.md](22-agent-specs.md) §1.1), and for a supervisor and its subagents one
   product.
@@ -183,8 +190,8 @@ the approval page.
 
 **Decided:** credentials, issuing tokens, enrolling a runner, changing members and roles, and
 giving an approval. The list is in [01-operations-and-mcp.md](01-operations-and-mcp.md) §4,
-and every line is in [20-operation-catalog.md](20-operation-catalog.md) §6: 30 lines of the
-main registry and 16 of the admin registry are `agents: never`.
+and every line is in [20-operation-catalog.md](20-operation-catalog.md) §6: 31 lines of the
+main registry and 16 of the admin registry (47 in all) are `agents: never`.
 
 **Decided** (D59): an approval is of two kinds, and both are out of reach. The yes for one
 item is `approval.give`. A standing approval is given with `standing.give`. No agent gives
@@ -216,8 +223,8 @@ How it is enforced:
 | Giving, declining, renewing or resuming a standing approval (`standing.give`, `standing.decline`, `standing.renew`, `standing.resume`) | **Decided** (D59). Each is a person's yes or no to a scope inside which things leave with no person there. `standing.give`, `standing.renew` and `standing.resume` are `DANGER` with `confirm`. All four accept only a first-party session, under the approver rule (§3). An agent, a platform agent included, may do what asks a person or makes the platform do less by itself: propose one (`standing.propose`), make one stricter (`standing.tighten`), pause it (`standing.pause`) or end it (`standing.end`). No route widens one: a wider scope is a new standing approval, which again only a person gives (§7.1) |
 | "Let the platform post here as me" on a by-hand site (`venue.autopost_set`) | **Decided** (D60). It lets the platform's own text go out through the browser signed in as the person, where the place wants a person, and that puts the account at risk. An admin switches it, with `confirm`, after the screen showed the place's own rule and what the account risks. An agent may read the switch with `venue.get` (§10) |
 | Where the platform may take a sign-in code for an account (`account.code_source_set`) | **Decided** (D62). It lets the platform pass a site's second step with nobody there. An admin sets it for one account, with `confirm`. An agent may read it with `account.get` (§10.1) |
-| Resuming a mailbox (`outreach.mailbox_resume`) | **Proposed.** A mailbox pauses itself to protect the sender's name. After a self-pause only the person whose mailbox it is, or an organization owner, starts it again, on Mailboxes. An agent may pause one with `outreach.mailbox_pause` ([14-engine-outreach.md](14-engine-outreach.md) §4.4) |
-| Lifting a do-not-contact entry (`suppression.remove`) | **Proposed.** The list is what a recipient's "stop" rests on. Only an admin lifts an entry, with a typed reason. An agent may add one with `suppression.add` (14 §7) |
+| Resuming a mailbox (`outreach.mailbox_resume`) | **Decided (D63).** A mailbox pauses itself to protect the sender's name. After a self-pause only the person whose mailbox it is, or an organization owner, starts it again, on Mailboxes. An agent may pause one with `outreach.mailbox_pause` ([14-engine-outreach.md](14-engine-outreach.md) §4.4) |
+| Lifting a do-not-contact entry (`suppression.remove`) | **Decided (D63).** The list is what a recipient's "stop" rests on. Only an admin lifts an entry, with a typed reason. An agent may add one with `suppression.add` (14 §7) |
 
 ## 7. Approvals  (Decided, D33 and D59, with proposed detail)
 
@@ -406,7 +413,7 @@ forward it or open its links. So a notice is built to tell, and never to act.
 | A link carries no power | It is an address in the app with the record's id. It carries no token that signs anyone in, and none that approves, declines, resumes or snoozes anything. Opened with no session, it leads to the sign-in page. Opened by someone who is not a member of that organization, it shows nothing (§2). A mail scanner that opens every link changes nothing |
 | What a notice email may hold | One sentence of what and why. The exact text that would leave, or the scope for a standing approval. What happens if nobody answers, and when. One button |
 | What a notice email or a push never holds | A secret, a sign-in code or a link that signs in. Repository code. Mailbox contents of leads beyond the text that would leave. Anything of another organization |
-| Text from outside | In the app a notice may show a lead's reply. It is shown as data, in its own voice, and a link in it is never live (§9.1). In an email the platform's own button is the only live link |
+| Text from outside | In the app a notice may show a lead's reply. It is shown as data, in its own voice, and a link in it is never live (§9.1). In an email, only platform navigation links are live; text from outside never contains live links |
 | A push | One line, and the same link |
 | A yes from a phone | A yes for one item may be given from a phone notice, after the phone's own unlock, and the exact text is shown first (§4). A standing approval is never given from a notice: the link opens its page |
 | Who is sent one | The person it belongs to, then the backup person, then the owners (28 §8.2). Each is a member today, at their own sign-in address, and may see the thing by their role today. An address is never taken from an agent or from text. A person who was removed is sent nothing more |
@@ -782,7 +789,7 @@ code is entered either.
 | What it keeps | Nothing of the message: no row in `mail_threads` or `mail_messages`, no body and no subject. The message is not shown to any agent and not used for anything else. The code is held in memory until the broker has typed it |
 | What it changes in the mailbox | Nothing. It does not mark, move or delete the message |
 | Who is told | The access log gets a row: "a sign-in code was read by rule from <sender>". The organization reads it on AccessLog (§13) |
-| The mail reader's own rule stands | For everything else the mail reader still fetches only threads that the platform itself started, by their thread ids. For any other message it asks for nothing: not the body and not the subject. The mailbox rule is the one fixed exception |
+| The mail reader's own rule stands | For everything else the mail reader still fetches only threads that the platform itself started, by their thread ids. When matching newly listed messages onto those threads it inspects only minimal routing headers (`In-Reply-To`, `References`, `Auto-Submitted`); for any non-platform thread it never fetches the body, the subject or a preview. The mailbox rule is the one fixed exception |
 | Webmail stays blocked | The rule reads through the mailbox's connection. No browser session opens a webmail host |
 
 **Who can see a code or the secret.**
@@ -798,8 +805,7 @@ code is entered either.
 
 **How the broker types it.** As it types a password: with real key presses, only into a page
 whose origin matches the account's vault entry, never while a person is attached, and outside
-any model's context. A wrong or late code is tried once more with a fresh one. Then the step
-becomes a hand-off.
+any model's context. Nothing is tried a second time from the same source ([19-workflows.md](19-workflows.md) §10); when `code_source` is `both`, the untried second source may be tried once. Otherwise the step becomes a hand-off.
 
 **On a runner.** An authenticator secret for a profile on a runner is in the runner's vault,
 and the runner's broker computes the code. A code that the mailbox rule read for a session on
@@ -896,7 +902,7 @@ reachable only over the owner's private network, or behind an access gate at the
 | `audit_log` | Every change: the operation, the record, both identities where there are two ("Dana Reyes via MCP, coding agent" or "supervisor of Pad, run 8f2"), the outcome, the time | The organization, on AccessLog. The platform's own changes, on AdminRecords |
 | `access_log` | Reads that deserve a record: an agent reading a repository file or a mail thread, a person watching a recording, a support session, an admin operation that named the customer, a sign-in code read by the mailbox rule ("a sign-in code was read by rule from <sender>", §10.1) | The organization, on AccessLog |
 | `mcp_calls` | Every call through a connector, refused ones included. No bodies | The person, on AgentLogins. The platform, on AdminRecords |
-| Security events, in `security_events` (new, 27 §17) | A refresh token used twice, an approval whose hash did not match, a standing approval whose fingerprint did not match when it was given, a database refusal by policy, a pass refused by a runner, a possible injected instruction. Ids only | The platform's alerts ([25-running-it.md](25-running-it.md) §9), and the organization where it concerns it |
+| Security events, in `security_events` (new, 27 §17) | All 13 kinds enforced by `security_events_kind_check`: `refresh_token_reuse`, `approval_hash_mismatch`, `policy_refusal`, `runner_pass_refused`, `possible_injection`, `standing_release_invalid`, `failed_sign_ins`, `runner_new_address`, `admin_name_public`, `secret_in_log`, `runner_two_connections`, `runner_key_changed`, `runner_release_refused`. Ids only | The platform's alerts ([25-running-it.md](25-running-it.md) §9), and the organization where it concerns it |
 
 - The logs are written in the same transaction as the change they describe, so a change with
   no log row cannot exist.
@@ -941,7 +947,7 @@ try again.
 | Posts on a site with "Let the platform post here as me" | Half the rulebook's pace, and never more than one post a day per account per place (§10) |
 | The second reader | One call for an item. When no model of the other provider can be reached, it is tried again every 5 minutes for an hour. Then the item is a task for a person |
 | Proposals of a standing approval | The supervisor proposes one after 5 items of one scope were approved as written inside 28 days, and does not propose again a scope that was declined in the last 28 days (**Assumed**) |
-| The mailbox rule | One read for a code step, and one more for the second try (§10.1) |
+| The mailbox rule | One read for a code step (never a second try from the same source, [19-workflows.md](19-workflows.md) §10) |
 | Notices to one person | One notice for one thing. A `stop` is nudged after 1 hour and after 4 hours, then once a day. A `needs_you` is nudged once. An `fyi` never by push. One digest a day at most (28 §8.1) |
 | Decisions taken by default | `default_wait_hours`: 24 by default, 0 to 168, set by an admin with `settings.default_wait_set` and `confirm`. A decision that was undone is never taken by default a second time |
 
@@ -1002,7 +1008,7 @@ them safe:
 | The database or a backup is stolen | Secrets are encrypted with keys that are not in it. Vault entries are sealed to another machine. Backups are encrypted to a key that is off the server | An unknown read of the bucket in R2's own log |
 | The server itself is taken over | Not stopped for what the server holds: cloud profiles and cloud vault entries can be opened there (§10). Runner profiles and runner vaults are not on it, and an account set to "Runner only" has nothing there. An authenticator secret in the cloud vault falls with it (§10). Afterwards: `browser.profile_reset` on every cloud profile, sign out the other sessions on each site, change the passwords, set up each stored authenticator again on its site, change the master key and the broker's key | The alerts of [25-running-it.md](25-running-it.md) §9. A site's own notice of a new sign-in |
 | An account's authenticator secret, or a code, leaks | The secret is a vault entry of the kind `totp_seed`: write-only, sealed in the page to the broker's or a runner's key, opened only at the moment of typing. No operation, screen, log, trace, event or recording holds the secret or a code (§8, §10.1) | The planted-secret test with a marker in a `totp_seed` entry. A site's own notice of a new sign-in |
-| The mailbox rule reads other mail | It is fixed code with no model. It reads only the newest message from the site's known sender that arrived within 10 minutes after the site asked, only for an account that an admin set to `mailbox_rule`, and only when a session stands at a code step. It stores nothing of the message. For all other mail the reader still fetches only the platform's own threads, and webmail is blocked (§10.1) | A row in the organization's access log for every read. `browser.code_entered` counted per account. The test with marked messages |
+| The mailbox rule reads other mail | It is fixed code with no model. It reads only the newest message from the site's known sender that arrived within 10 minutes after the site asked, only for an account that an admin set to `mailbox_rule`, and only when a session stands at a code step. It stores nothing of the message. For all other mail the reader still fetches only the platform's own threads (inspecting only minimal routing headers `In-Reply-To`, `References`, `Auto-Submitted` to match replies onto those threads, never body, subject or preview for non-platform threads), and webmail is blocked (§10.1) | A row in the organization's access log for every read. `browser.code_entered` counted per account. The test with marked messages |
 | An agent or a person on the platform's side sees a sign-in code | The broker types it outside any model's context and nothing returns it. A code step with no source set is a hand-off, where the person types (§10.1) | A hand-off appears where a code is asked for and no source is set |
 | Two sessions use one account at once and the site logs it out | The lock per account, and the write-back before release | Sign-outs and challenges per site are counted |
 | A phishing page gets a password typed into it | The broker checks the page's origin against the vault entry before typing | A refused fill in the action log |

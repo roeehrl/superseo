@@ -1,0 +1,265 @@
+# The edge (25 section 4): the five names and where each goes. The image superseo/web holds it, with web/web.caddy and
+# the web builds of both apps. images/web/entry.sh works the names out of the origins that every program is given.
+#
+# Two ports stand for the two sides. compose.yml publishes 8443 on the server's public address, and 9443 on its address
+# in the owner's private network. So an admin name is not there for whoever comes from the internet, whatever name they
+# ask for.
+{
+	admin off
+	http_port 8080
+	https_port 8443
+	# An event stream has no end of its own: a stop waits this long for it, and the page opens it again.
+	grace_period 10s
+	# The redirects are written out below: the ones Caddy makes by itself would name the admin names on the public side.
+	auto_https disable_redirects
+	# This container has no list of authorities to add its own to. The owner takes the root out of it.
+	skip_install_trust
+	# Before everything else of a site. By itself Caddy would look at `handle` first, and answer a caller it should drop.
+	order abort first
+	# Ask the API before requesting a certificate for a customer opt-out or short-link domain.
+	on_demand_tls {
+		ask http://api:8080/edge/host
+	}
+	servers {
+		# The firewall lets in TCP alone (section 4), so nothing is offered over UDP.
+		protocols h1 h2
+		# Reject HTTP requests whose Host header does not match the TLS SNI.
+		strict_sni_host on
+		# Bound slow headers and slow bodies; leave write unset so SSE streams stay open.
+		timeouts {
+			read_header 15s
+			read_body 60s
+			idle 120s
+		}
+	}
+	# An address can hold the token of a sign-in link or of an opt-out link, and a header a session.
+	log default {
+		output stderr
+		format filter {
+			request>uri delete
+			request>headers delete
+			resp_headers delete
+			wrap json
+		}
+	}
+}
+
+import web/web.caddy
+
+# How a name gets its certificate. `acme` is Caddy's own way, for a name that the internet reaches. The admin names have
+# one of the two others: `cloudflare` proves them through the DNS, and `internal` signs them with an authority of this
+# server, whose root is installed on the owner's machines.
+(certificate_acme) {
+}
+(certificate_internal) {
+	tls internal
+}
+(certificate_cloudflare) {
+	tls {
+		dns cloudflare {file./run/secrets/dns_token}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+}
+(on_demand_acme) {
+	tls {
+		on_demand
+	}
+}
+(on_demand_internal) {
+	tls internal {
+		on_demand
+	}
+}
+(on_demand_cloudflare) {
+	tls {
+		on_demand
+	}
+}
+
+# For the answers that Caddy gives itself. The API sets its own, and web.caddy those of the apps.
+(plain_headers) {
+	header {
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cache-Control "no-store"
+	}
+	header -Server
+}
+
+# The outside checker asks each public name (section 9). An app is files, so it is healthy when it answers.
+(files_health) {
+	handle /healthz {
+		import plain_headers
+		respond "ok"
+	}
+}
+
+# An answer that is a stream, such as the events or a live view, goes on as it comes: Caddy sees it by its type.
+(to) {
+	reverse_proxy {args[0]}:8080 {
+		header_down -Server
+		transport http {
+			dial_timeout 5s
+			keepalive 60s
+		}
+	}
+}
+
+# While a program is being replaced (section 6) a caller is told so, and never by Caddy's own empty page.
+(faults) {
+	handle_errors {
+		import plain_headers
+		header Content-Type "application/json; charset=utf-8"
+		header Retry-After "5"
+		respond `{"error":"unavailable"}` {err.status_code}
+	}
+}
+
+# --------------------------------------------------------------------------------------------- the public side
+
+{$APP_NAME}:8443 {
+	import certificate_{$PUBLIC_CERTIFICATES:acme}
+	import files_health
+	import web_app /srv/app {$API_HOST} {$FILES_HOST}
+}
+
+{$API_NAME}:8443 {
+	import certificate_{$PUBLIC_CERTIFICATES:acme}
+	import faults
+	encode zstd gzip
+	request_body {
+		max_size 2MiB
+	}
+	# The broker dials inside the network `browse`, a runner has a name of its own, and Caddy asks `/edge/host` directly.
+	@machines path /broker /broker/* /runner /runner/* /edge /edge/*
+	handle @machines {
+		import plain_headers
+		respond 404
+	}
+	handle {
+		import to api
+	}
+}
+
+{$RUNNER_NAME}:8443 {
+	import certificate_{$PUBLIC_CERTIFICATES:acme}
+	import faults
+	request_body {
+		max_size 64KiB
+	}
+	@runner path /runner /healthz /readyz
+	handle @runner {
+		import to api
+	}
+	handle {
+		import plain_headers
+		respond 404
+	}
+}
+
+# Customer opt-out and short-link hosts (14 section 7, 15 section 9.2, 25 section 4).
+# Caddy asks api:8080/edge/host before taking a certificate for any name not listed above;
+# admin names are dropped by entry.sh's TLS policy before the handshake completes.
+:8443 {
+	import on_demand_{$PUBLIC_CERTIFICATES:acme}
+	import faults
+	request_body {
+		max_size 64KiB
+	}
+	@not_customer {
+		not path /u/* /l/*
+		not path_regexp ^/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$
+	}
+	abort @not_customer
+	@reserved_root path /mcp /broker /runner /healthz /readyz /version
+	abort @reserved_root
+	@short_link path_regexp short ^/([A-Za-z0-9][A-Za-z0-9_-]{1,63})$
+	handle @short_link {
+		rewrite * /l/{re.short.1}
+		import to api
+	}
+	handle {
+		import to api
+	}
+}
+
+http://{$APP_NAME}:8080, http://{$API_NAME}:8080, http://{$RUNNER_NAME}:8080 {
+	header -Server
+	redir https://{host}{$PUBLIC_PORT}{uri} permanent
+}
+:8080 {
+	abort
+}
+
+# --------------------------------------------------------------------------------------------- the private side
+
+# The second lock: a caller has to be in the private network, even if a firewall lets another one through.
+(private_only) {
+	@outside not remote_ip {$PRIVATE_NETWORK}
+	abort @outside
+}
+
+{$ADMIN_NAME}:9443 {
+	import certificate_{$ADMIN_CERTIFICATES:internal}
+	import private_only
+	import files_health
+	import web_app /srv/admin {$ADMIN_API_HOST} {$FILES_HOST}
+}
+
+{$ADMIN_API_NAME}:9443 {
+	import certificate_{$ADMIN_CERTIFICATES:internal}
+	import private_only
+	import faults
+	encode zstd gzip
+	request_body {
+		max_size 2MiB
+	}
+	handle {
+		import to admin-api
+	}
+}
+
+:9443 {
+	abort
+}
+
+# The dashboards (section 9), on port 3000 of the admin name.
+{$ADMIN_NAME}:9300 {
+	import certificate_{$ADMIN_CERTIFICATES:internal}
+	import private_only
+	import faults
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	reverse_proxy grafana:3000
+}
+
+http://:9080 {
+	import private_only
+	header -Server
+	@admin host {$ADMIN_NAME} {$ADMIN_API_NAME}
+	handle @admin {
+		redir https://{host}{$PRIVATE_PORT}{uri} permanent
+	}
+	handle {
+		abort
+	}
+}
+
+# ------------------------------------------------------------------------------------ for the container itself
+
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond /healthz 200
+	handle /version {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"release":"{$RELEASE}"}` 200
+	}
+}

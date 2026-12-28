@@ -1,0 +1,36 @@
+{
+  "key": "desk.warning_copy",
+  "kind": "tactic",
+  "title": "Explain the Windows warning beside the download button",
+  "summary": "Outside the Store, tell people beside the button that Windows may warn them, why, and what the publisher's name should be. An expected prompt is not a reason to stop.",
+  "statement": "Beside the Windows button stands a short text: Windows may show a notice because the file is new, this is the name of the publisher it must show, and this is how to go on. It is true at the time of the release and is removed when the prompt no longer appears. Microsoft itself advises makers to tell early users about it. The text never tells anyone to switch a protection off.",
+  "works_when": "The build is signed, so that the publisher's name in the prompt can be checked against the page.",
+  "fails_when": "The build is unsigned and the text asks people to trust it anyway, or the text stays after the reputation is there and plants a doubt.",
+  "surface": "search",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": ["windows", "direct_download"],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "A visitor on Windows reads the text before the prompt appears.",
+  "mechanism_check": "The page is read back and holds the text and the publisher's name as the signature has it. The share of Windows downloads that reach a first run is compared over 28 days.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"There is no exact threshold, but it can take several weeks and hundreds of clean installs from a wide audience.\""
+    }
+  ]
+}

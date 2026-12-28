@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A paid link is allowed when it says that it is paid",
+  "summary": "Sponsored links break no policy as long as they carry `rel=\"sponsored\"` or `rel=\"nofollow\"`. They bring visitors and no ranking.",
+  "statement": "Google allows advertising and sponsorship. Such a link has to carry `sponsored` or `nofollow`, and a link that a user left should carry `ugc`. A marked link passes no ranking on purpose, so a sponsorship is worth its visitors and its mentions, and nothing else.",
+  "works_when": "The mark is agreed before the money is paid, and the visits are counted with a tagged link.",
+  "fails_when": "The seller promises rankings, or removes the mark for a higher price.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The link carries its mark.",
+  "mechanism_check": "The live page has the attribute on the link.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "It's not a violation of our policies to have such links as long as they are qualified"
+    }
+  ]
+}

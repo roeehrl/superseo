@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A brand whose own site is among the sources is named about half of the time",
+  "summary": "Without its own site among the sources a brand was named in about 3% of answers, with it in 49% to 58%. The study shows a connection and no cause.",
+  "statement": "In 34,960 observations of open questions, a brand was mentioned in 2.8% of cases with GPT and 3.8% with Gemini when its site was not cited and its name not searched. When its own site was cited, it was 49.0% and 58.4%. So a product's own pages on its category deserve as much care as mentions elsewhere.",
+  "works_when": "The site has a page that answers the open question itself, such as how to choose a tool of this kind.",
+  "fails_when": "The numbers are taken for a promise. They rest on one author, one vendor's data and observation alone.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2609.23162",
+      "publisher": "arXiv 2609.23162",
+      "source_kind": "measured",
+      "source_date": "2026-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "predictive and observational, not a causal description"
+    }
+  ]
+}

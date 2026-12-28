@@ -1,0 +1,60 @@
+# The web build of one app, as static files. Chapter 24 section 3, chapter 25 sections 1 and 4.
+#
+#   import web/web.caddy
+#   superseo.example.com {
+#       import web_app /srv/app api.superseo.example.com <account>.r2.cloudflarestorage.com
+#   }
+#
+# The arguments: the folder of the build, the host of the API that this app calls, and the host of the file
+# store. WEBPUSH_PUBLIC_KEY in the environment of Caddy is the public half of the key that the worker signs a push
+# for a browser with, the same as the servers have. Without it no browser can turn its notices on. CANCEL_URL is where a
+# customer cancels a purchase, at the payment provider: the sign-in page links to it, also while the API is away. Empty:
+# nothing is sold, and there is no link.
+# The end-to-end tests read the headers from this file and fail on whatever a page of theirs is refused.
+(web_app) {
+	root * {args[0]}
+	encode zstd gzip
+
+	header {
+		# No script and no image from elsewhere, and no script that is written inline. The page writes its styles
+		# into an element while it runs, and draws its icons from data: addresses. A socket needs its own entry:
+		# https: does not cover wss:.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://{args[2]} data:; connect-src 'self' https://{args[1]} wss://{args[1]} https://{args[2]}; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()"
+	}
+	# By itself: in the block above it would put the whole block off to the end, and an answer 404 would have none.
+	header -Server
+
+	# One build serves every installation: this tells it where its API is, the key of its push, where a purchase is
+	# cancelled, and which release is running.
+	handle /config.json {
+		header Content-Type "application/json; charset=utf-8"
+		header Cache-Control "no-store"
+		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}","cancel_url":"{$CANCEL_URL}","release":"{$RELEASE:development}"}`
+	}
+
+	# The name of a built file has a hash of what is in it. One that is missing is missing: with the page in its
+	# place, a script would fail in a way nobody reads.
+	handle /_expo/static/* {
+		@built file
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	@fixed path /_expo/* /assets/* /fonts/* /sw.js
+	handle @fixed {
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# Every other address is a page of the app.
+	handle {
+		try_files {path} /index.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+}

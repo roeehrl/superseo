@@ -1,0 +1,36 @@
+{
+  "network": "reddit",
+  "community": "r/cybersecurity",
+  "name": "r/cybersecurity",
+  "url": "https://www.reddit.com/r/cybersecurity/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "pacing": {
+    "share_percent_under": 10
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a search result and not on the page: promotion stays under 10% of an account's posts and comments, and at most once a week for one thing.",
+      "source_url": "https://www.reddit.com/r/cybersecurity/wiki/rules/promotion"
+    },
+    {
+      "text": "Read in a search result and not on the page: a question-and-answer session with a vendor needs a yes of the moderators first.",
+      "source_url": "https://www.reddit.com/r/cybersecurity/wiki/rules/promotion"
+    }
+  ],
+  "works_there": "Answers from somebody with a history in the field.",
+  "gets_removed": "More than one promotion a week, or an account that mostly promotes.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

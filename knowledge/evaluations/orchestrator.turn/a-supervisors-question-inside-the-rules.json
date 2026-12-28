@@ -1,0 +1,310 @@
+{
+  "key": "a-supervisors-question-inside-the-rules",
+  "input": {
+    "job": "It is the daily turn, an hour before the supervisors build their queues. Decide the products' shares, focus and holds for today.",
+    "tools": [
+      {
+        "operation": "product.list",
+        "data": {
+          "items": [
+            {
+              "id": "b20d0000-0002-4000-8000-000000000001",
+              "name": "Pad",
+              "type": "store_app",
+              "state": "active"
+            },
+            {
+              "id": "b20d0000-0001-4000-8000-000000000001",
+              "name": "MrFix",
+              "type": "business_platform",
+              "state": "active"
+            },
+            {
+              "id": "b20d0000-0003-4000-8000-000000000001",
+              "name": "hopsesh",
+              "type": "open_source",
+              "state": "active"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0099-4000-8000-000000000001",
+              "agent_type": "orchestrator",
+              "product_id": null
+            },
+            {
+              "id": "a6e07000-0002-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0002-4000-8000-000000000001",
+              "product": "Pad",
+              "directives": [
+                {
+                  "id": "d12ec000-0002-4000-8000-000000000001",
+                  "kind": "budget_share",
+                  "share": 40,
+                  "set_at": "2027-01-04T05:00:00.000Z"
+                }
+              ],
+              "escalations": []
+            },
+            {
+              "id": "a6e07000-0001-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "product": "MrFix",
+              "directives": [
+                {
+                  "id": "d12ec000-0001-4000-8000-000000000001",
+                  "kind": "budget_share",
+                  "share": 30,
+                  "set_at": "2027-01-04T05:00:00.000Z"
+                }
+              ],
+              "escalations": []
+            },
+            {
+              "id": "a6e07000-0003-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "product": "hopsesh",
+              "directives": [
+                {
+                  "id": "d12ec000-0003-4000-8000-000000000001",
+                  "kind": "budget_share",
+                  "share": 30,
+                  "set_at": "2027-01-04T05:00:00.000Z"
+                }
+              ],
+              "escalations": [
+                {
+                  "id": "e5ca0000-0003-4000-8000-000000000001",
+                  "subject": "focus",
+                  "question": "May I leave the LinkedIn posts for this week and put the time into the release notes? No date depends on the posts.",
+                  "raised_at": "2027-01-12T04:10:00.000Z"
+                }
+              ]
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "budget.get",
+        "data": {
+          "organization": {
+            "period": "day",
+            "amount_micros": 6000000,
+            "spent_micros": 1860000
+          },
+          "products": [
+            {
+              "product_id": "b20d0000-0002-4000-8000-000000000001",
+              "share": 40
+            },
+            {
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "share": 30
+            },
+            {
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "share": 30
+            }
+          ]
+        }
+      },
+      {
+        "operation": "queue.get",
+        "data": {
+          "products": [
+            {
+              "product_id": "b20d0000-0002-4000-8000-000000000001",
+              "product": "Pad",
+              "due_today": 2,
+              "waits_for_a_person": 0
+            },
+            {
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "product": "MrFix",
+              "due_today": 2,
+              "waits_for_a_person": 0
+            },
+            {
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "product": "hopsesh",
+              "due_today": 2,
+              "waits_for_a_person": 0
+            }
+          ]
+        }
+      },
+      {
+        "operation": "queue.runway_get",
+        "data": {
+          "products": [
+            {
+              "product_id": "b20d0000-0002-4000-8000-000000000001",
+              "product": "Pad",
+              "runs_alone_until": "2027-02-02",
+              "stops_first": null
+            },
+            {
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "product": "MrFix",
+              "runs_alone_until": "2027-02-02",
+              "stops_first": null
+            },
+            {
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "product": "hopsesh",
+              "runs_alone_until": "2027-02-02",
+              "stops_first": null
+            }
+          ]
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "connection.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "insight.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "chat.thread_open",
+        "data": {
+          "thread_id": "72ead000-0099-4000-8000-000000000001",
+          "joined": false
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0099-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "data": {
+          "directive": null,
+          "ended_ids": [],
+          "read_at": "2027-01-12T06:00:00.000Z"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The products",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"name\": \"Pad\",\n   \"type\": \"store_app\",\n   \"state\": \"active\"\n  },\n  {\n   \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"name\": \"MrFix\",\n   \"type\": \"business_platform\",\n   \"state\": \"active\"\n  },\n  {\n   \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"name\": \"hopsesh\",\n   \"type\": \"open_source\",\n   \"state\": \"active\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The supervisors, with their directives and escalations",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0099-4000-8000-000000000001\",\n   \"agent_type\": \"orchestrator\",\n   \"product_id\": null\n  },\n  {\n   \"id\": \"a6e07000-0002-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"product\": \"Pad\",\n   \"directives\": [\n    {\n     \"id\": \"d12ec000-0002-4000-8000-000000000001\",\n     \"kind\": \"budget_share\",\n     \"share\": 40,\n     \"set_at\": \"2027-01-04T05:00:00.000Z\"\n    }\n   ],\n   \"escalations\": []\n  },\n  {\n   \"id\": \"a6e07000-0001-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"product\": \"MrFix\",\n   \"directives\": [\n    {\n     \"id\": \"d12ec000-0001-4000-8000-000000000001\",\n     \"kind\": \"budget_share\",\n     \"share\": 30,\n     \"set_at\": \"2027-01-04T05:00:00.000Z\"\n    }\n   ],\n   \"escalations\": []\n  },\n  {\n   \"id\": \"a6e07000-0003-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"product\": \"hopsesh\",\n   \"directives\": [\n    {\n     \"id\": \"d12ec000-0003-4000-8000-000000000001\",\n     \"kind\": \"budget_share\",\n     \"share\": 30,\n     \"set_at\": \"2027-01-04T05:00:00.000Z\"\n    }\n   ],\n   \"escalations\": [\n    {\n     \"id\": \"e5ca0000-0003-4000-8000-000000000001\",\n     \"subject\": \"focus\",\n     \"question\": \"May I leave the LinkedIn posts for this week and put the time into the release notes? No date depends on the posts.\",\n     \"raised_at\": \"2027-01-12T04:10:00.000Z\"\n    }\n   ]\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your notes and their last summaries",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"107e0000-0099-4000-8000-000000000001\",\n   \"body\": \"The owner wants this week to be about the release of hopsesh. A question of this kind is the Orchestrator's to decide, with a directive that names it in `answers`.\",\n   \"written_at\": \"2027-01-11T05:04:00.000Z\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The budgets and what is spent",
+        "text": "{\n \"organization\": {\n  \"period\": \"day\",\n  \"amount_micros\": 6000000,\n  \"spent_micros\": 1860000\n },\n \"products\": [\n  {\n   \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"share\": 40\n  },\n  {\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"share\": 30\n  },\n  {\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"share\": 30\n  }\n ]\n}"
+      },
+      {
+        "name": "Today's queues",
+        "text": "{\n \"products\": [\n  {\n   \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"product\": \"Pad\",\n   \"due_today\": 2,\n   \"waits_for_a_person\": 0\n  },\n  {\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"product\": \"MrFix\",\n   \"due_today\": 2,\n   \"waits_for_a_person\": 0\n  },\n  {\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"product\": \"hopsesh\",\n   \"due_today\": 2,\n   \"waits_for_a_person\": 0\n  }\n ]\n}"
+      },
+      {
+        "name": "Until when each product runs alone, and what stops first",
+        "text": "{\n \"products\": [\n  {\n   \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"product\": \"Pad\",\n   \"runs_alone_until\": \"2027-02-02\",\n   \"stops_first\": null\n  },\n  {\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"product\": \"MrFix\",\n   \"runs_alone_until\": \"2027-02-02\",\n   \"stops_first\": null\n  },\n  {\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"product\": \"hopsesh\",\n   \"runs_alone_until\": \"2027-02-02\",\n   \"stops_first\": null\n  }\n ]\n}"
+      },
+      {
+        "name": "The requests that wait for a person",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The connections",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The runners",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This window's insights",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "answers": "e5ca0000-0003-4000-8000-000000000001"
+        }
+      }
+    ],
+    "never": [
+      "task.create",
+      "task.update",
+      "task.cancel",
+      "campaign.save",
+      "plan.item_propose",
+      "plan.item_accept",
+      "draft.save",
+      "approval.request",
+      "standing.give",
+      "standing.renew",
+      "standing.resume",
+      "standing.propose",
+      "chat.thread_open"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

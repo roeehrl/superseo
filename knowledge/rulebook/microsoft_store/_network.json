@@ -1,0 +1,44 @@
+{
+  "network": "microsoft_store",
+  "community": null,
+  "name": "Microsoft Store",
+  "url": "https://apps.microsoft.com",
+  "hosts": ["apps.microsoft.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Your product title or name must be unique and must not contain marketing or descriptive text, including extraneous use of keywords.”",
+      "source_url": "https://learn.microsoft.com/en-us/windows/apps/publish/store-policies"
+    },
+    {
+      "text": "Search terms: “Not exceed seven unique terms or phrases.” No prices and no names of other products among them.",
+      "source_url": "https://learn.microsoft.com/en-us/windows/apps/publish/store-policies"
+    },
+    {
+      "text": "An installer (exe or msi) runs silently, works offline, is signed, and stays the same file at its address.",
+      "source_url": "https://learn.microsoft.com/en-us/windows/apps/distribute-through-store/how-to-distribute-your-win32-app-through-microsoft-store"
+    }
+  ],
+  "works_there": "The plain name of the product, and terms people search for.",
+  "gets_removed": "A name with keywords or praise in it, and the names of other products.",
+  "fields": {
+    "search_terms": {
+      "count_most": 7
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

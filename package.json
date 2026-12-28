@@ -1,0 +1,24 @@
+{
+  "name": "superseo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p scripts && turbo run typecheck",
+    "test": "turbo run test --concurrency=2 --continue",
+    "lint": "biome check . && node scripts/check-conventions.ts && node scripts/check-environment.ts && node infra/metrics/check.ts",
+    "format": "biome check --write",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @superseo/db codegen:check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "nimerpay-sdk": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

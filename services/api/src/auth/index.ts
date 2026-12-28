@@ -1,0 +1,27 @@
+/** What the operations, the worker and the notifier use of sign-in, of access and of the platform's mail. */
+export { endAccessOfMember, endAccessOfStaff } from './access.ts';
+export { invitationPath, linkPath, phoneReturn, signInPath } from './addresses.ts';
+export {
+  type AcceptContext,
+  acceptInvitation,
+  cancelInvitation,
+  createInvitation,
+  type InvitationSeen,
+  invitationOf,
+  type MailParts,
+  type OpenInvitation,
+  openInvitations,
+  resendInvitation,
+  sendInvitation,
+  sendStaffInvitation,
+} from './invitations.ts';
+export { createBrevoMailer } from './mail/brevo.ts';
+export { isWorthRetry, type Mail, type Mailer, MailFailed, type MailKind } from './mail/mailer.ts';
+export { endsMailTo, type MailFailure, mailFailures } from './mail/report.ts';
+export { endSession, type ListedSession, listSessions } from './sessions.ts';
+export {
+  enableViewAsWriting,
+  noteViewAsScreen,
+  startViewAs,
+  type ViewAsSession,
+} from './view-as.ts';

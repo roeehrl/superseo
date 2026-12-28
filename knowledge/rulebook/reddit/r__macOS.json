@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/macOS",
+  "name": "r/macOS",
+  "url": "https://www.reddit.com/r/macOS/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": null,
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "There is no general permission for self-promotion.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    }
+  ],
+  "works_there": "An answer to a question about macOS.",
+  "gets_removed": "A post that announces an app.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

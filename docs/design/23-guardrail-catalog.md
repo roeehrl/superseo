@@ -356,7 +356,9 @@ through, what it never lets through, and how it stops itself. The states are in
 | Who can change it | Any member and any agent may make it stricter, pause it or end it. Only a person gives, renews or resumes it. Nobody widens it: a wider scope has another fingerprint and is a new standing approval, which a person gives |
 
 **When an item leaves by itself.** The release step of the pipeline checks six conditions by
-code, in this order, each time a `person` line is called. All six must hold.
+code in the order **1 → 6 → 5 → 2 → 3 → 4** (so coding-agent text, breakpoints and pauses
+return before check, second-reader or budget evaluation and never mutate `miss_streak` or trip
+`sent_back`/`budget`), each time a `person` line is called. All six must hold.
 
 | # | Condition | When it does not hold | What the request says (`waits_because`) |
 |---|---|---|---|
@@ -397,7 +399,7 @@ and no job can, and it is never resumed by default.
 
 | | |
 |---|---|
-| Where it is enforced | **The registry:** `standing.give`, `standing.decline`, `standing.renew` and `standing.resume` are `agents: never`. **The release step:** the six conditions, by code. No handler of a `person` line runs before it. **`standing.tighten`:** it refuses any value that would be looser. **The trips:** a job on each of the eight events, in the transaction that records the event where the platform records it itself. **The sender:** as for every approved row, and it also reads that the standing approval is still `active` |
+| Where it is enforced | **The registry:** `standing.give`, `standing.decline`, `standing.renew` and `standing.resume` are `agents: never`. **The release step:** the six conditions, by code. No handler of a `person` line runs before it. **`standing.tighten`:** it refuses any value that would be looser. **The trips:** a job on each of the eight events, in the transaction that records the event where the platform records it itself. **The sender:** as for every approved row, and it also checks that the standing approval is still `active` (except a sequence wave already underway with `sends_done > 0`, which goes on under its own row per [21-state-machines.md](21-state-machines.md) §12) |
 | What a person sees | `StandingApprovals`: each one with its scope in one sentence, its caps, what left under it, what is spent and when it ends. One that paused itself is in red, with the trip, the item behind it and Resume. `Main` and the digest: what went out by itself. `WeeklyReview`: every item that left, with three opened for a closer look. On a request that waits though a standing approval exists: why this one waits |
 | Override | None of the six conditions can be switched off or accepted away. A person who wants an item out despite a flag approves that item. An admin cannot raise the 90 days, nor a cap above the place's pacing |
 | What it never overrides | A check, a cap, pacing, the mailbox ramp and its self-pauses, the do-not-contact list, a text tier, the rulebook, a budget, a pause or a kill switch (28 §9). "Pause all outbound work" and `kill.outbound` stop standing releases too |
@@ -501,7 +503,7 @@ approvals still go to the person. The detail is **Proposed**
 | What is kept | Nothing of the message: it is not stored, not shown to any agent and not used for anything else. The access log gets the row "a sign-in code was read by rule from <sender>". The event `browser.code_entered` names the account, the site, the source and the time, and never the code | The rule, the broker, the access log |
 | Who can see a code or the secret | Nobody. No agent, no screen, no admin, no log, no trace. The frames of the fill are dropped from the recording, like any vault fill. The Operator sees that a code step was passed. The sentence "the Operator never reads a code" stays true: the broker types, the Operator does not see | The broker. The value never enters a model's context or the page's scripts |
 | What stays a hand-off | A code sent by SMS, a CAPTCHA, a device approval, a passkey prompt. And any code when the source is `none`, or when the organization's admin turned platform sign-in off | The broker |
-| When a code fails | A refused or late code is tried once more with a fresh code. Then the step is a hand-off. A new challenge that the account did not have before trips the standing approvals of that account (`account_warning`, §12.1) | The broker |
+| When a code fails | A refused code is never retried from the same source; when `code_source` is `both`, the untried second source is tried once. Then the step is a hand-off. A new challenge that the account did not have before trips the standing approvals of that account (`account_warning`, §12.1) | The broker |
 | Keeping a session alive | A short visit before a sign-in would lapse, so that sites ask less often. It is a read inside the account's allow-list, under the account's lock, with no write | The broker |
 
 | | |
@@ -568,7 +570,7 @@ Breakpoints are a closed list, stored in `org_settings.breakpoints` (**new field
 | `pull_request` | Before any pull request is opened |
 | `browser_write` | Before any browser write, also outside a signed-in scope |
 | `paid_collection` | Before any paid collection, whatever the budget says |
-| `spend_over` | Before a run whose budget is over an amount the admin sets |
+| `spend_over` | Before an agent run or paid collection whose budget is over an amount the admin sets (not standing releases) |
 
 | | |
 |---|---|
@@ -630,7 +632,7 @@ The guardrail is the list of what may be taken by default, and it is closed.
 | What a person sees | `Control`: each budget as a bar, the cost ledger by agent type, provider and tier, and what was not prepared today. `Main`: "The day's budget is spent. 3 drafts were not prepared." A run reads "stopped at its budget". A budget that will run out is counted in the date of each stream it pays for, and so in "Runs alone until". It is named as the first stop when it is the earliest (28 §6) |
 | Override | An organization's admin sets budgets with `budget.set`, which needs `confirm`, inside the plan's limits. No agent can raise its own budget. The platform's own spending, such as evaluations and shadow runs, is never charged to an organization |
 | When a price is missing | A model with no price row cannot be put on a route, so no call is ever made at an unknown cost |
-| How it is tested | A run whose next call does not fit ends as `stopped_budget` with a partial result, and makes no call. With the day's budget spent, a reply is still sorted and a person's text is still reviewed, and nothing leaves under a standing approval until the next day. A standing approval whose `spent_cents` reaches `budget_cents` is `paused` with the trip `budget`. A paid collector without `confirm` does nothing. A child run cannot be given more than its parent has left. The ledger computed again from stored tokens equals the ledger |
+| How it is tested | A run whose next call does not fit ends as `stopped_budget` with a partial result, and makes no call. With the day's budget spent, a reply is still sorted and a person's text is still reviewed, and nothing leaves under a standing approval until the next day. A standing approval whose `spent_cents` reaches `budget_cents` is `paused` with the trip `budget`. A paid collector without `confirm` does nothing. A child run cannot be given more than its parent has left (except subagents whose type budget exceeds the parent turn's budget, bounded by org/product/campaign/agent budgets, per [22-agent-specs.md](22-agent-specs.md) §1.6). The ledger computed again from stored tokens equals the ledger |
 
 ## 17. Email: pacing and caps
 
@@ -718,7 +720,7 @@ than the person, and in these ways it is trusted less.
 |---|---|---|
 | Level | Read only, Operate or Administer, chosen by the person at approval. The lower of the level and the person's role today applies (D40). Administer lasts 8 hours | The pipeline, on every call |
 | One organization | A login is bound to the organization picked on the approval page (D41). No tool takes an organization | The token |
-| Out of reach | Every `never` line of chapter 20 §6: credentials, tokens, logins, runners, members and roles, typing in a hand-off, giving an approval or sending one back (D34), giving, declining, renewing or resuming a standing approval (D59), letting the platform post as the person on a by-hand site (D60), setting where an account's sign-in codes come from (D62), and, proposed, resuming a mailbox and lifting a do-not-contact entry. 30 lines of the main registry in all | The pipeline refuses the line for any caller that is not a person on a first-party session |
+| Out of reach | Every `never` line of chapter 20 §6: credentials, tokens, logins, runners, members and roles, typing in a hand-off, giving an approval or sending one back (D34), giving, declining, renewing or resuming a standing approval (D59), letting the platform post as the person on a by-hand site (D60), setting where an account's sign-in codes come from (D62), overruling AI answer verdicts (`sample.verdict_set`), and resuming a mailbox or lifting a do-not-contact entry (D63). 31 lines of the main registry in all | The pipeline refuses the line for any caller that is not a person on a first-party session |
 | `confirm` | A `DANGER` line does nothing without `confirm: true`. The server's instructions say to tell the person first and never to answer yes for them. `confirm` is a guard against a slip. It is not consent (D33) | The pipeline |
 | `person` | Answered `pending_approval`, or `released` with `released_under` when the item is inside an active standing approval and its text is the platform's or a member's. The agent can read the state, wait, withdraw its own request, or stop a released item that has not left. It cannot approve | §12, §12.1 |
 | Its own text | Text that a coding agent supplied never leaves under a standing approval. A draft version whose author is a coding agent always becomes a request for a person, whoever asks for its release (D59). The author is what the pipeline recorded when the version was saved, never a field the caller sends | The release step, condition 6 |

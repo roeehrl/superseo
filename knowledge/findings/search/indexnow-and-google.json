@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "IndexNow reaches Bing and others, not Google",
+  "summary": "One message tells Bing, Yandex, Naver, Seznam, Yep and Amazon that a page changed. Google does not take part, and a message is no promise of being indexed.",
+  "statement": "A message to one engine that takes part in IndexNow is shared with all of them: Amazon, Bing, Naver, Seznam.cz, Yandex and Yep. Google is not on the list. The answer 200 means only that the address was received. An address is sent again after a meaningful change and not before.",
+  "works_when": "It is sent by the program that publishes, for pages that were added, changed or removed.",
+  "fails_when": "The whole site is sent every day, which ends in \"too many requests\", or the message is counted as a page that is indexed.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Bing knows that the page changed.",
+  "mechanism_check": "The message was answered with 200 or 202, and Bing shows the new version of the page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.indexnow.org/documentation",
+      "publisher": "IndexNow",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://www.indexnow.org/faq",
+      "publisher": "IndexNow",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "shared across all IndexNow-enabled search engines"
+    }
+  ]
+}

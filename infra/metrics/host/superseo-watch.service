@@ -1,0 +1,22 @@
+# Chapter 25 section 9: what only the server can see, as numbers for the metrics store.
+[Unit]
+Description=SuperSEO: the containers, the certificates and the alarms in the logs
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/superseo-watch --env @INFRA@/.env --shapes @INFRA@/logs/shapes.json
+TimeoutStartSec=120
+MemoryMax=200M
+Nice=5
+StateDirectory=superseo
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

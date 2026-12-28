@@ -1,0 +1,39 @@
+{
+  "key": "desk.editors",
+  "kind": "tactic",
+  "title": "Pitch editors one at a time, in the format each asks for",
+  "summary": "Write to one editor at a time and follow the format that the outlet publishes. Include a press kit and a reviewer licence, and answer in person.",
+  "statement": "Before a pitch, read the outlet's own page on how to pitch. One Mac publication prints its format: a plain subject line, the problem first, how the app differs from the obvious others, a block of facts, one screenshot, a licence for the reviewer. It ignores press releases and says that pitches written by AI \"often don't do it very well\". So the platform gathers the facts, and the person writes the email in their own words and answers the replies.",
+  "works_when": "The app solves a problem that the outlet's readers have, and there is a release worth a story.",
+  "fails_when": "The pitch reads as sent to a list, or claims to be cheaper as its only point.",
+  "surface": "outreach",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "api",
+  "text_tier": "assisted_draft",
+  "mechanism": "The email is delivered and the editor answers.",
+  "mechanism_check": "No bounce, and a reply by a person within 14 days of the last step.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [
+    "The press page exists (`base.press`).",
+    "By hand where the outlet's entry in the rulebook says so."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://tidbits.com/2026/07/23/how-to-pitch-apps-to-tidbits-in-the-ai-era/",
+      "publisher": "TidBITS",
+      "source_kind": "documented",
+      "source_date": "2026-07-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"often don't do it very well\""
+    }
+  ]
+}

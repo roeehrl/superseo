@@ -1,0 +1,36 @@
+{
+  "key": "desk.page",
+  "kind": "tactic",
+  "title": "Give the download page one main button and state the limits first",
+  "summary": "Detect the visitor's system and show one main button for it. Say before the download what else is needed, such as pairing with another device or a beta's limits.",
+  "statement": "The page finds out the visitor's system and shows one large button for it, with the other systems in reach below. Before the button it says what the download needs: the versions of the system, a second device to pair with, what the beta cannot do yet. A visitor on an unsupported system is told so and given a way on.",
+  "works_when": "The product runs on more than one system, or needs something that people learn only after the install.",
+  "fails_when": "The detection is wrong and hides the other builds, or the page names every edition with equal weight. No test data was found for this: it is common practice and the stores' own advice on first use.",
+  "surface": "search",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": ["direct_download"],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "A visitor gets the right build with one click and knows what it needs.",
+  "mechanism_check": "The page is read back as each system and offers its build. The share of visits that download, and of downloads that reach a first run, are compared over 28 days.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://itch.io/post/735146",
+      "publisher": "A post in the itch.io community",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "detect the visitor's OS or offer a manual pick, one prominent primary download button"
+    }
+  ]
+}

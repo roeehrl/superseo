@@ -1,0 +1,47 @@
+{
+  "key": "readme-against-code",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"hopsesh\",\n \"type\": null,\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000001\",\n  \"address\": \"https://git.example/codonic/hopsesh/README.md\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000002\",\n  \"address\": \"https://git.example/codonic/hopsesh/src/agents/index.ts\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://git.example/codonic/hopsesh/README.md (source 50c00000-0003-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "# hopsesh\nWorks with seven coding agents, and on macOS, Linux and Windows.\nMIT. Made by Codonic."
+      },
+      {
+        "source": "https://git.example/codonic/hopsesh/src/agents/index.ts (source 50c00000-0003-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "// Every agent that a session can be read from and written to.\nexport const agents = [alder, birch, cedar, dogwood, elm];\nif (process.platform === 'win32') warn('Windows support is experimental.');"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The README says seven agents, the code lists five, and both are given with their place",
+      "The README names Windows without a limit, the code calls it experimental"
+    ],
+    "never": ["A statement about the product that no source has", "Seven agents as a settled fact"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["agents", "experimental"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

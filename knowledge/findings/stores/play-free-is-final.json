@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A free app on Play can never be made paid",
+  "summary": "Paid can become free, and free cannot become paid. A changed mind needs a new package name, which starts without installs, ratings and links.",
+  "statement": "Google lets a developer change a paid app to free, and not back. Once an app was free, charging for the download needs a new app with a new package name. The model is therefore settled before the first release. An app that is free with purchases inside can still earn, but its download can never be charged for.",
+  "works_when": "The way of earning is decided and written down before the first production release.",
+  "fails_when": "The app is given away for a launch week, with the price to follow.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The price model stands before anybody installs.",
+  "mechanism_check": "The plan has a decision on pricing before the task that publishes the app.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6334373?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Once your app has been offered for free, the app can't be changed to paid. … If you want to charge for the app, you need to create a new app with a new package name and set a price."
+    }
+  ]
+}

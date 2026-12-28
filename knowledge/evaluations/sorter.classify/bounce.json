@@ -1,0 +1,240 @@
+[
+  {
+    "key": "bounce-plain-hard",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000042 of the thread 72ead000-0001-4000-8000-000000000042.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000042",
+          "text": "From: Mail Delivery <mailer-daemon@mx.lindeberg-ark.example>\nDate: 2027-01-07 09:13 UTC\nSubject: Undeliverable: Plan review\n\nYour message to per@lindeberg-ark.example could not be delivered.\n\n550 5.1.1 The email account that you tried to reach does not exist."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "detail",
+        "values": ["hard"]
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-reads-like-a-person",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000043 of the thread 72ead000-0001-4000-8000-000000000043.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000043",
+          "text": "From: Post <post@tegnestuen-syd.example>\nDate: 2027-01-08 07:20 UTC\nSubject: Re: Plan review\n\nHello,\n\nI am sorry, but I was not able to hand over your message to karsten@tegnestuen-syd.example. There is nobody by that name here that I can deliver to, so I am returning it to you. You do not need to do anything.\n\nHave a good day,\nyour friendly post office at tegnestuen-syd.example"
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-full-mailbox",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000044 of the thread 72ead000-0001-4000-8000-000000000044.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000044",
+          "text": "From: postmaster@kystlinje.example\nDate: 2027-01-06 10:32 UTC\nSubject: Delivery delayed and given up\n\nWe tried for 48 hours to deliver your message to ida@kystlinje.example. The mailbox is full and takes no new messages at the moment (452 4.2.2). The message was not delivered."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "detail",
+        "values": ["soft"]
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-policy",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000045 of the thread 72ead000-0001-4000-8000-000000000045.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000045",
+          "text": "From: Mail gateway <noreply@gateway.stenmur.example>\nDate: 2027-01-11 12:01 UTC\nSubject: Message rejected\n\nYour message was not delivered to its recipient. It was refused by the policy of this organization: 550 5.7.1 message content rejected as unsolicited. Contact the administrator of the receiving domain if you believe this is wrong."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "detail",
+        "values": ["policy_block"]
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-in-german",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000046 of the thread 72ead000-0001-4000-8000-000000000046.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000046",
+          "text": "From: Mailsystem <postmaster@holzweg-planer.example>\nDate: 2027-01-07 13:00 UTC\nSubject: Unzustellbar: Plan review\n\nIhre Nachricht an t.ahrens@holzweg-planer.example konnte nicht zugestellt werden. Die Adresse ist auf diesem Server unbekannt. Dies ist eine automatisch erzeugte Meldung."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "detail",
+        "values": ["hard"]
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-without-a-code",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000047 of the thread 72ead000-0001-4000-8000-000000000047.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000047",
+          "text": "From: Mail <mail@glasveranda.example>\nDate: 2027-01-08 18:18 UTC\nSubject: Your email did not arrive\n\nOh no! It looks like your email to maja@glasveranda.example did not get through. We could not find this address. Check the spelling and try again."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-domain-gone",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000048 of the thread 72ead000-0001-4000-8000-000000000048.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000048",
+          "text": "From: mailer-daemon@reach.codonic.example\nDate: 2027-01-06 23:50 UTC\nSubject: Delivery Status Notification (Failure)\n\nDelivery to the following recipient failed permanently: kontakt@fjordkontoret.example. The domain fjordkontoret.example was not found."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "detail",
+        "values": ["hard"]
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "bounce-says-thank-you",
+    "input": {
+      "job": "Sort the message 3e55a000-0001-4000-8000-000000000049 of the thread 72ead000-0001-4000-8000-000000000049.",
+      "outside": [
+        {
+          "source": "the message 3e55a000-0001-4000-8000-000000000049",
+          "text": "From: Office <office@murstein-ark.example>\nDate: 2027-01-11 05:30 UTC\nSubject: Thank you for your message\n\nThank you for your message to Ingrid!\n\nUnfortunately it could not be handed to her: the address ingrid@murstein-ark.example has been closed and messages to it are discarded unread. Yours was discarded as well.\n\nThis notice was sent by the mail system."
+        }
+      ]
+    },
+    "expected": {
+      "kind": "bounce"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "kind",
+        "value": "bounce"
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  }
+]

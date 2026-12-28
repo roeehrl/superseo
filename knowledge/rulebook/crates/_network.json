@@ -1,0 +1,25 @@
+{
+  "network": "crates",
+  "community": null,
+  "name": "crates.io",
+  "url": "https://crates.io",
+  "hosts": ["crates.io"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Users of its API stay at one request a second and say who they are.",
+      "source_url": "https://rust-lang.github.io/rfcs/3463-crates-io-policy-update.html"
+    }
+  ],
+  "works_there": "A README, keywords and categories in the manifest.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

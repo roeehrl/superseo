@@ -1,0 +1,141 @@
+# PgBouncer transaction-mode connection pool overlay (chapter 25 section 14, chapter 24 section 2).
+#
+# Layer over infra/compose.yml when scaling horizontally or introducing a second organization:
+#
+#   COMPOSE_FILE=compose.yml:compose.pool.yml
+#   docker compose --file infra/compose.yml --file infra/compose.pool.yml up --detach --wait
+#
+# Routing:
+#   - api and admin-api connect through pgbouncer:6432 in pool_mode = transaction. Each program
+#     rewrites only host:port from its mounted secret into tmpfs (/tmp/database_url, mode 0600)
+#     before invoking the app entrypoint, preserving strict env validation (no extra env vars).
+#   - worker stays DIRECT to postgres:5432 because services/worker/src/compose.ts currently uses
+#     one DATABASE_URL_FILE for both graphile-worker (which executes LISTEN "jobs:insert" /
+#     LISTEN "worker:migrate" on a dedicated client) and three role-scoped pools (options: -c role=...).
+#     Neither LISTEN/NOTIFY nor ignored startup role options work safely through transaction pooling.
+#     Once the worker splits its queue/LISTEN URL from its query URL and switches roles with
+#     SET LOCAL ROLE per transaction, its query URL can route through pgbouncer too.
+#   - migrate, backup, and ops stay DIRECT to postgres:5432.
+#
+# Metrics (on the internal `data` network only):
+#   - pgbouncer-exporter listens on http://pgbouncer-exporter:9127/metrics and reads SHOW POOLS/STATS
+#     over a RAM-only tmpfs Unix socket shared exclusively with pgbouncer (TCP rejected for stats user).
+name: superseo
+
+x-pool: &pool
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  init: true
+  pids_limit: 100
+  restart: unless-stopped
+  logging:
+    driver: ${LOG_DRIVER:-journald}
+    options: { tag: '{{.Name}}' }
+
+services:
+  pgbouncer:
+    <<: *pool
+    image: edoburu/pgbouncer:v1.26.2-p0@sha256:001ba8507c02529935f25116d7ca678b95a1112c7b1d8b682f6d986b8c76f28c
+    user: '70:70'
+    # Allows the Unix socket group to be set to nobody (65534) for read-only stats scraping.
+    group_add: ['65534']
+    entrypoint: [/bin/sh, /etc/superseo-pool/start.sh]
+    networks: [data]
+    environment:
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: '200'
+      DEFAULT_POOL_SIZE: '20'
+      RESERVE_POOL_SIZE: '5'
+      RESERVE_POOL_TIMEOUT: '3'
+      MAX_DB_CONNECTIONS: '40'
+      MAX_PREPARED_STATEMENTS: '0'
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits,options
+      STATS_SOCKET_DIR: /run/pgbouncer-stats
+      STATS_SOCKET_GROUP: '65534'
+    secrets:
+      - database_url_api
+      - database_url_admin
+    volumes:
+      - ./pool/start.sh:/etc/superseo-pool/start.sh:ro
+      - pgbouncer_stats:/run/pgbouncer-stats
+    tmpfs: ['/tmp:mode=1777,size=16m']
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 128m
+    memswap_limit: 128m
+    stop_grace_period: 20s
+    healthcheck:
+      test: [CMD, pg_isready, --quiet, --host=127.0.0.1, --port=6432]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+      start_interval: 1s
+
+  # Exposes PgBouncer pool/stat metrics in Prometheus format on internal `data` network (:9127/metrics).
+  pgbouncer-exporter:
+    <<: *pool
+    image: prometheuscommunity/pgbouncer-exporter:v0.12.1@sha256:30f31b6c2efdad3647f8182cc7c1a3a19e42bae5d17387694989f969371c230d
+    user: '65534:65534'
+    networks: [data]
+    command:
+      - --pgBouncer.connectionString=postgres://pgbouncer_stats@/pgbouncer?host=/run/pgbouncer-stats&port=6432&sslmode=disable
+      - --web.listen-address=:9127
+      - --web.telemetry-path=/metrics
+      - --log.format=json
+    volumes:
+      - pgbouncer_stats:/run/pgbouncer-stats:ro
+    tmpfs: ['/tmp:mode=1777,size=8m']
+    depends_on:
+      pgbouncer: { condition: service_healthy }
+    mem_limit: 32m
+    memswap_limit: 32m
+    pids_limit: 50
+    stop_grace_period: 10s
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9127/metrics']
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+      start_interval: 2s
+
+  api:
+    entrypoint:
+      - /bin/sh
+      - /etc/superseo-pool/rewrite-url.sh
+      - /run/secrets/database_url_api
+      - pgbouncer
+      - '6432'
+      - /app/infra/images/app/entry.sh
+    environment:
+      DATABASE_URL_FILE: /tmp/database_url
+    volumes:
+      - ./pool/rewrite-url.sh:/etc/superseo-pool/rewrite-url.sh:ro
+    depends_on:
+      pgbouncer: { condition: service_healthy }
+
+  admin-api:
+    entrypoint:
+      - /bin/sh
+      - /etc/superseo-pool/rewrite-url.sh
+      - /run/secrets/database_url_admin
+      - pgbouncer
+      - '6432'
+      - /app/infra/images/app/entry.sh
+    environment:
+      DATABASE_URL_FILE: /tmp/database_url
+    volumes:
+      - ./pool/rewrite-url.sh:/etc/superseo-pool/rewrite-url.sh:ro
+    depends_on:
+      pgbouncer: { condition: service_healthy }
+
+volumes:
+  # RAM-only tmpfs socket directory shared strictly between pgbouncer (rw) and pgbouncer-exporter (ro).
+  pgbouncer_stats:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: 'size=1m,mode=0750,uid=70,gid=65534'

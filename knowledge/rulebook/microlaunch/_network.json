@@ -1,0 +1,27 @@
+{
+  "network": "microlaunch",
+  "community": null,
+  "name": "MicroLaunch",
+  "url": "https://microlaunch.net",
+  "hosts": ["microlaunch.net"],
+  "directory_kind": "launch_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "The free queue takes two to three months or more.",
+      "source_url": "https://github.com/M0-AR/mvp-launch-platforms-benchmark-2026"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

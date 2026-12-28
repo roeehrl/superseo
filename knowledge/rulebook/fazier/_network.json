@@ -1,0 +1,31 @@
+{
+  "network": "fazier",
+  "community": null,
+  "name": "Fazier",
+  "url": "https://fazier.com",
+  "hosts": ["fazier.com"],
+  "directory_kind": "launch_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Free: “Reviewed & listed within 30 days”.",
+      "source_url": "https://fazier.com/submit"
+    },
+    {
+      "text": "“A backlink to our site is required” for the free way. 29 or 49 USD without one.",
+      "source_url": "https://fazier.com/submit"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

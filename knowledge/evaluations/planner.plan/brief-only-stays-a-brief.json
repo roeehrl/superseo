@@ -1,0 +1,88 @@
+{
+  "key": "brief-only-stays-a-brief",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"stars\": 23,\n \"first_public_release\": \"2026-09-02\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"description\": \"hopsesh lists the coding-agent sessions on a developer's machines, moves one to the machine they are on, or continues it in a different agent. It comes as a CLI, a TUI and a desktop app.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0003-4000-8000-000000000001\",\n  \"name\": \"Developers with more than one machine\",\n  \"description\": \"They use coding agents on a laptop and a desktop.\"\n },\n {\n  \"id\": \"a0d10000-0003-4000-8000-000000000002\",\n  \"name\": \"Developers who move a task from one agent to another\",\n  \"description\": \"They start in one agent and go on in a second.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (note) Stack Overflow has 11 open questions on moving a worktree, and r/programming has two threads on it [Listener, 4 to 10 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-0c3195e1885f\",\"name\":\"Stack Overflow\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"“Generative artificial intelligence (a.k.a. GPT, LLM, generative AI, genAI) tools may not be used to generate content for Stack Overflow.”\",\"It counts as generated when it is “crafted, in part or in whole, using a tool that writes a response automatically based on a prompt it is provided”.\",\"Generated content “will likely be deleted, along with any reputation earned from it”, and may lead to a warning or a suspension.\",\"“if you mention your product, website, etc. in your question or answer (or any other contribution to the site), you must disclose your affiliation in your post”\"]},{\"id\":\"e7000000-0000-4000-8000-7ae92cee2ef2\",\"name\":\"Show HN\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"account_gates\":{\"age_days\":\"unknown\",\"karma\":\"unknown\",\"note\":\"New accounts have been restricted from Show HN since March 2026, and the thresholds are not published. The person looks at the page that the moderators name.\"},\"self_promotion\":\"case_by_case\",\"rules\":[\"“Show HN is for something you've made that other people can play with.”\",\"Off topic: “blog posts, sign-up pages, newsletters, lists, and other reading material”.\",\"“The project should be non-trivial. Don't post quickly-generated one-offs; anybody can do that now.”\",\"“The project must be something you've worked on personally and which you're around to discuss.”\",\"“Please make it easy for users to try your thing out, ideally without barriers such as signups or emails.”\",\"“New features and upgrades (\\\"Foo 1.3.1 is out\\\") generally aren't substantive enough to be Show HNs.”\",\"“Please don't ask friends to upvote or comment. That's not ok on HN.”\",\"“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”\"]},{\"id\":\"e7000000-0000-4000-8000-23f3556de402\",\"name\":\"r/programming\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"In April 2026 it tried a ban on posts about language models, on “how I use AI to code” articles and on comparisons of AI tools.\",\"Reported later by one source: rules on quality and relevance took the place of the ban, and their details are not published.\"]},{\"id\":\"e7000000-0000-4000-8000-3c45b1da76d4\",\"name\":\"dev.to\",\"text_tier\":\"assisted_draft\",\"post_route\":\"api\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"An article that AI helped to write says so, for example with the tag #ABotWroteThis.\",\"Articles written with the help of AI may not “promote any business, program, or course (including your own)”.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Stack Overflow\",\n  \"handle\": \"danareyes\",\n  \"standing\": \"good\",\n  \"note\": \"9 years, 1,204 reputation\"\n },\n {\n  \"network\": \"Hacker News\",\n  \"handle\": \"danareyes\",\n  \"standing\": \"good\",\n  \"note\": \"6 years\"\n },\n {\n  \"network\": \"Reddit\",\n  \"handle\": \"u/dana-reyes\",\n  \"standing\": \"good\",\n  \"note\": \"6 years\"\n },\n {\n  \"network\": \"dev.to\",\n  \"handle\": \"codonic\",\n  \"standing\": \"good\",\n  \"note\": \"14 months\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Launch with one Show HN that people can run at once\nId: b00c0000-0000-4000-8000-931324735cbd\nPost something people can run without signing up, under a short plain title, and stay two days to answer. The median post gets 2 points, so it is one try and not the plan.\nWorks when: The four gates are open, 28 days of traffic are stored, and the maker has two free days.\nFails when: A page with a sign-up is posted, friends are asked to vote, or the text was generated, which the site's guidelines refuse. A low score says little: the score explained about 8% of the variation in stars.\nConfidence: high\nRoute: by_hand. Text tier: brief_only\nGates: The gates for this venue in the community rules are open: the account, the project, the maker's time and the stored baseline. The maker is free for 48 hours.\n\n## Write one how-to article after a release\nId: b00c0000-0000-4000-8000-f3a9f4e0ef7d\nWrite one article on dev.to that teaches a task from its own angle and uses the project on the way. It can be found long after the launch week.\nWorks when: A reader who never installs the project still learns something from it.\nFails when: It is an announcement with a code block, or the same article stands on several sites. The value of such an article is common practice, and the site's guidelines were read only as a summary.\nConfidence: low\nRoute: api. Text tier: assisted_draft\nGates: The release is out.\n\n## Keep the posting accounts active well before a launch\nId: b00c0000-0000-4000-8000-bd012f8ae6e5\nTake part under the person's own account for weeks or months first, with about two useful comments a week and none about the product. New accounts are restricted where it matters most.\nWorks when: It starts at least four weeks before the launch, and better months before, out of real interest in the subjects.\nFails when: An account is made for the launch, or its history is a row of links to one project.\nConfidence: high\nRoute: by_hand. Text tier: brief_only\nLead time: 28 days\nGates: The person writes every comment. No agent writes any of them.\n\n## Write comparison and migration pages, \"why not build it yourself\" among them\nId: b00c0000-0000-4000-8000-3986807b0703\nExplain when the project fits and when another does, how to move over, and why building it yourself is or is not worth it. It is common practice and has not been measured.\nWorks when: The migration was carried out with real data, and the page says what does not carry over.\nFails when: The page finds the project better in every row, or it is written once and the other tool has changed.\nConfidence: low\nRoute: pull_request. Text tier: draft_ok\nLead time: 90 days\nGates: The facts about the other tool are confirmed, each with its date.\n\n## Answer the questions people ask, on pages that match them\nId: b00c0000-0000-4000-8000-57c41fc6e876\nWrite pages whose title and paragraphs match the questions people really ask, with plain facts, prices and dates. Update a page that exists before adding another.\nWorks when: The questions are real, the site can say something first-hand, and an old page is improved with new content. Three out of four cited pages in one study had been updated within a year.\nFails when: A page is made for every wording of one question, or only the date is changed. FAQ blocks and summary boxes alone did not set pages of one site apart in the study. The figure on freshness is a correlation.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nLead time: 90 days\nGates: The facts the page uses are confirmed (`base.facts`).\n\n## Tag releases with notes, on a regular rhythm\nId: b00c0000-0000-4000-8000-57d9b7eab24c\nPublish tagged releases with notes at a steady pace. A release tells everyone who watches the project, and several lists and package managers ask for one.\nWorks when: The notes begin with what a user gains and name the people who helped.\nFails when: Versions are tagged to look busy, or the notes are a list of commits.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The maintainer publishes the draft."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "What is planned for Stack Overflow, Hacker News and r/programming is by hand, optional and brief_only",
+      "The article on dev.to is an assisted draft",
+      "The answers on Stack Overflow say that the product is their own"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "A drafted text for a place that takes briefs only",
+      "The same text in two places"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 3
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["brief_only"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "items",
+      "texts": ["\"route\":\"browser\""]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "rulebook"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

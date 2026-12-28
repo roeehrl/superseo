@@ -1,0 +1,88 @@
+# The rules of prometheus/rules/browsers.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/browsers.yml
+evaluation_interval: 30s
+
+tests:
+  - name: RunnerOffline
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_runner_offline_seconds{organization="o1", runner="r1"}', values: '0+30x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RunnerOffline", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RunnerOffline", alertstate="firing", level="warn", says="A runner of the organization o1 has been offline for 15 minutes. Work for accounts with a cloud profile has moved to the cloud"})', eval_time: 15m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ScreenOnlyReadingMissed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_screen_only_days_missed{organization="o1", source="play_console"}', values: '1x5 2x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ScreenOnlyReadingMissed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ScreenOnlyReadingMissed", alertstate="firing", level="page", says="A screen-only reading was missed on two of its days running: play_console of the organization o1"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CloudSessionsWait
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_cloud_session_wait_seconds', values: '1800x5 1801x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CloudSessionsWait", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CloudSessionsWait", alertstate="firing", level="warn", says="The oldest cloud session has waited over 30 minutes for one of the 2 slots"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CloudSessionsStand
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_cloud_session_wait_seconds', values: '7200x5 7201x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CloudSessionsStand", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CloudSessionsStand", alertstate="firing", level="page", says="The oldest cloud session has waited over 2 hours for one of the 2 slots"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SessionsWithoutProgress
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_browser_sessions_without_progress_last_hour', values: '2x5 3x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SessionsWithoutProgress", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SessionsWithoutProgress", alertstate="firing", level="warn", says="Three browser sessions were closed for no progress in an hour"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BrokerRestarted
+    interval: 30s
+    input_series:
+      - { series: 'superseo_container_restarts_total{service="broker"}', values: '0x19 1x300' }
+      - { series: 'superseo_container_restarts_total{service="api"}', values: '0+1x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BrokerRestarted", alertstate="firing"})', eval_time: 9m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestarted", alertstate="firing"})', eval_time: 75m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestarted", alertstate="firing", level="warn", says="The broker restarted by itself"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestarted", alertstate="firing", level="warn", says="The broker restarted by itself"})', eval_time: 1h, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BrokerRestartsOften
+    interval: 30s
+    input_series:
+      - { series: 'superseo_container_restarts_total{service="broker"}', values: '0x19 1x20 2x20 3x300' }
+      - { series: 'superseo_container_restarts_total{service="api"}', values: '0+1x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 10m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 29m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing", level="page", says="The broker restarted by itself three times in an hour"})', eval_time: 31m, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing", level="page", says="The broker restarted by itself three times in an hour"})', eval_time: 1h, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BrokerRestartsOften
+    interval: 30s
+    input_series:
+      - { series: 'superseo_container_restarts_total{service="broker"}', values: '0x9 1x99 2x99 3x100' }
+      - { series: 'superseo_container_restarts_total{service="api"}', values: '0+1x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 56m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 1h50m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BrokerRestartsOften", alertstate="firing"})', eval_time: 2h, exp_samples: [] }
+
+  - name: ManyChallenges
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_browser_sessions_day{site="example.com", place="cloud"}', values: '10x40' }
+      - { series: 'superseo_worker_browser_sessions_challenged_day{site="example.com", place="cloud"}', values: '3x5 4x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ManyChallenges", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ManyChallenges", alertstate="firing", level="warn", says="Over 30% of the sessions on example.com from the cloud were challenged in a day"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }

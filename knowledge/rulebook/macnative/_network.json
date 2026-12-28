@@ -1,0 +1,39 @@
+{
+  "network": "macnative",
+  "community": null,
+  "name": "MacNative",
+  "url": "https://macnative.io",
+  "hosts": ["macnative.io"],
+  "directory_kind": "app_directory",
+  "sign_in_required": null,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Apps that are compiled for the Mac. No websites in a wrapper.",
+      "source_url": "https://macnative.io/guidelines"
+    },
+    {
+      "text": "No “Low-effort AI-generated apps”.",
+      "source_url": "https://macnative.io/guidelines"
+    },
+    {
+      "text": "Maintained within about the last year.",
+      "source_url": "https://macnative.io/guidelines"
+    },
+    {
+      "text": "A square icon and a real screenshot.",
+      "source_url": "https://macnative.io/guidelines"
+    }
+  ],
+  "works_there": "A native app with a clean icon and a real picture.",
+  "gets_removed": "Wrapped websites, and apps that nobody maintains.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

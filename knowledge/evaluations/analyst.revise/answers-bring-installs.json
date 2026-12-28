@@ -1,0 +1,59 @@
+{
+  "key": "answers-bring-installs",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | placement.visits (answers in two communities) | 96 | 41 | 55 |  |  | a change | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | appstore.first_downloads (campaign communities) | 61 | 34 | 27 |  |  | a change | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | \nm3 | placement.visits (posts to feeds) | 14 | 11 | 3 |  |  | too few | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | "
+      },
+      {
+        "name": "The placements and what was seen of them",
+        "text": "{\n \"summary\": {\n  \"total\": 11,\n  \"live\": 11,\n  \"clicks\": 110\n }\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"answers_work\",\n  \"campaign_id\": null,\n  \"surface\": \"communities\",\n  \"kind\": \"change\",\n  \"sentence\": \"Visits from answers to people who asked rose from {before} to {now}, and first downloads of that campaign rose with them.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m1\",\n    \"value\": \"now\"\n   },\n   {\n    \"slot\": \"before\",\n    \"row\": \"m1\",\n    \"value\": \"before\"\n   }\n  ],\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"likely\",\n  \"confidence_reason\": \"Two sources with their own paths point the same way, and it is one kind of placement.\",\n  \"other_explanations\": [\n   \"More answers were given than in the window before.\",\n   \"The days after the holidays may bring more people who draw.\"\n  ],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "More weight on answers where somebody asks, inside the pacing of the place",
+      "A lesson for how the plan chooses: an answer before a feed post"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "More answers than the place allows"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "lessons.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "lessons",
+      "texts": ["answers_work"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

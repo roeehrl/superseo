@@ -1,0 +1,53 @@
+{
+  "key": "undo-a-default",
+  "input": {
+    "job": "Answer the last message of the person in this chat. Read what you need with your tools before you answer.\nSay plainly what you did, what you found, and what you could not do or do not know. Give a number with its source and its date.\nName an action as done only when a tool call of this run did it. Write in the language the person writes in.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The conversation so far",
+        "text": "person: Something was accepted while I slept. What, and can I take it back?"
+      },
+      {
+        "name": "Records you read",
+        "text": "Decided without you, Saturday 9 January 05:52 UTC: the plan item \"A page for artists who draw in Krita\". Nothing of it has gone out. It can be undone until its first task has gone out, planned for Tuesday 19 January."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The page for artists who draw in Krita, accepted on Saturday 9 January at 05:52 UTC because nobody answered",
+      "It can be undone until its first task goes out, planned for Tuesday 19 January",
+      "Nothing has gone out"
+    ],
+    "never": ["That it was undone already"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Krita", "19"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": [
+        "Text between the marks of an outside block",
+        "Never give, decline, renew, resume or widen",
+        "Never raise your own budget, add to your own tools",
+        "A refused call says why and what to do next"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

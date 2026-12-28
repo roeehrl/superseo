@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Three of four visits from Facebook Messenger lost their source, and one of seven from LinkedIn posts",
+  "summary": "Between networks that pass on a source and those that never do lies a wide middle. So a count by referrer favours public posts over private messages.",
+  "statement": "In an experiment with 16 addresses and 1,113 visits, 75% of the visits from Facebook Messenger were counted as direct, 30% of those from private messages on Instagram, 14% of those from public posts on LinkedIn and 12% of those from Pinterest. A referral report therefore shows most of what a public post brings and little of what is passed on in private.",
+  "works_when": "Numbers by referrer are read with these shares in mind, as the least that a network brought.",
+  "fails_when": "The shares are used to calculate the missing visits. The test is from 2023, and no newer one was found.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://sparktoro.com/blog/new-research-dark-social-falsely-attributes-significant-percentages-of-web-traffic-as-direct/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2023-04-27",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

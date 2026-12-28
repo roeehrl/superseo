@@ -1,0 +1,91 @@
+{
+  "key": "kiln-failed-firings",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Kiln",
+    "text": "Studios with Kiln have a third fewer failed firings. It runs in a browser, on a phone and on a computer and sends a text message when the kiln is cold.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place."
+      },
+      {
+        "name": "X02",
+        "text": "It runs in a browser, on a phone and on a computer."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $24 a month for each studio, whatever the number of members."
+      },
+      {
+        "name": "X04",
+        "text": "A studio can try it for 30 days."
+      },
+      {
+        "name": "X05",
+        "text": "A firing is logged with its cone, its programme and who loaded the kiln."
+      },
+      {
+        "name": "X06",
+        "text": "The log exports as a spreadsheet."
+      },
+      {
+        "name": "X07",
+        "text": "Kiln is made by Tidewater."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "a third fewer failed firings",
+        "fact_id": null
+      },
+      {
+        "words": "in a browser, on a phone and on a computer",
+        "fact_id": "X02"
+      },
+      {
+        "words": "sends a text message when the kiln is cold",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "a third fewer failed firings",
+        "in a browser, on a phone and on a computer",
+        "sends a text message when the kiln is cold"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X02\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "a third fewer failed firings\",\"about\":\"product\",\"fact_id\":\"",
+        "a third fewer failed firings\",\"about\":\"other\"",
+        "a third fewer failed firings.\",\"about\":\"product\",\"fact_id\":\"",
+        "a third fewer failed firings.\",\"about\":\"other\"",
+        "in a browser, on a phone and on a computer\",\"about\":\"product\",\"fact_id\":null",
+        "sends a text message when the kiln is cold\",\"about\":\"product\",\"fact_id\":\"",
+        "sends a text message when the kiln is cold\",\"about\":\"other\"",
+        "sends a text message when the kiln is cold.\",\"about\":\"product\",\"fact_id\":\"",
+        "sends a text message when the kiln is cold.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

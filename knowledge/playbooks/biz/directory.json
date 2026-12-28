@@ -1,0 +1,49 @@
+{
+  "key": "biz.directory",
+  "kind": "tactic",
+  "title": "Enter the category's directory, one award and one ranked list",
+  "summary": "Where a category has its own analysts, enter their directory, one award a year and one ranked list. For learning platforms one directory covers more than 40 systems, and one award cost 795 dollars an entry.",
+  "statement": "Find out whether the category has specialist analysts, directories and awards that a small vendor can enter. Then choose one directory, one award a year and one list with an application, by where buyers in this field look. For learning platforms an independent analyst keeps a directory of more than 40 reviewed systems, and one award took entries in 2026 at 795 dollars each. The entry uses confirmed facts and a customer who agreed to be named.",
+  "works_when": "Buyers in the category know the directory, and the award's dates are on the calendar early.",
+  "fails_when": "Money goes to an award that nobody in the trade has heard of, or to several in one year. Some categories have none of this.",
+  "surface": "communities",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The entry is accepted and public.",
+  "mechanism_check": "The directory's page is read back with the entry, or the award confirms it by its date. `placement.visits` on the link within 14 days of it going live.",
+  "effort_minutes": 60,
+  "lead_time_days": null,
+  "gates": [
+    "The category has a directory, an award or a list.",
+    "The award's own calendar decides when.",
+    "Someone approves the fee, where there is one."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brandonhall.com/brandon-hall-group-opens-entries-for-2026-excellence-in-technology-and-education-technology-awards/",
+      "publisher": "Brandon Hall Group",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "cost 795 USD per entry, were open 2026-04-20 to 2026-09-04"
+    },
+    {
+      "url": "https://talentedlearning.com/2025-lms-directory/",
+      "publisher": "Talented Learning",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "runs a directory and annual awards covering more than 40 reviewed systems across six segments"
+    }
+  ]
+}

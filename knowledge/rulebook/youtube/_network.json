@@ -1,0 +1,38 @@
+{
+  "network": "youtube",
+  "community": null,
+  "name": "YouTube",
+  "url": "https://www.youtube.com",
+  "hosts": ["youtube.com", "youtu.be"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Its spam policy covers comments, and says that telling the viewer about AI “is not a free pass to violate our policies”.",
+  "self_promotion": "limited",
+  "disclosure_ai": {
+    "required": true,
+    "how": "Say where a video or a text was generated or meaningfully changed with AI."
+  },
+  "stale_after_hours": 168,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“We do not allow content, metadata, or behavior designed to take advantage of the YouTube community, including spamming users”",
+      "source_url": "https://support.google.com/youtube/answer/2801973"
+    },
+    {
+      "text": "Not allowed: “Posting identical or similar \"check out my channel\" messages across hundreds of videos.”",
+      "source_url": "https://support.google.com/youtube/answer/2801973"
+    },
+    {
+      "text": "“Creators should disclose when content is generated or meaningfully altered with AI”",
+      "source_url": "https://support.google.com/youtube/answer/2801973"
+    }
+  ],
+  "works_there": "A video that shows the thing working, and a comment that answers what was asked under a video.",
+  "gets_removed": "The same comment under many videos, and videos made only to send people to another site.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

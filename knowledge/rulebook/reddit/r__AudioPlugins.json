@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/AudioPlugins",
+  "name": "r/AudioPlugins",
+  "url": "https://www.reddit.com/r/AudioPlugins/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a copy with no date: posts that sell are banned and belong in r/AudioProductionDeals. No referral or affiliate links.",
+      "source_url": "https://lr.sudovanilla.org/r/AudioPlugins"
+    }
+  ],
+  "works_there": "Talk about plugins that sells nothing.",
+  "gets_removed": "Posts about a sale, and affiliate links.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

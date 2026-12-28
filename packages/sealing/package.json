@@ -1,0 +1,30 @@
+{
+  "name": "@superseo/sealing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#primitives": {
+      "react-native": "./src/primitives/portable.ts",
+      "default": "./src/primitives/web-crypto.ts"
+    }
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

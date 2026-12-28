@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Unclear documentation was the biggest problem that users of open source named",
+  "summary": "GitHub's survey of 2017 put incomplete or confusing documentation first. Channels ask for it too: one newsletter and the main awesome list look at it before they accept.",
+  "statement": "GitHub's Open Source Survey of 2017 found that incomplete or confusing documentation was the biggest problem of the users of open source. It is old, and nothing newer of that size was found. Some gates ask for documentation today: the newsletter Console asks whether it is good, and the main awesome list refuses projects without any.",
+  "works_when": "A stranger gets from the README to a first result without asking.",
+  "fails_when": "The documentation is long and does not say how to begin.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "More people reach a first result.",
+  "mechanism_check": "Issues that ask how to begin, counted per month.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://console.dev/selection-criteria",
+      "publisher": "Console",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Does it have good documentation?"
+    },
+    {
+      "url": "https://opensource.guide/building-community/",
+      "publisher": "Open Source Guides",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "incomplete or confusing documentation is the biggest problem for open source users"
+    }
+  ]
+}

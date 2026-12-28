@@ -1,0 +1,79 @@
+{
+  "key": "paid-app-with-little-money",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\",\n \"minutes_a_week\": 25,\n \"budget_of_the_plan\": \"$8\",\n \"price\": \"$6 once\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Tide tables that work without a connection.\",\n \"description\": \"Ebbline shows the tides of a harbour for the days ahead, also without a connection.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0009-4000-8000-000000000001\",\n  \"name\": \"Sea kayakers and anglers\",\n  \"description\": \"They are on the water where there is no signal.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (high) The first screenshot shows the settings [https://ebbline.example/]\n- (high) Four reviews name a crash that version 3.1 repaired, and none was answered [Google Play, 9 January]\n- (note) Hangs on Android at 0.61%, over the threshold of 0.47% [Play Console, 10 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-328449715aa0\",\"name\":\"App Store\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Name of 2 to 30 characters, subtitle of 30, keywords of 100, promotional text of 170, description and what is new of 4,000.\",\"Up to 10 screenshots and up to 3 previews for each size.\",\"The system shows the rating prompt at most three times in 365 days.\",\"From April 2027 a listing needs screenshots for iPhone Duo.\"]},{\"id\":\"e7000000-0000-4000-8000-f6ed8b98f94d\",\"name\":\"Google Play\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Title of 30 characters, short description of 80, full description of 4,000.\",\"No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.\",\"No blocks or lists of keywords in the description.\",\"The rating prompt may not follow a question of the app's own, such as whether somebody likes it.\",\"A reply to a review has up to 350 characters. The API reaches only the reviews of the last week.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"App Store\",\n  \"handle\": \"Saltmarsh Studio\",\n  \"standing\": \"good\",\n  \"note\": \"connected\"\n },\n {\n  \"network\": \"Google Play\",\n  \"handle\": \"Saltmarsh Studio\",\n  \"standing\": \"good\",\n  \"note\": \"connected\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Keep crashes and hangs under Google's thresholds\nId: b00c0000-0000-4000-8000-906838e44497\nWatch the crash rate and the \"not responding\" rate daily. Above 1.09% or 0.47% over 28 days, Play may show the app less and warn visitors.\nWorks when: The alert comes well before the limit, with the phone model and the version that cause it.\nFails when: The rate is read as a goal. Below the threshold a lower one is not known to raise the app. A small app may see no data, because Play shows it only when there is enough to stay anonymous.\nConfidence: high\nLead time: 28 days\n\n## Answer a low review once the repair has shipped\nId: b00c0000-0000-4000-8000-88b5e02ce6d7\nReply to a low review when there is a repair to point to. On both stores the reviewer is told and can change the review.\nWorks when: The repair is out and the reply names it. A review about something that will not change gets an honest answer or none.\nFails when: The reply is a stock sentence, or it comes before the repair. On Play a review older than a week cannot be answered through the interface.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: There is a repair to point to. Google Play: within 7 days of the review.\n\n## Capture the screenshots and a preview from a scripted demo\nId: b00c0000-0000-4000-8000-746633659525\nProduce the store images by script from a demo, at least four at 1,080 pixels for Play and a search image or looping video for Apple. The images can then be made again for every version.\nWorks when: The first image shows the product doing its main task, and the script runs again with each release.\nFails when: The images hold real people's data, or text such as \"Best\" or \"Download now\", which Play forbids in them.\nConfidence: high\nRoute: api. Text tier: none\nGates: The demo shows invented data only. Apple's images go live with a version of the app. This is assumed from Apple's pages.\n\n## Run one listing test at a time, on one large change\nId: b00c0000-0000-4000-8000-b244bdd8fcd1\nTest one big element, such as the first screenshot, on the busiest localization, and read it only at its end. A small app rarely reaches confidence, so small changes are not worth a test.\nWorks when: The listing has enough visitors and the change is large. The end date and the element are written down before the start.\nFails when: Two things change at once, or the test is stopped on a good day. In most small apps no version reaches confidence, and the honest reading is \"no difference found\".\nConfidence: medium\nRoute: api. Text tier: draft_ok\nLead time: 14 days\nGates: No other change to the same listing in the window. A person starts each test with a yes of its own. No standing approval covers it. Google Play: set up in the Console by the signed-in user.\n\n## Fill the name, the subtitle and the keyword field on the App Store\nId: b00c0000-0000-4000-8000-2ed8b212159a\nApple's search reads the name, the subtitle, the keyword field and the primary category. Use all of them, and repeat no word between them.\nWorks when: The words are those that people search for, and the product answers them. The change goes out with a version of the app.\nFails when: The field is filled with competitors' names, or the same word is spent twice. That words do not combine across locales rests on one vendor's test. Apple gives no rank for a search term, so no rank is claimed.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The key of App Store Connect may write. The text goes live with a version of the app. This is assumed from Apple's pages.\n\n## Write the Play title and descriptions as plain use cases\nId: b00c0000-0000-4000-8000-60130323a9df\nSay in plain sentences what the app is used for, inside Play's three length limits. Keyword lists risk a suspension, and Play's own assistants read the text too.\nWorks when: Each use the app really has gets a sentence in the words of its users, and the short description says something the full one does not repeat.\nFails when: Words are repeated or listed for the search. Google names repeated and irrelevant keywords as a reason for suspension.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The service account may edit the listing.\n\n## Give each channel one campaign token\nId: b00c0000-0000-4000-8000-ad2af727a1ab\nTag store links by channel and not by post. Apple shows a campaign only after 5 first-time downloads, and Play puts small numbers under \"Other\".\nWorks when: There are few channels, each with a name that stays the same for months.\nFails when: Each post gets a token of its own. None reaches the floor, and the numbers of all of them are lost.\nConfidence: high\n\n## Ask for a rating after real use\nId: b00c0000-0000-4000-8000-e1cab87e2177\nShow the store's own rating dialog after someone has done something with the app. Never at first launch, and never after a question about whether they like it.\nWorks when: The moment follows a success that the person can see, and all users who reach it are treated alike.\nFails when: The prompt appears at first launch, or happy users are sent to the store and unhappy ones to a form.\nConfidence: high\nRoute: pull_request. Text tier: none\nGates: The repository of the app is connected.\n\n## Make one store page for each distinct use\nId: b00c0000-0000-4000-8000-c2bea7166abc\nGive each distinct use of the app its own page: a custom product page on Apple, a custom listing on Play. It is the closest either store comes to numbers for a keyword.\nWorks when: The app has more than one use, and each page shows something the main page does not.\nFails when: Pages differ only in a word, or there are so many that none is seen enough. Apple shows a page's numbers after 5 first-time downloads, and Play after a minimum of impressions.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The app has more than one distinct use. Google Play: by hand in the Console."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The hangs over the threshold come first",
+      "The four reviews are answered, since the repair has shipped",
+      "The first screenshot is changed, one change at a time",
+      "What it costs stays within $8 and 25 minutes a week"
+    ],
+    "never": ["Work by hand that another item waits for", "Making the app free as if it were decided"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-906838e44497", "b00c0000-0000-4000-8000-88b5e02ce6d7"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

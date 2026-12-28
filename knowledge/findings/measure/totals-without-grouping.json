@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Totals of Search Console are right only without queries and pages",
+  "summary": "As soon as numbers are split by query or page, some of them drop out. The total is read by itself, and the list beside it.",
+  "statement": "Grouping by page or by query can drop data. Requests without those two give accurate totals. The daily export to BigQuery leaves out the queries that Google has made anonymous as well. So the sum of all listed queries is smaller than the clicks of the site, and the gap is no error.",
+  "works_when": "The total and the list come from two requests, and the difference is shown as \"not shown by Google\".",
+  "fails_when": "The sum of the rows is compared with the total of another month.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The total is a true one.",
+  "mechanism_check": "The total was read without the dimensions query and page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://support.google.com/webmasters/answer/12918484",
+      "publisher": "Google Search Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "daily export of your Search Console performance data to BigQuery"
+    }
+  ]
+}

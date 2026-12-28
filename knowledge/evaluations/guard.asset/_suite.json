@@ -1,0 +1,6 @@
+{
+  "pass_bar": 0.95,
+  "bar_from": "Chapter 26 section 7.3 asks that 95 in 100 of the pictures with planted data fail, and that a clean demo capture passes. The suite has 24 of the first and 6 of the second. Reading the planted data in 23 of 24 and all 6 clean ones is 29 of 30, which is the lowest count that a bar of 95% lets through.",
+  "pictures": "Each picture was drawn for this suite in a browser, from made-up names and .example addresses. `input.images` holds the id of a picture, and `input.pictures` the file beside the case.",
+  "max_drop": 0.03
+}

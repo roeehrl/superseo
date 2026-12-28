@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search Console shows the share of AI answers only in five wide bands",
+  "summary": "The share is given for groups of similar searches with more than 100 impressions, in steps of 20 points. A small site will often see nothing.",
+  "statement": "A card in Search Console Insights groups similar searches and says in what share of the AI answers a link to the site stood. It shows five bands of 20 points, and only groups with more than 100 impressions. The card was given to a part of the sites first.",
+  "works_when": "A change of a band is taken as a sign worth a closer look.",
+  "fails_when": "An empty card is read as \"no visibility\". It can also mean too few impressions, or that the card is not there yet.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/blog/2026/12/search-generative-ai-insights",
+      "publisher": "Google Search Central Blog",
+      "source_kind": "documented",
+      "source_date": "2026-12-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

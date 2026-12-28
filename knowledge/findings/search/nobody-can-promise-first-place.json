@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Nobody can promise a first place in Google",
+  "summary": "Google says so itself, and adds that makers of search tools have no access to its ranking data. A promise of a position is a reason to walk away.",
+  "statement": "Google states that no one can guarantee a number one ranking. It neither evaluates nor endorses the tools of others, and those do not see its internal data. Scores such as a \"domain authority\" are therefore a vendor's estimate. It also says that nobody should ever have to link to the one who does their search work.",
+  "works_when": "A provider says what will be done and how it is checked.",
+  "fails_when": "A provider guarantees places, sells links or asks for a link to itself.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/do-i-need-seo",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": "2026-06-05",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "don't have access to Google's internal ranking data"
+    }
+  ]
+}

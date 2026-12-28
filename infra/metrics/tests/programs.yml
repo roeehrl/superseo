@@ -1,0 +1,272 @@
+# The rules of prometheus/rules/programs.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/programs.yml
+evaluation_interval: 30s
+
+tests:
+  - name: HealthCheckFailed
+    interval: 30s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: '1x60' }
+      - { series: 'superseo_api_ready{job="api", instance="a", part="database"}', values: '1x60' }
+      - { series: 'superseo_api_ready{job="api", instance="a", part="redis"}', values: '1x5 0x1 1x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailed", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailed", alertstate="firing", level="warn", says="The health check of api failed. It also tests the database and Redis"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: HealthCheckFailing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: '1x5 0x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing", level="page", says="The health check of api failed three times in 3 minutes. It also tests the database and Redis"})', eval_time: 4m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: HealthCheckFailing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="admin-api", instance="a"}', values: '1x60' }
+      - { series: 'superseo_api_ready{job="admin-api", instance="a", part="database"}', values: '1x5 0x1 1x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 8m, exp_samples: [] }
+
+  - name: HealthCheckFailing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: '1x60' }
+      - { series: 'superseo_api_ready{job="api", instance="a", part="redis"}', values: '1x5 0 1 0 1 0 1x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="HealthCheckFailing", alertstate="firing", level="page", says="The health check of api failed three times in 3 minutes. It also tests the database and Redis"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RequestsFail
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_requests_total{job="api", outcome="ok"}', values: '0+98x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="refused"}', values: '0+0x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="failed"}', values: '0+2x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RequestsFail", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFail", alertstate="firing", level="warn", says="Over 1% of the requests to api have failed in the server for 10 minutes"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RequestsFail
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_requests_total{job="api", outcome="ok"}', values: '0+200x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="refused"}', values: '0+0x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="failed"}', values: '0+1x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RequestsFail", alertstate="firing"})', eval_time: 20m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFail", alertstate="firing"})', eval_time: 50m, exp_samples: [] }
+
+  - name: RequestsFailOften
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_requests_total{job="api", outcome="ok"}', values: '0+90x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="refused"}', values: '0+0x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="failed"}', values: '0+10x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing", level="page", says="Over 5% of the requests to api have failed in the server for 5 minutes"})', eval_time: 5m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RequestsFailOften
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_requests_total{job="api", outcome="ok"}', values: '0+2x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="refused"}', values: '0+0x120' }
+      - { series: 'superseo_api_requests_total{job="api", outcome="failed"}', values: '0x9 1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing"})', eval_time: 7m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing"})', eval_time: 12m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RequestsFailOften", alertstate="firing"})', eval_time: 20m, exp_samples: [] }
+
+  - name: RoutesSlow
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="0.5"}', values: '0+50x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="1"}', values: '0+80x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="3"}', values: '0+100x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="5"}', values: '0+100x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="+Inf"}', values: '0+100x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RoutesSlow", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RoutesSlow", alertstate="firing", level="warn", says="The slowest twentieth of the requests to api has taken over 1 second for 10 minutes"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RoutesSlow
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="0.5"}', values: '0+50x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="1"}', values: '0+96x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="3"}', values: '0+100x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="5"}', values: '0+100x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="+Inf"}', values: '0+100x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RoutesSlow", alertstate="firing"})', eval_time: 10m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RoutesSlow", alertstate="firing"})', eval_time: 50m, exp_samples: [] }
+
+  - name: RoutesVerySlow
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="0.5"}', values: '0+50x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="1"}', values: '0+60x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="3"}', values: '0+80x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="5"}', values: '0+100x120' }
+      - { series: 'superseo_api_request_duration_seconds_bucket{job="api", le="+Inf"}', values: '0+100x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RoutesVerySlow", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RoutesVerySlow", alertstate="firing", level="page", says="The slowest twentieth of the requests to api has taken over 3 seconds for 10 minutes"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DispatcherLags
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_dispatcher_lag_seconds', values: '10x5 11x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DispatcherLags", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DispatcherLags", alertstate="firing", level="warn", says="The event dispatcher is more than 10 seconds behind"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DispatcherStands
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_dispatcher_lag_seconds', values: '60x5 61x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DispatcherStands", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DispatcherStands", alertstate="firing", level="page", says="The event dispatcher is more than 60 seconds behind"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: AgentRunsWait
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="agents"}', values: '300x5 301x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="AgentRunsWait", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="AgentRunsWait", alertstate="firing", level="warn", says="The oldest waiting job of the agent runs has waited over 5 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: AgentRunsStand
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="agents"}', values: '1800x5 1801x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="AgentRunsStand", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="AgentRunsStand", alertstate="firing", level="page", says="The oldest waiting job of the agent runs has waited over 30 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: MailJobsWait
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="mail"}', values: '600x5 601x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MailJobsWait", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MailJobsWait", alertstate="firing", level="warn", says="The oldest waiting job of the mail has waited over 10 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: MailJobsStand
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="mail"}', values: '3600x5 3601x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MailJobsStand", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MailJobsStand", alertstate="firing", level="page", says="The oldest waiting job of the mail has waited over 60 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: NoticeJobsWait
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="notices"}', values: '120x5 121x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NoticeJobsWait", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NoticeJobsWait", alertstate="firing", level="warn", says="The oldest waiting job of the notices has waited over 2 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: NoticeJobsStand
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="notices"}', values: '600x5 601x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NoticeJobsStand", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NoticeJobsStand", alertstate="firing", level="page", says="The oldest waiting job of the notices has waited over 10 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CollectorJobsWait
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="collectors"}', values: '1800x5 1801x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CollectorJobsWait", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CollectorJobsWait", alertstate="firing", level="warn", says="The oldest waiting job of the collectors has waited over 30 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CollectorJobsStand
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="collectors"}', values: '21600x5 21601x20' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds{class="other"}', values: '999999x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CollectorJobsStand", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CollectorJobsStand", alertstate="firing", level="page", says="The oldest waiting job of the collectors has waited over 6 hours"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SweepLate
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_sweep_age_seconds', values: '0+30x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SweepLate", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SweepLate", alertstate="firing", level="warn", says="The sweep of stored timers has not run for 5 minutes"})', eval_time: 5m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SweepStands
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_sweep_age_seconds', values: '0+30x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SweepStands", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SweepStands", alertstate="firing", level="page", says="The sweep of stored timers has not run for 15 minutes. Nudges, defaults and the ends of standing approvals all hang on it"})', eval_time: 15m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: JobsFailed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_failed_jobs', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="JobsFailed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="JobsFailed", alertstate="firing", level="warn", says="Jobs failed for good, and nobody has looked at them on AdminOperations"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ManyJobsFailed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_failed_jobs_last_hour', values: '10x5 11x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ManyJobsFailed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ManyJobsFailed", alertstate="firing", level="page", says="More than 10 jobs failed for good in an hour"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: WorkerSilent
+    interval: 30s
+    input_series:
+      - { series: 'up{job="worker"}', values: '1x5 0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing"})', eval_time: 12m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing", level="page", says="The worker has given no sign of life for 10 minutes. No run, no job and no send goes on"})', eval_time: 13m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: WorkerSilent
+    interval: 30s
+    input_series:
+      - { series: 'up{job="worker"}', values: '1x5 0x18 1x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing"})', eval_time: 12m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing"})', eval_time: 13m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WorkerSilent", alertstate="firing"})', eval_time: 20m, exp_samples: [] }
+
+  - name: PartitionsMissing
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_partitions_missing', values: '1x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PartitionsMissing", alertstate="firing"})', eval_time: 59m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PartitionsMissing", alertstate="firing", level="warn", says="A table that is kept by month has no partition for the next month. The job db.create_partitions makes it"})', eval_time: 1h, exp_samples: [{ labels: '{}', value: 1 }] }

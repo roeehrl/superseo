@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Vendors see the best replies at 20 to 49 mails per mailbox and day",
+  "summary": "The typical sender of one tool sends 14 a day, and 50 is given as the safe limit. A new domain starts at 5 to 10 a day and grows over 4 to 6 weeks.",
+  "statement": "Three sellers of mail tools agree on the order of size. In one, mailboxes with 20 to 49 mails a day had 5.7% replies against 4.5% on average. In another the typical sender sends 13.9 a day, and 50 is named as the safe limit. The third advises to begin a new domain at 5 to 10 a day and to raise it over four to six weeks. All of it is their customers' data, and no test.",
+  "works_when": "The number grows slowly while replies come in.",
+  "fails_when": "A new mailbox begins with a hundred mails in one day. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Mails reach the inbox, and people answer.",
+  "mechanism_check": "Bounces under 2% and replies per 100 mails, week by week.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Sending 20–49 emails per day per email account achieves +27% higher reply rates than the overall average (5.7% vs 4.5%)."
+    },
+    {
+      "url": "https://instantly.ai/cold-email-benchmark-report-2026",
+      "publisher": "Instantly",
+      "source_kind": "vendor_published",
+      "source_date": "2026-01-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Starting slow with 5-10 emails per day initially, then gradually increasing over 4-6 weeks signals to email providers that you're a legitimate sender"
+    },
+    {
+      "url": "https://smartlead.ai/blog/cold-email-benchmarks",
+      "publisher": "Smartlead",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "typical · safe limit is 50 · heaviest 10% sit at 42"
+    }
+  ]
+}

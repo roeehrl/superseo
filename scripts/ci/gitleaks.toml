@@ -1,0 +1,49 @@
+# What a key looks like: the rules of gitleaks itself. Below is what is no key although it looks like one, each by its
+# whole text, so that a real key beside it is still found. secrets.sh reads this file.
+title = "Secrets in the commits and the files"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "superseo-token"
+description = "SuperSEO OAuth or API token"
+regex = '''\bsseo(?:adm)?_(?:code|at|rt|pat|client)_[A-Za-z0-9_-]{20,}\b'''
+keywords = ["sseo_", "sseoadm_"]
+
+[[rules]]
+id = "brevo-key"
+description = "Brevo API or SMTP key"
+regex = '''\bx(?:key|smtp)sib-[A-Za-z0-9._-]{16,}'''
+keywords = ["xkeysib-", "xsmtpsib-"]
+
+[[rules]]
+id = "nimerpay-key"
+description = "NimerPay live or test API key"
+regex = '''\bnp_(?:live|test)_[A-Za-z0-9_-]{8,}'''
+keywords = ["np_live_", "np_test_"]
+
+[[allowlists]]
+description = "Invented for a test, and refused by whatever would take it"
+regexes = [
+  '''^a1b2c3d4e5f6(a7b8|0718(293a4b5c6d7e8f90)?)?$''',
+  '''^abcd-efgh-2345-wxyz$''',
+  '''^sk-(second|third)-key-1234$''',
+  '''^xoxb-1234567890-abc$''',
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxIn0\.c2ln$''',
+  '''^np_(?:test|live)_(?:made_up_(?:71c3|90d2)|of_tomorrow|SECRETPART|marker[-_](?:payment|key|old)|plugin_key|first_payment_key_of_the_platform|second_key_with_a_slip|the_payment_key)$''',
+]
+
+[[allowlists]]
+description = "Public: the example of RFC 8291, two ids of the search status page of Google, a fixed word of a handshake, the public half of a push key of the tests"
+regexes = [
+  '''^BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4$''',
+  '''^BTBZMqHH6r4Tts7J_aSIgg$''',
+  '''^tBHItJI5svbpez7KI4CCXg$''',
+  '''^(rGHU1u87FJnkP6W2GwMi|pKUD9XkLn3TBLquSpQMD)$''',
+  '''^c3VwZXJzZW8tY2hlY2sxMg==$''',
+]
+
+[[allowlists]]
+description = "Names in the code"
+regexes = ['''^cws_v1_acknowledge$''', '''^ConsentConnect$''']

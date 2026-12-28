@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Owners of very small companies answer more often than managers of large ones",
+  "summary": "One agency saw 0.72% replies from firms with up to 10 people and 0.22% from those with over 10,000.",
+  "statement": "An agency counted 7.5 million mails of 2025. Founders and owners answered 0.57% of them, top managers 0.42% and vice-presidents 0.32%. Firms of up to 10 people reached 0.72%, those with over 10,000 people 0.22%. The rates are low because only human answers per mail are counted. The order is what can be used: small firms first.",
+  "works_when": "The product can be bought by one person who also uses it.",
+  "fails_when": "The first list holds the largest names of the trade. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The mail reaches somebody who can decide.",
+  "mechanism_check": "Replies by the size of the company.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://belkins.io/blog/cold-email-response-rates",
+      "publisher": "Belkins",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Very small companies (0–10 employees) reply at 0.72% — more than three times the rate of large enterprises (10,000+ employees at 0.22%)."
+    }
+  ]
+}

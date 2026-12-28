@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google ignores priority and frequency in a sitemap",
+  "summary": "Only the address and an honest date of change are used. A sitemap is a hint and gives no right to be indexed.",
+  "statement": "The values for priority and change frequency are ignored. The date of the last change is used only where it is consistently and verifiably accurate. One file holds at most 50,000 addresses or 50 MB. Handing it in is a hint for the crawler and no promise.",
+  "works_when": "The date is written by the system that publishes the page, when the text really changed.",
+  "fails_when": "Every build stamps all pages with today's date, after which Google stops trusting any of them.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The dates are true.",
+  "mechanism_check": "The date of a page in the sitemap equals the date of its last real change.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "consistently and verifiably accurate"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": "sec.categories",
+  "kind": "tactic",
+  "title": "Attach the product to the categories buyers already name",
+  "summary": "Write one page for each existing category that the box replaces, and one that explains the bundle. A third of first AI prompts name a category, and nobody types a name the maker coined.",
+  "statement": "List the categories whose job the product does, in the words buyers use, and the known products in each. Write one page for each: what buyers in that category need, how this product does it, what it does not do, and who should stay with the known product. One more page explains the bundle: which separate boxes it replaces. In a survey by a review site a third of buyers' first AI prompts named a category and nearly a third a competitor.",
+  "works_when": "The category has a name that buyers type, and the product really does that job.",
+  "fails_when": "A new category is coined for the product, or a page claims a category of which the product does one part.",
+  "surface": "search",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Then the product is named on a category prompt in 2 or more of 8 runs in the next block of samples.",
+  "effort_minutes": 15,
+  "lead_time_days": 90,
+  "gates": ["The facts the pages use are confirmed (`base.facts`)."],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.g2.com/g2-2026-ai-search-insight-report",
+      "publisher": "G2, on a survey of March 2026",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "first prompts are category-based (33%), competitor-based (31%), requirements-based (22%)"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "key": "base.panel",
+  "kind": "tactic",
+  "title": "Set up a panel of prompts to read AI answers with",
+  "summary": "Ask the answer engines the same 40 to 60 prompts, many times each, before and after the work. One answer is noise, so a share over at least 8 runs is read.",
+  "statement": "Write down 12 to 20 needs that the product meets, without naming it, and put each in 3 to 5 wordings. That gives about 40 to 60 prompts. Every prompt is asked at least 8 times on each engine in each 28-day window, in the interface that people use. The same question gives a different first name 32% of the time, and a clear leader shows only after 7 or 8 runs. What is read is the share of answers that name the product, with its range.",
+  "works_when": "The prompts come from real queries and customers' own words, the set stays the same from window to window, and the first window is taken before anything is changed.",
+  "fails_when": "A single answer is taken for a position, or the set is changed in the middle of a comparison. Between two close names even 25 runs found the right leader only 60% of the time.",
+  "surface": "answers",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The first window of answers is stored.",
+  "mechanism_check": "Every prompt has at least 8 good runs on each engine in the window, and the share of answers that name the product can be given with its range.",
+  "effort_minutes": 10,
+  "lead_time_days": 28,
+  "gates": ["A person releases the first set of prompts.", "The budget for sampling covers the rounds."],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2611.30819",
+      "publisher": "arXiv 2611.30819",
+      "source_kind": "measured",
+      "source_date": "2026-11-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A clear leader emerges after about 7–8 runs"
+    },
+    {
+      "url": "https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2026-01-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The chance of getting the same brand list twice was under 1 in 100"
+    }
+  ]
+}

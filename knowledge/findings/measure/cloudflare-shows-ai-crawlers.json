@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Cloudflare shows visits by AI crawlers on every plan",
+  "summary": "The free plan is enough to see which crawlers come, what they read and whether they follow robots.txt. Visits sent by assistants need a paid plan.",
+  "statement": "AI Crawl Control is on all plans: activity by crawler, permission for each, and whether robots.txt is followed. A program can read the same data for at least 31 days back. A filter by referring site is for paid plans only, and names of crawlers are what they claim to be unless bot management is bought.",
+  "works_when": "The site already runs behind Cloudflare.",
+  "fails_when": "The site is moved there for this report alone.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The visits can be seen.",
+  "mechanism_check": "The dashboard lists the crawlers of the last days with their requests.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.cloudflare.com/ai-crawl-control/",
+      "publisher": "Cloudflare Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "available on all plans"
+    },
+    {
+      "url": "https://developers.cloudflare.com/ai-crawl-control/reference/graphql-api/",
+      "publisher": "Cloudflare Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "can be spoofed"
+    }
+  ]
+}

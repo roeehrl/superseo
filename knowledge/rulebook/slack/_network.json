@@ -1,0 +1,24 @@
+{
+  "network": "slack",
+  "community": null,
+  "name": "Slack communities",
+  "url": "https://slack.com",
+  "hosts": ["slack.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Each workspace writes its own rules, so nothing general was read. The design keeps it an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "account_gates": {
+    "note": "Each workspace sets its own, often with an invitation."
+  },
+  "stale_after_hours": 24,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "The channel that the workspace keeps for such posts, after taking part elsewhere.",
+  "gets_removed": "A post in a general channel, and direct messages to members who did not ask.",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

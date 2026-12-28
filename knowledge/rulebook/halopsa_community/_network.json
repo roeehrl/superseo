@@ -1,0 +1,26 @@
+{
+  "network": "halopsa_community",
+  "community": null,
+  "name": "HaloPSA community",
+  "url": "https://community.halopsa.com",
+  "hosts": ["community.halopsa.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps a forum an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 168,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Named by an article on communities of service providers, read in a search result. Its own rules were not read.",
+      "source_url": "https://www.channele2e.com/perspective/from-outsider-to-trusted-voice-participating-in-msp-communities-the-right-way"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

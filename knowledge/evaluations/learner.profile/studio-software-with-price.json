@@ -1,0 +1,62 @@
+{
+  "key": "studio-software-with-price",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Kiln\",\n \"type\": null,\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000001\",\n  \"address\": \"https://kiln.tidewater.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000002\",\n  \"address\": \"https://kiln.tidewater.example/help/firing-log\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://kiln.tidewater.example/ (source 50c00000-0004-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Kiln keeps your firing log, glaze notes and kiln bookings in one place. For shared pottery studios.\nRuns in a browser, on a phone and on a computer.\n$24 a month for each studio, whatever the number of members. Try it for 30 days."
+      },
+      {
+        "source": "https://kiln.tidewater.example/help/firing-log (source 50c00000-0004-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Log a firing: choose the kiln, the cone and the programme, and who loaded it. To take the log with you, choose Export. You get a spreadsheet."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "business_platform",
+    "holds": ["Each claim has its source and the place there", "The price is for each studio"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "business_platform"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["24"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["spreadsheet"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0004-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

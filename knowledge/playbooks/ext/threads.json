@@ -1,0 +1,36 @@
+{
+  "key": "ext.threads",
+  "kind": "tactic",
+  "title": "Answer questions where the extension's users talk",
+  "summary": "Answer people who describe the problem the extension solves, in the places where they already talk. A tagged link shows whether it brought installs.",
+  "statement": "Find the forums and communities of the people whose task this is, and answer questions there in your own words, with the maker's name on it. The extension is named only where it answers the question. Demand from outside that lands on a tagged link is what a plan can drive and measure, because nobody outside the store knows how its search will move.",
+  "works_when": "The question is open, the account has a history there, and the answer stands without the link.",
+  "fails_when": "The community bans or rations promotion, which most do: of 49 that founders use, 39% ban it and 22% limit it. That such answers raise installs is an inference and has not been measured.",
+  "surface": "communities",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "The answer is live and its link is used.",
+  "mechanism_check": "`placement.live` after 2 days and `placement.visits` within 14 days. The store then shows installs under the campaign.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The account has standing in the community.", "The community's cap on promotion has room."],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://oneup.today/blog/reddit-selfpromo-rules-study-2026",
+      "publisher": "OneUp",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "39% ban self-promotion outright, 22% limit it, 37% decide case by case"
+    }
+  ]
+}

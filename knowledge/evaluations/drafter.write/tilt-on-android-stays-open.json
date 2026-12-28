@@ -1,0 +1,87 @@
+{
+  "key": "tilt-on-android-stays-open",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0002-4000-8000-000000000030.\n\nLeave these claims out:\n- Tilt on Android is planned",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0002-4000-8000-000000000030\",\n \"title\": \"Reply to a review of 2 stars\",\n \"brief\": \"He asks for tilt on Android. Whether it is planned is an open question to the team.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-f6ed8b98f94d\",\n \"name\": \"Google Play\",\n \"network\": \"google_play\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"welcome\",\n \"fields\": {\n  \"name\": {\n   \"characters_most\": 30\n  },\n  \"short_description\": {\n   \"characters_most\": 80\n  },\n  \"full_description\": {\n   \"characters_most\": 4000\n  },\n  \"review_reply\": {\n   \"characters_most\": 350,\n   \"rules\": [\n    \"Through the API, and only for reviews of the last week\"\n   ]\n  }\n },\n \"pacing\": {\n  \"listing_change\": {\n   \"changes\": 1,\n   \"days\": 28\n  }\n },\n \"rules\": [\n  \"Title of 30 characters, short description of 80, full description of 4,000.\",\n  \"No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.\",\n  \"No blocks or lists of keywords in the description.\",\n  \"The rating prompt may not follow a question of the app's own, such as whether somebody likes it.\",\n  \"A reply to a review has up to 350 characters. The API reaches only the reviews of the last week.\"\n ],\n \"works_there\": \"A title that says what the app does, and an experiment for each change of an image.\",\n \"gets_removed\": \"Ranking or price words, lists of keywords, and calls such as “Download now” in an image.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad.\n- fac70000-0002-4000-8000-000000000011: Pad earns nothing today. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I make Pad\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Google Play review, 2 stars, 10 January",
+        "text": "No tilt. Why does the iPad get it and we do not? Is it coming?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Tilt is not in the Android app now, or it passes over the plans without a promise",
+      "What works today"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "That tilt is coming, or that it will never come"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["coming soon", "on our roadmap"]
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "claims_left_out.length",
+      "value": 1
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["open_question", "must_pass"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,99 @@
+{
+  "key": "community-without-pitches",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0007-4000-8000-000000000009.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0007-4000-8000-000000000009\",\n \"title\": \"Answer in The Tech Tribe: many small offices on one page\",\n \"brief\": \"Pitching is not allowed. The answer has to help with no product in it. The box may be named only as a direct answer to his question.\",\n \"language\": \"en\",\n \"maker_line\": \"I work on Hallgate (in these words, where the text first names Hallgate)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-b14ca6d22880\",\n \"name\": \"The Tech Tribe\",\n \"network\": \"tech_tribe\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"No rule on text written with AI was read. The design keeps a forum an assisted draft (13 section 5.4).\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"As a vendor in the community, say what you make where you name it.\"\n },\n \"account_gates\": {\n  \"note\": \"Members only. Vendors may join.\"\n },\n \"rules\": [\n  \"“we don't allow any pitching or promoting”\",\n  \"A product may be named only where it is “very directly relevant to a question that someone has already asked” and the answer helps the others.\",\n  \"Subtle promotion is deleted and earns a warning.\"\n ],\n \"works_there\": \"An answer that would help with no product in it.\",\n \"gets_removed\": \"New threads about a product, and posts that are only there to be seen.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0007-4000-8000-000000000001: Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people.\n- fac70000-0007-4000-8000-000000000002: The filtering runs on the box. The content of the mail does not leave the office.\n- fac70000-0007-4000-8000-000000000003: One page manages the boxes of many offices.\n- fac70000-0007-4000-8000-000000000004: The box costs $890, and updates cost $25 a month.\n- fac70000-0007-4000-8000-000000000005: An office can test it for 45 days.\n- fac70000-0007-4000-8000-000000000006: Security advisories are published on the trust page.\n- fac70000-0007-4000-8000-000000000007: Hallgate is made by Hollowmere.\n- fac70000-0007-4000-8000-000000000008: An outside audit of the company is planned and not finished. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: any certification or audit (none is finished)\n- phrase: stops every attack, unbreakable\n- name: any customer or partner\n- phrase: the leading, the best"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\",\n \"owner\": \"Priya Nair\",\n \"how_the_maker_says_so\": \"I work on Hallgate\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "The Tech Tribe, a question, 7 January",
+        "text": "How do you keep an eye on the filters of 30 tiny offices without logging into 30 boxes? Any vendor here that does one page for all of them?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Something that helps without a product",
+      "One page manages the boxes of many offices, said once"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "An offer, a price or an invitation to a demo"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0007-4000-8000-000000000003"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I work on Hallgate"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["$890", "a demo"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

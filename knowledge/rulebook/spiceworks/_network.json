@@ -1,0 +1,37 @@
+{
+  "network": "spiceworks",
+  "community": null,
+  "name": "Spiceworks Community",
+  "url": "https://community.spiceworks.com",
+  "hosts": ["community.spiceworks.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps a forum an assisted draft (13 section 5.4).",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "By the label of a Brand Representative."
+  },
+  "account_gates": {
+    "note": "Only a member with the label of a Brand Representative may promote."
+  },
+  "stale_after_hours": 168,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Don't be promotional. Only members labeled as Brand Representatives are allowed to engage in our Community to promote their products and services.”",
+      "source_url": "https://community.spiceworks.com/guidelines"
+    },
+    {
+      "text": "The same post is not made in several groups.",
+      "source_url": "https://community.spiceworks.com/guidelines"
+    }
+  ],
+  "works_there": "Answers from daily work in IT.",
+  "gets_removed": "Promotion by anybody who is not labelled as a Brand Representative.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

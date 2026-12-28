@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "OpenAI does not list a plugin that is mainly an unofficial way into someone else's service",
+  "summary": "A connector to a service that the maker does not own is refused when nobody there agreed to it. A product with a service of its own is on safe ground.",
+  "statement": "OpenAI says that it cannot approve plugins whose main purpose is an unofficial connection to a third party's service, and forbids scraping and the use of others' interfaces without permission. Anthropic asks for one's own interfaces, or ones that the maker passes on legitimately.",
+  "works_when": "The plugin opens the maker's own product.",
+  "fails_when": "The product is a wrapper around a well-known service. It can still be offered on the maker's own site.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://claude.com/docs/connectors/building/review-criteria",
+      "publisher": "Claude Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.openai.com/plugins/plugin-guidelines",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "We cannot approve plugins that primarily function as unofficial connectors"
+    }
+  ]
+}

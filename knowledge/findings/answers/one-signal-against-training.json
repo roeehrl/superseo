@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A common \"no AI training\" signal is on its way at Google, and Anthropic reads it already",
+  "summary": "Google says it intends to support a shared signal in early 2027 and gives no date. Anthropic recognizes one since 30 October 2026.",
+  "statement": "Google intends to support the shared preference signal on training, under the name `__usage_ai-training` in robots.txt, in early 2027. It names no month and no day, so this is no dated change yet. Anthropic has recognized a machine-readable wish against training since 30 October 2026, and a rule that names `ClaudeBot` goes before it.",
+  "works_when": "A site that does not want its texts used for training plans for one rule beside the names of single crawlers.",
+  "fails_when": "The old rules are deleted now, in trust of a signal that Google does not read yet.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "in early 2027"
+    },
+    {
+      "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+      "publisher": "Anthropic Help Center",
+      "source_kind": "documented",
+      "source_date": "2026-11-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "no AI training"
+    }
+  ]
+}

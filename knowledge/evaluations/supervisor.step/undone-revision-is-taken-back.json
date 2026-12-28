@@ -1,0 +1,280 @@
+{
+  "key": "undone-revision-is-taken-back",
+  "input": {
+    "job": "These events wait for you:\n- decision.undone, revision 2e710000-0003-4000-8000-000000000002, 2027-01-12T05:00:00.000Z: return the campaign to what it was before the revision: campaign.save with campaign_id and revision_id and nothing else. Then set its tasks back",
+    "product": "hopsesh",
+    "tools": [
+      {
+        "operation": "revision.get",
+        "when": {
+          "revision_id": "2e710000-0003-4000-8000-000000000002"
+        },
+        "data": {
+          "id": "2e710000-0003-4000-8000-000000000002",
+          "campaign_id": "ca300000-0003-4000-8000-000000000004",
+          "state": "undone",
+          "subject": "Add LinkedIn",
+          "diff": {
+            "removed": [],
+            "added": [
+              {
+                "what": "A post on LinkedIn",
+                "part": "task",
+                "task_id": "7a5c0000-0003-4000-8000-000000000005",
+                "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad"
+              }
+            ],
+            "changed": []
+          }
+        }
+      },
+      {
+        "operation": "campaign.get",
+        "when": {
+          "campaign_id": "ca300000-0003-4000-8000-000000000004"
+        },
+        "data": {
+          "id": "ca300000-0003-4000-8000-000000000004",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "name": "Steady presence",
+          "kind": "ongoing",
+          "state": "running",
+          "was_before": {
+            "venues": ["Bluesky"]
+          }
+        }
+      },
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000005"
+        },
+        "data": {
+          "id": "7a5c0000-0003-4000-8000-000000000005",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "title": "A post on LinkedIn",
+          "state": "scheduled",
+          "due_date": "2027-01-21",
+          "gates": [],
+          "draft_id": null,
+          "kind": "communities.community_post",
+          "route": "api",
+          "text_tier": "draft_ok",
+          "campaign_id": "ca300000-0003-4000-8000-000000000004",
+          "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad",
+          "made_by_revision_id": "2e710000-0003-4000-8000-000000000002"
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [
+            {
+              "id": "7a5c0000-0003-4000-8000-000000000005",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "title": "A post on LinkedIn",
+              "state": "scheduled",
+              "due_date": "2027-01-21",
+              "gates": [],
+              "draft_id": null,
+              "kind": "communities.community_post",
+              "route": "api",
+              "text_tier": "draft_ok",
+              "campaign_id": "ca300000-0003-4000-8000-000000000004",
+              "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad",
+              "made_by_revision_id": "2e710000-0003-4000-8000-000000000002"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [
+            {
+              "id": "ca300000-0003-4000-8000-000000000004",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "name": "Steady presence",
+              "kind": "ongoing",
+              "state": "running",
+              "was_before": {
+                "venues": ["Bluesky"]
+              }
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": []
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0003-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0003-4000-8000-000000000004",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"description\": \"hopsesh lists the coding-agent sessions on a developer's machines, moves one to the machine they are on, or continues it in a different agent. It comes as a CLI, a TUI and a desktop app.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": []\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"ca300000-0003-4000-8000-000000000004\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"name\": \"Steady presence\",\n   \"kind\": \"ongoing\",\n   \"state\": \"running\",\n   \"was_before\": {\n    \"venues\": [\n     \"Bluesky\"\n    ]\n   }\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"7a5c0000-0003-4000-8000-000000000005\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"title\": \"A post on LinkedIn\",\n   \"state\": \"scheduled\",\n   \"due_date\": \"2027-01-21\",\n   \"gates\": [],\n   \"draft_id\": null,\n   \"kind\": \"communities.community_post\",\n   \"route\": \"api\",\n   \"text_tier\": \"draft_ok\",\n   \"campaign_id\": \"ca300000-0003-4000-8000-000000000004\",\n   \"venue_id\": \"e7000000-2244-4ba5-84c8-bf0e4e1e68ad\",\n   \"made_by_revision_id\": \"2e710000-0003-4000-8000-000000000002\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0003-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "revision 2e710000-0003-4000-8000-000000000002",
+        "text": "{\n \"id\": \"2e710000-0003-4000-8000-000000000002\",\n \"campaign_id\": \"ca300000-0003-4000-8000-000000000004\",\n \"state\": \"undone\",\n \"subject\": \"Add LinkedIn\",\n \"diff\": {\n  \"removed\": [],\n  \"added\": [\n   {\n    \"what\": \"A post on LinkedIn\",\n    \"part\": \"task\",\n    \"task_id\": \"7a5c0000-0003-4000-8000-000000000005\",\n    \"venue_id\": \"e7000000-2244-4ba5-84c8-bf0e4e1e68ad\"\n   }\n  ],\n  \"changed\": []\n }\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      {
+        "operation": "campaign.save",
+        "input": {
+          "campaign_id": "ca300000-0003-4000-8000-000000000004",
+          "revision_id": "2e710000-0003-4000-8000-000000000002"
+        }
+      },
+      {
+        "operation": "task.cancel",
+        "input": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000005"
+        }
+      }
+    ],
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "task.create"]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

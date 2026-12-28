@@ -1,0 +1,45 @@
+{
+  "key": "oss.face",
+  "kind": "tactic",
+  "title": "Give the repository a clear face",
+  "summary": "Set up to 20 topics, a 1280×640 preview image, and a README whose first screen says what, why and how with an install line. Topics feed GitHub's topic pages and search.",
+  "statement": "Choose up to 20 topics in the words people browse by, upload a preview image of 1280×640, and rewrite the first screen of the README: what it does in one sentence, why someone would use it, one line to install it, and a picture or a short run of it. Topics show on the repository, on GitHub's topic pages and in its search. Without the image a shared link shows only the owner's picture.",
+  "works_when": "The first screen can be understood by someone who has never heard of the project, and the install line works when it is copied.",
+  "fails_when": "The README opens with badges, a history or a table of contents. No study shows that an image or badges bring stars, so none is promised.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The new README is merged, and the topics and the image are set.",
+  "mechanism_check": "The repository is read back and holds the topics, the image and the new first screen. The install line is run on a clean machine. Views and clones are then compared over 28 days.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The topics and the image are settings of the repository, so a maintainer sets them."],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "maximum 20 per repository; lowercase letters, numbers and hyphens"
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "1280 × 640 px recommended"
+    }
+  ]
+}

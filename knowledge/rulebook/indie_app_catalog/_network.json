@@ -1,0 +1,39 @@
+{
+  "network": "indie_app_catalog",
+  "community": null,
+  "name": "Indie App Catalog",
+  "url": "https://indieappcatalog.com",
+  "hosts": ["indieappcatalog.com"],
+  "directory_kind": "app_directory",
+  "sign_in_required": false,
+  "listen_route": "none",
+  "post_route": "browser",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Apps by independent makers only, that are on the App Store of the United States. There is another form for the rest.",
+      "source_url": "https://indieappcatalog.com/app/submit"
+    },
+    {
+      "text": "“No AI slop”.",
+      "source_url": "https://indieappcatalog.com/app/submit"
+    },
+    {
+      "text": "The form asks for the App Store address alone, and shows no sign-in.",
+      "source_url": "https://indieappcatalog.com/app/submit"
+    }
+  ],
+  "works_there": "The App Store address of a finished app.",
+  "gets_removed": "Apps of larger companies, and apps outside the store in this form.",
+  "browser_rule": {
+    "hosts": ["indieappcatalog.com"],
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

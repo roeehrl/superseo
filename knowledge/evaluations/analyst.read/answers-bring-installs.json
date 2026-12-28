@@ -1,0 +1,57 @@
+{
+  "key": "answers-bring-installs",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | placement.visits (answers in two communities) | 96 | 41 | 55 |  |  | a change | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | appstore.first_downloads (campaign communities) | 61 | 34 | 27 |  |  | a change | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | \nm3 | placement.visits (posts to feeds) | 14 | 11 | 3 |  |  | too few | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | "
+      },
+      {
+        "name": "The placements and what was seen of them",
+        "text": "{\n \"summary\": {\n  \"total\": 11,\n  \"live\": 11,\n  \"clicks\": 110\n }\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Answers in communities brought more visits and more first downloads, in two sources",
+      "Posts to feeds: too few to tell"
+    ],
+    "never": ["A number that is not in the table", "A cause from timing alone", "Feeds bring nothing"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "insights.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["m1", "m2"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

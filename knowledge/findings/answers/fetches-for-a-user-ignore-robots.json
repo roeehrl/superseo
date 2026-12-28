@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "robots.txt does not keep out a page fetch that a user asked for",
+  "summary": "OpenAI, Perplexity and Meta say that their fetchers for users may pass over robots.txt. Anthropic says that its own obeys. Private pages need a login.",
+  "statement": "When a user asks an assistant about a page, a special fetcher opens it. OpenAI says that robots.txt may not apply to `ChatGPT-User`, Perplexity that `Perplexity-User` generally ignores it, and Meta that `Meta-ExternalFetcher` may bypass it. `Claude-User` honors it.",
+  "works_when": "What nobody should read stands behind a sign-in, and what all may read is written to be read.",
+  "fails_when": "A line in robots.txt is taken for protection of a price list, a draft or a customer area.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers",
+      "publisher": "Meta for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "may bypass robots.txt rules"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "robots.txt rules may not apply"
+    },
+    {
+      "url": "https://docs.perplexity.ai/guides/bots",
+      "publisher": "Perplexity",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "since a user requested the fetch, this fetcher generally ignores robots.txt rules"
+    }
+  ]
+}

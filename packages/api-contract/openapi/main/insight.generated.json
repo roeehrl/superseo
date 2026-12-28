@@ -1,0 +1,1476 @@
+{
+  "paths": {
+    "/v1/insight/list": {
+      "get": {
+        "operationId": "insight.list",
+        "summary": "Lists insights with their evidence references and how sure each is.",
+        "tags": ["insight"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "reading_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "search",
+                "answers",
+                "stores",
+                "oss",
+                "communities",
+                "outreach",
+                "measure",
+                "knowledge"
+              ]
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "change",
+                      "no_change",
+                      "mechanism",
+                      "test",
+                      "missing_number",
+                      "answer_gap",
+                      "answer_moved",
+                      "described_wrong",
+                      "source_lost",
+                      "engine_changed"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "confidence",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                  }
+                }
+              }
+            }
+          },
+          { "name": "metric", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "product_id": { "type": "string", "format": "uuid" },
+                                  "campaign_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "reading_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "surface": { "type": "string" },
+                                  "kind": { "type": "string" },
+                                  "sentence": { "type": "string" },
+                                  "slots": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                                        "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                        "value": {
+                                          "type": "string",
+                                          "enum": ["now", "before", "difference"]
+                                        },
+                                        "number": { "type": ["number", "null"] },
+                                        "text": { "type": "string" },
+                                        "was_revised": { "type": "boolean" }
+                                      },
+                                      "required": [
+                                        "slot",
+                                        "lineage",
+                                        "value",
+                                        "number",
+                                        "text",
+                                        "was_revised"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "evidence": {
+                                    "type": "array",
+                                    "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                                  },
+                                  "confidence": {
+                                    "type": "string",
+                                    "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                                  },
+                                  "confidence_reason": { "type": "string" },
+                                  "rung": {
+                                    "anyOf": [
+                                      { "type": "string", "enum": ["Counted", "Direction", "Holds"] },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "mechanism": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                                  },
+                                  "revision_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "superseded_by": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "objection": { "type": ["string", "null"] },
+                                  "saved_by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "via": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["id", "name", "via"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "updated_at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": [
+                                  "id",
+                                  "product_id",
+                                  "campaign_id",
+                                  "reading_id",
+                                  "surface",
+                                  "kind",
+                                  "sentence",
+                                  "slots",
+                                  "evidence",
+                                  "confidence",
+                                  "confidence_reason",
+                                  "rung",
+                                  "mechanism",
+                                  "state",
+                                  "revision_id",
+                                  "superseded_by",
+                                  "objection",
+                                  "saved_by",
+                                  "created_at",
+                                  "updated_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/insight/get": {
+      "get": {
+        "operationId": "insight.get",
+        "summary": "Returns one insight with its evidence and the other explanations considered.",
+        "tags": ["insight"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "insight_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "campaign_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "reading_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "surface": { "type": "string" },
+                            "kind": { "type": "string" },
+                            "sentence": { "type": "string" },
+                            "slots": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                                  "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                  "value": { "type": "string", "enum": ["now", "before", "difference"] },
+                                  "number": { "type": ["number", "null"] },
+                                  "text": { "type": "string" },
+                                  "was_revised": { "type": "boolean" }
+                                },
+                                "required": ["slot", "lineage", "value", "number", "text", "was_revised"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                            },
+                            "confidence_reason": { "type": "string" },
+                            "rung": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["Counted", "Direction", "Holds"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "mechanism": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                            },
+                            "revision_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "superseded_by": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "objection": { "type": ["string", "null"] },
+                            "saved_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" },
+                            "other_explanations": { "type": "array", "items": { "type": "string" } },
+                            "evidence_opened": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "reference": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                  "kind": { "type": "string", "enum": ["value", "check", "experiment"] },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "metric": { "type": "string" },
+                                          "name": { "type": "string" },
+                                          "surface": { "type": "string" },
+                                          "unit": { "type": "string" },
+                                          "product_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "dimensions": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-z0-9_]*$"
+                                            },
+                                            "additionalProperties": { "type": "string", "maxLength": 500 }
+                                          },
+                                          "window": {
+                                            "type": "object",
+                                            "properties": {
+                                              "from": { "type": "string", "format": "date" },
+                                              "to": { "type": "string", "format": "date" }
+                                            },
+                                            "required": ["from", "to"],
+                                            "additionalProperties": false
+                                          },
+                                          "value": { "type": ["number", "null"] },
+                                          "text": { "type": ["string", "null"] },
+                                          "count": { "type": ["number", "null"] },
+                                          "base": { "type": ["number", "null"] },
+                                          "low": { "type": ["number", "null"] },
+                                          "high": { "type": ["number", "null"] },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "ok",
+                                              "late",
+                                              "under_floor",
+                                              "withheld",
+                                              "no_data",
+                                              "turned_off",
+                                              "not_connected"
+                                            ]
+                                          },
+                                          "state_text": { "type": ["string", "null"] },
+                                          "previous_window": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "from": { "type": "string", "format": "date" },
+                                                  "to": { "type": "string", "format": "date" }
+                                                },
+                                                "required": ["from", "to"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "previous": { "type": ["number", "null"] },
+                                          "previous_count": { "type": ["number", "null"] },
+                                          "previous_base": { "type": ["number", "null"] },
+                                          "difference": { "type": ["number", "null"] },
+                                          "difference_low": { "type": ["number", "null"] },
+                                          "difference_high": { "type": ["number", "null"] },
+                                          "percent_change": { "type": ["number", "null"] },
+                                          "change": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["up", "down", "within", "too_few", "not_compared"]
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "not_compared_because": { "type": ["string", "null"] },
+                                          "source": { "type": "string" },
+                                          "parts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "source": { "type": "string" },
+                                                "source_name": { "type": "string" },
+                                                "value": { "type": ["number", "null"] },
+                                                "previous": { "type": ["number", "null"] },
+                                                "last_day": {
+                                                  "anyOf": [
+                                                    { "type": "string", "format": "date" },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "provisional_days": {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "withheld_days": {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "fetched_at": {
+                                                  "anyOf": [
+                                                    { "type": "string", "format": "date-time" },
+                                                    { "type": "null" }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "source",
+                                                "source_name",
+                                                "value",
+                                                "previous",
+                                                "last_day",
+                                                "provisional_days",
+                                                "withheld_days",
+                                                "fetched_at"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "last_day": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "days_covered": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "is_provisional": { "type": "boolean" },
+                                          "fetched_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "beside": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "value": { "type": "number" }
+                                              },
+                                              "required": ["name", "value"],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                                        },
+                                        "required": [
+                                          "metric",
+                                          "name",
+                                          "surface",
+                                          "unit",
+                                          "product_id",
+                                          "dimensions",
+                                          "window",
+                                          "value",
+                                          "text",
+                                          "count",
+                                          "base",
+                                          "low",
+                                          "high",
+                                          "state",
+                                          "state_text",
+                                          "previous_window",
+                                          "previous",
+                                          "previous_count",
+                                          "previous_base",
+                                          "difference",
+                                          "difference_low",
+                                          "difference_high",
+                                          "percent_change",
+                                          "change",
+                                          "not_compared_because",
+                                          "source",
+                                          "parts",
+                                          "last_day",
+                                          "days_covered",
+                                          "is_provisional",
+                                          "fetched_at",
+                                          "beside",
+                                          "lineage"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "check": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "product_id": { "type": "string", "format": "uuid" },
+                                          "task_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "placement_id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "check": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "due_by": { "type": "string", "format": "date" },
+                                          "result": {
+                                            "type": "string",
+                                            "enum": ["fired", "did_not_fire", "unknown"]
+                                          },
+                                          "checked_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "evidence": { "type": "array", "items": {} }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "product_id",
+                                          "task_id",
+                                          "placement_id",
+                                          "check",
+                                          "description",
+                                          "due_by",
+                                          "result",
+                                          "checked_at",
+                                          "evidence"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "experiment": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "store": { "type": "string" },
+                                          "locale": { "type": "string" },
+                                          "element": { "type": "string" },
+                                          "state": { "type": "string" },
+                                          "read_after": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "has_result": { "type": "boolean" }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "store",
+                                          "locale",
+                                          "element",
+                                          "state",
+                                          "read_after",
+                                          "has_result"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["reference", "kind", "value", "check", "experiment"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "reading": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "block_start": { "type": "string", "format": "date" },
+                                    "block_end": { "type": "string", "format": "date" },
+                                    "state": { "type": "string", "enum": ["due", "read", "read_again"] },
+                                    "missing_metrics": { "type": "array", "items": { "type": "string" } }
+                                  },
+                                  "required": ["id", "block_start", "block_end", "state", "missing_metrics"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "run_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "disputed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "dismissed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "superseded_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "campaign_id",
+                            "reading_id",
+                            "surface",
+                            "kind",
+                            "sentence",
+                            "slots",
+                            "evidence",
+                            "confidence",
+                            "confidence_reason",
+                            "rung",
+                            "mechanism",
+                            "state",
+                            "revision_id",
+                            "superseded_by",
+                            "objection",
+                            "saved_by",
+                            "created_at",
+                            "updated_at",
+                            "other_explanations",
+                            "evidence_opened",
+                            "reading",
+                            "run_id",
+                            "disputed",
+                            "dismissed",
+                            "superseded_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/insight/save": {
+      "post": {
+        "operationId": "insight.save",
+        "summary": "Saves an insight with its evidence. A value in it must point at a stored number.",
+        "tags": ["insight"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "product_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+                      "campaign_id": {
+                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                      },
+                      "reading_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+                      "run_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+                      "surface": {
+                        "type": "string",
+                        "enum": [
+                          "search",
+                          "answers",
+                          "stores",
+                          "oss",
+                          "communities",
+                          "outreach",
+                          "measure",
+                          "knowledge"
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "change",
+                          "no_change",
+                          "mechanism",
+                          "test",
+                          "missing_number",
+                          "answer_gap",
+                          "answer_moved",
+                          "described_wrong",
+                          "source_lost",
+                          "engine_changed"
+                        ]
+                      },
+                      "sentence": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                      "slots": {
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                            "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                            "value": { "type": "string", "enum": ["now", "before", "difference"] }
+                          },
+                          "required": ["slot", "lineage", "value"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "evidence": {
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                      },
+                      "confidence": {
+                        "type": "string",
+                        "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                      },
+                      "confidence_reason": { "type": "string", "minLength": 1, "maxLength": 1000 },
+                      "mechanism": { "default": "", "type": "string", "maxLength": 1000 },
+                      "other_explanations": {
+                        "default": [],
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                      },
+                      "replaces_id": {
+                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                      },
+                      "answers_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+                      "checks_lesson": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "lesson_id": { "type": "string", "format": "uuid" },
+                              "held": { "type": "boolean" }
+                            },
+                            "required": ["lesson_id", "held"],
+                            "additionalProperties": false
+                          },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "surface",
+                      "kind",
+                      "sentence",
+                      "slots",
+                      "evidence",
+                      "confidence",
+                      "confidence_reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "campaign_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "reading_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "surface": { "type": "string" },
+                            "kind": { "type": "string" },
+                            "sentence": { "type": "string" },
+                            "slots": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                                  "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                  "value": { "type": "string", "enum": ["now", "before", "difference"] },
+                                  "number": { "type": ["number", "null"] },
+                                  "text": { "type": "string" },
+                                  "was_revised": { "type": "boolean" }
+                                },
+                                "required": ["slot", "lineage", "value", "number", "text", "was_revised"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                            },
+                            "confidence_reason": { "type": "string" },
+                            "rung": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["Counted", "Direction", "Holds"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "mechanism": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                            },
+                            "revision_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "superseded_by": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "objection": { "type": ["string", "null"] },
+                            "saved_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "campaign_id",
+                            "reading_id",
+                            "surface",
+                            "kind",
+                            "sentence",
+                            "slots",
+                            "evidence",
+                            "confidence",
+                            "confidence_reason",
+                            "rung",
+                            "mechanism",
+                            "state",
+                            "revision_id",
+                            "superseded_by",
+                            "objection",
+                            "saved_by",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/insight/dispute": {
+      "post": {
+        "operationId": "insight.dispute",
+        "summary": "Sends an insight back with an objection.",
+        "tags": ["insight"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "insight_id": { "type": "string", "format": "uuid" },
+                      "objection": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["insight_id", "objection"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "campaign_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "reading_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "surface": { "type": "string" },
+                            "kind": { "type": "string" },
+                            "sentence": { "type": "string" },
+                            "slots": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                                  "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                  "value": { "type": "string", "enum": ["now", "before", "difference"] },
+                                  "number": { "type": ["number", "null"] },
+                                  "text": { "type": "string" },
+                                  "was_revised": { "type": "boolean" }
+                                },
+                                "required": ["slot", "lineage", "value", "number", "text", "was_revised"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                            },
+                            "confidence_reason": { "type": "string" },
+                            "rung": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["Counted", "Direction", "Holds"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "mechanism": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                            },
+                            "revision_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "superseded_by": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "objection": { "type": ["string", "null"] },
+                            "saved_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "campaign_id",
+                            "reading_id",
+                            "surface",
+                            "kind",
+                            "sentence",
+                            "slots",
+                            "evidence",
+                            "confidence",
+                            "confidence_reason",
+                            "rung",
+                            "mechanism",
+                            "state",
+                            "revision_id",
+                            "superseded_by",
+                            "objection",
+                            "saved_by",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/insight/dismiss": {
+      "post": {
+        "operationId": "insight.dismiss",
+        "summary": "Marks an insight as seen and not acted on.",
+        "tags": ["insight"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "insight_id": { "type": "string", "format": "uuid" } },
+                    "required": ["insight_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product_id": { "type": "string", "format": "uuid" },
+                            "campaign_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "reading_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "surface": { "type": "string" },
+                            "kind": { "type": "string" },
+                            "sentence": { "type": "string" },
+                            "slots": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "slot": { "type": "string", "pattern": "^[a-z_]+$" },
+                                  "lineage": { "type": "string", "minLength": 3, "maxLength": 2000 },
+                                  "value": { "type": "string", "enum": ["now", "before", "difference"] },
+                                  "number": { "type": ["number", "null"] },
+                                  "text": { "type": "string" },
+                                  "was_revised": { "type": "boolean" }
+                                },
+                                "required": ["slot", "lineage", "value", "number", "text", "was_revised"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "evidence": {
+                              "type": "array",
+                              "items": { "type": "string", "minLength": 3, "maxLength": 2000 }
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": ["fact", "measured", "likely", "possible", "too_few_to_tell"]
+                            },
+                            "confidence_reason": { "type": "string" },
+                            "rung": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["Counted", "Direction", "Holds"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "mechanism": { "type": "string" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["new", "disputed", "dismissed", "acted", "superseded"]
+                            },
+                            "revision_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "superseded_by": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "objection": { "type": ["string", "null"] },
+                            "saved_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "updated_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "id",
+                            "product_id",
+                            "campaign_id",
+                            "reading_id",
+                            "surface",
+                            "kind",
+                            "sentence",
+                            "slots",
+                            "evidence",
+                            "confidence",
+                            "confidence_reason",
+                            "rung",
+                            "mechanism",
+                            "state",
+                            "revision_id",
+                            "superseded_by",
+                            "objection",
+                            "saved_by",
+                            "created_at",
+                            "updated_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

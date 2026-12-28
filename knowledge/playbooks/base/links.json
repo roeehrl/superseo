@@ -1,0 +1,43 @@
+{
+  "key": "base.links",
+  "kind": "tactic",
+  "title": "Give each placement one tagged link of its own",
+  "summary": "Mint one tagged link for each placement and use it nowhere else. Many visits arrive with no referrer, so the link is the only dependable sign of where they came from.",
+  "statement": "Every post, directory, email and profile gets a link that exists in that one place. In an experiment of 2023 with 1,113 visits, every visit from TikTok, Slack, Discord, Mastodon and WhatsApp was counted as direct. A tag tells what the referrer does not, and only as long as the same link is not reused.",
+  "works_when": "Each link is minted with the placement, before it goes out, and the names of sources and campaigns follow one pattern.",
+  "fails_when": "One link is shared by several places, or a person shortens or retypes it. A visit through a copied link is then credited to the wrong place, and a link passed on in private is still counted where it started.",
+  "surface": "measure",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A visit through the link can be told from every other visit.",
+  "mechanism_check": "`placement.visits` shows at least one visit on the link within 14 days of the placement going live. No visits on a live placement is a result and is reported as one.",
+  "effort_minutes": 0,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://sparktoro.com/blog/new-research-dark-social-falsely-attributes-significant-percentages-of-web-traffic-as-direct/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2023-04-27",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "share of visits recorded as \"direct\" was 100% for TikTok, Slack, Discord, Mastodon and WhatsApp"
+    }
+  ]
+}

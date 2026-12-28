@@ -1,0 +1,30 @@
+{
+  "network": "github",
+  "community": "microsoft/winget-pkgs",
+  "name": "winget packages",
+  "url": "https://github.com/microsoft/winget-pkgs",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "A manifest or a formula is code, so the platform may write it. The person opens the pull request (12 section 5.3).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "One version of one package in each pull request, with no other change.",
+      "source_url": "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/CONTRIBUTING.md"
+    },
+    {
+      "text": "Every pull request is checked by a program first, and the installer is run.",
+      "source_url": "https://learn.microsoft.com/en-us/windows/package-manager/package/repository"
+    }
+  ],
+  "works_there": "A signed installer with a silent mode and a fixed address.",
+  "gets_removed": "Several versions in one pull request.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A page for each wording of a question breaks the spam policy",
+  "summary": "Google names pages made for every variation of a query as abuse when they are meant to move rankings or AI answers. One page per real need is enough.",
+  "statement": "AI features split a question into several searches of their own, and it is tempting to write a page for each. Google's guide of 2026 says that doing so mainly to manipulate rankings or generative AI responses violates the policy on scaled content. It adds that a high number of pages does not make a site better.",
+  "works_when": "One page answers a need in all its wordings, with the different questions as headings on that page.",
+  "fails_when": "Near-copies differ by one word in the title. They compete with each other and put the site at risk.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Pages for the same need are merged.",
+  "mechanism_check": "No two pages of the site answer the same question.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ai-features",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a high quantity of pages doesn't make a website higher quality or more relevant to users"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": "2026-05-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "primarily to manipulate rankings or generative AI responses in Google Search violates"
+    }
+  ]
+}

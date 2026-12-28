@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The Microsoft Store is free to join and takes an unchanged installer by its address",
+  "summary": "Registration costs nothing for persons and companies. A program can be listed as an MSIX package that Microsoft signs, or as an EXE or MSI on the maker's own server.",
+  "statement": "Microsoft dropped the fee for persons in September 2025 and waives it for companies in the new sign-up. A desktop program is listed as an MSIX package, which Microsoft hosts and signs for free, or by the address of an EXE or MSI, which has to be signed, silent, complete without a download and unchanged at that address. Apps that are no games may take payment their own way and keep all of it.",
+  "works_when": "The installer has a fixed address for each version.",
+  "fails_when": "The file behind the address is replaced by a newer one.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["windows"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People install the program without a warning.",
+  "mechanism_check": "Page views and conversions per campaign in the Acquisitions report of Partner Center.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/",
+      "publisher": "Windows Developer Blog",
+      "source_kind": "documented",
+      "source_date": "2025-09-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "eliminating these one-time fees"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/distribute-through-store/how-to-distribute-your-win32-app-through-microsoft-store",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-07-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The binary hosted by the shared URL should remain unchanged"
+    }
+  ]
+}

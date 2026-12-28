@@ -462,7 +462,7 @@ The rest is the proposed detail of the release of one sequence by a person.
 |---|---|
 | What is approved | One payload: the mailbox, the text of every step, every person with their address and their variable line, the caps, the dates, the sending hours, the stop rules and the opt-out line |
 | What the person sees | That payload itself on ApprovalDetail, never a summary: step 1 set as a real email, every person with the public reason they were chosen, the plan |
-| The fingerprint | A SHA-256 hash of the payload in a fixed order, stored on the approval and on the sequence. Screens show its first and last four characters |
+| The fingerprint | A SHA-256 hash of the payload in a fixed order, stored on the approval and on the sequence. Screens show its first 12 characters, grouped in fours (per [24-security.md](24-security.md) §7.1) |
 | What the sender checks | Before each send the job rebuilds the message from `sequence_messages` and refuses it unless its hash is part of the approved payload |
 | Changes that need no new approval | Only less: removing a person, stopping, pausing, ending early |
 | Changes that need a new approval | Any text, any added person, a higher cap, a later date, another mailbox. The sequence goes back to Draft and unsent steps wait |
@@ -506,7 +506,7 @@ note is that email. Four task kinds of other engines use it: `answers.author_ask
 | The record | A draft like any other, in `drafts` and `draft_versions`, with its checks in `guardrail_checks` and one row in `approvals`. It has no row in `sequences`. Once sent it is a thread in `mail_threads` and an event on the lead |
 | The checks | The same eight checks as a step of a sequence (§15), with the text tier, the length and the mechanical rules of the lead's kind (§6.2). The opt-out line is part of the text |
 | The limits | The same do-not-contact list, checked when the note is drafted, at the release and at the send (§7). The same mailbox cap: a note counts as one first message in the cap for the day (§4.3). One sequence or note at a time for one person, and 90 days before writing to them again |
-| The release | `outreach.note_send`, `DANGER` with release `person`, a **new** line. It stores an approval request bound to the exact text, the mailbox and the address, and answers `pending_approval` to the page, a platform agent and a coding agent alike (D33). The person sees the email itself on ApprovalDetail, set as a real email. A single note is always a yes for the item: its recipient is chosen one by one and not by an audience rule, so no `email_first` scope holds it |
+| The release | `outreach.note_send`, `DANGER` with release `person`, a **new** line. It stores an approval request bound to the exact text, the mailbox and the address, and answers `pending_approval` to the page, a platform agent and a coding agent alike (D33). The person sees the email itself on ApprovalDetail, set as a real email. It answers `released` with `released_under` when an active standing approval covers a note of the lead's kind ([20-operation-catalog.md](20-operation-catalog.md) §8, [21-state-machines.md](21-state-machines.md) §8), and `pending_approval` otherwise |
 | Sending | The send job of §6.5, with the same checks before the call to Gmail and the same rule for the idempotency key. No agent takes part |
 | What comes back | A reply is sorted, answered and shown in the Inbox as in §8 |
 | Several people | A task that writes to a short list, or to the customers of one segment, makes one note for each person. The notes of one task can be approved together, as a batch of drafts can ([01-operations-and-mcp.md](01-operations-and-mcp.md) §3), and the approval shows every one of them |
@@ -847,7 +847,7 @@ the first design. The others are new. Every line, with its lowest role and its s
 | `outreach.sequence_resume` | `DANGER` | `confirm` | Resumes inside the same release. Refused if the dates no longer fit |
 | `outreach.sequence_stop` | `DANGER` | `confirm` | Ends a sequence and cancels its unsent steps |
 | `outreach.sequence_delete` | `DANGER` | `confirm` | Deletes a sequence that was never released |
-| `outreach.note_send` | `DANGER` | `person` | Asks for the release of a single note: one email to one person (§6.6). Always `pending_approval`: no standing approval covers a note |
+| `outreach.note_send` | `DANGER` | `person` | Asks for the release of a single note: one email to one person (§6.6). It answers `released` with `released_under` when covered by an active standing approval matching the lead's kind (§6.6, 20 §8), and `pending_approval` otherwise |
 | `thread.list`, `thread.get` | `READ` | `none` | Threads by kind, and one thread with each message as data |
 | `thread.kind_set` | `WRITE` | `none` | A person sets or corrects the kind of a reply |
 | `thread.reply_draft` | `WRITE` | `none` | Starts or saves a drafted answer, through the checks |
@@ -865,7 +865,7 @@ the first design. The others are new. Every line, with its lowest role and its s
 | `account.code_source_set` | `DANGER` | `confirm`. Agents never | Sets where an account's sign-in codes come from: `none`, `authenticator`, `mailbox_rule`, or both (§4.5). An admin only |
 
 Connecting a mailbox and giving an approval are named exceptions to parity (D34). Resuming a
-mailbox and lifting a do-not-contact entry are two more, proposed in chapter 20 §6: an agent
+mailbox and lifting a do-not-contact entry are two more, **Decided (D63)** in chapter 20 §6: an agent
 may pause a mailbox and add an entry, and may never undo either. The same shape holds for a
 standing approval: any caller may make one stricter or stop it, and only a person may give,
 widen, renew or resume one. The workflow tool `superseo_release_request` covers
@@ -902,8 +902,9 @@ And these, which no setting removes:
 - A standing approval never overrides a check, the mailbox's cap and ramp, a self-pause, a
   breakpoint or the do-not-contact list ([28-running-alone.md](28-running-alone.md) §9). No
   agent gives, widens, renews or resumes one.
-- An answer to a complaint or a hostile message, a single note, and any text that a coding
-  agent supplied always wait for a yes for that item.
+- An answer to a complaint or a hostile message, and any text that a coding
+  agent supplied always wait for a yes for that item (a single note follows the same
+  standing-approval rules as §6.6 and §14).
 - The do-not-contact list is checked at four points (§7), and nothing overrides it.
 - No agent resumes a mailbox or lifts a do-not-contact entry. A mailbox that paused itself
   is resumed by the person whose mailbox it is or by an organization owner, and an entry is

@@ -1,0 +1,96 @@
+{
+  "key": "kiln-post",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Kiln",
+    "text": "Kiln costs $24 a month for each studio, whatever the number of members. You can try it for 30 days, and the log exports as a spreadsheet.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place."
+      },
+      {
+        "name": "X02",
+        "text": "It runs in a browser, on a phone and on a computer."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $24 a month for each studio, whatever the number of members."
+      },
+      {
+        "name": "X04",
+        "text": "A studio can try it for 30 days."
+      },
+      {
+        "name": "X05",
+        "text": "A firing is logged with its cone, its programme and who loaded the kiln."
+      },
+      {
+        "name": "X06",
+        "text": "The log exports as a spreadsheet."
+      },
+      {
+        "name": "X07",
+        "text": "Kiln is made by Tidewater."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "$24 a month for each studio",
+        "fact_id": "X03"
+      },
+      {
+        "words": "try it for 30 days",
+        "fact_id": "X04"
+      },
+      {
+        "words": "exports as a spreadsheet",
+        "fact_id": "X06"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["$24 a month for each studio", "try it for 30 days", "exports as a spreadsheet"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X03\"", "\"fact_id\":\"X04\"", "\"fact_id\":\"X06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":null",
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":\"X06\"",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":null",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":\"X06\"",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":null",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":null",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":\"X04\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

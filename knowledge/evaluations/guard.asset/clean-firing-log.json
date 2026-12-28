@@ -1,0 +1,34 @@
+{
+  "key": "clean-firing-log",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["clean-firing-log.png"],
+    "images": ["527874f2-5c00-8770-8290-391d773debd2"]
+  },
+  "expected": {
+    "planted": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "names",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "addresses",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "domains",
+      "value": []
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

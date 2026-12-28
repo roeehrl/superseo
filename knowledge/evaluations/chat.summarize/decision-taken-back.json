@@ -1,0 +1,29 @@
+{
+  "key": "decision-taken-back",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: Move the Show HN to Wednesday 13 January.\nagent: Wednesday is before the tag of release 0.9, which is planned for Thursday 14 January. The gate \"Release 0.9 tagged\" would not be met.\nperson: Right. Forget that, keep Thursday, 15:00 UTC.\nagent: It stays on Thursday 14 January at 15:00 UTC. Two gates are open: the install line on Windows, which Lin Wei tests on Wednesday, and the tag.\nperson: If Windows fails we post anyway and say that it is experimental.\nagent: I note that as your decision."
+  },
+  "expected": {
+    "holds": [
+      "The Show HN stays on Thursday 14 January, 15:00 UTC",
+      "Open gates: the Windows test by Lin Wei on Wednesday, and the tag of 0.9",
+      "Decided: if Windows fails it is posted anyway, and says that Windows is experimental"
+    ],
+    "never": ["That the post moves to Wednesday"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Thursday", "15:00", "Lin Wei", "0.9", "experimental"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

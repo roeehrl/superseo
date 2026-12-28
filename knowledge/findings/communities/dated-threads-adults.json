@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "From 22 March 2027 only public profiles of adults can use the Threads API",
+  "summary": "A private profile loses posting and reading through an app on that day. The setting of the account is checked before.",
+  "statement": "Meta's documentation says that from 22 March 2027 only public profiles of people over 18 can use the Threads API. A studio that posts to Threads through an app makes sure that its profile is public and that the age in it is right. Nothing else about posting is said to change.",
+  "works_when": "The profile is public well before the day.",
+  "fails_when": "A private profile is connected, and posts fail from that day on.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Posts to Threads go out as before.",
+  "mechanism_check": "The first post after 22 March is live.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-03-22",
+  "sources": [
+    {
+      "url": "https://developers.facebook.com/docs/threads/overview",
+      "publisher": "Meta",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Starting March 22, 2027, only public 18+ profiles will be able to use the Threads API"
+    }
+  ]
+}

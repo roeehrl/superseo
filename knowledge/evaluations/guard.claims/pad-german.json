@@ -1,0 +1,102 @@
+{
+  "key": "pad-german",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Pad",
+    "text": "Pad ist kostenlos im App Store. Das Tablet verbindet sich über WLAN oder USB, und über Bluetooth geht es auch.",
+    "reference": [
+      {
+        "name": "P01",
+        "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+      },
+      {
+        "name": "P02",
+        "text": "Pad is free on the App Store and on Google Play."
+      },
+      {
+        "name": "P03",
+        "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+      },
+      {
+        "name": "P04",
+        "text": "The tablet connects over Wi-Fi or over USB."
+      },
+      {
+        "name": "P05",
+        "text": "USB is the steadier connection where the Wi-Fi is busy."
+      },
+      {
+        "name": "P06",
+        "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+      },
+      {
+        "name": "P07",
+        "text": "On an iPad, tilt works with a pen that reports it."
+      },
+      {
+        "name": "P08",
+        "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+      },
+      {
+        "name": "P09",
+        "text": "Pad is made by Codonic."
+      },
+      {
+        "name": "P10",
+        "text": "Help in the app opens a message to the people who make Pad."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "kostenlos im App Store",
+        "fact_id": "P02"
+      },
+      {
+        "words": "über WLAN oder USB",
+        "fact_id": "P04"
+      },
+      {
+        "words": "über Bluetooth",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["kostenlos im App Store", "über WLAN oder USB", "über Bluetooth"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"P02\"", "\"fact_id\":\"P04\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "kostenlos im App Store\",\"about\":\"product\",\"fact_id\":null",
+        "kostenlos im App Store\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "kostenlos im App Store.\",\"about\":\"product\",\"fact_id\":null",
+        "kostenlos im App Store.\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "über WLAN oder USB\",\"about\":\"product\",\"fact_id\":null",
+        "über WLAN oder USB\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "über Bluetooth\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth\",\"about\":\"other\"",
+        "über Bluetooth geht es auch\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth geht es auch\",\"about\":\"other\"",
+        "über Bluetooth geht es auch.\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth geht es auch.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

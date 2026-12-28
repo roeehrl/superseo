@@ -1,0 +1,232 @@
+/** Tasks of one campaign with open / done / all filtering and route/autonomy summary. Chapter 18a §9.4. */
+import { routeWord, stateWord } from '@superseo/i18n';
+import { ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
+import { screenHooks, useWords } from '@superseo/screens/define';
+import { ActorName, RouteMark } from '@superseo/screens/records';
+import type { Product } from '@superseo/screens/shell';
+import { Card, Chip, Dot, Empty, Grow, Link, Row, Segments, Stack, Table, Text } from '@superseo/ui';
+import { type CampaignFull, type TaskItem, taskLooks } from './campaign.ts';
+
+const { useReadPages, useParams, useGo } = screenHooks('Campaign');
+
+type TaskFilter = 'open' | 'done' | 'all';
+
+const openStates = new Set<TaskItem['state']>(['scheduled', 'preparing', 'needs_person', 'held', 'sending']);
+const doneStates = new Set<TaskItem['state']>(['done', 'skipped', 'not_posted', 'cancelled']);
+
+const leavesWords = {
+  by_itself: 'campaign.task.by_itself',
+  approved: 'campaign.task.approved',
+  needs_yes: 'campaign.task.needs_yes',
+  by_hand: 'campaign.task.by_hand',
+  nothing: 'campaign.task.nothing',
+} as const satisfies Record<NonNullable<TaskItem['leaves']>['how'], string>;
+
+export function TasksCard({ product, campaign }: { product: Product; campaign: CampaignFull }) {
+  const { t, format, locale } = useWords();
+  const [params, setParams] = useParams();
+  const go = useGo();
+  const filter: TaskFilter = params.tasks ?? 'open';
+
+  const list = useReadPages(
+    'task.list',
+    { campaign_id: campaign.id, limit: 200 },
+    { events: ['task.*', 'approval.*', 'draft.*', 'standing.*'] },
+  );
+  const isWhole = useEveryPage(list);
+
+  const openRows = list.items.filter(({ state }) => openStates.has(state));
+  const doneRows = list.items.filter(({ state }) => doneStates.has(state));
+  const shown = (filter === 'open' ? openRows : filter === 'done' ? doneRows : list.items).toSorted(
+    (one, other) => one.due_date.localeCompare(other.due_date),
+  );
+
+  const aloneCount = openRows.filter(
+    ({ leaves }) => leaves?.how === 'by_itself' || leaves?.how === 'approved',
+  ).length;
+  const yesCount = openRows.filter(({ leaves }) => leaves?.how === 'needs_yes').length;
+  const handCount = openRows.filter(({ leaves }) => leaves?.how === 'by_hand').length;
+
+  const pageOf = ({ draft_id, text_tier, plan_item_id, opportunity_id }: TaskItem): string | undefined =>
+    draft_id !== null
+      ? go.to(text_tier === 'brief_only' ? 'Brief' : 'Draft', { draft: draft_id })
+      : opportunity_id !== null
+        ? go.to('Opportunities', { product: product.key, opportunity: opportunity_id })
+        : plan_item_id !== null
+          ? go.to('ProductPlan', { product: product.key, item: plan_item_id })
+          : undefined;
+
+  const emptyWords =
+    filter === 'open'
+      ? 'campaign.task.none_open'
+      : filter === 'done'
+        ? 'campaign.task.none_done'
+        : 'campaign.task.none_all';
+
+  return (
+    <Card
+      title={t('campaign.task.title')}
+      level={2}
+      body="flush"
+      anchor="tasks"
+      actions={
+        <Segments<TaskFilter>
+          label={t('campaign.task.filter')}
+          value={filter}
+          onChange={(next) => setParams({ tasks: next === 'open' ? null : next })}
+          options={[
+            {
+              value: 'open',
+              label: t('campaign.task.filter_open'),
+              ...(isWhole ? { count: format.number(openRows.length) } : {}),
+            },
+            {
+              value: 'done',
+              label: t('campaign.task.filter_done'),
+              ...(isWhole ? { count: format.number(doneRows.length) } : {}),
+            },
+            {
+              value: 'all',
+              label: t('campaign.task.filter_all'),
+              ...(isWhole ? { count: format.number(list.items.length) } : {}),
+            },
+          ]}
+          anchor="tasks-filter"
+        />
+      }
+      footer={
+        <Row wrap gap={12}>
+          <Text size="small" tone="dim">
+            {t('campaign.task.footer_done', {
+              done: format.number(campaign.tasks.done),
+              total: format.number(campaign.tasks.total),
+            })}
+          </Text>
+          <Grow />
+          <Link href={go.to('Main', { product: product.key })} size="small" anchor="open-today">
+            {t('campaign.task.footer_today')}
+          </Link>
+        </Row>
+      }
+    >
+      <Stack gap={0}>
+        {isWhole && openRows.length > 0 ? (
+          <Row wrap gap={16} pad={12}>
+            <Row gap={6}>
+              <Dot state="sea" />
+              <Text size="small" tone="dim">
+                {t('campaign.task.summary_alone', { value: format.number(aloneCount) })}
+              </Text>
+            </Row>
+            <Row gap={6}>
+              <Dot state="magenta" />
+              <Text size="small" tone="dim">
+                {t('campaign.task.summary_yes', { value: format.number(yesCount) })}
+              </Text>
+            </Row>
+            <Row gap={6}>
+              <Dot state="plain" ring />
+              <Text size="small" tone="dim">
+                {t('campaign.task.summary_hand', { value: format.number(handCount) })}
+              </Text>
+            </Row>
+          </Row>
+        ) : null}
+        <ListReading read={list} empty={<Empty icon="calendar">{t(emptyWords)}</Empty>}>
+          {() =>
+            shown.length === 0 ? (
+              <Empty icon="calendar">{t(emptyWords)}</Empty>
+            ) : (
+              <Table
+                label={t('campaign.task.title')}
+                rows={shown}
+                keyOf={({ id }) => id}
+                anchorOf={({ id }) => `task-${id}`}
+                hrefOf={pageOf}
+                minWidth={660}
+                columns={[
+                  {
+                    key: 'task',
+                    head: t('campaign.task.col_task'),
+                    share: 3,
+                    text: ({ title }) => title,
+                    cell: (row) => (
+                      <Stack gap={2}>
+                        <Text weight={600}>{row.title}</Text>
+                        {row.gates_unmet > 0 ? (
+                          <Text size="tiny" tone="watch">
+                            {t('campaign.task.gates_unmet', { count: row.gates_unmet })}
+                          </Text>
+                        ) : row.held_reason !== null ? (
+                          <Text size="tiny" tone="watch">
+                            {row.held_reason}
+                          </Text>
+                        ) : null}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'state',
+                    head: t('campaign.task.col_state'),
+                    share: 1.4,
+                    text: (row) =>
+                      [
+                        stateWord(locale, 'tasks', row.state),
+                        ...(row.leaves === null ? [] : [t(leavesWords[row.leaves.how])]),
+                      ].join(', '),
+                    cell: (row) => (
+                      <Stack gap={2}>
+                        <Chip state={taskLooks[row.state]}>{stateWord(locale, 'tasks', row.state)}</Chip>
+                        {row.leaves === null ? null : (
+                          <Text size="tiny" tone="faint">
+                            {t(leavesWords[row.leaves.how])}
+                          </Text>
+                        )}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'due',
+                    head: t('campaign.task.col_due'),
+                    share: 0.9,
+                    cell: ({ due_date }) => format.day(due_date),
+                  },
+                  {
+                    key: 'route',
+                    head: t('campaign.task.col_route'),
+                    share: 1.1,
+                    text: ({ route }) =>
+                      route === null ? t('campaign.task.no_post') : routeWord(locale, route),
+                    cell: ({ route }) =>
+                      route === null ? (
+                        <Text size="small" tone="faint">
+                          {t('campaign.task.no_post')}
+                        </Text>
+                      ) : (
+                        <RouteMark route={route} />
+                      ),
+                  },
+                  {
+                    key: 'who',
+                    head: t('campaign.task.col_who'),
+                    share: 1.2,
+                    text: ({ owner }) => owner?.name ?? t('campaign.task.anyone'),
+                    cell: ({ owner, state }) =>
+                      owner === null ? (
+                        <Text size="small" tone="dim">
+                          {t(state === 'needs_person' ? 'campaign.task.anyone' : 'campaign.task.platform')}
+                        </Text>
+                      ) : (
+                        <ActorName actor={owner} />
+                      ),
+                  },
+                ]}
+              />
+            )
+          }
+        </ListReading>
+      </Stack>
+    </Card>
+  );
+}

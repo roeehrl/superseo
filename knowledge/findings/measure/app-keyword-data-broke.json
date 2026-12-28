@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "App Store keyword tools can show stale numbers without saying so",
+  "summary": "In 2025 many keywords began to return a lowest value for difficulty, and one tool stopped renewing its popularity figures. The report rests on anecdotes.",
+  "statement": "By one vendor's account many App Store keywords returned a floor value for difficulty from June and August 2025, without an announcement and in all tools. One popular tool shows popularity from before October 2025. The account relies on posts by developers that nobody checked.",
+  "works_when": "A tool is asked when each of its numbers was last renewed.",
+  "fails_when": "Many keywords with the same low difficulty are taken for a chance.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.anything.com/blog/aso-tools-indie-app-builders",
+      "publisher": "Anything",
+      "source_kind": "practitioner",
+      "source_date": "2026-05-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "all tools were affected"
+    }
+  ]
+}

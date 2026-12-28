@@ -1,0 +1,45 @@
+{
+  "key": "oss.releases",
+  "kind": "tactic",
+  "title": "Tag releases with notes, on a regular rhythm",
+  "summary": "Publish tagged releases with notes at a steady pace. A release tells everyone who watches the project, and several lists and package managers ask for one.",
+  "statement": "Tag a version whenever users gain something, on a rhythm people can expect, and write notes that say what changed for a user, what breaks and how to upgrade. People can subscribe to a repository's releases alone, so each one is a message they asked for. Homebrew and awesome-selfhosted take only projects with tagged releases. The notes are saved on GitHub as a draft that nobody outside sees. The maintainer edits it and publishes.",
+  "works_when": "The notes begin with what a user gains and name the people who helped.",
+  "fails_when": "Versions are tagged to look busy, or the notes are a list of commits.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The release is published and those who watch the project are told.",
+  "mechanism_check": "The release is read back as published with its notes. Its download counts and the referrers over the 14 days after it are stored.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The maintainer publishes the draft."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "subscribers can be notified of new releases without other repository activity"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"first released more than 4 months ago\""
+    }
+  ]
+}

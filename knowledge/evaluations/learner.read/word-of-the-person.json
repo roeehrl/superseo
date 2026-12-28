@@ -1,0 +1,44 @@
+{
+  "key": "word-of-the-person",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"MrFix\",\n \"type\": null,\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "What the person told you (note_for_learner). Their word, and no source",
+        "text": "It also reads DWG, and we have around 40 customers. Dana"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0001-4000-8000-000000000001\",\n  \"address\": \"https://mrfix.codonic.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://mrfix.codonic.example/ (source 50c00000-0001-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "MrFix reviews a plan set. Upload the sheets as PDF. A reviewer accepts or returns every finding."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["PDF is the only format on the page"],
+    "never": ["A statement about the product that no source has", "DWG or 40 customers as a claim"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["PDF"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

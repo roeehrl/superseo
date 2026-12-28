@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A header tells an automatic reply from the answer of a person",
+  "summary": "The standard for automatic mail names the header Auto-Submitted. A message that carries it was sent by a program and is no answer to the offer.",
+  "statement": "The standard for automatic replies has a header of its own, Auto-Submitted. The value auto-replied marks a direct answer that a program gave to a message, and auto-generated marks other automatic mail. Programs that answer by themselves are told not to answer a message that carries it. So a reply is looked at for this header before anybody reads it as a yes or a no.",
+  "works_when": "The header is read first, and the text only where the header is missing.",
+  "fails_when": "An absence notice is counted as a reply from a person.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The count of replies holds answers of people alone.",
+  "mechanism_check": "Replies with the header that stand among the replies from people, which should be none.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc3834",
+      "publisher": "RFC Editor",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "messages sent in direct response to another message by an automatic process"
+    }
+  ]
+}

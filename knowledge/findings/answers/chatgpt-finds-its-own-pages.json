@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "ChatGPT's sources rarely match the first results of Google or Bing",
+  "summary": "A good place in Google does not stand for being cited by ChatGPT. Two studies found little overlap, so each engine is looked at by itself.",
+  "statement": "In 468,037 citations of 158,099 answers, each page that ChatGPT cited had been found by its own search, and its results rarely coincide with those of Google or Bing. In a second study Google Search and OpenAI's interface together recovered only about a quarter of the addresses that ChatGPT on the web cites.",
+  "works_when": "Pages are made findable for many wordings of a need, and citations are read engine by engine.",
+  "fails_when": "The position in Google is reported as visibility in ChatGPT.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2610.15033",
+      "publisher": "arXiv 2610.15033",
+      "source_kind": "measured",
+      "source_date": "2026-10-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "rarely coincide with Google's or Bing's"
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.15382",
+      "publisher": "arXiv 2610.15382",
+      "source_kind": "measured",
+      "source_date": "2026-10-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

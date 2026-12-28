@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google reports AI Overviews and AI Mode as one, without the questions",
+  "summary": "Impressions exist since June 2026 and clicks since December. The two features cannot be told apart, and no single question is shown.",
+  "statement": "The reports on generative AI show impressions by page, country, device and date, and since 1 December 2026 also clicks and click rate. AI Overviews and AI Mode come together. Google says that it cannot expose single queries, because so many of them are one of a kind. The data begins on 18 May 2026.",
+  "works_when": "It is read by page, to see which pages Google uses in its answers.",
+  "fails_when": "\"Our visibility in AI Mode\" is reported as a number of its own. The same impressions are counted twice, because the ordinary report holds them too.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A page appears in AI features.",
+  "mechanism_check": "The page has impressions in the report on generative AI.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports",
+      "publisher": "Google Search Central Blog",
+      "source_kind": "documented",
+      "source_date": "2026-06-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/search/blog/2026/12/search-generative-ai-insights",
+      "publisher": "Google Search Central Blog",
+      "source_kind": "documented",
+      "source_date": "2026-12-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Because so many of these queries are one-of-a-kind, we can't expose individual queries."
+    },
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

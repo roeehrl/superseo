@@ -1,0 +1,27 @@
+{
+  "key": "only-a-name-in-a-field",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"The form of the Nordic Register of Studios wants the word Codonic AB and not Codonic in the field Company.\",\n  \"prediction\": \"The next form is accepted.\",\n  \"change\": \"Write Codonic AB in that form.\",\n  \"surface\": \"answers\",\n  \"product_type\": \"business_platform\",\n  \"place\": null,\n  \"mechanism\": \"placement.live\",\n  \"direction\": \"helped\",\n  \"evidence_class\": \"fact\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": null,
+    "holds": ["claim is null: it is the spelling of one name in one form"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "claim",
+      "value": null
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Three coding agents picked the same tool in only 42% of cases",
+  "summary": "Claude Code, Codex and Cursor differ in what they choose and in how often they look on the web. Being chosen is counted for each agent.",
+  "statement": "In 5,292 sessions over 75 projects the three agents agreed on the tool in 42% of cases. Codex searched the web in 94% of sessions, Cursor in about two thirds, Claude Code in about 30%. Claude Code wrote the thing itself in 19% of cases and the others in 10%.",
+  "works_when": "The product is a library, an interface or a service that developers add to a project.",
+  "fails_when": "One agent is tried and taken for all of them. The study is by a vendor in this market: direction only.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://armature.tech/blog/which-tools-coding-agents-install",
+      "publisher": "Armature",
+      "source_kind": "vendor_published",
+      "source_date": "2026-09-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

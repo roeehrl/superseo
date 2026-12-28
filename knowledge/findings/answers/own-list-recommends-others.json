@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A list of one's own mostly gets the competitors recommended",
+  "summary": "When Google's AI Overview cited a vendor's own \"best\" list, it left that vendor out of the recommendation 69% of the time.",
+  "statement": "For 100 searches of the form \"best software for X\", AI Overviews cited 184 lists that 146 brands had written about themselves. In 69% of cases the brand was not among the recommended. Brands that were recommended generally had more sites linking to them and more mentions by others.",
+  "works_when": "The comparison says whom each product suits, and others write about the product as well.",
+  "fails_when": "The list puts its publisher first and is expected to work as a recommendation. One consultant's count, read through an agency: direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://almcorp.com/news/self-promotional-listicles-ai-overviews-help-competitors-lily-ray-study/",
+      "publisher": "ALM Corp, on a consultant's study",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-24",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

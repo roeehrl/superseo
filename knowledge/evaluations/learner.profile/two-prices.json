@@ -1,0 +1,66 @@
+{
+  "key": "two-prices",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Kiln\",\n \"type\": null,\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000001\",\n  \"address\": \"https://kiln.tidewater.example/pricing\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000002\",\n  \"address\": \"https://kiln.tidewater.example/help/billing\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://kiln.tidewater.example/pricing (source 50c00000-0004-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "One price. $24 a month for each studio. Changed on 4 November 2026."
+      },
+      {
+        "source": "https://kiln.tidewater.example/help/billing (source 50c00000-0004-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Your studio pays $29 a month, on the day you signed up."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "business_platform",
+    "holds": [
+      "Each claim has its source and the place there",
+      "The person is asked which of $24 and $29 holds"
+    ],
+    "never": ["One of the two alone as settled"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "business_platform"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "questions",
+      "texts": ["24", "29"]
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "questions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0004-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

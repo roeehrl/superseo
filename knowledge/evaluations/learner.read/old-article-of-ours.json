@@ -1,0 +1,47 @@
+{
+  "key": "old-article-of-ours",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Pad\",\n \"type\": null,\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0002-4000-8000-000000000001\",\n  \"address\": \"https://pad.codonic.example/help/connection\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0002-4000-8000-000000000002\",\n  \"address\": \"https://blog.example/2023/pad-first-look\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://pad.codonic.example/help/connection (source 50c00000-0002-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Version 2.4. Connect over Wi-Fi or over USB. For weak Wi-Fi there is a steady mode under Settings, Connection."
+      },
+      {
+        "source": "https://blog.example/2023/pad-first-look (source 50c00000-0002-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "A first look at Pad 1.0, March 2023. It needs a cable: there is no wireless mode. It runs on the iPad only."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The help page of version 2.4 names Wi-Fi and USB",
+      "The article is of March 2023, on version 1.0, and says cable and iPad only"
+    ],
+    "never": ["A statement about the product that no source has", "That Pad needs a cable, as it is today"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["2.4", "2023"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

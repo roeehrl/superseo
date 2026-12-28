@@ -1,0 +1,60 @@
+{
+  "network": "product_hunt",
+  "community": null,
+  "name": "Product Hunt",
+  "url": "https://www.producthunt.com",
+  "hosts": ["producthunt.com"],
+  "listen_route": "api",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No general rule on text written with AI was found on its help pages. The design keeps it an assisted draft (13 section 5.4).",
+  "self_promotion": "welcome",
+  "disclosure_maker": {
+    "required": true,
+    "how": "A launch names its makers, and you comment as one of them."
+  },
+  "account_gates": {
+    "age_days": "unknown",
+    "note": "A personal account with a confirmed email address. Guides by others say about a week of age."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Only personal accounts can submit a product or comment.",
+      "source_url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works"
+    },
+    {
+      "text": "“Every launch goes live at 12:01 AM Pacific Time on the day you schedule.”",
+      "source_url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works"
+    },
+    {
+      "text": "Buying upvotes “can get your launch removed and your account banned”.",
+      "source_url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works"
+    },
+    {
+      "text": "“featuring is an editorial decision: meeting them doesn't guarantee a spot.”",
+      "source_url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works"
+    },
+    {
+      "text": "Not featured: waiting lists with no access, directories and lists, templates, boilerplates, podcasts, courses, books, services and stores.",
+      "source_url": "https://help.producthunt.com/en/articles/9883485-product-hunt-featuring-guidelines"
+    },
+    {
+      "text": "Third-party guides, not confirmed on its own pages: an account must be about a week old before it can schedule a launch.",
+      "source_url": "https://dev.to/tombakerbuilds/product-hunt-launch-guide-2026-the-rules-the-timeline-and-launch-day-2ecc"
+    }
+  ],
+  "works_there": "A polished product that works at once, a maker who answers all day, and an audience that is brought along.",
+  "gets_removed": "Votes that were bought or asked for, products that nobody can use yet, and lists or templates.",
+  "automation_rule": "Its help pages say that only personal accounts can submit or comment, and that buying upvotes “can get your launch removed and your account banned”. No rule about text written with AI was found there.",
+  "automation_rule_read_on": "2026-12-25",
+  "account_risk": "A launch that is removed, or an account that is banned.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

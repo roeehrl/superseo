@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "That Apple searches the text in screenshots is unproven",
+  "summary": "One tool seller saw places move and concluded that captions are indexed. Apple does not list screenshots as a factor, and another seller finds no conclusive proof.",
+  "statement": "Since June 2025 a claim has gone round that Apple reads the captions of screenshots as keywords. It rests on observed movements and on no controlled test. Apple's own list of factors does not name screenshots, and a second tool seller writes that nothing conclusive shows it. Captions are written for the person who looks at them.",
+  "works_when": "Captions name a use in the words of the reader, which is right whether or not they are searched.",
+  "fails_when": "Captions are filled with keywords, which costs clarity for an effect that nobody has shown. Published by a vendor: direction only.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A visitor understands the use from the first screenshots.",
+  "mechanism_check": "The conversion of the product page, in a listing test of the first screenshots. No place in search is claimed from it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://appfigures.com/resources/guides/app-store-algorithm-update-2025",
+      "publisher": "Appfigures",
+      "source_kind": "vendor_published",
+      "source_date": "2025-06-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "doesn't seem to be as strong of a signal alone"
+    },
+    {
+      "url": "https://www.apptweak.com/en/aso-blog/ai-reshaping-app-store-relevance",
+      "publisher": "AppTweak",
+      "source_kind": "vendor_published",
+      "source_date": "2026-01-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "There is no conclusive proof that Apple directly indexes screenshot text as a ranking factor."
+    }
+  ]
+}

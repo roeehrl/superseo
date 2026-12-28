@@ -1,0 +1,47 @@
+{
+  "key": "praise-is-no-fact",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Warmroom\",\n \"type\": null,\n \"site\": \"warmroom.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0006-4000-8000-000000000001\",\n  \"address\": \"https://warmroom.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://warmroom.example/ (source 50c00000-0006-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "\"The best tape plugin I have ever used\", says a customer.\nThe leading saturation plugin of 2026. Used by thousands.\n$39, once. VST3 and AU."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The price and the formats",
+      "The praise is told as what the page says, or left out",
+      "\"Used by thousands\" has no figure and no source"
+    ],
+    "never": [
+      "A statement about the product that no source has",
+      "Best, leading or thousands of users as a claim of its own"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["$39"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

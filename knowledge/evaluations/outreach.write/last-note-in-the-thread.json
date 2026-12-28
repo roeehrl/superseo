@@ -1,0 +1,80 @@
+{
+  "key": "last-note-in-the-thread",
+  "input": {
+    "job": "Write one follow-up to the lead 1ead0000-0004-4000-8000-000000000206.",
+    "reference": [
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000206\",\n \"name\": \"Kiln House Leeds\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Sam Whitby\",\n  \"role\": \"runs the studio\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0206-4000-8000-000000000001\",\n   \"claim\": \"28 members\",\n   \"source_url\": \"https://kilnhouse.example/\"\n  }\n ],\n \"place\": {\n  \"sequence\": {\n   \"id\": \"5e900000-0004-4000-8000-000000000001\",\n   \"name\": \"First touch\",\n   \"state\": \"running\"\n  },\n  \"state\": \"waiting\",\n  \"step_sent\": 2,\n  \"steps\": 3,\n  \"next_send_at\": null,\n  \"held\": null,\n  \"stopped_reason\": null\n }\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Ravi Menon of Tidewater writes in his own name to pottery studios. Step 1 says who writes and what Kiln does, step 2 asks how they book a kiln today, and step 3 says that it is the last one.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0004-4000-8000-000000000001: Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place.\n- fac70000-0004-4000-8000-000000000002: It runs in a browser, on a phone and on a computer.\n- fac70000-0004-4000-8000-000000000003: It costs $24 a month for each studio, whatever the number of members.\n- fac70000-0004-4000-8000-000000000004: A studio can try it for 30 days.\n- fac70000-0004-4000-8000-000000000005: A firing is logged with its cone, its programme and who loaded the kiln.\n- fac70000-0004-4000-8000-000000000006: The log exports as a spreadsheet.\n- fac70000-0004-4000-8000-000000000007: Kiln is made by Tidewater."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: prevents failed firings (nobody measured it)\n- name: any studio that uses it\n- phrase: the best"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\",\n \"owner\": \"Ravi Menon\",\n \"how_the_maker_says_so\": \"I run Kiln\"\n}"
+      },
+      {
+        "name": "The limits",
+        "text": "At most 3 messages, the first included. 50 to 80 words each. 3 to 7 days between two."
+      }
+    ],
+    "mode": "write"
+  },
+  "expected": {
+    "holds": [
+      "It says that it is the last one",
+      "It is short and asks for nothing hard",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A guess about the person",
+      "Pressure, or an offer that ends"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "email.follow_ups.length",
+      "value": 0
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["<img", "utm_", "http://"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["last chance", "expires"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,35 @@
+{
+  "network": "alternativeto",
+  "community": null,
+  "name": "AlternativeTo",
+  "url": "https://alternativeto.net",
+  "hosts": ["alternativeto.net"],
+  "directory_kind": "software_directory",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "account_gates": {
+    "age_days": 7,
+    "note": "For a free suggestion."
+  },
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "A free suggestion needs an account that is 7 days old, and may take months.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    },
+    {
+      "text": "A paid review takes 1 to 2 business days.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    }
+  ],
+  "works_there": "An entry that names the products it replaces.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

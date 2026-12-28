@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A maker advises two days between launch posts in different places",
+  "summary": "The advice comes from one launch that failed. No study compares one big day with a row of small ones, and advice on whether Product Hunt or Hacker News comes first conflicts.",
+  "statement": "A maker whose launch failed advises at least 48 hours between posts in different places, and to write the later ones about what was learned. That is one case, and no study compares one big day with a row of small ones. A sensible order follows from it: a small first showing, repairs, the main place, then the others with something new each time.",
+  "works_when": "Each step carries something new, such as a repair that a reader asked for.",
+  "fails_when": "All places get the same news in one morning.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Faults of the first showing are gone before the bigger one.",
+  "mechanism_check": "At least two days lie between two launch posts, and each names what is new.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://feed-pulse.com/blog/product-hunt-launch-postmortem-2026",
+      "publisher": "FeedPulse",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Stagger follow-ups by at least 48 hours and lead with the lessons, never the \"we're live\" post."
+    }
+  ]
+}

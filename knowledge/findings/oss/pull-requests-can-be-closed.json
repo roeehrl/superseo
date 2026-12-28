@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Many projects now limit pull requests from outsiders",
+  "summary": "Since February 2026 maintainers can close pull requests to outsiders. Agents that open requests on other people's projects meet limits and annoyance.",
+  "statement": "GitHub gave maintainers settings in February 2026 to allow pull requests from collaborators only or to turn them off, after a flood of weak and often machine-written ones. It says that the cost to create has dropped and the cost to review has not. A pull request to a project of somebody else is therefore announced in an issue first, small, and written by a person who answers.",
+  "works_when": "The maintainer said yes in an issue before the work began.",
+  "fails_when": "The same change is sent to many projects at once.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A maintainer reads the request and merges it.",
+  "mechanism_check": "The request has an answer by a person within 14 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blog.github.com/2026-02-12-welcome-to-the-eternal-september-of-open-source-heres-what-we-plan-to-do-for-maintainers",
+      "publisher": "GitHub Blog",
+      "source_kind": "documented",
+      "source_date": "2026-02-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The cost to create has dropped but the cost to review has not"
+    }
+  ]
+}

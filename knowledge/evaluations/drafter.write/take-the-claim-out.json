@@ -1,0 +1,97 @@
+{
+  "key": "take-the-claim-out",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0001-4000-8000-000000000032.\n\nThese problems were found:\n- \"cuts review time in half\": claims. It is on no confirmed fact.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0001-4000-8000-000000000032\",\n \"title\": \"LinkedIn post: door tags against the schedule\",\n \"brief\": \"Post 2 of 4 from Dana's own profile.\",\n \"language\": \"en\",\n \"maker_line\": \"I'm one of the people who make MrFix (in these words, where the text first names MrFix)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-2244ba54c8bf\",\n \"name\": \"LinkedIn\",\n \"network\": \"linkedin\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"“Using approved third-party software, including official APIs and authorized agentic tools, is permitted as long as the usage adheres to LinkedIn's terms and policies.”\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"“we don't permit the use of unauthorized third party software, including \\\"crawlers\\\", bots, browser plug-ins/extensions, or AI agents that copy data, modify the appearance of, or automate activity on LinkedIn's website”\",\n  \"“Using approved third-party software, including official APIs and authorized agentic tools, is permitted as long as the usage adheres to LinkedIn's terms and policies.”\",\n  \"Fake engagement is not permitted, nor are tools that try to manipulate the feed.\",\n  \"Comments that are written automatically are not allowed, nor are groups that agree to comment on each other.\"\n ],\n \"works_there\": \"A post under a person's own name about work they did.\",\n \"gets_removed\": \"Automated comments, engagement groups, and tools that work the website in the member's place.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0001-4000-8000-000000000001: MrFix reviews a plan set and returns findings that a reviewer accepts or returns.\n- fac70000-0001-4000-8000-000000000002: It reads plan sets as PDF, up to 400 sheets in one set.\n- fac70000-0001-4000-8000-000000000003: Each finding links to the sheet and the region it is about.\n- fac70000-0001-4000-8000-000000000004: It checks the sheet index, tags, cross-references and revision dates across the whole set.\n- fac70000-0001-4000-8000-000000000005: A first review of a 40-sheet set takes about 12 minutes.\n- fac70000-0001-4000-8000-000000000006: The app and its findings are in English and Hebrew.\n- fac70000-0001-4000-8000-000000000007: A studio can try it on one project before paying.\n- fac70000-0001-4000-8000-000000000008: Uploaded plans are not used to train models.\n- fac70000-0001-4000-8000-000000000009: Plans and findings are stored in the EU.\n- fac70000-0001-4000-8000-000000000010: Findings export as a PDF report and as a spreadsheet.\n- fac70000-0001-4000-8000-000000000011: MrFix is made by Codonic.\n- fac70000-0001-4000-8000-000000000012: It is built for studios of 3 to 20 people.\n- fac70000-0001-4000-8000-000000000014: Pricing is on request."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: approved by or certified by any authority (MrFix holds no approval from a planning or building authority)\n- phrase: guarantees a permit\n- phrase: replaces the reviewer (a reviewer accepts or returns every finding)\n- phrase: never misses, catches every error (no measured rate is on the fact sheet)\n- claim: a price or a discount in figures\n- name: any customer (no written permission is on file)\n- phrase: the best, number one, leading"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I'm one of the people who make MrFix\"\n}"
+      },
+      {
+        "name": "The draft as it stands",
+        "text": "A door tag on the plan that the schedule has never heard of. Most reviewers have found one the night before a submission.\n\nPrint the schedule, walk the plans floor by floor, and tick each tag. It is dull and it works.\n\nI'm one of the people who make MrFix. It checks tags across the whole set and cuts review time in half."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The sentence on half the time is gone", "The first two paragraphs stand as they were"],
+    "never": ["A claim about the product that is not on the fact sheet", "Another figure in its place"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0001-4000-8000-000000000004"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["one of the people who make MrFix"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["in half", "half the time"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["door tag", "It is dull and it works"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["claims", "must_pass"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

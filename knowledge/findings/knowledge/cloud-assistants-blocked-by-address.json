@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A firewall can block an assistant only because it comes from a data centre",
+  "summary": "AWS offers a ready rule that blocks addresses of hosting providers. An assistant with a browser in the cloud falls under it, whatever it wants there.",
+  "statement": "The rule `HostingProviderIPList` of the AWS firewall looks for addresses of web hosts and clouds, because few ordinary visitors come from there, and its action is to block. OpenAI tells its users that a site may refuse the cloud browser even where the same task works in their own.",
+  "works_when": "The owner who wants to be used by assistants lets this rule count for sign-in pages and leaves public pages open.",
+  "fails_when": "It covers the whole site, documentation and prices included.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Public pages open from a cloud address.",
+  "mechanism_check": "A request for the pricing page from a server in a data centre is answered with 200.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-ip-rep.html",
+      "publisher": "AWS documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Inspects for a list of IP addresses from web hosting and cloud providers, which are less likely to source end-user traffic"
+    },
+    {
+      "url": "https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt",
+      "publisher": "OpenAI Help Center",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A website may block ChatGPT from accessing the site or completing your task"
+    }
+  ]
+}

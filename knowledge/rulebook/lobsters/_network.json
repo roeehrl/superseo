@@ -1,0 +1,54 @@
+{
+  "network": "lobsters",
+  "community": null,
+  "name": "Lobsters",
+  "url": "https://lobste.rs",
+  "hosts": ["lobste.rs"],
+  "listen_route": "by_hand",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "Its spam flag covers “content that is created without meaningful human authorship”.",
+  "self_promotion": "limited",
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: text without meaningful human authorship is flagged as spam."
+  },
+  "pacing": {
+    "share_percent_under": 25,
+    "share_window_days": 365
+  },
+  "account_gates": {
+    "age_days": 70,
+    "note": "By invitation of a member. For the first 70 days nothing of one's own may be submitted."
+  },
+  "stale_after_hours": 72,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“self-promo should be less than a quarter of one's stories and comments in the last year”",
+      "source_url": "https://lobste.rs/about"
+    },
+    {
+      "text": "“New users (first 70 days) are not allowed to submit self-promo.”",
+      "source_url": "https://lobste.rs/about"
+    },
+    {
+      "text": "Spam is content that “is designed to promote a commercial service” or “is created without meaningful human authorship”.",
+      "source_url": "https://lobste.rs/about"
+    },
+    {
+      "text": "The site is by invitation, and everybody can see who invited whom.",
+      "source_url": "https://lobste.rs/about"
+    },
+    {
+      "text": "New users cannot submit links to sites that were not seen there before, or use the tags show, announce and ask.",
+      "source_url": "https://lobste.rs/about"
+    }
+  ],
+  "works_there": "Technical writing by a member who also takes part in other people's threads.",
+  "gets_removed": "Product announcements, generated text, and accounts that only post their own work.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

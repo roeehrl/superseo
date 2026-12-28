@@ -60,6 +60,9 @@ Rules:
 
 - Text meets 4.5 to 1 against its ground in both themes. Ink 3 on Paper is 5.3 to 1. Magenta
   on white is 6.9 to 1. The pairs in the table were chosen to pass.
+- In code (`packages/ui/src/tokens/colors.ts`), derived roles also exist for `onMagenta`, `onSea`,
+  night `watchFill`, `scrim`, `shade`, `administering`/`onAdministering` (amber for the admin agent
+  bar), `mark`/`onMark`, `productEdge`, and additional product colours 4 to 10.
 - States differ in lightness as well as hue, and always carry a word or an icon.
 - Magenta is spent with care. A day with no person is a normal day, so a screen where nothing
   has stopped and no yes is asked carries no magenta chip and no magenta count.
@@ -93,8 +96,8 @@ A title is a sentence with the answer in it: "Runs alone until Mon 1 Feb." Never
 
 ## 5. Shape and space
 
-- A 4px grid. Gaps of 4, 8, 12, 16, 24 and 32. Rows are 30 to 44px tall.
-- Corners: 3px on tags, 6px on controls and cards, fully round on states and people.
+- A 4px grid. Gaps of 4, 8, 12, 16, 24 and 32 (plus 2, 6, 20 and 48 in code). Rows are 30 to 44px tall.
+- Corners: 3px on tags, 6px on controls and cards, 10px on dialogs (`radius.dialog`), fully round on states and people.
 - People are round. Agents are square.
 - Hairlines of 1px. A shadow only under what floats: a menu, a dialog, a mark's note.
 - Dense where there is data. Open where there is a decision.
@@ -115,7 +118,7 @@ person, carries one. They are the three urgencies of
 
 | Chip | Looks | Means |
 |---|---|---|
-| Stop | Filled magenta, the word in white | Work has stopped, or will within 24 hours |
+| Stop | Filled magenta, the word in `onMagenta` (white by day, dark plum by night, keeping >= 4.5:1 contrast) | Work has stopped, or will within 2 days (48 hours) |
 | Needs you | A magenta outline and the word in magenta ink, on the card's own ground | A person's yes is asked |
 | For your information | Quiet: the word in Ink 2 on Wash, with no border | Something went out or was decided by itself |
 
@@ -144,7 +147,7 @@ system's reduced-motion setting.
 
 The connected coding agent has a place in the look ([01-operations-and-mcp.md](01-operations-and-mcp.md) §11):
 
-- **The bar**: a full-width blue bar above the app that names the agent and says what it is
+- **The bar**: a full-width blue bar above the main app (amber on the admin app to distinguish it) that names the agent and says what it is
   showing, with Stop showing and Disconnect.
 - **Marks**: a blue outline around what the agent points at, a note in the agent's words, and
   numbered steps.

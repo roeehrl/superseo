@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google Play shows the terms that led to a listing, and hides the rare ones",
+  "summary": "The Play Console lists search terms for one's own app. Rare terms, sources and campaigns are thrown together as \"Other\".",
+  "statement": "The reports on acquisition split visitors into search, explore, and ads and referrals, and show what was searched before the listing was opened. Low numbers are grouped under \"Other\". Since June 2026 the main numbers are clicks on Install, Open and Pre-register, so older conversion rates cannot be compared with new ones.",
+  "works_when": "The terms are used to choose words for the listing.",
+  "fails_when": "\"Other\" is the largest row and is read as no result. Or the rate of May is laid beside that of July.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A term brings visitors.",
+  "mechanism_check": "The report shows the term by name.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6263332",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "network": "github",
+  "community": null,
+  "name": "GitHub issues and discussions",
+  "url": "https://github.com",
+  "hosts": ["github.com"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Its acceptable use policies bar bulk activity and advertising in other people's projects. Each project adds rules of its own.",
+  "self_promotion": "limited",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Bulk activity and excessive promotion in issues and discussions of others are not allowed.",
+      "source_url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies"
+    },
+    {
+      "text": "“You may not use information from the Service (whether scraped, collected through our API, or obtained otherwise) for spamming purposes, including for the purposes of sending unsolicited emails to users”",
+      "source_url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies"
+    }
+  ],
+  "works_there": "An answer that solves the problem of the thread, in a project where the product is on topic.",
+  "gets_removed": "A product link in a thread that did not ask, the same answer in several projects, and mail to addresses taken from commits.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

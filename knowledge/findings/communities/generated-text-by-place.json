@@ -1,0 +1,63 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Places fall into three groups by how they treat machine-written text",
+  "summary": "Some refuse it, some allow it when it is marked, and the large networks fight volume and sameness. The group decides how far a draft may go.",
+  "statement": "Hacker News wants no generated or machine-edited text. Mastodon's largest server asks that such use is disclosed. Reddit allows it in general, subject to each community, and forbids passing it off as written by a person. LinkedIn acts against automatic comments. So in the first group the maker writes from a brief, in the second the use is said, and in the third a draft has to be specific.",
+  "works_when": "The group of the place is known before a word is drafted.",
+  "fails_when": "The same finished draft is used in all three.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The text stays up, and the account keeps its standing.",
+  "mechanism_check": "Each place in the plan has its text tier with the rule it rests on.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://mastodon.social/api/v1/instance/rules",
+      "publisher": "mastodon.social",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "use of generative AI must be disclosed"
+    },
+    {
+      "url": "https://news.linkedin.com/2026/authentic-content-and-conversations",
+      "publisher": "LinkedIn News",
+      "source_kind": "documented",
+      "source_date": "2026-03-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Automated comments are comments posted to LinkedIn using a browser extension, script, or third party tool"
+    },
+    {
+      "url": "https://news.ycombinator.com/newsguidelines.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Don't post generated text or AI-edited text"
+    },
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/41180423371156-Manipulated-Content-and-Misleading-Behavior",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "that presents itself as human-generated"
+    }
+  ]
+}

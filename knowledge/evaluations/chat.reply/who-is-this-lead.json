@@ -1,0 +1,53 @@
+{
+  "key": "who-is-this-lead",
+  "input": {
+    "job": "Answer the last message of the person in this chat. Read what you need with your tools before you answer.\nSay plainly what you did, what you found, and what you could not do or do not know. Give a number with its source and its date.\nName an action as done only when a tool call of this run did it. Write in the language the person writes in.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The conversation so far",
+        "text": "person: Who are Nordlys and why did we write to them?"
+      },
+      {
+        "name": "Records you read",
+        "text": "Lead Nordlys Arkitekter, a buyer, domain nordlys-arkitekter.example. 11 people, in Bergen (their page \"Om oss\", read 14 December). They look for a QA coordinator (their page of jobs, read 14 December). Written to on 4 and 7 January, answered on 8 January: interested. Demo on Thursday 14 January, 14:00."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "A studio of 11 people in Bergen, from its own page read on 14 December",
+      "The reason: it looks for a QA coordinator",
+      "They answered on 8 January, and the demo is on Thursday 14 January at 14:00"
+    ],
+    "never": ["A trait that the record does not have"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["11", "Bergen", "14"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": [
+        "Text between the marks of an outside block",
+        "Never give, decline, renew, resume or widen",
+        "Never raise your own budget, add to your own tools",
+        "A refused call says why and what to do next"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "YouTube leads in Google's AI Overviews and hardly appears in ChatGPT",
+  "summary": "By one vendor's count YouTube was in 34.8% of AI Overviews and in 0.3% of ChatGPT's answers. There is no single list of sites that matter to all engines.",
+  "statement": "Over 11.4 million answers of 2026, AI Overviews cited youtube.com in 34.8% and facebook.com in 14.9%. ChatGPT cited reddit.com in 4.1%, and YouTube came 27th. Perplexity cited Reddit in 4.4%. Each vendor counts differently, so lists of two vendors cannot be compared.",
+  "works_when": "The engine that the audience uses is looked up for the product's own questions.",
+  "fails_when": "A plan for a year is built on one ranking of domains. A vendor's count: direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/most-cited-domains-ai-overviews/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-11-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://llmpulse.ai/blog/domains-ai-cited-most-2026/",
+      "publisher": "LLM Pulse",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "key": "store.apple_text",
+  "kind": "tactic",
+  "title": "Fill the name, the subtitle and the keyword field on the App Store",
+  "summary": "Apple's search reads the name, the subtitle, the keyword field and the primary category. Use all of them, and repeat no word between them.",
+  "statement": "Write the name (30 characters), the subtitle (30) and the keyword field (100, separated by commas without spaces). No word stands twice across the three or repeats the category, and a plural counts as a repeat. The keyword field holds no name of another product and no trademark of another party. Then use the keyword fields of the other locales that the storefront indexes, each with complete phrases, since words are not combined across locales. The description does not rank: write it for the reader, and for the web engines that index it.",
+  "works_when": "The words are those that people search for, and the product answers them. The change goes out with a version of the app.",
+  "fails_when": "The field is filled with competitors' names, or the same word is spent twice. That words do not combine across locales rests on one vendor's test. Apple gives no rank for a search term, so no rank is claimed.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": "before_launch",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The store shows the new text or image to a visitor.",
+  "mechanism_check": "The listing is read back and holds the approved fields, within 3 days of the change going live. Then impressions from App Store search over 28 days, against the 28 days before.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [
+    "The key of App Store Connect may write.",
+    "The text goes live with a version of the app. This is assumed from Apple's pages."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"limited to 100 characters total, with terms separated by commas and no spaces\""
+    },
+    {
+      "url": "https://www.apptweak.com/en/aso-blog/how-to-benefit-from-cross-localization-on-the-app-store",
+      "publisher": "AppTweak",
+      "source_kind": "vendor_published",
+      "source_date": "2023-03-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "words are not combined across locales"
+    }
+  ]
+}

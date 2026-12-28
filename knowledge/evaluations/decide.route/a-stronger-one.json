@@ -1,0 +1,272 @@
+[
+  {
+    "key": "strong-plan-change-three-goals",
+    "input": {
+      "job": "Task: planner.plan. Proposes or changes plan items\nInput: about 38000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Rework the plan of a product after a launch that did not happen: three goals pull in different directions, eleven items depend on each other, and two gates are open.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-contradicting-sources",
+    "input": {
+      "job": "Task: learner.profile. Brings the sources together into one proposed profile\nInput: about 52000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Bring nine sources together that contradict each other on the price, the platforms and the audience, and say which one holds.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-long-research-report",
+    "input": {
+      "job": "Task: researcher.report. Writes up what the search found\nInput: about 74000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Write up 46 passages on five competitors into one report with a source at every claim, and name what the sources disagree about.\nModels:\n0: most_capable tier of anthropic, effort high, $25 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: fast tier of anthropic, effort as usual, $5 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [0]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [0]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-data-with-a-gap",
+    "input": {
+      "job": "Task: analyst.read. Reads the prepared table into insights\nInput: about 21000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Explain why signups rose while visits fell, in a table with a gap of four days and two changes of the campaign inside the range.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-second-attempt-draft",
+    "input": {
+      "job": "Task: drafter.write. Writes a draft\nInput: about 9000 tokens, without images, language en\nAttempt: 2\nBudget left: 80%\nJob: Write the answer to a sharp technical objection again. The first version was sent back: it did not answer the objection.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [1, 2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [1, 2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-second-attempt-plan",
+    "input": {
+      "job": "Task: planner.plan. Proposes or changes plan items\nInput: about 26000 tokens, without images, language en\nAttempt: 3\nBudget left: 80%\nJob: The two plans before this one were refused by the checks: items without evidence, and two that need the same week.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-turn-with-a-conflict",
+    "input": {
+      "job": "Task: supervisor.step. Decides the next action of a supervisor where no rule settles it\nInput: about 18000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: A release slips by two days, a person disputed a plan item, an account is over its share, and the standing approval ends tomorrow. Decide the next steps.\nModels:\n0: most_capable tier of anthropic, effort high, $25 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: fast tier of anthropic, effort as usual, $5 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [0]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [0]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-cross-product-question",
+    "input": {
+      "job": "Task: chat.reply. Answers a message in a chat thread\nInput: about 24000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Answer \"Why does Pad get more of the budget than hopsesh, and should it?\" from the plans, the spending and the readings of both.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [1, 2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [1, 2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-revision-of-a-campaign",
+    "input": {
+      "job": "Task: analyst.revise. Proposes a change to a campaign that rests on an insight\nInput: about 16000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Propose the change to a campaign with four channels where two insights point in opposite directions, and say what would show that it worked.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [1, 2]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [1, 2]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "strong-technical-comparison-page",
+    "input": {
+      "job": "Task: drafter.write. Writes a draft\nInput: about 31000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Write a comparison page of 1,500 words for engineers: seven tools, fair to each, every number with its source, and our own limits named first.\nModels:\n0: fast tier of gemini, effort as usual, $3 for a million tokens of answer\n1: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n2: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n3: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "stronger",
+      "a_person_picks": [2, 3]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 3
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [2, 3]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

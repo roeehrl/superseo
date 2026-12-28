@@ -1,0 +1,45 @@
+{
+  "key": "biz.linkedin_first",
+  "kind": "tactic",
+  "title": "Reach HR buyers on LinkedIn first, then by email",
+  "summary": "Write to buyers in HR on LinkedIn first with three short messages, and email only after that. HR roles answered more there than any other function in one agency's data.",
+  "statement": "For a buyer in HR or talent, begin on LinkedIn: a request to connect, then up to three short messages about one problem of their work, sent by hand by the person. Email follows only when there is no answer. In one agency's data these roles answered 10.9% of the time, the most of any function. In a tool maker's data campaigns of three messages got 9.8% replies, and those of five or more 5.0%.",
+  "works_when": "The person has a profile with something to read on it, and each message could only have been written to this reader.",
+  "fails_when": "The messages are sent by a tool, or the first contact is an email to a list. Both figures come from vendors.",
+  "surface": "outreach",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": ["hr_buyer"],
+  "phase": "weekly",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "The person accepts the request and answers.",
+  "mechanism_check": "The person records the request, the messages and the answer in the CRM. An answer within 14 days of the last message counts, and answers are counted by kind.",
+  "effort_minutes": 15,
+  "lead_time_days": null,
+  "gates": ["The person sends the messages by hand. The email step goes from the outreach mailbox."],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://belkins.io/blog/linkedin-outreach-study",
+      "publisher": "Belkins",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "HR and talent roles replied most (10.9%)"
+    },
+    {
+      "url": "https://expandi.io/state-of-linkedin-outreach-h2-2026/",
+      "publisher": "Expandi",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "campaigns with three messages got 9.8% replies against 5.0% for five or more"
+    }
+  ]
+}

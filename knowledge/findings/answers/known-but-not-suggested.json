@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "ChatGPT knew nearly all the startups by name and suggested almost none",
+  "summary": "It recognized 99.4% of 112 startups when they were named, and brought them up in 3.32% of open questions. To be known is not the bottleneck.",
+  "statement": "Asked by name, ChatGPT recognized 99.4% of 112 startups and Perplexity 94.3%. In open questions on what to use they surfaced in 3.32% and 8.29% of cases. A test that asks \"do you know our product?\" therefore says nothing about whether a stranger will ever hear of it.",
+  "works_when": "The questions of a panel name the need and never the product.",
+  "fails_when": "The product's name stands in the prompt and the good answer is shown to the customer as visibility.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The panel asks as a stranger would.",
+  "mechanism_check": "No prompt of the panel for discovery holds the name of the product or its maker.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/html/2607.14035v1",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

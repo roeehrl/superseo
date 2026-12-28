@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A plugin for ChatGPT cannot ask its users for an API key",
+  "summary": "It works without a sign-in or with OAuth. A reviewer also needs a test account that opens without a second factor.",
+  "statement": "OpenAI accepts no API keys, fixed tokens or static headers as a sign-in for a plugin. The choices are no sign-in, OAuth, or a mix. The submission also asks for a verified identity, proof of the domain, a privacy policy, terms, a support page, five positive and three negative tests, and a recording.",
+  "works_when": "Sign-in with OAuth is built before the submission is planned.",
+  "fails_when": "The product has only keys that a user copies by hand.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A stranger can sign in.",
+  "mechanism_check": "The test account connects the plugin through its sign-in page without a key and without a code by mail.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.openai.com/plugins/deploy/submission",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

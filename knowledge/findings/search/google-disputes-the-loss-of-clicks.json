@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google says that clicks are stable, and the outside data says that they fell",
+  "summary": "Google states that the total of clicks from search is about the same as a year ago and gives no figures. A survey panel and vendors measured large losses.",
+  "statement": "In August 2025 Google wrote that the total volume of organic clicks is relatively stable from year to year and that clicks have become better. It published no numbers. Pew saw users click an ordinary result on 8% of visits with an AI summary and on 15% without one. Which picture fits one site can only be read in its own Search Console.",
+  "works_when": "Google's statement may hold for the sum of all sites and searches, and for sites with first-hand reviews and analysis.",
+  "fails_when": "It does not match what panels measured for searches with an AI summary. Google never published the figures, and the survey is from March 2025.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blog.google/products/search/ai-search-driving-more-queries-higher-quality-clicks/",
+      "publisher": "Google, The Keyword",
+      "source_kind": "documented",
+      "source_date": "2025-08-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "relatively stable year-over-year"
+    },
+    {
+      "url": "https://www.pewresearch.org/short-reads/2025/07/22/google-users-are-less-likely-to-click-on-links-when-an-ai-summary-appears-in-the-results/",
+      "publisher": "Pew Research Center",
+      "source_kind": "measured",
+      "source_date": "2025-07-22",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

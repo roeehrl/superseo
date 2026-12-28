@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Several older parts of MCP are deprecated since July 2026",
+  "summary": "The old way of connecting by HTTP and SSE is among them, and the open registration of clients. They stay for at least twelve months, and no day of removal is named.",
+  "statement": "The revision of 28 July 2026 marks Roots, Sampling, Logging, the HTTP+SSE transport and dynamic client registration as deprecated, with a window of at least twelve months. It also removed sessions and the opening handshake. Nothing says when the deprecated parts will go, so this is no dated change.",
+  "works_when": "A new server uses the current way from the start, and an old one is moved within the window.",
+  "fails_when": "A tutorial of 2025 is followed. Or the old registration is switched off while some programs still need it.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The server speaks the current version.",
+  "mechanism_check": "A client that supports only the version of 28 July 2026 can list the server's tools.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog",
+      "publisher": "MCP specification",
+      "source_kind": "documented",
+      "source_date": "2026-07-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "log to `stderr` (stdio) or use OpenTelemetry"
+    }
+  ]
+}

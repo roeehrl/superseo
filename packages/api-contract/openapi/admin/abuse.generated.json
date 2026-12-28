@@ -1,0 +1,3142 @@
+{
+  "paths": {
+    "/v1/abuse/list": {
+      "get": {
+        "operationId": "abuse.list",
+        "summary": "Lists organizations with bounces, complaints and outbound volume against their levels.",
+        "tags": ["abuse"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "default": 28,
+                  "anyOf": [
+                    { "type": "number", "const": 7 },
+                    { "type": "number", "const": 28 },
+                    { "type": "number", "const": 90 }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "default": false, "type": "boolean" } } }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "org_id": { "type": "string", "format": "uuid" },
+                                  "org_name": { "type": "string" },
+                                  "plan": {
+                                    "type": "string",
+                                    "maxLength": 40,
+                                    "pattern": "^[a-z][a-z0-9_]*$"
+                                  },
+                                  "counts": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sent": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "hard_bounces": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "soft_bounces": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "policy_blocks": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "complaints": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "unsubscribes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "hard_bounce_share": {
+                                        "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                      },
+                                      "complaint_share": {
+                                        "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                      }
+                                    },
+                                    "required": [
+                                      "sent",
+                                      "hard_bounces",
+                                      "soft_bounces",
+                                      "policy_blocks",
+                                      "complaints",
+                                      "unsubscribes",
+                                      "hard_bounce_share",
+                                      "complaint_share"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "outbound": {
+                                    "type": "object",
+                                    "properties": {
+                                      "email": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "api": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      "pull_request": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "browser": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "by_hand": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["email", "api", "pull_request", "browser", "by_hand"],
+                                    "additionalProperties": false
+                                  },
+                                  "against": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "enum": [
+                                            "hard_bounces_day",
+                                            "hard_bounces_days",
+                                            "hard_bounce_rate",
+                                            "policy_blocks_day",
+                                            "complaints_days",
+                                            "google_spam_rate"
+                                          ]
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "unit": { "type": "string", "enum": ["count", "percent"] },
+                                        "value": { "type": ["number", "null"] },
+                                        "warns_at": { "type": ["number", "null"] },
+                                        "pauses_at": { "type": "number" },
+                                        "state": { "type": "string", "enum": ["under", "warning", "passed"] },
+                                        "mailbox": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "label": { "type": "string" }
+                                          },
+                                          "required": ["id", "label"],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "days",
+                                        "unit",
+                                        "value",
+                                        "warns_at",
+                                        "pauses_at",
+                                        "state",
+                                        "mailbox"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "volume": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "sent_today": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "cap_today": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "most_in_a_day": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "plan_limit": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": ["under", "reached", "passed"]
+                                          },
+                                          "mailbox": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": { "type": "string", "format": "uuid" },
+                                              "label": { "type": "string" }
+                                            },
+                                            "required": ["id", "label"],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "sent_today",
+                                          "cap_today",
+                                          "most_in_a_day",
+                                          "plan_limit",
+                                          "state",
+                                          "mailbox"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "mailboxes": {
+                                    "type": "object",
+                                    "properties": {
+                                      "all": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      "sending": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "paused_itself": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "stopped_by_platform": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["all", "sending", "paused_itself", "stopped_by_platform"],
+                                    "additionalProperties": false
+                                  },
+                                  "sending_stopped": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": "string" },
+                                          "by": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["at", "reason", "by"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "suspended": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": "string" },
+                                          "by": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["at", "reason", "by"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "flags": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "bounces",
+                                            "complaints",
+                                            "outbound_volume",
+                                            "mailboxes_paused"
+                                          ]
+                                        },
+                                        "mailbox": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": { "type": "string", "format": "uuid" },
+                                                "label": { "type": "string" }
+                                              },
+                                              "required": ["id", "label"],
+                                              "additionalProperties": false
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "counts": {
+                                          "type": "object",
+                                          "propertyNames": { "type": "string" },
+                                          "additionalProperties": { "type": "number" }
+                                        },
+                                        "level_passed": {
+                                          "type": "object",
+                                          "propertyNames": { "type": "string" },
+                                          "additionalProperties": { "type": "number" }
+                                        },
+                                        "raised_at": { "type": "string", "format": "date-time" },
+                                        "held": {
+                                          "type": "object",
+                                          "properties": {
+                                            "sequences": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "messages": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["sequences", "messages"],
+                                          "additionalProperties": false
+                                        },
+                                        "stopped_by_platform": { "type": "boolean" },
+                                        "state": { "type": "string", "enum": ["open", "resolved"] },
+                                        "resolved_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "resolved_by": { "type": ["string", "null"] },
+                                        "note": { "type": ["string", "null"] }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "org_id",
+                                        "org_name",
+                                        "kind",
+                                        "mailbox",
+                                        "counts",
+                                        "level_passed",
+                                        "raised_at",
+                                        "held",
+                                        "stopped_by_platform",
+                                        "state",
+                                        "resolved_at",
+                                        "resolved_by",
+                                        "note"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "org_id",
+                                  "org_name",
+                                  "plan",
+                                  "counts",
+                                  "outbound",
+                                  "against",
+                                  "volume",
+                                  "mailboxes",
+                                  "sending_stopped",
+                                  "suspended",
+                                  "flags"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "days": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "levels": {
+                              "type": "object",
+                              "properties": {
+                                "hard_bounce": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    },
+                                    "pause_rate_percent_over": { "type": "number" },
+                                    "rate_days": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "rate_sent_least": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "warn_in_day",
+                                    "pause_in_day",
+                                    "pause_in_days",
+                                    "pause_rate_percent_over",
+                                    "rate_days",
+                                    "rate_sent_least"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "policy_block": {
+                                  "type": "object",
+                                  "properties": {
+                                    "pause_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["pause_count"],
+                                  "additionalProperties": false
+                                },
+                                "complaint": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequence_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "mailbox_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["sequence_count", "mailbox_in_days"],
+                                  "additionalProperties": false
+                                },
+                                "google_spam_rate_percent": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "number" },
+                                    "pause": { "type": "number" }
+                                  },
+                                  "required": ["warn", "pause"],
+                                  "additionalProperties": false
+                                },
+                                "unsubscribes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "pause_sequence": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["warn", "pause_sequence"],
+                                  "additionalProperties": false
+                                },
+                                "provider_limit_resume_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "no_sync_unhealthy_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "self_pauses": {
+                                  "type": "object",
+                                  "properties": {
+                                    "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                  },
+                                  "required": ["count", "days"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "hard_bounce",
+                                "policy_block",
+                                "complaint",
+                                "google_spam_rate_percent",
+                                "unsubscribes",
+                                "provider_limit_resume_after_hours",
+                                "no_sync_unhealthy_after_hours",
+                                "self_pauses"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "totals": {
+                              "type": "object",
+                              "properties": {
+                                "organizations": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "suspended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "sending_stopped": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "open_flags": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "mailboxes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "mailboxes_paused_themselves": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "counts": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "hard_bounces": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "soft_bounces": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "policy_blocks": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "complaints": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "unsubscribes": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "hard_bounce_share": {
+                                      "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                    },
+                                    "complaint_share": {
+                                      "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": [
+                                    "sent",
+                                    "hard_bounces",
+                                    "soft_bounces",
+                                    "policy_blocks",
+                                    "complaints",
+                                    "unsubscribes",
+                                    "hard_bounce_share",
+                                    "complaint_share"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "organizations",
+                                "suspended",
+                                "sending_stopped",
+                                "open_flags",
+                                "mailboxes",
+                                "mailboxes_paused_themselves",
+                                "counts"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["items", "next_cursor", "days", "levels", "totals", "read_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/get": {
+      "get": {
+        "operationId": "abuse.get",
+        "summary": "Returns one organization's counts and flags. Never a message.",
+        "tags": ["abuse"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "default": 28,
+                  "anyOf": [
+                    { "type": "number", "const": 7 },
+                    { "type": "number", "const": 28 },
+                    { "type": "number", "const": 90 }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "org_name": { "type": "string" },
+                            "plan": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                            "counts": {
+                              "type": "object",
+                              "properties": {
+                                "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "hard_bounces": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "soft_bounces": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "policy_blocks": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "complaints": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "unsubscribes": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "hard_bounce_share": {
+                                  "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                },
+                                "complaint_share": {
+                                  "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                }
+                              },
+                              "required": [
+                                "sent",
+                                "hard_bounces",
+                                "soft_bounces",
+                                "policy_blocks",
+                                "complaints",
+                                "unsubscribes",
+                                "hard_bounce_share",
+                                "complaint_share"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "outbound": {
+                              "type": "object",
+                              "properties": {
+                                "email": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "api": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "pull_request": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "browser": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "by_hand": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["email", "api", "pull_request", "browser", "by_hand"],
+                              "additionalProperties": false
+                            },
+                            "against": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "hard_bounces_day",
+                                      "hard_bounces_days",
+                                      "hard_bounce_rate",
+                                      "policy_blocks_day",
+                                      "complaints_days",
+                                      "google_spam_rate"
+                                    ]
+                                  },
+                                  "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "unit": { "type": "string", "enum": ["count", "percent"] },
+                                  "value": { "type": ["number", "null"] },
+                                  "warns_at": { "type": ["number", "null"] },
+                                  "pauses_at": { "type": "number" },
+                                  "state": { "type": "string", "enum": ["under", "warning", "passed"] },
+                                  "mailbox": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": { "type": "string", "format": "uuid" },
+                                      "label": { "type": "string" }
+                                    },
+                                    "required": ["id", "label"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "days",
+                                  "unit",
+                                  "value",
+                                  "warns_at",
+                                  "pauses_at",
+                                  "state",
+                                  "mailbox"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "volume": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sent_today": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "cap_today": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "most_in_a_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "plan_limit": {
+                                      "anyOf": [
+                                        { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "state": { "type": "string", "enum": ["under", "reached", "passed"] },
+                                    "mailbox": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "label": { "type": "string" }
+                                      },
+                                      "required": ["id", "label"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "sent_today",
+                                    "cap_today",
+                                    "most_in_a_day",
+                                    "plan_limit",
+                                    "state",
+                                    "mailbox"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "mailboxes": {
+                              "type": "object",
+                              "properties": {
+                                "all": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "sending": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "paused_itself": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "stopped_by_platform": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["all", "sending", "paused_itself", "stopped_by_platform"],
+                              "additionalProperties": false
+                            },
+                            "sending_stopped": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": "string" },
+                                    "by": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "reason", "by"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "suspended": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": "string" },
+                                    "by": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "reason", "by"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "from": { "type": "string", "format": "date" },
+                            "to": { "type": "string", "format": "date" },
+                            "time_zone": { "type": "string" },
+                            "levels": {
+                              "type": "object",
+                              "properties": {
+                                "hard_bounce": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    },
+                                    "pause_rate_percent_over": { "type": "number" },
+                                    "rate_days": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "rate_sent_least": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "warn_in_day",
+                                    "pause_in_day",
+                                    "pause_in_days",
+                                    "pause_rate_percent_over",
+                                    "rate_days",
+                                    "rate_sent_least"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "policy_block": {
+                                  "type": "object",
+                                  "properties": {
+                                    "pause_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["pause_count"],
+                                  "additionalProperties": false
+                                },
+                                "complaint": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequence_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "mailbox_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["sequence_count", "mailbox_in_days"],
+                                  "additionalProperties": false
+                                },
+                                "google_spam_rate_percent": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "number" },
+                                    "pause": { "type": "number" }
+                                  },
+                                  "required": ["warn", "pause"],
+                                  "additionalProperties": false
+                                },
+                                "unsubscribes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "pause_sequence": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["warn", "pause_sequence"],
+                                  "additionalProperties": false
+                                },
+                                "provider_limit_resume_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "no_sync_unhealthy_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "self_pauses": {
+                                  "type": "object",
+                                  "properties": {
+                                    "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                  },
+                                  "required": ["count", "days"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "hard_bounce",
+                                "policy_block",
+                                "complaint",
+                                "google_spam_rate_percent",
+                                "unsubscribes",
+                                "provider_limit_resume_after_hours",
+                                "no_sync_unhealthy_after_hours",
+                                "self_pauses"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "flags": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "org_id": { "type": "string", "format": "uuid" },
+                                  "org_name": { "type": "string" },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["bounces", "complaints", "outbound_volume", "mailboxes_paused"]
+                                  },
+                                  "mailbox": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "label": { "type": "string" }
+                                        },
+                                        "required": ["id", "label"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "counts": {
+                                    "type": "object",
+                                    "propertyNames": { "type": "string" },
+                                    "additionalProperties": { "type": "number" }
+                                  },
+                                  "level_passed": {
+                                    "type": "object",
+                                    "propertyNames": { "type": "string" },
+                                    "additionalProperties": { "type": "number" }
+                                  },
+                                  "raised_at": { "type": "string", "format": "date-time" },
+                                  "held": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sequences": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "messages": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["sequences", "messages"],
+                                    "additionalProperties": false
+                                  },
+                                  "stopped_by_platform": { "type": "boolean" },
+                                  "state": { "type": "string", "enum": ["open", "resolved"] },
+                                  "resolved_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "resolved_by": { "type": ["string", "null"] },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": [
+                                  "id",
+                                  "org_id",
+                                  "org_name",
+                                  "kind",
+                                  "mailbox",
+                                  "counts",
+                                  "level_passed",
+                                  "raised_at",
+                                  "held",
+                                  "stopped_by_platform",
+                                  "state",
+                                  "resolved_at",
+                                  "resolved_by",
+                                  "note"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "mailbox_list": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "label": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "connecting",
+                                      "checks_failing",
+                                      "ramping",
+                                      "sending",
+                                      "paused_itself",
+                                      "paused",
+                                      "reconnect_needed",
+                                      "removed"
+                                    ]
+                                  },
+                                  "state_changed_at": { "type": "string", "format": "date-time" },
+                                  "since": { "type": "string", "format": "date-time" },
+                                  "cap_today": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cap_ceiling": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "checked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "counts": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sent": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "hard_bounces": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "soft_bounces": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "policy_blocks": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "complaints": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "unsubscribes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "hard_bounce_share": {
+                                        "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                      },
+                                      "complaint_share": {
+                                        "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                      }
+                                    },
+                                    "required": [
+                                      "sent",
+                                      "hard_bounces",
+                                      "soft_bounces",
+                                      "policy_blocks",
+                                      "complaints",
+                                      "unsubscribes",
+                                      "hard_bounce_share",
+                                      "complaint_share"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "against": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "enum": [
+                                            "hard_bounces_day",
+                                            "hard_bounces_days",
+                                            "hard_bounce_rate",
+                                            "policy_blocks_day",
+                                            "complaints_days",
+                                            "google_spam_rate"
+                                          ]
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "unit": { "type": "string", "enum": ["count", "percent"] },
+                                        "value": { "type": ["number", "null"] },
+                                        "warns_at": { "type": ["number", "null"] },
+                                        "pauses_at": { "type": "number" },
+                                        "state": { "type": "string", "enum": ["under", "warning", "passed"] }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "days",
+                                        "unit",
+                                        "value",
+                                        "warns_at",
+                                        "pauses_at",
+                                        "state"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "volume": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sent_today": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "cap_today": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "most_in_a_day": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "plan_limit": {
+                                        "anyOf": [
+                                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "state": { "type": "string", "enum": ["under", "reached", "passed"] }
+                                    },
+                                    "required": [
+                                      "sent_today",
+                                      "cap_today",
+                                      "most_in_a_day",
+                                      "plan_limit",
+                                      "state"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "self_pauses": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "stopped_by_platform": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": "string" },
+                                          "by": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["at", "reason", "by"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "held": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sequences": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "messages": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["sequences", "messages"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "label",
+                                  "state",
+                                  "state_changed_at",
+                                  "since",
+                                  "cap_today",
+                                  "cap_ceiling",
+                                  "checked_at",
+                                  "counts",
+                                  "against",
+                                  "volume",
+                                  "self_pauses",
+                                  "stopped_by_platform",
+                                  "held"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "by_day": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": { "type": "string", "format": "date" },
+                                  "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "hard_bounces": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "complaints": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "hard_bounce_share": {
+                                    "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                  },
+                                  "complaint_share": {
+                                    "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                  },
+                                  "by_mailbox": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "mailbox_id": { "type": "string", "format": "uuid" },
+                                        "sent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["mailbox_id", "sent"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "outbound": {
+                                    "type": "object",
+                                    "properties": {
+                                      "email": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "api": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      "pull_request": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "browser": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "by_hand": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["email", "api", "pull_request", "browser", "by_hand"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "day",
+                                  "sent",
+                                  "hard_bounces",
+                                  "complaints",
+                                  "hard_bounce_share",
+                                  "complaint_share",
+                                  "by_mailbox",
+                                  "outbound"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "ways_out": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "route": {
+                                    "type": "string",
+                                    "enum": ["email", "api", "pull_request", "browser", "by_hand"]
+                                  },
+                                  "sent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "most_in_a_day": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "under_standing": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "networks": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "network": { "type": "string" },
+                                        "sent": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["network", "sent"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["route", "sent", "most_in_a_day", "under_standing", "networks"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "stopped_before_leaving": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "check": {
+                                    "type": "string",
+                                    "enum": [
+                                      "text_tier",
+                                      "fact_sheet",
+                                      "never_say",
+                                      "mechanical",
+                                      "rulebook",
+                                      "pacing",
+                                      "near_duplicate",
+                                      "reviewer"
+                                    ]
+                                  },
+                                  "versions": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                },
+                                "required": ["check", "versions"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "history_from": { "type": "string", "format": "date-time" },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "event": { "type": "string" },
+                                  "mailbox": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "label": { "type": "string" }
+                                        },
+                                        "required": ["id", "label"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["at", "event", "mailbox"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "signs": {
+                              "type": "object",
+                              "properties": {
+                                "complaint_share": {
+                                  "anyOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+                                },
+                                "complaint_share_line": { "type": "number" },
+                                "provider_notices": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "most_self_pauses": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "self_pauses_line": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "complaint_share",
+                                "complaint_share_line",
+                                "provider_notices",
+                                "most_self_pauses",
+                                "self_pauses_line"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "org_id",
+                            "org_name",
+                            "plan",
+                            "counts",
+                            "outbound",
+                            "against",
+                            "volume",
+                            "mailboxes",
+                            "sending_stopped",
+                            "suspended",
+                            "from",
+                            "to",
+                            "time_zone",
+                            "levels",
+                            "flags",
+                            "mailbox_list",
+                            "by_day",
+                            "ways_out",
+                            "stopped_before_leaving",
+                            "history_from",
+                            "history",
+                            "signs",
+                            "read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/notice_list": {
+      "get": {
+        "operationId": "abuse.notice_list",
+        "summary": "Lists the notices that providers sent about the platform's own sending. Never a customer's message.",
+        "tags": ["abuse"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["new", "read"] }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "provider": { "type": "string" },
+                                  "kind": { "type": "string" },
+                                  "noticed_on": { "type": "string", "format": "date" },
+                                  "org_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "org_name": { "type": ["string", "null"] },
+                                  "mailbox": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "label": { "type": "string" }
+                                        },
+                                        "required": ["id", "label"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "state": { "type": "string", "enum": ["new", "read"] },
+                                  "read_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "read_by": { "type": ["string", "null"] }
+                                },
+                                "required": [
+                                  "id",
+                                  "provider",
+                                  "kind",
+                                  "noticed_on",
+                                  "org_id",
+                                  "org_name",
+                                  "mailbox",
+                                  "state",
+                                  "read_at",
+                                  "read_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/flag_resolve": {
+      "post": {
+        "operationId": "abuse.flag_resolve",
+        "summary": "Closes a flag with a note.",
+        "tags": ["abuse"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "scoped",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "flag_id": { "type": "string", "format": "uuid" },
+                      "note": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "flag_id", "note"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "org_name": { "type": "string" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["bounces", "complaints", "outbound_volume", "mailboxes_paused"]
+                            },
+                            "mailbox": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "label": { "type": "string" }
+                                  },
+                                  "required": ["id", "label"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "counts": {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": { "type": "number" }
+                            },
+                            "level_passed": {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": { "type": "number" }
+                            },
+                            "raised_at": { "type": "string", "format": "date-time" },
+                            "held": {
+                              "type": "object",
+                              "properties": {
+                                "sequences": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "messages": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["sequences", "messages"],
+                              "additionalProperties": false
+                            },
+                            "stopped_by_platform": { "type": "boolean" },
+                            "state": { "type": "string", "enum": ["open", "resolved"] },
+                            "resolved_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "resolved_by": { "type": ["string", "null"] },
+                            "note": { "type": ["string", "null"] }
+                          },
+                          "required": [
+                            "id",
+                            "org_id",
+                            "org_name",
+                            "kind",
+                            "mailbox",
+                            "counts",
+                            "level_passed",
+                            "raised_at",
+                            "held",
+                            "stopped_by_platform",
+                            "state",
+                            "resolved_at",
+                            "resolved_by",
+                            "note"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/sending_suspend": {
+      "post": {
+        "operationId": "abuse.sending_suspend",
+        "summary": "Stops one organization's outbound sending.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/sending_resume": {
+      "post": {
+        "operationId": "abuse.sending_resume",
+        "summary": "Lets one organization send again.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/mailbox_suspend": {
+      "post": {
+        "operationId": "abuse.mailbox_suspend",
+        "summary": "Stops the sending of one mailbox, named by its label, with a reason. The rest of the organization's sending goes on.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "mailbox_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "mailbox_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "mailbox": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "label": { "type": "string" },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "connecting",
+                                    "checks_failing",
+                                    "ramping",
+                                    "sending",
+                                    "paused_itself",
+                                    "paused",
+                                    "reconnect_needed",
+                                    "removed"
+                                  ]
+                                }
+                              },
+                              "required": ["id", "label", "state"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at",
+                            "mailbox"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/mailbox_resume": {
+      "post": {
+        "operationId": "abuse.mailbox_resume",
+        "summary": "Lifts the platform's stop on one mailbox. A mailbox that paused itself still waits for its customer.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "mailbox_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "mailbox_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "mailbox": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "label": { "type": "string" },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "connecting",
+                                    "checks_failing",
+                                    "ramping",
+                                    "sending",
+                                    "paused_itself",
+                                    "paused",
+                                    "reconnect_needed",
+                                    "removed"
+                                  ]
+                                }
+                              },
+                              "required": ["id", "label", "state"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at",
+                            "mailbox"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/suspend": {
+      "post": {
+        "operationId": "abuse.suspend",
+        "summary": "Suspends an organization: sign-in shows a notice, and all work stops.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/unsuspend": {
+      "post": {
+        "operationId": "abuse.unsuspend",
+        "summary": "Lifts a suspension.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/abuse/limit_set": {
+      "post": {
+        "operationId": "abuse.limit_set",
+        "summary": "Changes the platform's levels for warnings and pauses.",
+        "tags": ["abuse"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "levels": {
+                        "type": "object",
+                        "properties": {
+                          "hard_bounce": {
+                            "type": "object",
+                            "properties": {
+                              "warn_in_day": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                              "pause_in_day": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                              "pause_in_days": {
+                                "type": "object",
+                                "properties": {
+                                  "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                                  "days": { "type": "integer", "minimum": 1, "maximum": 90 }
+                                },
+                                "required": ["count", "days"],
+                                "additionalProperties": false
+                              },
+                              "pause_rate_percent_over": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 100
+                              },
+                              "rate_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+                              "rate_sent_least": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                            },
+                            "required": [
+                              "warn_in_day",
+                              "pause_in_day",
+                              "pause_in_days",
+                              "pause_rate_percent_over",
+                              "rate_days",
+                              "rate_sent_least"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "policy_block": {
+                            "type": "object",
+                            "properties": {
+                              "pause_count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                            },
+                            "required": ["pause_count"],
+                            "additionalProperties": false
+                          },
+                          "complaint": {
+                            "type": "object",
+                            "properties": {
+                              "sequence_count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                              "mailbox_in_days": {
+                                "type": "object",
+                                "properties": {
+                                  "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                                  "days": { "type": "integer", "minimum": 1, "maximum": 90 }
+                                },
+                                "required": ["count", "days"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": ["sequence_count", "mailbox_in_days"],
+                            "additionalProperties": false
+                          },
+                          "google_spam_rate_percent": {
+                            "type": "object",
+                            "properties": {
+                              "warn": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+                              "pause": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+                            },
+                            "required": ["warn", "pause"],
+                            "additionalProperties": false
+                          },
+                          "unsubscribes": {
+                            "type": "object",
+                            "properties": {
+                              "warn": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                              "pause_sequence": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                            },
+                            "required": ["warn", "pause_sequence"],
+                            "additionalProperties": false
+                          },
+                          "provider_limit_resume_after_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 168
+                          },
+                          "no_sync_unhealthy_after_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 168
+                          },
+                          "self_pauses": {
+                            "type": "object",
+                            "properties": {
+                              "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                              "days": { "type": "integer", "minimum": 1, "maximum": 90 }
+                            },
+                            "required": ["count", "days"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["levels", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "levels": {
+                              "type": "object",
+                              "properties": {
+                                "hard_bounce": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_day": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "pause_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    },
+                                    "pause_rate_percent_over": { "type": "number" },
+                                    "rate_days": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "rate_sent_least": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "warn_in_day",
+                                    "pause_in_day",
+                                    "pause_in_days",
+                                    "pause_rate_percent_over",
+                                    "rate_days",
+                                    "rate_sent_least"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "policy_block": {
+                                  "type": "object",
+                                  "properties": {
+                                    "pause_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["pause_count"],
+                                  "additionalProperties": false
+                                },
+                                "complaint": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sequence_count": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "mailbox_in_days": {
+                                      "type": "object",
+                                      "properties": {
+                                        "count": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "days": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": ["count", "days"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["sequence_count", "mailbox_in_days"],
+                                  "additionalProperties": false
+                                },
+                                "google_spam_rate_percent": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "number" },
+                                    "pause": { "type": "number" }
+                                  },
+                                  "required": ["warn", "pause"],
+                                  "additionalProperties": false
+                                },
+                                "unsubscribes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "warn": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "pause_sequence": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["warn", "pause_sequence"],
+                                  "additionalProperties": false
+                                },
+                                "provider_limit_resume_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "no_sync_unhealthy_after_hours": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "self_pauses": {
+                                  "type": "object",
+                                  "properties": {
+                                    "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                  },
+                                  "required": ["count", "days"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "hard_bounce",
+                                "policy_block",
+                                "complaint",
+                                "google_spam_rate_percent",
+                                "unsubscribes",
+                                "provider_limit_resume_after_hours",
+                                "no_sync_unhealthy_after_hours",
+                                "self_pauses"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "changed_by": { "type": ["string", "null"] },
+                            "changed_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["levels", "changed_by", "changed_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

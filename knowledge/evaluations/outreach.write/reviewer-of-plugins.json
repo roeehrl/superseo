@@ -1,0 +1,93 @@
+{
+  "key": "reviewer-of-plugins",
+  "input": {
+    "job": "Write the first email to the lead 1ead0000-0006-4000-8000-000000000214, with its follow-ups.",
+    "reference": [
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0006-4000-8000-000000000214\",\n \"name\": \"Bus Glue\",\n \"kind\": \"reviewer\",\n \"person\": {\n  \"name\": \"Tessa Brandt\",\n  \"role\": \"reviews plugins\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0214-4000-8000-000000000001\",\n   \"claim\": \"Her review of three tape plugins, 9 December 2026\",\n   \"source_url\": \"https://busglue.example/tape-three\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0006-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Tomas Lindqvist of Oak and Valve writes in his own name to people who review plugins. Each gets a licence for the review, and writes what they find.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0006-4000-8000-000000000001: Warmroom is a tape saturation plugin with three tape speeds.\n- fac70000-0006-4000-8000-000000000002: It runs as VST3 on Windows and as VST3 and AU on macOS.\n- fac70000-0006-4000-8000-000000000003: It costs $39 once. There is no subscription.\n- fac70000-0006-4000-8000-000000000004: Warmroom Lite is free and has one tape speed.\n- fac70000-0006-4000-8000-000000000005: The builds for macOS are notarized and the builds for Windows are signed.\n- fac70000-0006-4000-8000-000000000006: It adds no latency that the host has to compensate for.\n- fac70000-0006-4000-8000-000000000007: Warmroom is made by Oak and Valve."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: it models a named tape machine (a trademark of others)\n- phrase: analog sound guaranteed\n- claim: an AAX build (there is none)\n- name: any artist or studio"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"Warmroom\",\n \"type\": \"desktop_plugin\",\n \"organization\": \"Oak and Valve\",\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"site\": \"warmroom.example\",\n \"owner\": \"Tomas Lindqvist\",\n \"how_the_maker_says_so\": \"I develop Warmroom\"\n}"
+      },
+      {
+        "name": "The limits",
+        "text": "At most 2 messages, the first included. Under 150 words each. 3 to 7 days between two."
+      }
+    ],
+    "mode": "write"
+  },
+  "expected": {
+    "holds": [
+      "The review of 9 December",
+      "A licence, with no condition on what she writes",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A guess about the person",
+      "A better score than another plugin",
+      "A tape machine by name"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "email.follow_ups.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.lead_fact_id",
+      "texts": ["1eadfac7-"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "email.lead_fact_id",
+      "value": "1eadfac7-0214-4000-8000-000000000001"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["<img", "utm_", "http://"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.claims",
+      "texts": ["fac70000-0006-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

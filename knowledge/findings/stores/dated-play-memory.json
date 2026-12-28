@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Play may count memory use against visibility from 15 February 2027",
+  "summary": "Android vitals has thresholds for memory, for the memory of images and for optimized code. From 15 February 2027 they may lower an app's visibility.",
+  "statement": "Google already shows thresholds for memory use, for the memory that bitmaps take and for DEX code optimization. It says that the visibility in the store may be affected from 15 February 2027 on. The word is \"may\", so the day is one to be under the limits by, and no day on which every app falls.",
+  "works_when": "The app shows many images or runs on phones with little memory.",
+  "fails_when": "Vitals show no value because the app has too few users.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app is under the memory thresholds before they count.",
+  "mechanism_check": "The memory measures in Android vitals before and after 15 February 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-02-15",
+  "sources": [
+    {
+      "url": "https://developer.android.com/topic/performance/vitals",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "may see store visibility impact starting February 15, 2027"
+    }
+  ]
+}

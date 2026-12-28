@@ -1,0 +1,417 @@
+{
+  "paths": {
+    "/v1/switch/list": {
+      "get": {
+        "operationId": "switch.list",
+        "summary": "Lists feature switches with their state for the platform and per organization.",
+        "tags": ["switch"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "switches": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "kill.outbound",
+                                      "kill.org_agents",
+                                      "kill.browser",
+                                      "read_only",
+                                      "mcp",
+                                      "cloud_signed_in",
+                                      "abuse.sending_suspend",
+                                      "abuse.suspend",
+                                      "abuse.mailbox_suspend"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "does": { "type": "string" },
+                                  "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                                  "org_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "org_name": { "type": ["string", "null"] },
+                                  "mailbox_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "is_on": { "type": "boolean" },
+                                  "hard_off": { "type": "boolean" },
+                                  "reason": { "type": "string" },
+                                  "set_by": { "type": ["string", "null"] },
+                                  "set_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "does",
+                                  "on_means",
+                                  "org_id",
+                                  "org_name",
+                                  "mailbox_id",
+                                  "is_on",
+                                  "hard_off",
+                                  "reason",
+                                  "set_by",
+                                  "set_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["switches"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/switch/history": {
+      "get": {
+        "operationId": "switch.history",
+        "summary": "Lists every change of a switch.",
+        "tags": ["switch"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kill.outbound",
+                "kill.org_agents",
+                "kill.browser",
+                "read_only",
+                "mcp",
+                "cloud_signed_in",
+                "abuse.sending_suspend",
+                "abuse.suspend",
+                "abuse.mailbox_suspend"
+              ]
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "kill.outbound",
+                                      "kill.org_agents",
+                                      "kill.browser",
+                                      "read_only",
+                                      "mcp",
+                                      "cloud_signed_in",
+                                      "abuse.sending_suspend",
+                                      "abuse.suspend",
+                                      "abuse.mailbox_suspend"
+                                    ]
+                                  },
+                                  "org_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "org_name": { "type": ["string", "null"] },
+                                  "before": { "type": "boolean" },
+                                  "after": { "type": "boolean" },
+                                  "reason": { "type": "string" },
+                                  "by": { "type": "string" },
+                                  "via": { "type": ["string", "null"] }
+                                },
+                                "required": [
+                                  "id",
+                                  "at",
+                                  "key",
+                                  "org_id",
+                                  "org_name",
+                                  "before",
+                                  "after",
+                                  "reason",
+                                  "by",
+                                  "via"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/switch/set": {
+      "post": {
+        "operationId": "switch.set",
+        "summary": "Turns a switch on or off, for everyone or for one organization. `read_only` and `mcp` need the owner.",
+        "tags": ["switch"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "enum": [
+                          "kill.outbound",
+                          "kill.org_agents",
+                          "kill.browser",
+                          "read_only",
+                          "mcp",
+                          "cloud_signed_in",
+                          "abuse.sending_suspend",
+                          "abuse.suspend",
+                          "abuse.mailbox_suspend"
+                        ]
+                      },
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "is_on": { "type": "boolean" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["key", "is_on", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "kill.outbound",
+                                "kill.org_agents",
+                                "kill.browser",
+                                "read_only",
+                                "mcp",
+                                "cloud_signed_in",
+                                "abuse.sending_suspend",
+                                "abuse.suspend",
+                                "abuse.mailbox_suspend"
+                              ]
+                            },
+                            "name": { "type": "string" },
+                            "does": { "type": "string" },
+                            "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                            "org_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "org_name": { "type": ["string", "null"] },
+                            "mailbox_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_on": { "type": "boolean" },
+                            "hard_off": { "type": "boolean" },
+                            "reason": { "type": "string" },
+                            "set_by": { "type": ["string", "null"] },
+                            "set_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "name",
+                            "does",
+                            "on_means",
+                            "org_id",
+                            "org_name",
+                            "mailbox_id",
+                            "is_on",
+                            "hard_off",
+                            "reason",
+                            "set_by",
+                            "set_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

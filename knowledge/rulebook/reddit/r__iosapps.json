@@ -1,0 +1,51 @@
+{
+  "network": "reddit",
+  "community": "r/iosapps",
+  "name": "r/iosapps",
+  "url": "https://www.reddit.com/r/iosapps/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say that you make it."
+  },
+  "pacing": {
+    "community": {
+      "posts": 1,
+      "days": 30
+    }
+  },
+  "account_gates": {
+    "community_karma": 10,
+    "note": "About 10 karma in the community itself. Below that, the monthly megathread."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a search result and not on the page: one post of its own for each developer in 30 days.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    },
+    {
+      "text": "Read in a search result and not on the page: about 10 karma in the community before the first post. Below that, the monthly megathread.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    },
+    {
+      "text": "Read in a search result and not on the page: the developer says that the app is their own.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    }
+  ],
+  "works_there": "One post in the month, by a maker who says so.",
+  "gets_removed": "A second post in the month, or a post that hides who made the app.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

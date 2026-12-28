@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Google's Custom Search interface ends for its last users on 1 January 2027",
+  "summary": "It is closed to new customers, and those who have it must have moved by 1 January 2027. Tools for checking places that rest on it stop.",
+  "statement": "Google has closed the Custom Search JSON API to new customers, and existing ones have until 1 January 2027 to move. As a replacement it names a product that searches up to 50 domains, and a form for those who need the whole web.",
+  "works_when": "Scripts of one's own and small tools that check places are looked through for it now.",
+  "fails_when": "A tool goes silent in January and its empty columns are read as lost places.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Nothing depends on it.",
+  "mechanism_check": "No script or tool in use calls `customsearch`.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-01",
+  "sources": [
+    {
+      "url": "https://developers.google.com/custom-search/v1/overview",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "closed to new customers"
+    }
+  ]
+}

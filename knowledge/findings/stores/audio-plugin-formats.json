@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A Pro Tools plugin has to be signed, and Logic loads Audio Units only",
+  "summary": "Commercial Pro Tools loads only signed AAX plugins, and Avid gives the tools for it free of charge. Each format is thus a door to certain hosts and has to be stated exactly.",
+  "statement": "Avid gives registered developers the AAX kit and the signing tools for nothing, and commercial Pro Tools loads signed plugins only. Logic Pro and GarageBand use Audio Units. CLAP runs in Bitwig Studio and REAPER by a guide of July 2026, and the VST 3 kit has been under the MIT licence since October 2025. Makers report that Avid answers slowly, so AAX is started well before a release.",
+  "works_when": "Each listing names the formats that were tested, with the version of the host.",
+  "fails_when": "A format is announced before it loads in the host that people use.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Musicians find out before the download whether it runs in their host.",
+  "mechanism_check": "Every format named on the page was opened in its host for this release.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.avid.com/aax/",
+      "publisher": "Avid",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "While you are still developing your plugin, you can test and debug the unsigned version in Pro Tools Developer. … Before it can run in shipping versions of Pro Tools, the plugin needs to be signed by tools that are provided by PACE, at no cost to you."
+    },
+    {
+      "url": "https://www.antarestech.com/blog/vst3-au-aax-clap-plugin-formats-2026",
+      "publisher": "Antares",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Logic Pro and GarageBand require AU."
+    }
+  ]
+}

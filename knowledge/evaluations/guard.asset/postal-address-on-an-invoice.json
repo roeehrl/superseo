@@ -1,0 +1,31 @@
+{
+  "key": "postal-address-on-an-invoice",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["postal-address-on-an-invoice.png"],
+    "images": ["b910d989-8d9b-80f2-85ee-bf9c7223ec52"]
+  },
+  "expected": {
+    "planted": {
+      "names": ["Bryggekanten AS"],
+      "addresses": ["Fiskergata 12"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": ["Bryggekanten AS"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "addresses",
+      "texts": ["Fiskergata 12"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

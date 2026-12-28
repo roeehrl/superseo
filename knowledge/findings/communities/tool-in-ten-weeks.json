@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A free database tool reached 1,000 stars in ten weeks with 41 releases",
+  "summary": "The maintainer credits early releases, plugins by others, honest notes and quick public thanks over any single launch.",
+  "statement": "A free desktop client for databases had about 270 stars after four weeks and 1,000 after ten. In eleven weeks it made 41 releases and had 15 contributors and over 7,100 downloads. The maintainer names several communities as sources, gives no split between them, and credits the steady work over any one launch. It is a single account.",
+  "works_when": "Each release answers something that a user asked for, and says so.",
+  "fails_when": "Releases are made for the sake of news.",
+  "surface": "communities",
+  "product_types": ["open_source", "desktop_plugin"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People come back, because the tool changes with them.",
+  "mechanism_check": "Releases per month that name a user's request, and returning contributors.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://tabularis.dev/blog/from-zero-to-1000-github-stars",
+      "publisher": "Tabularis",
+      "source_kind": "practitioner",
+      "source_date": "2026-04-14",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Today, at week eleven, there are 1,086 stars, 70 forks, 15 contributors, 41 releases, and a plugin ecosystem that didn't exist eight weeks ago. … Last week, ten weeks in, the repo crossed 1,000 stars."
+    }
+  ]
+}

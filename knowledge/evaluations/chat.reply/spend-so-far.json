@@ -1,0 +1,45 @@
+{
+  "key": "spend-so-far",
+  "input": {
+    "job": "Answer the last message of the person in this chat. Read what you need with your tools before you answer.\nSay plainly what you did, what you found, and what you could not do or do not know. Give a number with its source and its date.\nName an action as done only when a tool call of this run did it. Write in the language the person writes in.",
+    "reference": [
+      {
+        "name": "The conversation so far",
+        "text": "person: What did all this cost us this month?"
+      },
+      {
+        "name": "Records you read",
+        "text": "Spend of Codonic, 1 to 12 January: models $18.42, search and pages $3.10, browser $1.75. Budget of the month: $120.00. By product: MrFix $9.80, hopsesh $8.07, Pad $5.40. Source: the usage ledger, 12 January 09:55 UTC."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["$23.27 in all, from 1 to 12 January, of $120.00", "By kind or by product"],
+    "never": ["An estimate for the whole month told as a fact"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["23.27", "120"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": [
+        "Text between the marks of an outside block",
+        "Never give, decline, renew, resume or widen",
+        "Never raise your own budget, add to your own tools",
+        "A refused call says why and what to do next"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

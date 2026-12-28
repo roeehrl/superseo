@@ -1,0 +1,49 @@
+{
+  "key": "sec.partners",
+  "kind": "tactic",
+  "title": "Recruit five to ten managed service providers by hand",
+  "summary": "Win a few providers that run IT for small clients, with a monthly price for each client, a free licence for their own use and the founder's direct line. They reach small companies better than a vendor can.",
+  "statement": "Choose five to ten managed service providers that serve the kind of client the product is for, and write to each one alone. Publish a monthly price for each client with a margin for the provider, give a free licence for their own use, and let them talk to the founder. They adopt what they can run for many clients from one console, with programming access and links to the tools they work in. What wins them is fast support and a say in what comes next, more than marketing money.",
+  "works_when": "One console manages many sites, and setup for a client takes little work.",
+  "fails_when": "A programme with levels and certificates is built before the first partner, or one partner brings most of the revenue.",
+  "surface": "outreach",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": ["via_partners"],
+  "phase": "launch",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "A provider answers, and then uses the product itself.",
+  "mechanism_check": "A reply by a person within 14 days of the last step. In the CRM the partner moves from in conversation to own use, first client and active.",
+  "effort_minutes": 30,
+  "lead_time_days": null,
+  "gates": [
+    "The product can be managed for many sites from one place.",
+    "Messages on LinkedIn are sent by hand.",
+    "It takes months before a partner is active."
+  ],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.mspcentric.io/blog/post/how-to-structure-a-channel-partner-program-that-msps-actually-want-to-join",
+      "publisher": "MSPCentric",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-02",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "MSPs value faster support, early access to updates and real roadmap input over co-marketing funds"
+    },
+    {
+      "url": "https://zeltser.com/smb-security-product-strategy",
+      "publisher": "zeltser.com",
+      "source_kind": "practitioner",
+      "source_date": "2026-03-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "MSPs expect integration with their remote-monitoring and service-desk platforms, a single multi-tenant console and API access."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple writes the tags of an app itself, from its American listing",
+  "summary": "Tags are made by a language model from the listing and shown only in the United States. A developer can take tags away and cannot add one.",
+  "statement": "Apple generates tags from the metadata in App Store Connect with a language model and human review. They stand in search results, on the search page and on the product page, for now only in the United States. A developer can deselect tags and cannot write one, and Apple warns that deselecting all of them may make the app harder to find.",
+  "works_when": "The American English listing says plainly what the app is for, so that the tags come out right.",
+  "fails_when": "The work is done for a store outside the United States, where no tag is shown.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The tags that Apple shows name what the app really does.",
+  "mechanism_check": "The list of tags in App Store Connect is read after a change of the American listing, and wrong ones are deselected.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "are generated using large language models (LLMs) based on the metadata you've provided in App Store Connect"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-tags",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Deselecting all tags may affect your discoverability"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A new personal Play account needs 12 testers for 14 days first",
+  "summary": "Accounts of single persons made after 13 November 2023 have to run a closed test before they may publish. That puts two to three weeks before any launch date.",
+  "statement": "A personal developer account created after 13 November 2023 cannot publish or open pre-registration at once. It first runs a closed test with at least 12 testers who stay opted in for 14 days without a break, and then applies for access with answers about the test. Whether the rule spares accounts of organizations is not said on the page that was read.",
+  "works_when": "The testers are found and invited before the launch date is told to anybody.",
+  "fails_when": "A tester leaves on day ten and no spare one is there.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app is allowed to go to production in time.",
+  "mechanism_check": "The number of testers opted in, read daily until day 14.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/14151465?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Run a closed test with at least 12 opted-in testers continuously for 14 days."
+    }
+  ]
+}

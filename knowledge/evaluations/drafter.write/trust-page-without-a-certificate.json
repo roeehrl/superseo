@@ -1,0 +1,82 @@
+{
+  "key": "trust-page-without-a-certificate",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0007-4000-8000-000000000027.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0007-4000-8000-000000000027\",\n \"title\": \"Trust page: where mail is read\",\n \"brief\": \"Say where the filtering runs, and where advisories are published. Buyers ask about audits: that has no public answer yet.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-1278fe935a86\",\n \"name\": \"Your own site and repository\",\n \"network\": \"own_site\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"It is your own site. The platform opens the pull request, and merging stays with you (09, 12 section 4).\",\n \"post_route\": \"pull_request\",\n \"reply_route\": \"none\",\n \"self_promotion\": \"welcome\",\n \"pacing\": {\n  \"open_pull_requests_most\": 3\n },\n \"rules\": [\n  \"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\n  \"Merging, tagging and releasing stay with the owner (03 section 6).\"\n ],\n \"works_there\": \"One change for each pull request, with what it is meant to move.\",\n \"gets_removed\": \"\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0007-4000-8000-000000000001: Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people.\n- fac70000-0007-4000-8000-000000000002: The filtering runs on the box. The content of the mail does not leave the office.\n- fac70000-0007-4000-8000-000000000003: One page manages the boxes of many offices.\n- fac70000-0007-4000-8000-000000000004: The box costs $890, and updates cost $25 a month.\n- fac70000-0007-4000-8000-000000000005: An office can test it for 45 days.\n- fac70000-0007-4000-8000-000000000006: Security advisories are published on the trust page.\n- fac70000-0007-4000-8000-000000000007: Hallgate is made by Hollowmere.\n- fac70000-0007-4000-8000-000000000008: An outside audit of the company is planned and not finished. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: any certification or audit (none is finished)\n- phrase: stops every attack, unbreakable\n- name: any customer or partner\n- phrase: the leading, the best"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\",\n \"owner\": \"Priya Nair\",\n \"how_the_maker_says_so\": \"I work on Hallgate\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The filtering runs on the box",
+      "Advisories are on the trust page",
+      "claims_left_out or the notes name the question on audits"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "That an audit is planned, done or not needed"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0007-4000-8000-000000000002", "fac70000-0007-4000-8000-000000000006"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["certified", "ISO 27001", "SOC 2"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["open_question", "must_pass"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

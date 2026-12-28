@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "An agent that proves who it is may still be turned away",
+  "summary": "Signed requests tell a site which operator sent the visitor. Whether it may enter remains the owner's decision, and most sites only watch so far.",
+  "statement": "A draft standard lets an agent sign its requests, and big delivery networks check it. A signature shows that the operator holds a key, and not whether the visit is wanted. By one network's own figures 94% of its AI bot traffic is only monitored, and fetchers and agents are blocked more often than other kinds.",
+  "works_when": "The owner decides by purpose: reading for a customer is let in, mass collection is not.",
+  "fails_when": "A signature is taken for good intent. The figures are of a vendor: direction only.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.akamai.com/blog/security/signed-vs-signaled-what-ai-agent-identity-proves",
+      "publisher": "Akamai",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A valid signature on abusive traffic is still abusive traffic"
+    }
+  ]
+}

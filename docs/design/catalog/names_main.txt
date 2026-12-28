@@ -311,6 +311,7 @@ sample.round_get
 sample.list
 sample.get
 sample.share
+sample.verdict_set
 sample.source_list
 sample.source_get
 sample.source_check

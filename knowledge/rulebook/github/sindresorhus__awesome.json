@@ -1,0 +1,43 @@
+{
+  "network": "github",
+  "community": "sindresorhus/awesome",
+  "name": "The awesome list",
+  "url": "https://github.com/sindresorhus/awesome",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“Fully AI-generated pull requests are not accepted.”",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It lists other awesome lists, and no single product.",
+      "source_url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md"
+    },
+    {
+      "text": "“Fully AI-generated pull requests are not accepted.”",
+      "source_url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md"
+    },
+    {
+      "text": "A list “Has been around for at least 30 days”.",
+      "source_url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md"
+    },
+    {
+      "text": "“You have to review at least 4 other open pull requests.”",
+      "source_url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md"
+    },
+    {
+      "text": "The title is in the form “Add Name of List”.",
+      "source_url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md"
+    }
+  ],
+  "works_there": "A list of one's own with a clear scope, a month old, after four real reviews.",
+  "gets_removed": "A product, a young list, and a pull request that a model wrote.",
+  "tags": [],
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

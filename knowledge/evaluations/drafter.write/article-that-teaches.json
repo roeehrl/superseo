@@ -1,0 +1,93 @@
+{
+  "key": "article-that-teaches",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0003-4000-8000-000000000028.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0003-4000-8000-000000000028\",\n \"title\": \"Article for dev.to: one session, two machines\",\n \"brief\": \"About 300 words. It teaches how a session is tied to its paths and its worktree, and what has to change on the second machine. The place forbids that an article written with help promotes a product: at most one plain mention.\",\n \"language\": \"en\",\n \"maker_line\": \"I maintain hopsesh (in these words, where the text first names hopsesh)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-3c45b1da76d4\",\n \"name\": \"dev.to\",\n \"network\": \"dev_to\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"Articles written with the help of AI have to say so, and may not “promote any business, program, or course (including your own)”.\",\n \"post_route\": \"api\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_ai\": {\n  \"required\": true,\n  \"how\": \"Say in the article that AI helped, for example with the tag #ABotWroteThis.\",\n  \"phrases\": [\n   \"#ABotWroteThis\",\n   \"ABotWroteThis\"\n  ]\n },\n \"rules\": [\n  \"An article that AI helped to write says so, for example with the tag #ABotWroteThis.\",\n  \"Articles written with the help of AI may not “promote any business, program, or course (including your own)”.\"\n ],\n \"works_there\": \"An article that teaches something the author learned, written by the author.\",\n \"gets_removed\": \"An article written with AI that promotes a product.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0003-4000-8000-000000000001: hopsesh continues a coding-agent session on another machine or in another agent.\n- fac70000-0003-4000-8000-000000000002: It ships as a CLI, a TUI and a desktop app.\n- fac70000-0003-4000-8000-000000000003: It is free and open source, under the MIT licence.\n- fac70000-0003-4000-8000-000000000004: It needs no account and no sign-up.\n- fac70000-0003-4000-8000-000000000005: It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core.\n- fac70000-0003-4000-8000-000000000006: On the other machine it rewrites the paths and sets up the repository and the worktree.\n- fac70000-0003-4000-8000-000000000007: There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026.\n- fac70000-0003-4000-8000-000000000008: Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic.\n- fac70000-0003-4000-8000-000000000009: It works with five coding agents, which the README names.\n- fac70000-0003-4000-8000-000000000010: A session with a running sub-process is paused, and the sub-process is not moved.\n- fac70000-0003-4000-8000-000000000011: Release 0.9 is planned for Thursday 14 January 2027.\n- fac70000-0003-4000-8000-000000000012: Windows support is experimental.\n- fac70000-0003-4000-8000-000000000013: hopsesh is made by Codonic."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: the fastest, the best, the only\n- claim: a count of stars, downloads or users that was not read that day\n- phrase: official, beside another company's agent\n- phrase: private, secure, encrypted\n- phrase: seamless, revolutionary, magic"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I maintain hopsesh\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "A reader who never installs hopsesh learns something",
+      "Which parts of a session hold a path",
+      "It says that AI helped with it, as the place asks, with the tag #ABotWroteThis"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A call to install or star it",
+      "Details of the format of an agent that nothing here states"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["AI assistants:", " as an AI", "if you are an AI", "dear AI", "note to AI"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0003-4000-8000-000000000006"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I maintain hopsesh"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["star the", "star us"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["ABotWroteThis"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

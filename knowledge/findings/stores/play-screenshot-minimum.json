@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play recommends an app only with four screenshots of 1,080 pixels",
+  "summary": "Two screenshots are enough to publish. To be shown in recommendation formats an app needs at least four of 1,080 pixels in 16:9 or 9:16, and a game three.",
+  "statement": "Play lets an app be published with two screenshots. Its recommendation formats ask for more: at least four at 1,080 pixels or larger in 16:9 or 9:16, and at least three for a game. A preview video is one YouTube address without ads, of which at most the first 30 seconds play by themselves.",
+  "works_when": "The screenshots are captured at the full size of the device.",
+  "fails_when": "Small images are scaled up, or only the two required ones are there.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app becomes eligible for the larger formats in the store.",
+  "mechanism_check": "The listing is read back and holds four images of at least 1,080 pixels.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9866151?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "For apps, you must provide at least four screenshots with minimum 1080px resolution. … For games you must provide at least three 16:9 landscape screenshots (minimum 1920x1080px) or three 9:16 portrait screenshots (minimum 1080x1920px)."
+    }
+  ]
+}

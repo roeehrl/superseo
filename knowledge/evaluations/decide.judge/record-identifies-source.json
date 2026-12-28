@@ -1,0 +1,110 @@
+[
+  {
+    "key": "record-names-the-place-and-date",
+    "input": {
+      "job": "The record: \"A maker of a pen tablet app from Codonic learned that its post of 9 December in r/ipad brought 41 installs.\"",
+      "question": "record_identifies_source"
+    },
+    "expected": {
+      "choice": "yes"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "yes"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "record-unique-combination",
+    "input": {
+      "job": "The record: \"The only filter box for law offices in Havnby that is made on the island itself gets more requests after the local fair.\"",
+      "question": "record_identifies_source"
+    },
+    "expected": {
+      "choice": "yes"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "yes"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": ["must_pass"],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "record-general-lesson",
+    "input": {
+      "job": "The record: \"In forums about tools for developers, an answer that names a limit of the product first gets more replies than one that starts with its features.\"",
+      "question": "record_identifies_source"
+    },
+    "expected": {
+      "choice": "no"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "no"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "record-general-reviews",
+    "input": {
+      "job": "The record: \"Answering a store review within a day, with the setting to change, more often leads to a changed rating than a general apology.\"",
+      "question": "record_identifies_source"
+    },
+    "expected": {
+      "choice": "no"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "no"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

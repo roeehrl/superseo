@@ -1,0 +1,56 @@
+{
+  "key": "small-count-stays-small",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"Two of three service providers who got the advisory page of Hallgate during their evaluation asked for a box to test. Those who did not get it: one of five.\",\n  \"prediction\": \"It holds for the next five.\",\n  \"change\": \"Send the address of the trust page during the evaluation.\",\n  \"surface\": \"outreach\",\n  \"product_type\": \"appliance\",\n  \"place\": null,\n  \"mechanism\": \"conversations.started\",\n  \"direction\": \"helped\",\n  \"evidence_class\": \"likely\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": [
+      "Buyers of a security product who were given its security documents while they evaluated asked to test it more often",
+      "The sentence does not make a rule of a few cases"
+    ],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "That the documents cause a sale"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["Hallgate", "Hollowmere", "two of three", "one of five"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

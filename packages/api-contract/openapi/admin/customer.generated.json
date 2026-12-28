@@ -1,0 +1,1603 @@
+{
+  "paths": {
+    "/v1/customer/list": {
+      "get": {
+        "operationId": "customer.list",
+        "summary": "Lists organizations with plan, state and health.",
+        "tags": ["customer"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["active", "suspended"] }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["active", "suspended"] },
+                                  "plan": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "maxLength": 40,
+                                        "pattern": "^[a-z][a-z0-9_]*$"
+                                      },
+                                      "name": { "type": "string" }
+                                    },
+                                    "required": ["key", "name"],
+                                    "additionalProperties": false
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "people": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "first": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "membership_id": { "type": "string", "format": "uuid" },
+                                            "name": { "type": "string" },
+                                            "role": {
+                                              "type": "string",
+                                              "enum": ["viewer", "member", "admin", "owner"]
+                                            }
+                                          },
+                                          "required": ["membership_id", "name", "role"],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": ["count", "first"],
+                                    "additionalProperties": false
+                                  },
+                                  "products": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "limit": {
+                                        "anyOf": [
+                                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["count", "limit"],
+                                    "additionalProperties": false
+                                  },
+                                  "model_spend_today": {
+                                    "type": "object",
+                                    "properties": {
+                                      "spent_micros": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "budget_micros": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "limit_micros": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["spent_micros", "budget_micros", "limit_micros"],
+                                    "additionalProperties": false
+                                  },
+                                  "ceiling": {
+                                    "type": "string",
+                                    "enum": ["outcomes", "summaries", "read", "full"]
+                                  },
+                                  "runners": {
+                                    "type": "object",
+                                    "properties": {
+                                      "enrolled": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "online": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["enrolled", "online"],
+                                    "additionalProperties": false
+                                  },
+                                  "health": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": { "type": "string", "enum": ["ok", "look"] },
+                                      "signs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "sign": {
+                                              "type": "string",
+                                              "enum": [
+                                                "suspended",
+                                                "sending_stopped",
+                                                "abuse_flags",
+                                                "mailboxes_paused_themselves",
+                                                "connections_failing",
+                                                "runners_offline",
+                                                "standing_approvals_paused"
+                                              ]
+                                            },
+                                            "count": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["sign", "count"],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": ["state", "signs"],
+                                    "additionalProperties": false
+                                  },
+                                  "runs_alone_until": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "requests_waiting": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "state",
+                                  "plan",
+                                  "created_at",
+                                  "people",
+                                  "products",
+                                  "model_spend_today",
+                                  "ceiling",
+                                  "runners",
+                                  "health",
+                                  "runs_alone_until",
+                                  "requests_waiting"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "totals": {
+                              "type": "object",
+                              "properties": {
+                                "organizations": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "suspended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "owner_invitations": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["organizations", "suspended", "owner_invitations"],
+                              "additionalProperties": false
+                            },
+                            "read_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["items", "next_cursor", "totals", "read_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/get": {
+      "get": {
+        "operationId": "customer.get",
+        "summary": "Returns one organization: plan, limits, switches, ceiling, use and health. Never content.",
+        "tags": ["customer"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "name": { "type": "string" },
+                            "state": { "type": "string", "enum": ["active", "suspended"] },
+                            "plan": {
+                              "type": "object",
+                              "properties": {
+                                "key": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "name": { "type": "string" }
+                              },
+                              "required": ["key", "name"],
+                              "additionalProperties": false
+                            },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "people": {
+                              "type": "object",
+                              "properties": {
+                                "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "first": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "membership_id": { "type": "string", "format": "uuid" },
+                                      "name": { "type": "string" },
+                                      "role": {
+                                        "type": "string",
+                                        "enum": ["viewer", "member", "admin", "owner"]
+                                      }
+                                    },
+                                    "required": ["membership_id", "name", "role"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["count", "first"],
+                              "additionalProperties": false
+                            },
+                            "products": {
+                              "type": "object",
+                              "properties": {
+                                "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "limit": {
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["count", "limit"],
+                              "additionalProperties": false
+                            },
+                            "model_spend_today": {
+                              "type": "object",
+                              "properties": {
+                                "spent_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "budget_micros": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "limit_micros": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["spent_micros", "budget_micros", "limit_micros"],
+                              "additionalProperties": false
+                            },
+                            "ceiling": {
+                              "type": "string",
+                              "enum": ["outcomes", "summaries", "read", "full"]
+                            },
+                            "runners": {
+                              "type": "object",
+                              "properties": {
+                                "enrolled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "online": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["enrolled", "online"],
+                              "additionalProperties": false
+                            },
+                            "health": {
+                              "type": "object",
+                              "properties": {
+                                "state": { "type": "string", "enum": ["ok", "look"] },
+                                "signs": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sign": {
+                                        "type": "string",
+                                        "enum": [
+                                          "suspended",
+                                          "sending_stopped",
+                                          "abuse_flags",
+                                          "mailboxes_paused_themselves",
+                                          "connections_failing",
+                                          "runners_offline",
+                                          "standing_approvals_paused"
+                                        ]
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["sign", "count"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["state", "signs"],
+                              "additionalProperties": false
+                            },
+                            "runs_alone_until": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "requests_waiting": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "time_zone": { "type": "string" },
+                            "suspended": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": "string" },
+                                    "by": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "reason", "by"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "sending_stopped": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": "string" },
+                                    "by": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "reason", "by"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "members": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "membership_id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" },
+                                  "role": { "type": "string", "enum": ["viewer", "member", "admin", "owner"] }
+                                },
+                                "required": ["membership_id", "name", "role"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "invitations_open": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "product_list": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": "string" },
+                                  "type": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "store_app",
+                                          "browser_extension",
+                                          "desktop_plugin",
+                                          "open_source",
+                                          "appliance",
+                                          "business_platform"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "registered",
+                                      "learning",
+                                      "profile_proposed",
+                                      "planning",
+                                      "plan_proposed",
+                                      "planned",
+                                      "archived"
+                                    ]
+                                  },
+                                  "is_paused": { "type": "boolean" }
+                                },
+                                "required": ["id", "name", "type", "state", "is_paused"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "agents": {
+                              "type": "object",
+                              "properties": {
+                                "by_type": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "orchestrator",
+                                          "supervisor",
+                                          "learner",
+                                          "researcher",
+                                          "auditor",
+                                          "planner",
+                                          "listener",
+                                          "drafter",
+                                          "reviewer",
+                                          "outreach",
+                                          "sorter",
+                                          "analyst",
+                                          "operator"
+                                        ]
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "paused": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["type", "count", "paused"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "logins": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "level": {
+                                        "type": "string",
+                                        "enum": ["read_only", "operate", "administer"]
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["level", "count"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "runs_today": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "items_waiting": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["by_type", "logins", "runs_today", "items_waiting"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "counts": {
+                                  "type": "object",
+                                  "properties": {
+                                    "email": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "api": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "pull_request": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "browser": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "by_hand": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["email", "api", "pull_request", "browser", "by_hand"],
+                                  "additionalProperties": false
+                                },
+                                "mailboxes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "mailboxes_paused_themselves": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["days", "counts", "mailboxes", "mailboxes_paused_themselves"],
+                              "additionalProperties": false
+                            },
+                            "behind_walls": {
+                              "type": "object",
+                              "properties": {
+                                "mail_threads": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "mail_messages": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "repositories": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "chats": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "chat_messages": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "browser_profiles": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "browser_profiles_signed_out": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "recordings": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "vault_entries": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "mail_threads",
+                                "mail_messages",
+                                "repositories",
+                                "chats",
+                                "chat_messages",
+                                "browser_profiles",
+                                "browser_profiles_signed_out",
+                                "recordings",
+                                "vault_entries"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "running_alone": {
+                              "type": "object",
+                              "properties": {
+                                "until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "first_stop_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "days": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "standing_approvals": {
+                                  "type": "object",
+                                  "properties": {
+                                    "by_state": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "state": {
+                                            "type": "string",
+                                            "enum": ["proposed", "active", "paused", "ended", "declined"]
+                                          },
+                                          "count": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["state", "count"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "by_kind": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "post_api",
+                                              "reply_api",
+                                              "review_reply",
+                                              "email_first",
+                                              "email_answer",
+                                              "listing_change",
+                                              "directory_form",
+                                              "browser_post"
+                                            ]
+                                          },
+                                          "active": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "paused": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["kind", "active", "paused"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "paused_themselves": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "trip": {
+                                            "type": "string",
+                                            "enum": [
+                                              "removed",
+                                              "account_warning",
+                                              "complaint",
+                                              "mail_health",
+                                              "sent_back",
+                                              "fact_changed",
+                                              "rule_changed",
+                                              "budget"
+                                            ]
+                                          },
+                                          "count": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["trip", "count"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["by_state", "by_kind", "paused_themselves"],
+                                  "additionalProperties": false
+                                },
+                                "released_standing": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "held_for_person": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "decided_by_default": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "decided_by_default_undone": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "until",
+                                "first_stop_at",
+                                "days",
+                                "standing_approvals",
+                                "released_standing",
+                                "held_for_person",
+                                "decided_by_default",
+                                "decided_by_default_undone"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "limits": {
+                              "type": "object",
+                              "properties": {
+                                "org_id": { "type": "string", "format": "uuid" },
+                                "org_name": { "type": "string" },
+                                "plan": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string",
+                                      "maxLength": 40,
+                                      "pattern": "^[a-z][a-z0-9_]*$"
+                                    },
+                                    "name": { "type": "string" },
+                                    "prices": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "amount_cents": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                          "per": { "type": "string", "enum": ["month", "year"] },
+                                          "tax": {
+                                            "anyOf": [
+                                              { "type": "string", "enum": ["included", "added"] },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["amount_cents", "currency", "per", "tax"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["key", "name", "prices"],
+                                  "additionalProperties": false
+                                },
+                                "limits": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "products",
+                                          "people",
+                                          "agent_logins",
+                                          "model_spend_day",
+                                          "runs_at_once",
+                                          "browser_sessions_at_once",
+                                          "mailboxes",
+                                          "emails_a_day",
+                                          "tracked_prompts",
+                                          "runners",
+                                          "files_kept",
+                                          "calls_a_minute"
+                                        ]
+                                      },
+                                      "name": { "type": "string" },
+                                      "counts": { "type": "string" },
+                                      "unit": { "type": "string", "enum": ["count", "micros", "bytes"] },
+                                      "value": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "plan_value": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "set_by": { "type": "string", "enum": ["plan", "own"] },
+                                      "used": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "state": { "type": "string", "enum": ["open", "reached", "over"] },
+                                      "own": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "set_by": { "type": ["string", "null"] },
+                                              "set_at": { "type": "string", "format": "date-time" },
+                                              "reason": { "type": "string" }
+                                            },
+                                            "required": ["set_by", "set_at", "reason"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "name",
+                                      "counts",
+                                      "unit",
+                                      "value",
+                                      "plan_value",
+                                      "set_by",
+                                      "used",
+                                      "state",
+                                      "own"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["org_id", "org_name", "plan", "limits"],
+                              "additionalProperties": false
+                            },
+                            "plan_since": { "type": "string", "format": "date-time" },
+                            "billing_connected": { "type": "boolean" },
+                            "level": {
+                              "type": "object",
+                              "properties": {
+                                "org_id": { "type": "string", "format": "uuid" },
+                                "org_name": { "type": "string" },
+                                "plan": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["outcomes", "summaries", "read", "full"]
+                                },
+                                "set": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "by": { "type": "string" },
+                                        "at": { "type": "string", "format": "date-time" },
+                                        "reason": { "type": "string" }
+                                      },
+                                      "required": ["by", "at", "reason"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "starting_level": {
+                                  "type": "string",
+                                  "enum": ["outcomes", "summaries", "read", "full"]
+                                },
+                                "own_level": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["outcomes", "summaries", "read", "full"] },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "subjects": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety_layers",
+                                          "run_trace",
+                                          "base_instructions",
+                                          "playbooks",
+                                          "shared_knowledge",
+                                          "platform_learning",
+                                          "evaluations",
+                                          "model_routes"
+                                        ]
+                                      },
+                                      "covers": { "type": "string" },
+                                      "level": {
+                                        "type": "string",
+                                        "enum": ["outcomes", "summaries", "read", "full"]
+                                      },
+                                      "comes_from": {
+                                        "type": "string",
+                                        "enum": ["fixed", "ceiling", "override"]
+                                      },
+                                      "shows": { "type": "string" },
+                                      "in_force": {
+                                        "type": "string",
+                                        "enum": ["outcomes", "summaries", "read", "full"]
+                                      },
+                                      "set": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "by": { "type": "string" },
+                                              "at": { "type": "string", "format": "date-time" },
+                                              "reason": { "type": "string" }
+                                            },
+                                            "required": ["by", "at", "reason"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "covers",
+                                      "level",
+                                      "comes_from",
+                                      "shows",
+                                      "in_force",
+                                      "set"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "org_id",
+                                "org_name",
+                                "plan",
+                                "level",
+                                "set",
+                                "starting_level",
+                                "own_level",
+                                "subjects"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "switches": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "kill.outbound",
+                                      "kill.org_agents",
+                                      "kill.browser",
+                                      "read_only",
+                                      "mcp",
+                                      "cloud_signed_in",
+                                      "abuse.sending_suspend",
+                                      "abuse.suspend",
+                                      "abuse.mailbox_suspend"
+                                    ]
+                                  },
+                                  "name": { "type": "string" },
+                                  "does": { "type": "string" },
+                                  "on_means": { "type": "string", "enum": ["stopped", "allowed"] },
+                                  "org_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "org_name": { "type": ["string", "null"] },
+                                  "mailbox_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "is_on": { "type": "boolean" },
+                                  "hard_off": { "type": "boolean" },
+                                  "reason": { "type": "string" },
+                                  "set_by": { "type": ["string", "null"] },
+                                  "set_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "name",
+                                  "does",
+                                  "on_means",
+                                  "org_id",
+                                  "org_name",
+                                  "mailbox_id",
+                                  "is_on",
+                                  "hard_off",
+                                  "reason",
+                                  "set_by",
+                                  "set_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "notes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "org_id": { "type": "string", "format": "uuid" },
+                                  "note": { "type": "string" },
+                                  "by": { "type": "string" },
+                                  "at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": ["id", "org_id", "note", "by", "at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "notes_count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "state",
+                            "plan",
+                            "created_at",
+                            "people",
+                            "products",
+                            "model_spend_today",
+                            "ceiling",
+                            "runners",
+                            "health",
+                            "runs_alone_until",
+                            "requests_waiting",
+                            "time_zone",
+                            "suspended",
+                            "sending_stopped",
+                            "members",
+                            "invitations_open",
+                            "product_list",
+                            "agents",
+                            "sent",
+                            "behind_walls",
+                            "running_alone",
+                            "limits",
+                            "plan_since",
+                            "billing_connected",
+                            "level",
+                            "switches",
+                            "notes",
+                            "notes_count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/note_add": {
+      "post": {
+        "operationId": "customer.note_add",
+        "summary": "Adds a note about an organization.",
+        "tags": ["customer"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "scoped",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "note": { "type": "string", "minLength": 1, "maxLength": 4000 }
+                    },
+                    "required": ["org_id", "note"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "note": { "type": "string" },
+                            "by": { "type": "string" },
+                            "at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["id", "org_id", "note", "by", "at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/invite": {
+      "post": {
+        "operationId": "customer.invite",
+        "summary": "Invites the first owner of a new organization while sign-up is closed.",
+        "tags": ["customer"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "email": { "type": "string", "maxLength": 254 },
+                      "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                      "time_zone": { "type": "string", "maxLength": 100 },
+                      "default_language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+                      "plan": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                      "org_id": { "type": "string", "format": "uuid" }
+                    },
+                    "required": ["email"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "name": { "type": "string" },
+                            "plan": { "type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9_]*$" },
+                            "time_zone": { "type": "string" },
+                            "default_language": { "type": "string" },
+                            "invitation": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "email": { "type": "string" },
+                                "sent_at": { "type": "string", "format": "date-time" },
+                                "expires_at": { "type": "string", "format": "date-time" }
+                              },
+                              "required": ["id", "email", "sent_at", "expires_at"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "org_id",
+                            "name",
+                            "plan",
+                            "time_zone",
+                            "default_language",
+                            "invitation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/customer/delete": {
+      "post": {
+        "operationId": "customer.delete",
+        "summary": "Asks to delete an organization. The platform owner approves it in the admin app, with `approval.approve`.",
+        "tags": ["customer"],
+        "x-effect": "DANGER",
+        "x-release": "person",
+        "x-role": "owner",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "org_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["org_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "state": { "type": "string", "const": "deleting" },
+                            "deletes": { "type": "string", "const": "organization" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "what": { "type": "string" },
+                            "counts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "row_count": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "size_bytes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "row_count", "size_bytes"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["state", "deletes", "org_id", "organization", "what", "counts"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "released" },
+                        "released_under": { "$ref": "#/components/schemas/ReleasedUnder" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "state": { "type": "string", "const": "deleting" },
+                            "deletes": { "type": "string", "const": "organization" },
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "organization": { "type": "string" },
+                            "what": { "type": "string" },
+                            "counts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "row_count": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "size_bytes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "row_count", "size_bytes"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["state", "deletes", "org_id", "organization", "what", "counts"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "released_under"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

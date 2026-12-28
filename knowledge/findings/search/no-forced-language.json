@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Do not send visitors to a language by their address",
+  "summary": "Google advises against automatic redirects between languages and against changing content by IP address. Offer links to the other versions instead.",
+  "statement": "A visitor, and Google's crawler as well, may come from another country than the page is for. Google asks site owners not to redirect automatically from one language version to another and not to use the IP address to adapt content. Visible links to the other versions do the job.",
+  "works_when": "Each version has an address of its own, such as a folder for the language, and a link to the others.",
+  "fails_when": "Everybody from one country is moved to one version, after which the other versions are hardly crawled.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Every version can be reached.",
+  "mechanism_check": "Each version opens under its own address from any country.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Avoid automatically redirecting users from one language version of a site to a different language version"
+    }
+  ]
+}

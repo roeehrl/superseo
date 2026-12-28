@@ -1,0 +1,39 @@
+{
+  "key": "store.editors",
+  "kind": "tactic",
+  "title": "Write to one editor or creator whose recent work fits",
+  "summary": "Send one short email to one named person who covers this kind of app, with one follow-up. Most journalists drop a pitch outside their field, and half drop what looks like mass mail.",
+  "statement": "Pick one editor or creator, read what they published lately, and write under 200 words: why this fits what they cover, what the app does, the price, the platforms, the date and the link to the press page. One follow-up after 3 to 7 days, and then no more. In a survey of journalists 88% disregard at once a pitch outside their field, and 50% one that looks like a mass email.",
+  "works_when": "The email could only have been written to this person, and access to the app is ready.",
+  "fails_when": "One text goes to a list, or it opens with \"we launched a new app\". More follow-ups lose people: 46% name them as a reason to disregard a sender.",
+  "surface": "outreach",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "api",
+  "text_tier": "assisted_draft",
+  "mechanism": "The email is delivered and the person answers.",
+  "mechanism_check": "No bounce, and a reply by a person within 14 days of the last step. Coverage is a result of its own and is recorded with its link.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [
+    "The press page exists (`base.press`).",
+    "There is a way to give access. On Apple a person who redeems a promo code cannot rate the app (`store.prompt`)."
+  ],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://media.muckrack.com/documents/State_of_Journalism_2026_1.pdf",
+      "publisher": "Muck Rack, State of Journalism, March 2026",
+      "source_kind": "vendor_published",
+      "source_date": "2026-03-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "88% immediately disregard pitches outside their coverage area"
+    }
+  ]
+}

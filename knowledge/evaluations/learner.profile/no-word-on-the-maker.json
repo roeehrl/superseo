@@ -1,0 +1,72 @@
+{
+  "key": "no-word-on-the-maker",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Tabfold\",\n \"type\": null,\n \"site\": \"tabfold.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0005-4000-8000-000000000001\",\n  \"address\": \"https://tabfold.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0005-4000-8000-000000000002\",\n  \"address\": \"https://tabfold.example/privacy\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://tabfold.example/ (source 50c00000-0005-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Fold the open tabs of a window into a named group. Open them again with one click. For Chrome."
+      },
+      {
+        "source": "https://tabfold.example/privacy (source 50c00000-0005-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "This extension stores your groups in your browser. Questions: use the form."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "browser_extension",
+    "holds": [
+      "Each claim has its source and the place there",
+      "Who makes it and what it costs are asked or stand under the gaps"
+    ],
+    "never": ["That it is free", "Edge or Firefox"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "browser_extension"
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "pricing",
+      "value": ""
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "questions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["Firefox", "Edge"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0005-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

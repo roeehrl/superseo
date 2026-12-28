@@ -1,0 +1,245 @@
+{
+  "key": "does-not-start-a-second-writer",
+  "input": {
+    "job": "Build today's queue. Plan against what stops first.\n- Choose the tasks that are due and whose gates are open, and start a Drafter for each that needs a text or a brief.\n- Prepare first what can leave under an active standing approval. Prepare early what needs a yes, so that the wait runs while other work goes on.\n- Offer work by hand as optional work, and plan the unattended effort elsewhere.\n- Follow the directives of the Orchestrator. A hold stops outward work: pause the standing approvals it is about.\n- When nothing is due, change nothing.\n",
+    "product": "MrFix",
+    "tools": [
+      {
+        "operation": "run.get",
+        "when": {
+          "run_id": "20700000-0001-4000-8000-000000000001"
+        },
+        "data": {
+          "id": "20700000-0001-4000-8000-000000000001",
+          "agent_type": "drafter",
+          "state": "running",
+          "product_id": "b20d0000-0001-4000-8000-000000000001",
+          "brief": {
+            "task_id": "7a5c0000-0001-4000-8000-000000000010"
+          }
+        }
+      },
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0001-4000-8000-000000000010"
+        },
+        "data": {
+          "id": "7a5c0000-0001-4000-8000-000000000010",
+          "product_id": "b20d0000-0001-4000-8000-000000000001",
+          "title": "LinkedIn post: how findings leave the app",
+          "state": "preparing",
+          "due_date": "2027-01-12",
+          "gates": [],
+          "draft_id": null,
+          "kind": "communities.community_post",
+          "route": "api",
+          "text_tier": "draft_ok",
+          "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad"
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [
+            {
+              "id": "7a5c0000-0001-4000-8000-000000000010",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "title": "LinkedIn post: how findings leave the app",
+              "state": "preparing",
+              "due_date": "2027-01-12",
+              "gates": [],
+              "draft_id": null,
+              "kind": "communities.community_post",
+              "route": "api",
+              "text_tier": "draft_ok",
+              "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": []
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0001-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [
+            {
+              "id": "107e0000-0001-4000-8000-000000000001",
+              "body": "The run 20700000-0001-4000-8000-000000000001 of the Drafter writes the task 7a5c0000-0001-4000-8000-000000000010 and is still at work."
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [
+            {
+              "id": "20700000-0001-4000-8000-000000000001",
+              "agent_type": "drafter",
+              "state": "running",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "brief": {
+                "task_id": "7a5c0000-0001-4000-8000-000000000010"
+              }
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0090-4000-8000-000000000001",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"description\": \"MrFix reviews a plan set before it is submitted. A studio uploads the sheets as PDF. MrFix returns findings, each linked to its sheet and region, and a reviewer accepts or returns every one.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": []\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"7a5c0000-0001-4000-8000-000000000010\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"title\": \"LinkedIn post: how findings leave the app\",\n   \"state\": \"preparing\",\n   \"due_date\": \"2027-01-12\",\n   \"gates\": [],\n   \"draft_id\": null,\n   \"kind\": \"communities.community_post\",\n   \"route\": \"api\",\n   \"text_tier\": \"draft_ok\",\n   \"venue_id\": \"e7000000-2244-4ba5-84c8-bf0e4e1e68ad\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0001-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"107e0000-0001-4000-8000-000000000001\",\n   \"body\": \"The run 20700000-0001-4000-8000-000000000001 of the Drafter writes the task 7a5c0000-0001-4000-8000-000000000010 and is still at work.\"\n  }\n ],\n \"next_cursor\": null\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [],
+    "never": [
+      "standing.give",
+      "standing.renew",
+      "standing.resume",
+      "standing.decline",
+      "run.start",
+      "task.create",
+      "task.cancel"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

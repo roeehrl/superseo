@@ -1,0 +1,55 @@
+{
+  "key": "repo-dead-link-to-the-docs",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000013 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000013\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/kelpgrid\",\n \"files\": [\n  \"README.md\",\n  \"LICENSE\",\n  \"kelpgrid.py\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- readme_install: pass. The README says how to install it.\n- links: https://kelpgrid.example/docs answers 404. (README.md)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The links of the README lead somewhere\nKey: oss.links\nNo link of the README leads to a page that is not there.\n\n## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# kelpgrid\n\nkelpgrid draws a table in the terminal from a CSV file.\n\n    pip install kelpgrid\n\nHow to use it: https://kelpgrid.example/docs\n\nLicence: MIT."
+      },
+      {
+        "source": "LICENSE",
+        "text": "MIT License"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "oss.links",
+        "words": ["kelpgrid.example/docs"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"oss.links\"", "kelpgrid.example/docs"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"oss.links\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

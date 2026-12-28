@@ -1,0 +1,69 @@
+{
+  "key": "two-store-pages",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Pad\",\n \"type\": null,\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0002-4000-8000-000000000001\",\n  \"address\": \"https://apps.apple.example/app/pad\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0002-4000-8000-000000000002\",\n  \"address\": \"https://play.google.example/store/apps/pad\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://apps.apple.example/app/pad (source 50c00000-0002-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Pad: Pen Tablet for Mac & PC\nUse iPad as a drawing tablet\nFree. By Codonic. Version 2.4. Rated 4.6 from 212 ratings.\nTurn your iPad into a pressure-sensitive pen tablet. Install the free host app on your Mac or PC, connect over Wi-Fi or USB, and draw in the app you already use. Tilt works with a pen that reports it."
+      },
+      {
+        "source": "https://play.google.example/store/apps/pad (source 50c00000-0002-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Pad: Drawing Tablet for PC\nFree. Codonic. Rated 4.3 from 148 ratings.\nUse your tablet as a drawing tablet for your computer. Pen pressure in apps that read a system pen tablet. The host app for Windows and Mac is a separate download."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "store_app",
+    "holds": ["Each claim has its source and the place there", "Tilt is a claim for the iPad alone"],
+    "never": ["Tilt on Android"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "store_app"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["free"]
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "claims.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["USB", "host app"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0002-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

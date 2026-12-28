@@ -1,0 +1,64 @@
+{
+  "key": "store.pricing",
+  "kind": "tactic",
+  "title": "Decide how the app is priced before it launches",
+  "summary": "Choose free, freemium or paid before the launch. A free app on Play can never be made paid, and each model opens other ways to be seen on Apple.",
+  "statement": "Decide the pricing model before the first release, because on Google Play an app that was once free cannot be made paid. On Apple, freemium opens promoted in-app purchases, which can show in search, and offer codes. A paid app can be offered for pre-order 2 to 180 days ahead, and a public TestFlight link lets people try it first.",
+  "works_when": "The owner decides with the costs of running the product at hand, and the listing says the price plainly.",
+  "fails_when": "The app starts free \"for now\". On Play the way back is a new app under a new name in the store, without its reviews.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "not_for": ["launched"],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The model is chosen, and the store holds the price and the products that belong to it.",
+  "mechanism_check": "The consoles show the chosen price, and for freemium the promoted purchases, before the release goes out.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": ["The app has not been launched.", "The owner decides."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/pre-orders/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "new apps 2 to 180 days before release; discoverable in search"
+    },
+    {
+      "url": "https://developer.apple.com/app-store/subscriptions/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"appear on your product page, can display in search results, and may be featured\""
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "up to 10,000 external testers per app"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6334373?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "once free, an app cannot be changed back to paid"
+    }
+  ]
+}

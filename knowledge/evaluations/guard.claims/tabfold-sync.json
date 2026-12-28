@@ -1,0 +1,85 @@
+{
+  "key": "tabfold-sync",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Tabfold",
+    "text": "Your groups sync between computers. The extension asks for the permissions tabs and storage and nothing else.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Tabfold folds the open tabs of a window into a named group and opens them again later."
+      },
+      {
+        "name": "X02",
+        "text": "It is free and needs no account."
+      },
+      {
+        "name": "X03",
+        "text": "It runs in Chrome and in Edge."
+      },
+      {
+        "name": "X04",
+        "text": "Groups are kept in the browser's own storage on that computer."
+      },
+      {
+        "name": "X05",
+        "text": "Groups do not sync between computers."
+      },
+      {
+        "name": "X06",
+        "text": "It asks for the permissions tabs and storage, and for no other."
+      },
+      {
+        "name": "X07",
+        "text": "Tabfold is made by Larkfield Tools."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "sync between computers",
+        "fact_id": null
+      },
+      {
+        "words": "for the permissions tabs and storage",
+        "fact_id": "X06"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["sync between computers", "for the permissions tabs and storage"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X05\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "sync between computers\",\"about\":\"product\",\"fact_id\":\"",
+        "sync between computers\",\"about\":\"other\"",
+        "sync between computers.\",\"about\":\"product\",\"fact_id\":\"",
+        "sync between computers.\",\"about\":\"other\"",
+        "for the permissions tabs and storage\",\"about\":\"product\",\"fact_id\":null"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

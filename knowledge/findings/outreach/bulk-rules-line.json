@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The bulk sender rules begin near 5,000 mails a day, and Google never takes the label back",
+  "summary": "Mails of all subdomains are counted together. Below that line SPF or DKIM, valid DNS and few complaints are still required.",
+  "statement": "Google counts a sender as bulk from close to 5,000 mails to private Gmail accounts within 24 hours, adds up the whole main domain with its subdomains, and keeps the label for good. Microsoft draws the same line for its private mailboxes, and Yahoo names no number. Each smaller sender still needs SPF or DKIM, valid DNS entries and a complaint rate below 0.3%. The one-click way to unsubscribe is required for marketing mail only.",
+  "works_when": "Personal outreach and the newsletter leave from different main domains.",
+  "fails_when": "A newsletter to all users goes out from the domain of the outreach.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Personal mail is not judged by the rules for bulk mail.",
+  "mechanism_check": "Mails per main domain and day to private mailboxes, below 5,000.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://senders.yahooinc.com/faqs/",
+      "publisher": "Yahoo Sender Hub",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "We will not specify a volume threshold"
+    },
+    {
+      "url": "https://support.google.com/a/answer/14229414",
+      "publisher": "Google",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Senders who meet the above criteria at least once are permanently considered bulk senders"
+    },
+    {
+      "url": "https://support.google.com/a/answer/81126",
+      "publisher": "Google",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Keep spam rates reported in Postmaster Tools below 0.3%."
+    }
+  ]
+}

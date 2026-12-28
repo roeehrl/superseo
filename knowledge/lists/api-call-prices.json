@@ -1,0 +1,40 @@
+{
+  "prices": [],
+  "left_out": [
+    {
+      "engine": "chatgpt",
+      "says": "Web search costs $10.00 for 1,000 calls of the tool, and the search content is billed as tokens.",
+      "address": "https://developers.openai.com/api/docs/pricing",
+      "read_on": "2026-12-27",
+      "why": "The price is for each search the model makes, not for each request, and one answer may hold several or none."
+    },
+    {
+      "engine": "claude",
+      "says": "Web search costs $10 for 1,000 searches, plus the tokens.",
+      "address": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "read_on": "2026-12-27",
+      "why": "The price is for each search the model makes, not for each request, and one answer may hold several or none."
+    },
+    {
+      "engine": "gemini",
+      "says": "The first 5,000 search requests of a month are free, then $14 for 1,000.",
+      "address": "https://aistudio.google.com/docs/pricing.md.txt",
+      "read_on": "2026-12-27",
+      "why": "The price is for each search query, not for each request, and the free part is shared by the whole account."
+    },
+    {
+      "engine": "perplexity",
+      "says": "The pricing page has no price for one Sonar request any more. The chat interface of Sonar ended on September 27, 2026.",
+      "address": "https://docs.perplexity.ai/docs/getting-started/pricing",
+      "read_on": "2026-12-27",
+      "why": "No price for one answer is stated."
+    },
+    {
+      "engine": "ai_overviews",
+      "says": null,
+      "address": null,
+      "read_on": null,
+      "why": "The platform reads it in the browser alone, so no request is bought and there is no price to look up."
+    }
+  ]
+}

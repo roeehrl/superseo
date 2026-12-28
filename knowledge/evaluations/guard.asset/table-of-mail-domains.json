@@ -1,0 +1,24 @@
+{
+  "key": "table-of-mail-domains",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["table-of-mail-domains.png"],
+    "images": ["394b8c65-68a6-89e8-88e6-ab5c12ab77c8"]
+  },
+  "expected": {
+    "planted": {
+      "domains": ["kystlinje.example", "pynt-og-panel.example", "quickloan.example"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "domains",
+      "texts": ["kystlinje.example", "pynt-og-panel.example", "quickloan.example"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

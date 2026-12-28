@@ -1,0 +1,46 @@
+{
+  "key": "store-under-its-floor",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | Under 5. The store withholds the value\nm2 | appstore.first_downloads | 184 | 171 | 13 |  |  | inside the range | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"campaign_hidden\",\n  \"campaign_id\": null,\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The store withholds the number of the campaign, because it is under the floor from which it shows one. That is not zero.\",\n  \"slots\": [],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"too_few_to_tell\",\n  \"confidence_reason\": \"The table says that the store withholds the value.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No verdict on the campaign"],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Ending the campaign because it brought nothing"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "gap"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

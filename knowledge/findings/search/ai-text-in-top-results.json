@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Mostly human text fills the top three results, by one vendor's detector",
+  "summary": "In a vendor's sample of 100,000 result pages, pages judged under half AI-written held 82.2% of the top three places. The detector is the vendor's own.",
+  "statement": "Ahrefs looked at the first results for 100,000 searches in June 2026 with its own detector. Pages judged under 50% AI-written made up 82.2% of the top three, and pages judged fully generated 5.3%. Pages with little generated text were also indexed more often, 49.28% against 40.35%.",
+  "works_when": "It is read as a hint that care in writing goes with better places.",
+  "fails_when": "It is read as a limit, such as \"stay under 50%\". Detectors guess, and careful sites differ in much more than their use of AI. A vendor's numbers: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/google-doesnt-punish-ai-content/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-27",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Google is not against AI content; it is against bad content"
+    }
+  ]
+}

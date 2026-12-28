@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A changed robots.txt takes about a day to count",
+  "summary": "OpenAI gives about 24 hours for its search, and Meta may keep the old file for up to 24 hours. Blocking by address instead can lock the crawler out of the rules themselves.",
+  "statement": "A change that concerns ChatGPT's search takes effect after about 24 hours. Meta's crawlers may hold a copy of robots.txt for up to 24 hours. Anthropic advises against blocking its addresses, because its crawlers can then no longer read the file and learn what is allowed.",
+  "works_when": "The effect of a change is checked in the log on the second day.",
+  "fails_when": "The rule is rewritten each hour because nothing seems to happen.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The new rule is followed.",
+  "mechanism_check": "Two days after the change the log shows visits that fit the new rule.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers",
+      "publisher": "Meta for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+      "publisher": "Anthropic Help Center",
+      "source_kind": "documented",
+      "source_date": "2026-11-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

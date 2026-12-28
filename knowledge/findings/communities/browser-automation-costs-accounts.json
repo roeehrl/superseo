@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "X and LinkedIn may end an account that posts through a script or a browser add-on",
+  "summary": "Both forbid automation outside their official API. That a person approved the text does not change it.",
+  "statement": "X says that scripting its website may lead to permanent suspension. LinkedIn does not allow software that it has not authorized, bots and browser add-ons among them, and names restricted functions or a restricted account as the result. The yes of a person to a text does not answer these rules, because they are about how it is posted. The safe ways are the official API or the person's own click.",
+  "works_when": "The post goes through the official API, or the person submits it.",
+  "fails_when": "A browser tool clicks for the person, many times a day.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The account keeps its reach and its age.",
+  "mechanism_check": "Each placement records whether the API or a person's hand sent it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://help.x.com/en/rules-and-policies/x-automation",
+      "publisher": "X Help Center",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The use of these techniques may result in the permanent suspension of your account."
+    },
+    {
+      "url": "https://www.linkedin.com/help/linkedin/answer/a1341387",
+      "publisher": "LinkedIn Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "may result in a degraded user experience, restricted functionality, or account restriction"
+    }
+  ]
+}

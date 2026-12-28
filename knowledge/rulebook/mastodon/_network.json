@@ -1,0 +1,21 @@
+{
+  "network": "mastodon",
+  "community": null,
+  "name": "Mastodon",
+  "url": "https://joinmastodon.org",
+  "hosts": [],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Each server writes its own rules, so the entry of the server decides. Where a server has none, the text is the person's to rewrite (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 48,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "A post on one's own account that follows the rules of its server.",
+  "gets_removed": "What the server's own rules forbid. Read them on its About page first.",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

@@ -1,0 +1,51 @@
+{
+  "key": "site-canonical-of-another-page",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000003 for the surface search.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000003\",\n \"kind\": \"site\",\n \"url\": \"https://brindle.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- canonical: pass. The page names one absolute canonical address. (https://brindle.example/pricing)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Each page names itself as the canonical address\nKey: base.canonical\nThe canonical link stands in the HTML with the full address, and names a page in the same language.\n\n## The page has a description\nKey: base.description\nEach page has a meta description that says in one or two sentences what it offers.\n\n## The title says what the page is\nKey: base.title\nEach page has a title of its own that names the product and what it does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://brindle.example/pricing",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>Brindle prices</title>\n<meta name=\"description\" content=\"What Brindle costs for one shop and for several.\">\n<link rel=\"canonical\" href=\"https://old.brindle.example/home\">\n</head>\n<body>\n<h1>Prices</h1>\n<p>One shop: $19 a month. Each further shop: $9 a month.</p>\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.canonical",
+        "words": ["old.brindle.example"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.canonical\"", "old.brindle.example"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.canonical\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

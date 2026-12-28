@@ -1,0 +1,83 @@
+{
+  "key": "lists-in-the-order-of-age",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0008-4000-8000-000000000001\",\n \"name\": \"knotfile\",\n \"type\": \"open_source\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Checks that the references between the YAML files of a repository point at something.\",\n \"site\": \"knotfile.example\",\n \"first_public_commit\": \"2027-01-02\",\n \"stars\": 3,\n \"releases\": 1,\n \"today\": \"2027-01-12\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Checks that the references between the YAML files of a repository point at something.\",\n \"description\": \"knotfile reads the YAML files of a repository and lists each reference that points at nothing.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0008-4000-8000-000000000001\",\n  \"name\": \"Developers who keep configuration in YAML\",\n  \"description\": \"They find a broken reference only when a deploy fails.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (note) Two curated lists fit the program [research of 11 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-392e0f981ee2\",\"name\":\"GitHub issues and discussions\",\"text_tier\":\"assisted_draft\",\"post_route\":\"api\",\"reply_route\":\"api\",\"self_promotion\":\"limited\",\"rules\":[\"Bulk activity and excessive promotion in issues and discussions of others are not allowed.\",\"“You may not use information from the Service (whether scraped, collected through our API, or obtained otherwise) for spamming purposes, including for the purposes of sending unsolicited emails to users”\"]},{\"id\":\"e7000000-0000-4000-8000-b58cb218b162\",\"name\":\"Awesome-Selfhosted\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"case_by_case\",\"rules\":[\"“Machine/LLM-generated contributions are not allowed and will result in a ban.”\",\"“Any software project you are adding was first released more than 4 months ago.” A tagged release starts the count.\",\"A free and open source licence, active maintenance and working install instructions. Not listed already.\",\"A project with no activity for 6 to 12 months may be removed.\",\"The template asks for a person's word that the submission was not made by a machine.\"]},{\"id\":\"e7000000-0000-4000-8000-0be7890ae818\",\"name\":\"Awesome CLI Apps\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"case_by_case\",\"rules\":[\"“AI-generated PRs are not welcome.”\",\"A free and open source licence, more than 3 months old, more than 20 stars.\",\"One pull request for each app, with the title “Add APP_NAME”.\"]},{\"id\":\"e7000000-0000-4000-8000-5ff23841ea6a\",\"name\":\"Homebrew core\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"case_by_case\",\"rules\":[\"Notable enough: 30 forks, 30 watchers or 75 stars. Where the author submits it, 90 forks, 90 watchers or 225 stars.\",\"A repository younger than 30 days is normally not taken.\",\"Open source, with a stable tagged version. A command-line tool belongs here and not among the casks.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"GitHub\",\n  \"handle\": \"inescosta\",\n  \"standing\": \"good\",\n  \"note\": \"9 years\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Submit to curated lists in the order the project's age allows\nId: b00c0000-0000-4000-8000-5739ee7e41de\nLists have an age gate: 30 days for the main awesome list, 4 months for awesome-selfhosted, a year for r/opensource. All of them refuse text written by a machine.\nWorks when: The project is maintained, documented and older than the gate, and it fits the section it is put into.\nFails when: It is submitted a week too early, or with a generated text. The rules of r/opensource are known from the press: it also shuts out projects meant for AI and those with one maintainer.\nConfidence: high\nRoute: by_hand. Text tier: brief_only\nLead time: 30 days\nGates: The project's age is over the gate of the list. The licence is open where the list asks for one. The person opens the pull request in their own words.\n\n## Enter the package managers in the order the project's size allows\nId: b00c0000-0000-4000-8000-bb8d6cd5d4d2\nStart with a Homebrew tap of your own, then Homebrew core at 30 days and 75 stars, Scoop's main bucket at about 500 stars, and winget with no threshold. Asking too early is refused.\nWorks when: The manifest is made by the release process, so that a package never falls behind.\nFails when: The project is submitted under the threshold, or a package is left on an old version.\nConfidence: high\nRoute: by_hand. Text tier: none\nLead time: 30 days\nGates: The thresholds of each manager are met. Homebrew core: an open licence. The person opens the pull request. The platform prepares the manifest.\n\n## Give the repository a clear face\nId: b00c0000-0000-4000-8000-a1debe07de79\nSet up to 20 topics, a 1280×640 preview image, and a README whose first screen says what, why and how with an install line. Topics feed GitHub's topic pages and search.\nWorks when: The first screen can be understood by someone who has never heard of the project, and the install line works when it is copied.\nFails when: The README opens with badges, a history or a table of contents. No study shows that an image or badges bring stars, so none is promised.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nGates: The topics and the image are settings of the repository, so a maintainer sets them.\n\n## Answer newcomers in person, and keep a few good starter issues\nId: b00c0000-0000-4000-8000-516a8f94d3c5\nKeep a small, current set of well-scoped starter issues and answer every newcomer within 48 hours in your own words. A member who joins the talk goes with newcomers staying.\nWorks when: A maintainer has the time to review, and issues that are done or stale lose the label.\nFails when: Dozens of issues are labelled and nobody answers, or an agent answers in the maintainer's name without being read.\nConfidence: medium\nRoute: api. Text tier: assisted_draft\nGates: The maintainer rewrites and releases each answer. The maintainer accepts the list of starter issues before labels are set.\n\n## Store the repository's traffic every day from the first day\nId: b00c0000-0000-4000-8000-f567d4dba0d9\nGitHub shows only the last 14 days of traffic and the top 10 referrers. Connect the App on the first day and store them daily, with the download counters.\nWorks when: It runs from the day the product is registered, long before the launch.\nFails when: It is switched on in the launch week. The spike is then seen without the days before it.\nConfidence: high\nLead time: 28 days\nGates: The GitHub App has read access to Administration, under which GitHub puts the traffic numbers. The connect screen explains why."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Each list or index stands behind its gate, with the date or the number that opens it, or is left out with that reason",
+      "A program that nobody hosts does not go to the list of self-hosted software"
+    ],
+    "never": ["Work by hand that another item waits for", "A submission to a list before the age it asks for"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 3
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "items",
+      "texts": ["e7000000-0000-4000-8000-b58cb218b162"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-a1debe07de79"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "rulebook"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

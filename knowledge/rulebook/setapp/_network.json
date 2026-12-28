@@ -1,0 +1,31 @@
+{
+  "network": "setapp",
+  "community": null,
+  "name": "Setapp",
+  "url": "https://setapp.com",
+  "hosts": ["setapp.com"],
+  "directory_kind": "marketplace",
+  "sign_in_required": null,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "A person of the marketplace reads it and decides, so the maker writes over the text.",
+  "self_promotion": "case_by_case",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It “usually picks apps and contacts developers itself”. Whoever is sure of an app may write to it. A technical review comes before the approval.",
+      "source_url": "https://support.setapp.com/hc/en-us/articles/213269869"
+    },
+    {
+      "text": "The build contains its framework, and has no link of the “Rate on App Store” kind.",
+      "source_url": "https://docs.setapp.com/docs/preparing-your-application-for-setapp"
+    }
+  ],
+  "works_there": "An app that its team wants to have.",
+  "gets_removed": "A build with links to rate it in the App Store.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

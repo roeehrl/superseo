@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Pull requests for starter issues are merged less often than before",
+  "summary": "In 37 popular repositories the share of merged newcomer requests fell from 61.9% to 42.2%. The label alone does not carry a newcomer through.",
+  "statement": "A study of 37 popular repositories from July 2021 to June 2025 followed 1,117 pull requests by newcomers to issues labelled \"good first issue\". The share that was merged fell from 61.9% to 42.2%, and fewer issues carry the label since January 2024. The authors advise to go on labelling and to add help with the review. What is scarce is the attention of a reviewer.",
+  "works_when": "Few issues are open under the label, each small and with somebody who answers.",
+  "fails_when": "Fifty old issues get the label in one afternoon.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A newcomer's first request is merged.",
+  "mechanism_check": "The share of newcomers' requests that are merged, over 90 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2604.27532",
+      "publisher": "arXiv preprint",
+      "source_kind": "measured",
+      "source_date": "2026-06-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the merge rate of newcomer GFI pull requests declined from 61.9% to 42.2%"
+    }
+  ]
+}

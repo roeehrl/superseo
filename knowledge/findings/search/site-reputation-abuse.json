@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Renting out a part of a site to others is abuse, with other consequences in Europe",
+  "summary": "Third-party content that sits on a site mainly for that site's ranking breaks a policy. Since 30 August 2026 the manual action applies outside the European Economic Area only.",
+  "statement": "Site reputation abuse means content of a third party that is published on a host mainly because the host already ranks. Areas for users, editorial columns and marked affiliate links are not meant. Since 30 August 2026 a manual action under this policy counts for results outside the European Economic Area. Inside it, Google may instead rank the section by itself.",
+  "works_when": "Guest content is there for the site's own readers and is edited like everything else.",
+  "fails_when": "A coupon or review section of another company is let onto the domain for a fee.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/blog/2026/08/update-site-reputation-policy",
+      "publisher": "Google Search Central Blog",
+      "source_kind": "documented",
+      "source_date": "2026-08-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "third-party content is published on a host site mainly because of that host's already-established ranking signals"
+    }
+  ]
+}

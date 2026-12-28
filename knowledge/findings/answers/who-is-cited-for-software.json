@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "For software questions ChatGPT cites comparison pages of vendors most",
+  "summary": "Half of the citations in one agency's test went to pages owned by vendors and a quarter to small independent sites. Big media got 14.9%.",
+  "statement": "In 40 categories of business software, one question each, 51.1% of the cited pages belonged to vendors, 22.9% to independent and niche sites, 14.9% to known media and 9.6% to communities. In three categories a single page supplied four of the recommended brands.",
+  "works_when": "The pages that are cited for the product's own category are found, and the small sites among them are written to first.",
+  "fails_when": "A place in a big magazine is chased first. One question for each category is a small sample: direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://derivatex.agency/report/chatgpt-software-recommendation-sources/",
+      "publisher": "DerivateX",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "one page can decide a category"
+    }
+  ]
+}

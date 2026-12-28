@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Notes for an agent lose their detail each time they are rewritten as a whole",
+  "summary": "Researchers saw what had been learned wear away in repeated rewriting. Single entries that are added, changed and retired one at a time keep it.",
+  "statement": "A paper on agents that learn from their work names two effects: a pull towards short text, and the loss of detail when a text is rewritten again and again. Its remedy is a list of single items that are added and merged step by step. It improved results on the benchmarks for agents by 10.6%.",
+  "works_when": "A team's instructions for its agents are a list, each entry with its reason and its date.",
+  "fails_when": "Once a month a model is asked to \"tidy up\" the whole file.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Old entries survive a change.",
+  "mechanism_check": "The difference between two versions shows single entries and not a new text.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2510.04618",
+      "publisher": "arXiv 2510.04618",
+      "source_kind": "measured",
+      "source_date": "2025-10-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "context collapse"
+    }
+  ]
+}

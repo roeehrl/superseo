@@ -1,0 +1,26 @@
+{
+  "network": "installer",
+  "community": null,
+  "name": "Installer by The Verge",
+  "url": "https://www.theverge.com/installer-newsletter",
+  "hosts": ["theverge.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
+  "self_promotion": null,
+  "stale_after_hours": 336,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a search result and not on the page: it takes recommendations of its readers by email, and from replies on Threads and Bluesky. An archive that is not its own lists what it recommended.",
+      "source_url": "https://installerarchive.alexmeub.com"
+    }
+  ],
+  "works_there": "Recommendations by its readers.",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

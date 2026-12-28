@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "GitHub Apps registered from 5 January 2027 have only user tokens that expire",
+  "summary": "Apps on GitHub.com registered from that day support only user tokens that run out after eight hours. A developer tool with a GitHub App has to renew them.",
+  "statement": "For apps that are registered on GitHub.com from 5 January 2027 on, GitHub supports only user access tokens that expire. Such a token lasts eight hours and is renewed with another one that lasts six months. Apps from before are not named. A tool that registers a new app and never renews would sign its users out after a working day.",
+  "works_when": "The project offers a GitHub App or plans one for 2027.",
+  "fails_when": "The tool uses only the tokens of an installation, which last one hour in any case.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Users of the new app stay signed in.",
+  "mechanism_check": "A sign-in of the new app still works after nine hours.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-05",
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/best-practices-for-creating-a-github-app",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Starting January 5, 2027, newly registered GitHub Apps and OAuth apps on GitHub.com will only support expiring user access tokens."
+    }
+  ]
+}

@@ -1,0 +1,3823 @@
+{
+  "paths": {
+    "/v1/run/list": {
+      "get": {
+        "operationId": "run.list",
+        "summary": "Lists runs by agent, product, state and cost.",
+        "tags": ["run"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["queued", "running", "waiting", "done", "failed", "stopped_budget", "stopped"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "agent_types",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "orchestrator",
+                      "supervisor",
+                      "learner",
+                      "researcher",
+                      "auditor",
+                      "planner",
+                      "listener",
+                      "drafter",
+                      "reviewer",
+                      "outreach",
+                      "sorter",
+                      "analyst",
+                      "operator",
+                      "custom"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "started_from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["supervisor", "page", "coding_agent"] }
+          },
+          {
+            "name": "started_after",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "started_before",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "parent_run_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "top_level",
+            "in": "query",
+            "required": false,
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          {
+            "name": "min_cost_micros",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              }
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          {
+            "name": "stopped_by",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["breakpoint", "budget"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "newest", "type": "string", "enum": ["newest", "cost", "last_stop"] }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "agent_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "orchestrator",
+                                      "supervisor",
+                                      "learner",
+                                      "researcher",
+                                      "auditor",
+                                      "planner",
+                                      "listener",
+                                      "drafter",
+                                      "reviewer",
+                                      "outreach",
+                                      "sorter",
+                                      "analyst",
+                                      "operator",
+                                      "custom"
+                                    ]
+                                  },
+                                  "agent_name": { "type": "string" },
+                                  "agent_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "product": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "what": { "type": ["string", "null"] },
+                                  "is_private": { "type": "boolean" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "queued",
+                                      "running",
+                                      "waiting",
+                                      "done",
+                                      "failed",
+                                      "stopped_budget",
+                                      "stopped"
+                                    ]
+                                  },
+                                  "state_reason": { "type": ["string", "null"] },
+                                  "queued_for": {
+                                    "anyOf": [
+                                      { "type": "string", "enum": ["a_worker", "a_free_place"] },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "paused_by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["platform", "organization", "product", "agent"]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "trigger": {
+                                    "type": "string",
+                                    "enum": ["event", "schedule", "person", "parent", "rule"]
+                                  },
+                                  "started": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "enum": ["supervisor", "page", "coding_agent"]
+                                      },
+                                      "by": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "uuid" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "name": { "type": "string" },
+                                              "via": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["id", "name", "via"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["from", "by"],
+                                    "additionalProperties": false
+                                  },
+                                  "parent_run_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "source": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "run_id": { "type": "string", "format": "uuid" },
+                                          "kind": { "type": "string", "enum": ["retry", "replay", "fork"] },
+                                          "step": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["run_id", "kind", "step"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "subagents": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "run_id": { "type": "string", "format": "uuid" },
+                                        "agent_type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "orchestrator",
+                                            "supervisor",
+                                            "learner",
+                                            "researcher",
+                                            "auditor",
+                                            "planner",
+                                            "listener",
+                                            "drafter",
+                                            "reviewer",
+                                            "outreach",
+                                            "sorter",
+                                            "analyst",
+                                            "operator",
+                                            "custom"
+                                          ]
+                                        },
+                                        "agent_name": { "type": "string" },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": [
+                                            "queued",
+                                            "running",
+                                            "waiting",
+                                            "done",
+                                            "failed",
+                                            "stopped_budget",
+                                            "stopped"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["run_id", "agent_type", "agent_name", "state"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "wait": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "for": {
+                                            "type": "string",
+                                            "enum": [
+                                              "approval",
+                                              "handoff",
+                                              "question",
+                                              "post_by_hand",
+                                              "subagent",
+                                              "no_model",
+                                              "event"
+                                            ]
+                                          },
+                                          "record": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": { "type": "string" },
+                                                  "id": { "type": "string" }
+                                                },
+                                                "required": ["kind", "id"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "since": { "type": "string", "format": "date-time" },
+                                          "until": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "ends": { "type": "string" }
+                                        },
+                                        "required": ["for", "record", "since", "until", "ends"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "breakpoint_stop": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "caught_by": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "new_person",
+                                                  "new_venue",
+                                                  "new_account",
+                                                  "pull_request",
+                                                  "browser_write",
+                                                  "paid_collection",
+                                                  "spend_over"
+                                                ]
+                                              },
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "research_and_drafts",
+                                                  "queue_found_conversation",
+                                                  "own_pull_request",
+                                                  "browser_write_open",
+                                                  "signed_in_read",
+                                                  "paid_collection",
+                                                  "apply_lesson",
+                                                  "outbound_release"
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          "approval_id": { "type": "string", "format": "uuid" },
+                                          "operation": { "type": "string" },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": [
+                                              "pending",
+                                              "approved",
+                                              "used",
+                                              "sent_back",
+                                              "expired",
+                                              "cancelled",
+                                              "void"
+                                            ]
+                                          },
+                                          "decided": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "by": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "id": {
+                                                            "anyOf": [
+                                                              { "type": "string", "format": "uuid" },
+                                                              { "type": "null" }
+                                                            ]
+                                                          },
+                                                          "name": { "type": "string" },
+                                                          "via": { "type": ["string", "null"] }
+                                                        },
+                                                        "required": ["id", "name", "via"],
+                                                        "additionalProperties": false
+                                                      },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "at": { "type": "string", "format": "date-time" }
+                                                },
+                                                "required": ["by", "at"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "caught_by",
+                                          "approval_id",
+                                          "operation",
+                                          "at",
+                                          "state",
+                                          "decided"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "now": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "seq": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "name": { "type": "string" },
+                                          "provider": { "type": ["string", "null"] },
+                                          "tier": { "type": ["string", "null"] },
+                                          "started_at": { "type": "string", "format": "date-time" }
+                                        },
+                                        "required": ["seq", "name", "provider", "tier", "started_at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "steps_used": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "max_steps": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_with_subagents_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "budget_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "partial": { "type": "boolean" },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "started_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "finished_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "active_ms": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "agent_type",
+                                  "agent_name",
+                                  "agent_id",
+                                  "product",
+                                  "what",
+                                  "is_private",
+                                  "state",
+                                  "state_reason",
+                                  "queued_for",
+                                  "paused_by",
+                                  "trigger",
+                                  "started",
+                                  "parent_run_id",
+                                  "source",
+                                  "subagents",
+                                  "wait",
+                                  "breakpoint_stop",
+                                  "now",
+                                  "steps_used",
+                                  "max_steps",
+                                  "cost_micros",
+                                  "cost_with_subagents_micros",
+                                  "budget_micros",
+                                  "partial",
+                                  "created_at",
+                                  "started_at",
+                                  "finished_at",
+                                  "active_ms"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "counts": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "queued",
+                                  "running",
+                                  "waiting",
+                                  "done",
+                                  "failed",
+                                  "stopped_budget",
+                                  "stopped"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "required": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "total": {
+                              "type": "object",
+                              "properties": {
+                                "runs": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "cost_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["runs", "cost_micros"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["items", "next_cursor", "counts", "total"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/get": {
+      "get": {
+        "operationId": "run.get",
+        "summary": "Returns one run as a tree of steps, at the organization's level.",
+        "tags": ["run"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "agent_type": {
+                              "type": "string",
+                              "enum": [
+                                "orchestrator",
+                                "supervisor",
+                                "learner",
+                                "researcher",
+                                "auditor",
+                                "planner",
+                                "listener",
+                                "drafter",
+                                "reviewer",
+                                "outreach",
+                                "sorter",
+                                "analyst",
+                                "operator",
+                                "custom"
+                              ]
+                            },
+                            "agent_name": { "type": "string" },
+                            "agent_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "what": { "type": ["string", "null"] },
+                            "is_private": { "type": "boolean" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "state_reason": { "type": ["string", "null"] },
+                            "queued_for": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["a_worker", "a_free_place"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "paused_by": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": ["platform", "organization", "product", "agent"]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "trigger": {
+                              "type": "string",
+                              "enum": ["event", "schedule", "person", "parent", "rule"]
+                            },
+                            "started": {
+                              "type": "object",
+                              "properties": {
+                                "from": { "type": "string", "enum": ["supervisor", "page", "coding_agent"] },
+                                "by": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "uuid" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "name": { "type": "string" },
+                                        "via": { "type": ["string", "null"] }
+                                      },
+                                      "required": ["id", "name", "via"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["from", "by"],
+                              "additionalProperties": false
+                            },
+                            "parent_run_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "source": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "run_id": { "type": "string", "format": "uuid" },
+                                    "kind": { "type": "string", "enum": ["retry", "replay", "fork"] },
+                                    "step": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["run_id", "kind", "step"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "subagents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "run_id": { "type": "string", "format": "uuid" },
+                                  "agent_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "orchestrator",
+                                      "supervisor",
+                                      "learner",
+                                      "researcher",
+                                      "auditor",
+                                      "planner",
+                                      "listener",
+                                      "drafter",
+                                      "reviewer",
+                                      "outreach",
+                                      "sorter",
+                                      "analyst",
+                                      "operator",
+                                      "custom"
+                                    ]
+                                  },
+                                  "agent_name": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "queued",
+                                      "running",
+                                      "waiting",
+                                      "done",
+                                      "failed",
+                                      "stopped_budget",
+                                      "stopped"
+                                    ]
+                                  }
+                                },
+                                "required": ["run_id", "agent_type", "agent_name", "state"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "wait": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "for": {
+                                      "type": "string",
+                                      "enum": [
+                                        "approval",
+                                        "handoff",
+                                        "question",
+                                        "post_by_hand",
+                                        "subagent",
+                                        "no_model",
+                                        "event"
+                                      ]
+                                    },
+                                    "record": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string" },
+                                            "id": { "type": "string" }
+                                          },
+                                          "required": ["kind", "id"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "since": { "type": "string", "format": "date-time" },
+                                    "until": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "ends": { "type": "string" }
+                                  },
+                                  "required": ["for", "record", "since", "until", "ends"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "breakpoint_stop": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "caught_by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "new_person",
+                                            "new_venue",
+                                            "new_account",
+                                            "pull_request",
+                                            "browser_write",
+                                            "paid_collection",
+                                            "spend_over"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "research_and_drafts",
+                                            "queue_found_conversation",
+                                            "own_pull_request",
+                                            "browser_write_open",
+                                            "signed_in_read",
+                                            "paid_collection",
+                                            "apply_lesson",
+                                            "outbound_release"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    "approval_id": { "type": "string", "format": "uuid" },
+                                    "operation": { "type": "string" },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "approved",
+                                        "used",
+                                        "sent_back",
+                                        "expired",
+                                        "cancelled",
+                                        "void"
+                                      ]
+                                    },
+                                    "decided": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "by": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "via": { "type": ["string", "null"] }
+                                                  },
+                                                  "required": ["id", "name", "via"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "at": { "type": "string", "format": "date-time" }
+                                          },
+                                          "required": ["by", "at"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "caught_by",
+                                    "approval_id",
+                                    "operation",
+                                    "at",
+                                    "state",
+                                    "decided"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "now": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "seq": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "name": { "type": "string" },
+                                    "provider": { "type": ["string", "null"] },
+                                    "tier": { "type": ["string", "null"] },
+                                    "started_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["seq", "name", "provider", "tier", "started_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "steps_used": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "max_steps": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "cost_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "cost_with_subagents_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "budget_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "partial": { "type": "boolean" },
+                            "created_at": { "type": "string", "format": "date-time" },
+                            "started_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "finished_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "active_ms": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "content": { "type": "string", "enum": ["kept", "no_longer_kept", "private"] },
+                            "request": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": { "type": "string", "enum": ["job", "turn", "chat"] },
+                                    "brief": {},
+                                    "mode": { "type": ["string", "null"] },
+                                    "becomes": { "type": ["string", "null"] },
+                                    "campaign_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": ["kind", "brief", "mode", "becomes", "campaign_id"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "result": {},
+                            "recorded": { "type": "array", "items": {} },
+                            "steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "seq": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "attempt": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["model_call", "tool_call", "handoff", "wait"]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["running", "done", "failed", "waiting"]
+                                  },
+                                  "name": { "type": "string" },
+                                  "operation": { "type": ["string", "null"] },
+                                  "task": { "type": ["string", "null"] },
+                                  "provider": { "type": ["string", "null"] },
+                                  "tier": { "type": ["string", "null"] },
+                                  "input_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "output_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "duration_ms": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "started_at": { "type": "string", "format": "date-time" },
+                                  "finished_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "summary": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "failed_reason": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "waits_for": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "for": {
+                                            "type": "string",
+                                            "enum": [
+                                              "approval",
+                                              "handoff",
+                                              "question",
+                                              "post_by_hand",
+                                              "subagent",
+                                              "no_model",
+                                              "event"
+                                            ]
+                                          },
+                                          "record": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": { "type": "string" },
+                                                  "id": { "type": "string" }
+                                                },
+                                                "required": ["kind", "id"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "since": { "type": "string", "format": "date-time" },
+                                          "until": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "ends": { "type": "string" }
+                                        },
+                                        "required": ["for", "record", "since", "until", "ends"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "child_run_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "possible_injection": { "type": "boolean" },
+                                  "steps": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "seq": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "attempt": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["model_call", "tool_call", "handoff", "wait"]
+                                        },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": ["running", "done", "failed", "waiting"]
+                                        },
+                                        "name": { "type": "string" },
+                                        "operation": { "type": ["string", "null"] },
+                                        "task": { "type": ["string", "null"] },
+                                        "provider": { "type": ["string", "null"] },
+                                        "tier": { "type": ["string", "null"] },
+                                        "input_tokens": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "output_tokens": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "cost_micros": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "duration_ms": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "started_at": { "type": "string", "format": "date-time" },
+                                        "finished_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "summary": {
+                                          "anyOf": [
+                                            {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "subject": { "type": "string" },
+                                                    "level_needed": {
+                                                      "type": "string",
+                                                      "enum": ["outcomes", "summaries", "read", "full"]
+                                                    }
+                                                  },
+                                                  "required": ["subject", "level_needed"],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "failed_reason": {
+                                          "anyOf": [
+                                            {
+                                              "anyOf": [
+                                                { "type": "string" },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "subject": { "type": "string" },
+                                                    "level_needed": {
+                                                      "type": "string",
+                                                      "enum": ["outcomes", "summaries", "read", "full"]
+                                                    }
+                                                  },
+                                                  "required": ["subject", "level_needed"],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "waits_for": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "for": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "approval",
+                                                    "handoff",
+                                                    "question",
+                                                    "post_by_hand",
+                                                    "subagent",
+                                                    "no_model",
+                                                    "event"
+                                                  ]
+                                                },
+                                                "record": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": { "type": "string" },
+                                                        "id": { "type": "string" }
+                                                      },
+                                                      "required": ["kind", "id"],
+                                                      "additionalProperties": false
+                                                    },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "since": { "type": "string", "format": "date-time" },
+                                                "until": {
+                                                  "anyOf": [
+                                                    { "type": "string", "format": "date-time" },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "ends": { "type": "string" }
+                                              },
+                                              "required": ["for", "record", "since", "until", "ends"],
+                                              "additionalProperties": false
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "child_run_id": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "uuid" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "possible_injection": { "type": "boolean" }
+                                      },
+                                      "required": [
+                                        "seq",
+                                        "attempt",
+                                        "kind",
+                                        "state",
+                                        "name",
+                                        "operation",
+                                        "task",
+                                        "provider",
+                                        "tier",
+                                        "input_tokens",
+                                        "output_tokens",
+                                        "cost_micros",
+                                        "duration_ms",
+                                        "started_at",
+                                        "finished_at",
+                                        "summary",
+                                        "failed_reason",
+                                        "waits_for",
+                                        "child_run_id",
+                                        "possible_injection"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "seq",
+                                  "attempt",
+                                  "kind",
+                                  "state",
+                                  "name",
+                                  "operation",
+                                  "task",
+                                  "provider",
+                                  "tier",
+                                  "input_tokens",
+                                  "output_tokens",
+                                  "cost_micros",
+                                  "duration_ms",
+                                  "started_at",
+                                  "finished_at",
+                                  "summary",
+                                  "failed_reason",
+                                  "waits_for",
+                                  "child_run_id",
+                                  "possible_injection",
+                                  "steps"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "steps_by_state": {
+                              "type": "object",
+                              "properties": {
+                                "running": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "done": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "failed": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "waiting": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["running", "done", "failed", "waiting"],
+                              "additionalProperties": false
+                            },
+                            "usage": {
+                              "type": "object",
+                              "properties": {
+                                "model_calls": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "input_tokens": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "cached_tokens": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "output_tokens": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "by_provider": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "provider": { "type": "string" },
+                                      "tier": { "type": ["string", "null"] },
+                                      "model_calls": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "cost_micros": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["provider", "tier", "model_calls", "cost_micros"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "model_calls",
+                                "input_tokens",
+                                "cached_tokens",
+                                "output_tokens",
+                                "by_provider"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "deadline_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "waited_ms": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "stopped_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "instruction_versions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "layer": { "type": "string" },
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "is_platform": { "type": "boolean" }
+                                },
+                                "required": ["id", "layer", "version", "is_platform"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "knowledge_items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "title": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["id", "version", "title"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string" },
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "name": { "type": ["string", "null"] }
+                                },
+                                "required": ["kind", "id", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "parent": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "run_id": { "type": "string", "format": "uuid" },
+                                    "agent_type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "orchestrator",
+                                        "supervisor",
+                                        "learner",
+                                        "researcher",
+                                        "auditor",
+                                        "planner",
+                                        "listener",
+                                        "drafter",
+                                        "reviewer",
+                                        "outreach",
+                                        "sorter",
+                                        "analyst",
+                                        "operator",
+                                        "custom"
+                                      ]
+                                    },
+                                    "agent_name": { "type": "string" },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "queued",
+                                        "running",
+                                        "waiting",
+                                        "done",
+                                        "failed",
+                                        "stopped_budget",
+                                        "stopped"
+                                      ]
+                                    }
+                                  },
+                                  "required": ["run_id", "agent_type", "agent_name", "state"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "copies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "run_id": { "type": "string", "format": "uuid" },
+                                  "kind": { "type": "string", "enum": ["retry", "replay", "fork"] },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "queued",
+                                      "running",
+                                      "waiting",
+                                      "done",
+                                      "failed",
+                                      "stopped_budget",
+                                      "stopped"
+                                    ]
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": ["run_id", "kind", "state", "created_at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "approvals": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "operation": { "type": "string" },
+                                  "state": { "type": "string" },
+                                  "standing_approval_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "expires_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "operation",
+                                  "state",
+                                  "standing_approval_id",
+                                  "created_at",
+                                  "expires_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "audit_rows": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "trace_id": { "type": "string" }
+                          },
+                          "required": [
+                            "id",
+                            "agent_type",
+                            "agent_name",
+                            "agent_id",
+                            "product",
+                            "what",
+                            "is_private",
+                            "state",
+                            "state_reason",
+                            "queued_for",
+                            "paused_by",
+                            "trigger",
+                            "started",
+                            "parent_run_id",
+                            "source",
+                            "subagents",
+                            "wait",
+                            "breakpoint_stop",
+                            "now",
+                            "steps_used",
+                            "max_steps",
+                            "cost_micros",
+                            "cost_with_subagents_micros",
+                            "budget_micros",
+                            "partial",
+                            "created_at",
+                            "started_at",
+                            "finished_at",
+                            "active_ms",
+                            "content",
+                            "request",
+                            "result",
+                            "recorded",
+                            "steps",
+                            "steps_by_state",
+                            "usage",
+                            "deadline_at",
+                            "waited_ms",
+                            "stopped_by",
+                            "instruction_versions",
+                            "knowledge_items",
+                            "serves",
+                            "parent",
+                            "copies",
+                            "approvals",
+                            "audit_rows",
+                            "trace_id"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/step_get": {
+      "get": {
+        "operationId": "run.step_get",
+        "summary": "Returns one step with its content, at the organization's level.",
+        "tags": ["run"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "seq",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "seq": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "attempt": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["model_call", "tool_call", "handoff", "wait"]
+                            },
+                            "state": { "type": "string", "enum": ["running", "done", "failed", "waiting"] },
+                            "name": { "type": "string" },
+                            "operation": { "type": ["string", "null"] },
+                            "task": { "type": ["string", "null"] },
+                            "provider": { "type": ["string", "null"] },
+                            "tier": { "type": ["string", "null"] },
+                            "input_tokens": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "output_tokens": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "cost_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "duration_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "started_at": { "type": "string", "format": "date-time" },
+                            "finished_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "summary": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    { "type": "string" },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "failed_reason": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    { "type": "string" },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "waits_for": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "for": {
+                                      "type": "string",
+                                      "enum": [
+                                        "approval",
+                                        "handoff",
+                                        "question",
+                                        "post_by_hand",
+                                        "subagent",
+                                        "no_model",
+                                        "event"
+                                      ]
+                                    },
+                                    "record": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string" },
+                                            "id": { "type": "string" }
+                                          },
+                                          "required": ["kind", "id"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "since": { "type": "string", "format": "date-time" },
+                                    "until": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "ends": { "type": "string" }
+                                  },
+                                  "required": ["for", "record", "since", "until", "ends"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "child_run_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "possible_injection": { "type": "boolean" },
+                            "steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "seq": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "attempt": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["model_call", "tool_call", "handoff", "wait"]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["running", "done", "failed", "waiting"]
+                                  },
+                                  "name": { "type": "string" },
+                                  "operation": { "type": ["string", "null"] },
+                                  "task": { "type": ["string", "null"] },
+                                  "provider": { "type": ["string", "null"] },
+                                  "tier": { "type": ["string", "null"] },
+                                  "input_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "output_tokens": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "duration_ms": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "started_at": { "type": "string", "format": "date-time" },
+                                  "finished_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "summary": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "failed_reason": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "waits_for": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "for": {
+                                            "type": "string",
+                                            "enum": [
+                                              "approval",
+                                              "handoff",
+                                              "question",
+                                              "post_by_hand",
+                                              "subagent",
+                                              "no_model",
+                                              "event"
+                                            ]
+                                          },
+                                          "record": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": { "type": "string" },
+                                                  "id": { "type": "string" }
+                                                },
+                                                "required": ["kind", "id"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "since": { "type": "string", "format": "date-time" },
+                                          "until": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "ends": { "type": "string" }
+                                        },
+                                        "required": ["for", "record", "since", "until", "ends"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "child_run_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "possible_injection": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "seq",
+                                  "attempt",
+                                  "kind",
+                                  "state",
+                                  "name",
+                                  "operation",
+                                  "task",
+                                  "provider",
+                                  "tier",
+                                  "input_tokens",
+                                  "output_tokens",
+                                  "cost_micros",
+                                  "duration_ms",
+                                  "started_at",
+                                  "finished_at",
+                                  "summary",
+                                  "failed_reason",
+                                  "waits_for",
+                                  "child_run_id",
+                                  "possible_injection"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "content": { "type": "string", "enum": ["kept", "no_longer_kept", "private"] },
+                            "input": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "output": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "knowledge": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {},
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "withheld": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "subject": {
+                                      "type": "string",
+                                      "enum": ["base_instructions", "playbooks", "shared_knowledge"]
+                                    },
+                                    "content": {
+                                      "anyOf": [
+                                        {},
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "subject": { "type": "string" },
+                                            "level_needed": {
+                                              "type": "string",
+                                              "enum": ["outcomes", "summaries", "read", "full"]
+                                            }
+                                          },
+                                          "required": ["subject", "level_needed"],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["subject", "content"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "handed_back": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "run_id": { "type": "string", "format": "uuid" },
+                                    "agent_type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "orchestrator",
+                                        "supervisor",
+                                        "learner",
+                                        "researcher",
+                                        "auditor",
+                                        "planner",
+                                        "listener",
+                                        "drafter",
+                                        "reviewer",
+                                        "outreach",
+                                        "sorter",
+                                        "analyst",
+                                        "operator",
+                                        "custom"
+                                      ]
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "queued",
+                                        "running",
+                                        "waiting",
+                                        "done",
+                                        "failed",
+                                        "stopped_budget",
+                                        "stopped"
+                                      ]
+                                    },
+                                    "partial": { "type": "boolean" },
+                                    "result": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {},
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "subject": { "type": "string" },
+                                                "level_needed": {
+                                                  "type": "string",
+                                                  "enum": ["outcomes", "summaries", "read", "full"]
+                                                }
+                                              },
+                                              "required": ["subject", "level_needed"],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["run_id", "agent_type", "state", "partial", "result"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "prompt": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["instructions", "job", "reference"] },
+                                  "layer": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "subject": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety_layers",
+                                          "base_instructions",
+                                          "playbooks",
+                                          "shared_knowledge",
+                                          "run_trace"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "title": { "type": "string" },
+                                  "summary": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          { "type": "string" },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "subject": { "type": "string" },
+                                              "level_needed": {
+                                                "type": "string",
+                                                "enum": ["outcomes", "summaries", "read", "full"]
+                                              }
+                                            },
+                                            "required": ["subject", "level_needed"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "text": {
+                                    "anyOf": [
+                                      { "type": "string" },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "subject": { "type": "string" },
+                                          "level_needed": {
+                                            "type": "string",
+                                            "enum": ["outcomes", "summaries", "read", "full"]
+                                          }
+                                        },
+                                        "required": ["subject", "level_needed"],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "layer", "subject", "title", "summary", "text"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "facts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "statement": { "type": "string" },
+                                  "state": { "type": "string" }
+                                },
+                                "required": ["id", "statement", "state"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "usage": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "input_tokens": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "cached_tokens": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "output_tokens": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "cost_micros": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "input_tokens",
+                                    "cached_tokens",
+                                    "output_tokens",
+                                    "cost_micros"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "tries": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "tier": { "type": ["string", "null"] },
+                                  "outcome": { "type": "string" },
+                                  "at": { "type": "string", "format": "date-time" }
+                                },
+                                "required": ["provider", "tier", "outcome", "at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "route": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "anyOf": [
+                                            { "type": "string", "enum": ["fixed", "rule", "decision"] },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "version": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "reason": { "type": ["string", "null"] },
+                                        "candidates": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "provider": { "type": "string" },
+                                              "tier": { "type": ["string", "null"] }
+                                            },
+                                            "required": ["provider", "tier"],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "rules": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "when": {
+                                                "type": "object",
+                                                "propertyNames": { "type": "string" },
+                                                "additionalProperties": {}
+                                              },
+                                              "candidate": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["when", "candidate"],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "changed_from_provider": { "type": ["string", "null"] },
+                                        "not_providers": { "type": "array", "items": { "type": "string" } }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "version",
+                                        "reason",
+                                        "candidates",
+                                        "rules",
+                                        "changed_from_provider",
+                                        "not_providers"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "subject": { "type": "string" },
+                                        "level_needed": {
+                                          "type": "string",
+                                          "enum": ["outcomes", "summaries", "read", "full"]
+                                        }
+                                      },
+                                      "required": ["subject", "level_needed"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "seq",
+                            "attempt",
+                            "kind",
+                            "state",
+                            "name",
+                            "operation",
+                            "task",
+                            "provider",
+                            "tier",
+                            "input_tokens",
+                            "output_tokens",
+                            "cost_micros",
+                            "duration_ms",
+                            "started_at",
+                            "finished_at",
+                            "summary",
+                            "failed_reason",
+                            "waits_for",
+                            "child_run_id",
+                            "possible_injection",
+                            "steps",
+                            "run_id",
+                            "content",
+                            "input",
+                            "output",
+                            "knowledge",
+                            "withheld",
+                            "handed_back",
+                            "prompt",
+                            "facts",
+                            "usage",
+                            "tries",
+                            "route"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/activity": {
+      "get": {
+        "operationId": "run.activity",
+        "summary": "Returns the steps stored per interval over a range, by kind: tool calls and model calls, with the marks where a run stopped for a person, stopped at its budget or failed. Counts only.",
+        "tags": ["run"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "interval_minutes",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": { "schema": { "type": "integer", "minimum": 1, "maximum": 1440 } }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "from": { "type": "string", "format": "date-time" },
+                            "to": { "type": "string", "format": "date-time" },
+                            "interval_minutes": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "intervals": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "tool_calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "model_calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["at", "tool_calls", "model_calls"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "run_id": { "type": "string", "format": "uuid" },
+                                  "agent_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "orchestrator",
+                                      "supervisor",
+                                      "learner",
+                                      "researcher",
+                                      "auditor",
+                                      "planner",
+                                      "listener",
+                                      "drafter",
+                                      "reviewer",
+                                      "outreach",
+                                      "sorter",
+                                      "analyst",
+                                      "operator",
+                                      "custom"
+                                    ]
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "approval",
+                                      "handoff",
+                                      "question",
+                                      "post_by_hand",
+                                      "budget",
+                                      "failed"
+                                    ]
+                                  }
+                                },
+                                "required": ["at", "run_id", "agent_type", "mark"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "marks_cut": { "type": "boolean" },
+                            "total": {
+                              "type": "object",
+                              "properties": {
+                                "runs": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "steps": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "model_calls": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "cost_micros": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["runs", "steps", "model_calls", "cost_micros"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "interval_minutes",
+                            "intervals",
+                            "marks",
+                            "marks_cut",
+                            "total"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/start": {
+      "post": {
+        "operationId": "run.start",
+        "summary": "Starts a run of an agent type with a brief, under a parent.",
+        "tags": ["run"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "agent_type": {
+                        "type": "string",
+                        "enum": [
+                          "orchestrator",
+                          "supervisor",
+                          "learner",
+                          "researcher",
+                          "auditor",
+                          "planner",
+                          "listener",
+                          "drafter",
+                          "reviewer",
+                          "outreach",
+                          "sorter",
+                          "analyst",
+                          "operator",
+                          "custom"
+                        ]
+                      },
+                      "own_type_id": { "type": "string", "format": "uuid" },
+                      "product_id": { "type": "string", "format": "uuid" },
+                      "campaign_id": { "type": "string", "format": "uuid" },
+                      "parent_run_id": { "type": "string", "format": "uuid" },
+                      "brief": {},
+                      "mode": { "type": "string", "maxLength": 100 },
+                      "becomes": { "type": "string", "minLength": 1, "maxLength": 500 },
+                      "needs": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": { "type": "string", "maxLength": 100 }
+                      },
+                      "venue_id": { "type": "string", "format": "uuid" },
+                      "budget_micros": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    },
+                    "required": ["agent_type"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "agent_type": {
+                              "type": "string",
+                              "enum": [
+                                "orchestrator",
+                                "supervisor",
+                                "learner",
+                                "researcher",
+                                "auditor",
+                                "planner",
+                                "listener",
+                                "drafter",
+                                "reviewer",
+                                "outreach",
+                                "sorter",
+                                "analyst",
+                                "operator",
+                                "custom"
+                              ]
+                            },
+                            "product_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "budget_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["run_id", "state", "agent_type", "product_id", "budget_micros"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/stop": {
+      "post": {
+        "operationId": "run.stop",
+        "summary": "Stops a run. What it already recorded stays.",
+        "tags": ["run"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "run_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["run_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "stopped_run_ids": {
+                              "type": "array",
+                              "items": { "type": "string", "format": "uuid" }
+                            }
+                          },
+                          "required": ["run_id", "state", "stopped_run_ids"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/retry": {
+      "post": {
+        "operationId": "run.retry",
+        "summary": "Runs a failed run again with the same brief.",
+        "tags": ["run"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "run_id": { "type": "string", "format": "uuid" } },
+                    "required": ["run_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "agent_type": {
+                              "type": "string",
+                              "enum": [
+                                "orchestrator",
+                                "supervisor",
+                                "learner",
+                                "researcher",
+                                "auditor",
+                                "planner",
+                                "listener",
+                                "drafter",
+                                "reviewer",
+                                "outreach",
+                                "sorter",
+                                "analyst",
+                                "operator",
+                                "custom"
+                              ]
+                            },
+                            "product_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "budget_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["run_id", "state", "agent_type", "product_id", "budget_micros"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/replay": {
+      "post": {
+        "operationId": "run.replay",
+        "summary": "Replays from one step with changed inputs. A replay cannot reach outward.",
+        "tags": ["run"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "run_id": { "type": "string", "format": "uuid" },
+                      "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "input": {
+                        "type": "object",
+                        "propertyNames": { "type": "string" },
+                        "additionalProperties": {}
+                      },
+                      "note": { "type": "string", "minLength": 1, "maxLength": 4000 }
+                    },
+                    "required": ["run_id", "seq"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "agent_type": {
+                              "type": "string",
+                              "enum": [
+                                "orchestrator",
+                                "supervisor",
+                                "learner",
+                                "researcher",
+                                "auditor",
+                                "planner",
+                                "listener",
+                                "drafter",
+                                "reviewer",
+                                "outreach",
+                                "sorter",
+                                "analyst",
+                                "operator",
+                                "custom"
+                              ]
+                            },
+                            "product_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "budget_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["run_id", "state", "agent_type", "product_id", "budget_micros"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/fork": {
+      "post": {
+        "operationId": "run.fork",
+        "summary": "Copies a run up to one step into a new run that goes on from there.",
+        "tags": ["run"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "run_id": { "type": "string", "format": "uuid" },
+                      "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                      "note": { "type": "string", "minLength": 1, "maxLength": 4000 }
+                    },
+                    "required": ["run_id", "seq"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "run_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "waiting",
+                                "done",
+                                "failed",
+                                "stopped_budget",
+                                "stopped"
+                              ]
+                            },
+                            "agent_type": {
+                              "type": "string",
+                              "enum": [
+                                "orchestrator",
+                                "supervisor",
+                                "learner",
+                                "researcher",
+                                "auditor",
+                                "planner",
+                                "listener",
+                                "drafter",
+                                "reviewer",
+                                "outreach",
+                                "sorter",
+                                "analyst",
+                                "operator",
+                                "custom"
+                              ]
+                            },
+                            "product_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "budget_micros": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["run_id", "state", "agent_type", "product_id", "budget_micros"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/trace_export": {
+      "post": {
+        "operationId": "run.trace_export",
+        "summary": "Exports traces to a file, or to the organization's own trace store at the destination set with `run.trace_destination_set`.",
+        "tags": ["run"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "run_ids": {
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": { "type": "string", "format": "uuid" }
+                      },
+                      "to": { "default": "file", "type": "string", "enum": ["file", "destination"] }
+                    },
+                    "required": ["run_ids"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "to": { "type": "string", "enum": ["file", "destination"] },
+                            "files": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "run_id": { "type": "string", "format": "uuid" },
+                                  "file_id": { "type": "string", "format": "uuid" },
+                                  "expires_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": ["run_id", "file_id", "expires_at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "destination": { "type": ["string", "null"] }
+                          },
+                          "required": ["to", "files", "destination"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/trace_destination_get": {
+      "get": {
+        "operationId": "run.trace_destination_get",
+        "summary": "Returns the standing destination for traces: its address, what is carried and when its header was set. Never the header.",
+        "tags": ["run"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "destination": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": { "type": "string" },
+                                    "carries": { "type": "string", "enum": ["time_and_cost", "content"] },
+                                    "header_set_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "set_by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "set_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["url", "carries", "header_set_at", "set_by", "set_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["destination"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/run/trace_destination_set": {
+      "post": {
+        "operationId": "run.trace_destination_set",
+        "summary": "Sets, changes or clears the outside address that traces are sent to, and what is carried. Its header is a secret: write-only, never returned.",
+        "tags": ["run"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 2000 }, { "type": "null" }]
+                      },
+                      "carries": { "type": "string", "enum": ["time_and_cost", "content"] },
+                      "header": {
+                        "anyOf": [
+                          { "type": "string", "minLength": 1, "maxLength": 4000, "writeOnly": true },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": ["url"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "destination": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": { "type": "string" },
+                                    "carries": { "type": "string", "enum": ["time_and_cost", "content"] },
+                                    "header_set_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "set_by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "set_at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["url", "carries", "header_set_at", "set_by", "set_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["destination"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

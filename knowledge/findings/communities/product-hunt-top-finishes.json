@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Four launches that ended 2nd to 6th brought 71 to 450 sign-ups in a week",
+  "summary": "They ran in May 2026 and took 40 to 65 hours of preparation each. Three of the four turned at most 4% into paying users.",
+  "statement": "A vendor collected four Product Hunt launches from May 2026 that ended between second and sixth place. They brought about 80, 450, 71 and 150 sign-ups in seven days. The share that paid ran from none to about 20%, and was 4% or less for three of them. Each took 40 to 65 hours to prepare. The numbers come from the founders.",
+  "works_when": "The hours are set against what else they could bring.",
+  "fails_when": "The best of the four is taken as the forecast. Published by a vendor: direction only.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Some hundred people try the product in one week.",
+  "mechanism_check": "Sign-ups from Product Hunt in seven days, and paying users after 30.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.happysupport.ai/en/blog/product-hunt-launch-roundup-2026",
+      "publisher": "HappySupport",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Seven-day signups attributable to Product Hunt ranged from 71 to roughly 450, a median of about 115"
+    }
+  ]
+}

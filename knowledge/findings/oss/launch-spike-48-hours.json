@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A strong Show HN brings its stars within 48 hours and then stops",
+  "summary": "Of posts with a high score, 92% of the stars came in two days, and the median project was back at zero a day after a week. The score explains about 8% of the stars.",
+  "statement": "An analysis of Show HN posts with 258 points or more saw the median project go from 0.4 stars a day to 509 on the first day and 40 on the second. After a week the daily gain was zero again. About 92% of the effect lay in the first 48 hours. The score and the stars hang together only loosely, at about 8% of the variance, so a modest score can still bring users.",
+  "works_when": "The launch is judged by what is left after 28 days.",
+  "fails_when": "The first two days are drawn forward as growth.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People try the project in those two days and some of them stay.",
+  "mechanism_check": "Clones and issues from strangers in the fourth week after the launch, against the week before it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
+      "publisher": "Show HN by the Numbers",
+      "source_kind": "measured",
+      "source_date": "2026-04-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "After 48 hours, 92% of the star-getting is over. … Overall correlation: r = 0.285 (p = 1.2e-10)."
+    }
+  ]
+}

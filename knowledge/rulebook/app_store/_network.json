@@ -1,0 +1,73 @@
+{
+  "network": "app_store",
+  "community": null,
+  "name": "App Store",
+  "url": "https://apps.apple.com",
+  "hosts": ["apps.apple.com"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Name of 2 to 30 characters, subtitle of 30, keywords of 100, promotional text of 170, description and what is new of 4,000.",
+      "source_url": "https://developer.apple.com/app-store/product-page/"
+    },
+    {
+      "text": "Up to 10 screenshots and up to 3 previews for each size.",
+      "source_url": "https://developer.apple.com/app-store/product-page/"
+    },
+    {
+      "text": "The system shows the rating prompt at most three times in 365 days.",
+      "source_url": "https://developer.apple.com/design/human-interface-guidelines/ratings-and-reviews"
+    },
+    {
+      "text": "From April 2027 a listing needs screenshots for iPhone Duo.",
+      "source_url": "https://developer.apple.com/app-store/whats-new/"
+    }
+  ],
+  "works_there": "A name that says what the app does, a subtitle that adds to it, and first screenshots that show the result.",
+  "gets_removed": "Names of other apps or prices in the name, keywords that repeat it, and a rating asked for in exchange for something.",
+  "fields": {
+    "name": {
+      "characters_least": 2,
+      "characters_most": 30
+    },
+    "subtitle": {
+      "characters_most": 30
+    },
+    "keywords": {
+      "characters_most": 100,
+      "rules": [
+        "Separated by commas with no spaces. No word already in the name, the subtitle or the category, plurals counted as repeats. No \"app\", \"game\", competitor's name or another party's mark"
+      ]
+    },
+    "promotional_text": {
+      "characters_most": 170
+    },
+    "description": {
+      "characters_most": 4000
+    },
+    "whats_new": {
+      "characters_most": 4000
+    },
+    "screenshots": {
+      "count_most": 10
+    },
+    "previews": {
+      "count_most": 3
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

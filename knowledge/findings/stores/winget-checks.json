@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "winget tests the installer itself and closes a request after ten quiet days",
+  "summary": "A listing is a pull request that machines test for viruses, silent installation and a direct address. A question that waits ten days for its author closes the request.",
+  "statement": "A program enters winget by a pull request to Microsoft's repository. A pipeline installs it and removes it again, runs several virus scanners and refuses redirects and addresses without HTTPS. The installer has to come from the publisher's own site and run without questions. Then a moderator looks. A request that waits for its author for ten days is closed by a bot. No number of installs is published.",
+  "works_when": "The installer is silent and its address holds the version in its name.",
+  "fails_when": "One scanner raises a false alarm that is not settled, which ends in a rejection.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin", "open_source"],
+  "also_for": [],
+  "needs": ["windows"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The program can be installed with one command.",
+  "mechanism_check": "The pull request is merged, and the command installs the newest version.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/package-manager/package/repository",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-07-14",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The installer supports non-interactive modes"
+    }
+  ]
+}

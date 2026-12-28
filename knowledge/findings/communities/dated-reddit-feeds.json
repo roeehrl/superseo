@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Reddit ended its RSS feeds on 13 November 2026",
+  "summary": "Feeds of communities and searches no longer answer, and there is no replacement for people who do not moderate the community.",
+  "statement": "Reddit stopped supporting RSS on 13 November 2026. It named no replacement for feeds outside a community that one moderates. A vendor saw the feed addresses answer with \"not found\" some days later. Alerts that were built on such a feed fall silent without an error, which looks like a quiet week.",
+  "works_when": "Listening on Reddit has a route of its own and is checked for silence.",
+  "fails_when": "An old feed is kept, and its silence is read as no demand.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "New threads are found again.",
+  "mechanism_check": "The Reddit monitor has found at least one thread in the last seven days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": "2026-11-13",
+  "sources": [
+    {
+      "url": "https://ppc.land/reddit-to-halt-public-data-api-access-in-march-2027-as-14-000-apps-register/",
+      "publisher": "PPC Land",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "we'll stop supporting RSS feeds on November 13, 2026"
+    },
+    {
+      "url": "https://techcrunch.com/2026/09/30/reddit-is-killing-rss-feeds-ending-public-api-access-because-of-ai-bots/",
+      "publisher": "TechCrunch",
+      "source_kind": "practitioner",
+      "source_date": "2026-09-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Reddit said RSS support will cease on November 13."
+    }
+  ]
+}

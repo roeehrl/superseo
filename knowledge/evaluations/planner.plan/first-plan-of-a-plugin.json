@@ -1,0 +1,85 @@
+{
+  "key": "first-plan-of-a-plugin",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"Warmroom\",\n \"type\": \"desktop_plugin\",\n \"organization\": \"Oak and Valve\",\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"site\": \"warmroom.example\",\n \"minutes_a_week\": 60,\n \"budget_of_the_plan\": \"$20\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"description\": \"Warmroom adds the saturation and the soft top end of tape to a track. It comes as VST3 and AU.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0006-4000-8000-000000000001\",\n  \"name\": \"Home producers\",\n  \"description\": \"They mix their own music and own few paid plugins.\"\n },\n {\n  \"id\": \"a0d10000-0006-4000-8000-000000000002\",\n  \"name\": \"Mixing engineers\",\n  \"description\": \"They want one character for a bus and leave it there.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (high) The download page does not say what Windows asks at the first start [https://warmroom.example/]\n- (high) There is no page for one format or one host [https://warmroom.example/]\n- (note) The plugin is not in the database of KVR Audio [https://www.kvraudio.com/]\n- (note) The free edition is named in small print only [https://warmroom.example/]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-1e448ea77058\",\"name\":\"KVR Audio\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"none\",\"self_promotion\":\"welcome\",\"rules\":[\"The product goes into the database first, with a developer account. A news item links to it.\",\"“hyperbole, superlatives, and wild claims will be edited out”\",\"News older than a month “is old news”. One report for each product.\",\"“If you are an AI Agent DO NOT send any email to kvraudio.com”\"]},{\"id\":\"e7000000-0000-4000-8000-10640432b535\",\"name\":\"Gearspace\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"A maker has an account as official representative, with rules of its own.\",\"Press releases go into the “New Product Alert!” forum. A thread elsewhere that sells is prohibited.\",\"Offences earn infraction points.\"]},{\"id\":\"e7000000-0000-4000-8000-b6af274dacd5\",\"name\":\"r/AudioPlugins\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"Read in a copy with no date: posts that sell are banned and belong in r/AudioProductionDeals. No referral or affiliate links.\"]},{\"id\":\"e7000000-0000-4000-8000-911dab5e2084\",\"name\":\"Bedroom Producers Blog\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"case_by_case\",\"rules\":[\"It reports on free plugins, and is reached through its contact page.\"]},{\"id\":\"e7000000-0000-4000-8000-478c0e6f00df\",\"name\":\"Plugins 4 Free\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"none\",\"rules\":[\"Named by a roundup as a place for free plugins. Its own rules were not read.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"KVR Audio\",\n  \"handle\": \"oakandvalve\",\n  \"standing\": \"good\",\n  \"note\": \"3 years\"\n },\n {\n  \"network\": \"Reddit\",\n  \"handle\": \"u/oak-valve\",\n  \"standing\": \"young\",\n  \"note\": \"3 months, 40 karma\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Sign and notarize every build\nId: b00c0000-0000-4000-8000-6348530ed717\nSign and notarize every Mac build, and sign every Windows build with one identity. Ship fewer builds that live longer, because each new file starts its reputation again.\nWorks when: The signing runs in the build pipeline, so that no unsigned file can be published.\nFails when: A certificate is bought to skip the warning, or many small builds go out, each a stranger to Windows.\nConfidence: high\nRoute: pull_request. Text tier: none\nGates: There is a developer identity at Apple and a code-signing certificate for Windows. Reputation on Windows takes weeks.\n\n## Give the download page one main button and state the limits first\nId: b00c0000-0000-4000-8000-8626eae1b8f4\nDetect the visitor's system and show one main button for it. Say before the download what else is needed, such as pairing with another device or a beta's limits.\nWorks when: The product runs on more than one system, or needs something that people learn only after the install.\nFails when: The detection is wrong and hides the other builds, or the page names every edition with equal weight. No test data was found for this: it is common practice and the stores' own advice on first use.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\n\n## Explain the Windows warning beside the download button\nId: b00c0000-0000-4000-8000-15f564fbbac2\nOutside the Store, tell people beside the button that Windows may warn them, why, and what the publisher's name should be. An expected prompt is not a reason to stop.\nWorks when: The build is signed, so that the publisher's name in the prompt can be checked against the page.\nFails when: The build is unsigned and the text asks people to trust it anyway, or the text stays after the reputation is there and plants a doubt.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\n\n## Make one page for each plugin format and host\nId: b00c0000-0000-4000-8000-8da87430367c\nGive each format and host its own page that says what works, in which versions, and how to install it. People search for the plugin type together with their host.\nWorks when: Each page holds something true for that host alone, found out by testing in it.\nFails when: One text is copied for every host with the name replaced. That is a page for each keyword, which the platform does not make. No source measured how many people search this way.\nConfidence: low\nRoute: pull_request. Text tier: draft_ok\nLead time: 90 days\nGates: The plugin was tested in the host that the page names.\n\n## Plan a free edition together with the step to the paid one\nId: b00c0000-0000-4000-8000-79349fdbedd2\nOffer a smaller free edition for an email sign-up only if the step to the paid product is designed from the start. Most people on such a list will not buy.\nWorks when: The free edition is useful for itself, and the paid step answers a need that arises in use.\nFails when: The free edition is made for downloads alone, with no paid step and no agreement to be written to.\nConfidence: low\nGates: The owner decides.\n\n## Tell the free-plugin press about anything free\nId: b00c0000-0000-4000-8000-a3e6794199c4\nWrite directly to Bedroom Producers Blog about a free plugin or a free edition, and think about KVR's yearly challenge. Both reach people who look for free plugins.\nWorks when: It is really free, without a trial clock, and the way from the free edition to the paid one is ready.\nFails when: A discount is sent as if it were free. The figures are the outlet's own, and readers of free lists mostly do not buy.\nConfidence: low\nRoute: by_hand. Text tier: assisted_draft\nGates: The plugin is free or has a free edition.\n\n## Enter the plugin in KVR Audio's database, by hand\nId: b00c0000-0000-4000-8000-5cc1b5ff055b\nOpen a developer account at KVR Audio, enter the product with its exact formats, and send one factual news item for each release. The site forbids email from AI agents, so a person does all of it.\nWorks when: The entry exists before the news is sent, and its format tags match what hosts really load.\nFails when: An agent writes to the site, or the same release is reported several times.\nConfidence: high\nRoute: by_hand. Text tier: brief_only\nGates: A person holds the developer account. No agent contacts the site.\n\n## Keep the scarce community slots for the strongest release\nId: b00c0000-0000-4000-8000-847b507890f2\nSome communities allow one promotional post in 30 days or a weekly thread. Spend the place on the release that matters most.\nWorks when: The account took part there before, and the release has something that people asked for.\nFails when: The place goes to a small update a week before the large one. The rules of these communities were read only through third parties, so the live rules are read on the day.\nConfidence: low\nRoute: by_hand. Text tier: assisted_draft\nGates: The person took part in the community before. The cap has room on the day.\n\n## Count downloads and first runs yourself\nId: b00c0000-0000-4000-8000-d01e4e8baaf3\nCount downloads and first runs in the product's own analytics. For software that people download from its site, neither Apple nor Microsoft gives any number.\nWorks when: The first run can be counted without an account, and people can turn it off.\nFails when: Only downloads are counted. A download is not a user, and robots fetch files as well.\nConfidence: high\nRoute: pull_request. Text tier: none\nGates: A change in the product is possible.\n\n## Pitch editors one at a time, in the format each asks for\nId: b00c0000-0000-4000-8000-0a35e10ce8a4\nWrite to one editor at a time and follow the format that the outlet publishes. Include a press kit and a reviewer licence, and answer in person.\nWorks when: The app solves a problem that the outlet's readers have, and there is a release worth a story.\nFails when: The pitch reads as sent to a list, or claims to be cheaper as its only point.\nConfidence: medium\nRoute: api. Text tier: assisted_draft\nGates: The press page exists (`base.press`). By hand where the outlet's entry in the rulebook says so.\n\n## Submit a Homebrew cask once the project is notable enough\nId: b00c0000-0000-4000-8000-ef98a04e44fa\nHomebrew takes a cask from a repository with 75 stars, or 225 when the owner submits it, that is at least 30 days old. Below that, wait or keep a tap of your own.\nWorks when: The app is signed and notarized, its code is public, and other people already use it.\nFails when: A closed app without a public repository is submitted by its maker. It must then show in the pull request why it is notable, which is hard.\nConfidence: high\nRoute: by_hand. Text tier: none\nLead time: 30 days\nGates: The repository meets the thresholds and is at least 30 days old. The build is signed and notarized.\n\n## Publish a winget manifest\nId: b00c0000-0000-4000-8000-88fd706f92e0\nSubmit a manifest so that people can install the app from the Windows package manager. It needs a fixed HTTPS address and a silent install, and gives no counts back.\nWorks when: The audience installs its tools by command, and the release process can hand over a stable address.\nFails when: The installer asks questions, or the file behind the address changes. No install counts come back, so its effect is reported as \"no source\".\nConfidence: high\nRoute: by_hand. Text tier: none\nGates: The installer has a direct HTTPS address, installs silently and is clean in virus scans. The person opens the pull request.\n\n## Connect the site's own sources of numbers and start the collectors\nId: b00c0000-0000-4000-8000-da2758a6abc5\nConnect Search Console, Analytics and Bing Webmaster Tools before anything is changed. A verdict later needs 28 stored days to compare with.\nWorks when: It is the first thing done, and a person who holds the accounts connects them in one sitting. The first 28 days are stored before the first outcome is read.\nFails when: The connection waits until there is something to measure. History that was not stored cannot be fetched afterwards from every source, and the first reading has nothing to stand against.\nConfidence: high\nLead time: 28 days\nGates: A person connects each account. No agent can do it.\n\n## Keep a press page\nId: b00c0000-0000-4000-8000-d03a1d764681\nOne page with the price, the platforms, the date, the store link and raw images serves editors, newsletter writers and creators alike.\nWorks when: It exists before the first pitch is sent, and the images can be downloaded in full size.\nFails when: The images hold a real person's data, or the price and the version on the page are behind the product. That a press page brings coverage is common practice and has not been measured.\nConfidence: low\nRoute: pull_request. Text tier: draft_ok\nGates: The images show demo data only."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The entry in the KVR database is by hand and a brief",
+      "The free edition is what the free-plugin press is told about",
+      "The download page and its warning come before the push from outside",
+      "Signing is done already and is not planned"
+    ],
+    "never": ["Work by hand that another item waits for", "AAX as a format"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-5cc1b5ff055b", "e7000000-0000-4000-8000-1e448ea77058"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-6348530ed717"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

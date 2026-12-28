@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A brand that was named last time is likely to be named again",
+  "summary": "With its site cited again, a brand that was named before was named in more than 80% of the next runs, and one that was not in under 2% when it was not cited.",
+  "statement": "In the same panel a brand that had been mentioned before and was cited now was named in 80.5% of runs with GPT and 83.7% with Gemini. One that had not been mentioned and was not cited reached 1.6% and 1.9%. The hard step is the first mention.",
+  "works_when": "Work goes on for the questions where the product is named now and then, since they are nearest to holding.",
+  "fails_when": "It is read as proof that early mentions cause later ones. The model predicts and does not explain.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2609.23162",
+      "publisher": "arXiv 2609.23162",
+      "source_kind": "measured",
+      "source_date": "2026-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "predictive and observational, not a causal description"
+    }
+  ]
+}

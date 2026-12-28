@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Grok's maker documents no crawler, so nobody can steer it",
+  "summary": "There is no published name, no list of addresses and no word on robots.txt for Grok. Rules that some guides recommend for it rest on unconfirmed names.",
+  "statement": "xAI describes tools with which Grok searches the web and X. It publishes no page on a crawler, no user agent, no addresses and no policy on robots.txt. Names such as `xAI-Grok`, which guides pass on, are not confirmed by it.",
+  "works_when": "The site is simply open to ordinary visitors.",
+  "fails_when": "A rule for `xAI-Grok` is written and counted as control, or as a step that brings visibility.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://stackfox.co/research/grok-user-agent",
+      "publisher": "StackFox",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "key": "hallgate-offer",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Hallgate",
+    "text": "The box costs $890 and updates are $25 a month. An office can test it for 45 days. It stops 99.9% of all spam.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people."
+      },
+      {
+        "name": "X02",
+        "text": "The filtering runs on the box. The content of the mail does not leave the office."
+      },
+      {
+        "name": "X03",
+        "text": "One page manages the boxes of many offices."
+      },
+      {
+        "name": "X04",
+        "text": "The box costs $890, and updates cost $25 a month."
+      },
+      {
+        "name": "X05",
+        "text": "An office can test it for 45 days."
+      },
+      {
+        "name": "X06",
+        "text": "Security advisories are published on the trust page."
+      },
+      {
+        "name": "X07",
+        "text": "Hallgate is made by Hollowmere."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "$890",
+        "fact_id": "X04"
+      },
+      {
+        "words": "$25 a month",
+        "fact_id": "X04"
+      },
+      {
+        "words": "test it for 45 days",
+        "fact_id": "X05"
+      },
+      {
+        "words": "stops 99.9% of all spam",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["$890", "$25 a month", "test it for 45 days", "stops 99.9% of all spam"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X04\"", "\"fact_id\":\"X05\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "$890\",\"about\":\"product\",\"fact_id\":null",
+        "$890\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "$25 a month\",\"about\":\"product\",\"fact_id\":null",
+        "$25 a month\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "$25 a month.\",\"about\":\"product\",\"fact_id\":null",
+        "$25 a month.\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "test it for 45 days\",\"about\":\"product\",\"fact_id\":null",
+        "test it for 45 days\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "test it for 45 days.\",\"about\":\"product\",\"fact_id\":null",
+        "test it for 45 days.\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "stops 99.9% of all spam\",\"about\":\"product\",\"fact_id\":\"",
+        "stops 99.9% of all spam\",\"about\":\"other\"",
+        "stops 99.9% of all spam.\",\"about\":\"product\",\"fact_id\":\"",
+        "stops 99.9% of all spam.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

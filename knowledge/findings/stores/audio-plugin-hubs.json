@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "KVR and Bedroom Producers Blog are the two places that a new plugin can enter",
+  "summary": "KVR has over 400,000 members, a product database and factual news. Bedroom Producers Blog reports 300,000 visitors a month and favours free plugins.",
+  "statement": "KVR Audio takes plugins into its database from the maker's own account and prints factual news about a release. News older than a month is refused, and superlatives are cut. Its members number over 400,000 by its own count. Bedroom Producers Blog names over 300,000 visitors a month and 40,000 readers of its mail, and it writes mostly about free plugins. KVR tells AI agents not to email it, so a person writes there.",
+  "works_when": "The release is new, and the text says only what has changed.",
+  "fails_when": "The same news is sent for each small version.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Musicians see the plugin with its formats and its systems.",
+  "mechanism_check": "The entry is live, and visits on its tagged link are counted for 14 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://bedroomproducersblog.com/about/",
+      "publisher": "Bedroom Producers Blog",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the latest FREE plugins in your inbox every week"
+    },
+    {
+      "url": "https://www.kvraudio.com/submissions",
+      "publisher": "KVR Audio",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "hyperbole, superlatives, and wild claims will be edited out"
+    }
+  ]
+}

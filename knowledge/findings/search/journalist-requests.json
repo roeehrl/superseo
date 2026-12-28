@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Services that pass on journalists' requests still work, and generated pitches are filtered out",
+  "summary": "One service says that a fifth of all pitches score as generated and that a third of its journalists filter those out. Another study finds that few requests promise a link.",
+  "statement": "HARO reports more than 2,700 requests in 90 days, about 19 pitches that reach the journalist for each, and about 21% of pitches that score as fully AI-generated. About 35% of its journalists filter those out. In a comparison of the services only 21.9% of requests expressly offer a link that counts for ranking.",
+  "works_when": "A named person with real experience answers a few requests that fit exactly, on the same day and in their own words.",
+  "fails_when": "Answers are generated for every request. Or the work is counted in links instead of mentions. The comparison of the services was updated in December 2026, but its requests are from May and June of a year it does not name, probably 2025. Both sources sell to this market: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "An editor uses the quote.",
+  "mechanism_check": "The published article names the person or the product.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.buzzstream.com/blog/journalist-request-platform-study/",
+      "publisher": "BuzzStream",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-02",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "only 21.9% of the quote requests explicitly provide follow links"
+    },
+    {
+      "url": "https://www.helpareporter.com/news-releases/how-to-get-quoted-in-articles-answer-the-journalist-requests-reporters",
+      "publisher": "HARO",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "About 21% of pitches submitted through HARO score as fully AI-generated"
+    }
+  ]
+}

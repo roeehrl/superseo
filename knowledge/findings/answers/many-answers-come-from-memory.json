@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "More than half of the ChatGPT runs in one study searched nothing",
+  "summary": "57.8% of repeated runs did not use web search. Those answers come from what the model learned, where a new product does not exist yet.",
+  "statement": "In a study that a survey of 2026 reports, 57.8% of repeated ChatGPT runs never started a web search. No new page can change such an answer until a model learns of the product. For a new product there are two separate problems: to be found when the engine searches, and to be known when it does not.",
+  "works_when": "Answers without a search are counted and shown apart.",
+  "fails_when": "They are left out of the count, which makes a young product look more visible than it is.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/html/2607.14035v1",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

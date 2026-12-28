@@ -1,0 +1,54 @@
+{
+  "network": "reddit",
+  "community": "r/opensource",
+  "name": "r/opensource",
+  "url": "https://www.reddit.com/r/opensource/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "Its rules of October 2026 ban text written by a language model, with a permanent ban for whoever posts it.",
+  "self_promotion": "case_by_case",
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: the text has to be your own."
+  },
+  "account_gates": {
+    "age_days": 365,
+    "community_karma": "unknown",
+    "note": "An account of at least a year with “significant Reddit contributions”. The project is a year old too."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "No project that “uses AI, is made by AI, or is intended for AI”.",
+      "source_url": "https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban"
+    },
+    {
+      "text": "The project is at least a year old, maintained, under a licence that the OSI approved, with “subjectively 3+” contributors.",
+      "source_url": "https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban"
+    },
+    {
+      "text": "The poster's account is at least a year old, with “significant Reddit contributions”.",
+      "source_url": "https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban"
+    },
+    {
+      "text": "Asking for an exception after a rejection earns a permanent ban.",
+      "source_url": "https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban"
+    },
+    {
+      "text": "Text written by a language model earns a permanent ban.",
+      "source_url": "https://www.linux-magazine.com/Online/News/r-opensource-Bans-AI-Assisted-and-AI-Related-Projects"
+    }
+  ],
+  "works_there": "A project with a history, several contributors and no AI in it, posted by somebody who takes part.",
+  "gets_removed": "Young projects, projects of one person, anything with AI, and generated text.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

@@ -1,0 +1,46 @@
+{
+  "key": "disputed-and-it-holds",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nA person disputes the insight 15160000-0000-4000-8000-000000000001. Answer the objection.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | subject line with the name of the studio, 14 days |  |  |  |  |  | not compared | a listing test | 2027-01-11 | 2027-01-11 | no | 8 of 60 answered with the name and 7 of 60 without it. The difference is -8.3 to 11.6 points, so the range holds zero"
+      },
+      {
+        "name": "The insight that a person disputes, with their objection",
+        "text": "{\n \"id\": \"15160000-0000-4000-8000-000000000001\",\n \"surface\": \"outreach\",\n \"kind\": \"test\",\n \"sentence\": \"The subject line with the name of the studio made no difference that could be found.\",\n \"confidence\": \"measured\",\n \"confidence_reason\": \"The test was read on its last day, and its range holds zero.\",\n \"state\": \"disputed\",\n \"objection\": \"It has one reply more. More is more.\"\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"subject_level\",\n  \"campaign_id\": null,\n  \"surface\": \"outreach\",\n  \"kind\": \"test\",\n  \"sentence\": \"The subject line with the name of the studio made no difference that could be found.\",\n  \"slots\": [],\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"The test was read on its last day. It did bring one reply more, but on so few emails one reply comes and goes by chance: the range holds zero.\",\n  \"other_explanations\": [\n   \"With so few emails only a large difference would have shown.\"\n  ],\n  \"replaces_id\": null,\n  \"answers_objection\": true\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The subject line stays as it is"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

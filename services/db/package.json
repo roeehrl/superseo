@@ -1,0 +1,41 @@
+{
+  "name": "@superseo/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./queue": "./src/queue.ts",
+    "./schema": "./src/schema.generated.ts",
+    "./seed": "./src/seed.ts",
+    "./testing": "./src/testing/index.ts",
+    "./tenancy-map": "./tenancy-map.ts",
+    "./tenancy": "./src/tenancy.ts"
+  },
+  "bin": {
+    "superseo-db": "./src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "db": "node src/cli.ts",
+    "migrate": "node src/cli.ts migrate",
+    "seed": "node src/cli.ts seed",
+    "codegen": "node scripts/codegen.ts",
+    "codegen:check": "node scripts/codegen.ts --check"
+  },
+  "dependencies": {
+    "@superseo/api-contract": "workspace:*",
+    "graphile-worker": "^0.18.1",
+    "kysely": "catalog:",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "kysely-codegen": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

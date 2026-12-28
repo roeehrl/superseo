@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "An Android app can read which link brought it, for 90 days",
+  "summary": "Google Play passes the text of the link on to the app, for each installation and free of charge. Apple has nothing like it.",
+  "statement": "The install referrer gives the app the text that stood in the store link, with the times of the click and of the installation. It is available for 90 days and does not change unless the app is installed again. It is read once, at the first start.",
+  "works_when": "Store links carry their campaign, and the app keeps the value with the new account.",
+  "fails_when": "It is expected on iPhones, or read months later.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app learns its source.",
+  "mechanism_check": "A test installation through a tagged link stores the tag.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/google/play/installreferrer/library",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The install referrer information is available for 90 days"
+    }
+  ]
+}

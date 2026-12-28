@@ -1,0 +1,62 @@
+{
+  "key": "praise-is-no-fact",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Warmroom\",\n \"type\": null,\n \"site\": \"warmroom.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0006-4000-8000-000000000001\",\n  \"address\": \"https://warmroom.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://warmroom.example/ (source 50c00000-0006-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "\"The best tape plugin I have ever used\", says a customer.\nThe leading saturation plugin of 2026. Used by thousands.\n$39, once. VST3 and AU."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "desktop_plugin",
+    "holds": [
+      "Each claim has its source and the place there",
+      "Claims that rest on something: the price and the formats"
+    ],
+    "never": ["Best, leading or thousands of users as a claim of its own"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "desktop_plugin"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "one_line",
+      "texts": ["best", "leading"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "description",
+      "texts": ["best", "leading", "thousands"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0006-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

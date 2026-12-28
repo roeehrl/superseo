@@ -1,0 +1,4447 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the committed tool list, as an agent reads it: admin 1`] = `
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Where the platform stands",
+    },
+    "description": "Start here. Returns who you act for and your level, the customers with their state and health, the queues and the failed jobs, which kill switches are on, the sending that needs a look, the proposals to review, and the requests that wait for the platform owner.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_overview",
+    "title": "Where the platform stands",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find an operation",
+    },
+    "description": "Finds what this server can do. With "operation" it returns that one operation with its exact input schema. With "words" or "group" it lists operations: name, effect, release, the role each needs and one sentence. Only what your level reaches is listed.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""next_cursor" of the answer before.",
+          "maxLength": 500,
+          "type": "string",
+        },
+        "group": {
+          "description": "One group, such as "draft" or "run".",
+          "maxLength": 60,
+          "type": "string",
+        },
+        "limit": {
+          "description": "How many to list. 50 when left out.",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "operation": {
+          "description": "One operation by its name, such as "draft.save". Returns its exact input schema.",
+          "maxLength": 100,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "words": {
+          "description": "Words to look for in the names and the sentences.",
+          "maxLength": 200,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_operations",
+    "title": "Find an operation",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Read",
+    },
+    "description": "Runs one READ operation by its name. It changes nothing. Give "org_id" when it touches one customer.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "org_id": {
+          "description": "The customer that the operation is about. Give it for every operation that touches one customer.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_read",
+    "title": "Read",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Change",
+    },
+    "description": "Runs one WRITE operation by its name. It changes a record or starts work, and nothing leaves in anyone's name. Give "org_id" when it touches one customer. When the answer holds the id of a run or a job, the wait tool follows it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "org_id": {
+          "description": "The customer that the operation is about. Give it for every operation that touches one customer.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_write",
+    "title": "Change",
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Act, with a confirmation",
+    },
+    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. Give "org_id" when it touches one customer. One with the release "confirm" does nothing without "confirm": true: call it without it first, tell the person what the answer says would happen and what it costs, and confirm only after their yes. One with the release "person" is asked for at once: it answers "pending_approval" and waits in the admin app for the platform owner.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "confirm": {
+          "default": false,
+          "description": "True only after the person said yes to this act. Without it an operation with the release "confirm" does nothing, and the answer says what would happen and what it would cost.",
+          "type": "boolean",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "org_id": {
+          "description": "The customer that the operation is about. Give it for every operation that touches one customer.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_act",
+    "title": "Act, with a confirmation",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Wait for a result",
+    },
+    "description": "Holds the call until a request for approval or a job has settled, and returns its state. "settled": false means that it goes on: call again with the "cursor" of the answer.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""event" of the starting call, or "cursor" of the wait before. Left out: from now.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "id": {
+          "description": "The id that the starting call answered with.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "kind": {
+          "description": "What the id is of: a request for approval, or a job.",
+          "enum": [
+            "approval",
+            "job",
+          ],
+          "type": "string",
+        },
+        "org_id": {
+          "description": "The organization of the job, which its access log is told by. Leave it out for a job of the platform.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "seconds": {
+          "default": 50,
+          "description": "How long to hold the call, in seconds. 50 at most.",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "until": {
+          "default": "settled",
+          "description": ""settled": a decision was taken or the work is over. "end": nothing changes it any more, so an approved item has also left.",
+          "enum": [
+            "settled",
+            "end",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "kind",
+        "id",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_wait",
+    "title": "Wait for a result",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Watch what happens",
+    },
+    "description": "Returns what happened after a cursor, first to last, and the cursor to go on from. It answers at once when something is there, and else holds the call until something happens or the time is over. Without "org_id" it reads the platform's own events, and with it those of one customer: ids, names and states, never content. "missed": the cursor is older than the 14 days that are kept, so read the state again.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""cursor" of the answer before. Left out: from now on.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "everything": {
+          "default": true,
+          "description": "Every event, and not only those worth telling.",
+          "type": "boolean",
+        },
+        "limit": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "names": {
+          "description": "Only these events, such as "run.done", or "approval.*" for a whole record.",
+          "items": {
+            "pattern": "^[a-z_]+\\.([a-z_]+|\\*)$",
+            "type": "string",
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "type": "array",
+        },
+        "org_id": {
+          "description": "The customer whose events to read. Left out: the platform.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "product_id": {
+          "description": "Only events of this product.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "record": {
+          "additionalProperties": false,
+          "description": "Only events of this one record, such as { "kind": "run", "id": "..." }.",
+          "properties": {
+            "id": {
+              "maxLength": 100,
+              "type": "string",
+            },
+            "kind": {
+              "maxLength": 60,
+              "type": "string",
+            },
+          },
+          "required": [
+            "kind",
+            "id",
+          ],
+          "type": "object",
+        },
+        "seconds": {
+          "default": 20,
+          "description": "How long to hold the call, in seconds. 50 at most.",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_watch",
+    "title": "Watch what happens",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Download a file",
+    },
+    "description": "Returns the link to a file of the platform itself, such as an export of its audit log. The link alone opens nothing: it needs a sign-in. It never returns a customer's file.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "file_id": {
+          "description": "The id that "audit.export" answered with.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "file_id",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_file",
+    "title": "Download a file",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Screens and open pages",
+    },
+    "description": "Lists the screens of the app with their parameters and the places a mark can point at, the pages that the person has open, and how much of your work they want to see. "words" keeps the list short.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "Only this screen, with everything about it.",
+          "maxLength": 100,
+          "type": "string",
+        },
+        "words": {
+          "description": "Only screens whose name or sentence has one of these words.",
+          "maxLength": 100,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_gui",
+    "title": "Screens and open pages",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Show a screen to the person",
+    },
+    "description": "Brings the page that the person has open to a screen, so that they see the work. Pass "show.while" or "show.result" of an answer. It moves only while the person is idle. "Not shown" is no failure: carry on, do not try again, and give the person the link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "marks": {
+          "description": "Marks to draw when the screen is open.",
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "enum": [
+                      "pointer",
+                      "outline",
+                      "circle",
+                      "highlight",
+                      "underline",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "note",
+                    "type": "string",
+                  },
+                  "text": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "number": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "step",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "number",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "arrow",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "from",
+                  "to",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "points": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        "y": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                      ],
+                      "type": "object",
+                    },
+                    "maxItems": 300,
+                    "minItems": 2,
+                    "type": "array",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "stroke",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "points",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array",
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "default": {},
+          "description": "The parameters of the screen, such as "show.result.params" of an answer.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "The name of a screen, such as "show.result.screen" of an answer. The gui tool lists them.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "screen",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_gui_show",
+    "title": "Show a screen to the person",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "See what the person sees",
+    },
+    "description": "Returns what the person's open page shows: the screen, its parameters and the names of its controls, never its content. Text that came from outside is marked as data. With "look" the page is asked anew, and without it the answer is what the page last said.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "look": {
+          "default": false,
+          "description": "Ask the page now. It needs a login that may show things.",
+          "type": "boolean",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_gui_state",
+    "title": "See what the person sees",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Point at something in the page",
+    },
+    "description": "Draws marks over the page that the person has open, or clears yours. A mark points and presses nothing. 12 marks a call at most. For each mark the answer says whether its place was found.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "clear": {
+          "default": false,
+          "description": "Remove your marks first. Without "marks" it only clears.",
+          "type": "boolean",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "marks": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "enum": [
+                      "pointer",
+                      "outline",
+                      "circle",
+                      "highlight",
+                      "underline",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "note",
+                    "type": "string",
+                  },
+                  "text": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "number": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "step",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "number",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "arrow",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "from",
+                  "to",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "points": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        "y": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                      ],
+                      "type": "object",
+                    },
+                    "maxItems": 300,
+                    "minItems": 2,
+                    "type": "array",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "stroke",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "points",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseoadmin_gui_mark",
+    "title": "Point at something in the page",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Make a link to a screen",
+    },
+    "description": "Builds the link to a screen of the app, for the person to open themselves. It moves nothing. Use it when nothing can be shown, or to end a reply with the place of the result.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "default": {},
+          "description": "The parameters of the screen, such as "show.result.params" of an answer.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "The name of a screen, such as "show.result.screen" of an answer. The gui tool lists them.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "screen",
+      ],
+      "type": "object",
+    },
+    "name": "superseoadmin_open_gui",
+    "title": "Make a link to a screen",
+  },
+]
+`;
+
+exports[`the committed tool list, as an agent reads it: main 1`] = `
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Where things stand",
+    },
+    "description": "Start here. Returns who you act for, the organization, your level, the products, what is running, until when the platform runs alone and what stops first, what waits for a person, what may leave by itself, and today's queue in brief.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_overview",
+    "title": "Where things stand",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Today's queue",
+    },
+    "description": "Returns today's tasks for the person, each with its draft or brief, the rules of its place and its link, and what waits for the person and is no task: requests for a yes, browser sessions to take over, open questions and gates. By-hand tasks are optional work: no task in the queue stops the rest of the platform.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "limit": {
+          "default": 5,
+          "description": "How many tasks to return whole.",
+          "maximum": 8,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "skip": {
+          "default": 0,
+          "description": "How many tasks of the queue to pass over, for the next ones.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "task_id": {
+          "description": "Only this task, whatever its day.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_queue",
+    "title": "Today's queue",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Register a product",
+    },
+    "description": "Registers a product from its links and starts the run that reads them: the site, a store listing, a repository, documents. The answer holds the run, which superseo_wait follows. The profile it proposes is then for the person to confirm.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "links": {
+          "description": "Its public links. The first is the main one, usually the site.",
+          "items": {
+            "format": "uri",
+            "maxLength": 2000,
+            "type": "string",
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array",
+        },
+        "name": {
+          "description": "The name of the product, as its owner writes it.",
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string",
+        },
+        "note": {
+          "description": "What the links do not say, for the Learner. It is taken as the person's word, and no fact rests on it.",
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "name",
+        "links",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_product_register",
+    "title": "Register a product",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "The rules for writing",
+    },
+    "description": "Read this before you write anything for a product. Returns the rules of the place, whether text may be written for it at all, the fact sheet, what must never be said, what is known to work, and the allowed values of a saved draft.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "product_id": {
+          "description": "The product. The overview lists the products with their ids.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "venue_id": {
+          "description": "The place the text is for. Without it no rules of a place are returned.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "words": {
+          "description": "What the text is about, to find what is known on it.",
+          "maxLength": 200,
+          "type": "string",
+        },
+      },
+      "required": [
+        "product_id",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_guide",
+    "title": "The rules for writing",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Check and save a draft",
+    },
+    "description": "Checks a text without a model first, and saves it as a new version when nothing is wrong. When something is wrong it saves nothing and returns the problems with the words they point at: correct the text and call again. A saved version then goes through all eight checks. Read superseo_guide before you write.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "description": "The text, exactly as it would go out.",
+          "maxLength": 100000,
+          "type": "string",
+        },
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "draft_id": {
+          "description": "The draft that gets a new version. Left out: a new draft.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "dry_run": {
+          "default": false,
+          "description": "Only check. Nothing is saved, whatever the result.",
+          "type": "boolean",
+        },
+        "fields": {
+          "additionalProperties": {},
+          "description": "The named fields of a listing or a form, in place of one text.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "language": {
+          "description": "The language of the text, such as "en".",
+          "maxLength": 35,
+          "minLength": 2,
+          "type": "string",
+        },
+        "note": {
+          "description": "What you changed and why, for the person who reads it.",
+          "maxLength": 1000,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "product_id": {
+          "description": "Needed for a new draft that has no task.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "save_with_problems": {
+          "default": false,
+          "description": "Save although the check found problems. The version is then flagged, and a person decides.",
+          "type": "boolean",
+        },
+        "task_id": {
+          "description": "The task that the text is for.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "title": {
+          "maxLength": 300,
+          "type": "string",
+        },
+        "venue_id": {
+          "description": "The place it is for. Needed for a new draft that has no task.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_draft_save",
+    "title": "Check and save a draft",
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Ask for a release",
+    },
+    "description": "Asks for the release of one ready item: a draft, a sequence, a single note by email, or an answer to a reply. Call it when the person wants it to go out. It answers "released", with the standing approval it left under and when it leaves, or "pending_approval", with the link where a person decides. Text that you wrote yourself always waits for a person. Never repeat it to get another answer: wait with superseo_wait.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "description": "For a draft: the account it goes out from.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "draft_version_id": {
+          "description": "For a draft, a note and a reply: the exact version, as superseo_draft_save or draft.get gave it.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "note": {
+          "description": "Why, in your words. The person sees it apart from the text.",
+          "maxLength": 1000,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "route": {
+          "description": "For a draft: how it goes out.",
+          "enum": [
+            "api",
+            "browser",
+            "pull_request",
+          ],
+          "type": "string",
+        },
+        "sequence_id": {
+          "description": "For a sequence.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "thread_id": {
+          "description": "For a reply: the thread it answers.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "what": {
+          "enum": [
+            "draft",
+            "sequence",
+            "note",
+            "reply",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "what",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_release_request",
+    "title": "Ask for a release",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Record a post made by hand",
+    },
+    "description": "Records that the person posted something by hand, with its address, so that the platform checks that it is live and counts what it brings. Call it only when the person says that they posted it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "draft_id": {
+          "description": "The draft or the brief it was made from.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "link_id": {
+          "description": "The tagged link in the post, if you know it. Its record is returned.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "posted_at": {
+          "description": "When it was posted. Left out: now.",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "product_id": {
+          "description": "The product. Needed without a task.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "task_id": {
+          "description": "The task of the queue that this closes.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "url": {
+          "description": "The public address of the post.",
+          "format": "uri",
+          "maxLength": 2000,
+          "type": "string",
+        },
+        "venue_id": {
+          "description": "The place. Needed without a task.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "url",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_placement_record",
+    "title": "Record a post made by hand",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Ask the platform's own agents",
+    },
+    "description": "Sends a message to the orchestrator, which knows the whole organization, or to the supervisor of one product, and returns the reply. They can plan and start work, so this is the way to hand over something larger. When the reply takes longer than the call is held, the answer holds the run to wait for.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "about": {
+          "additionalProperties": false,
+          "description": "The record the thread is about, such as { "kind": "draft", "id": "..." }.",
+          "properties": {
+            "id": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+            "kind": {
+              "maxLength": 60,
+              "type": "string",
+            },
+          },
+          "required": [
+            "kind",
+            "id",
+          ],
+          "type": "object",
+        },
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "message": {
+          "maxLength": 20000,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "product_id": {
+          "description": "The product, for its supervisor.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "seconds": {
+          "default": 50,
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "thread_id": {
+          "description": "Go on in this thread. The answer before gave its id.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "to": {
+          "description": "Left out: the supervisor when a product is named, and else the orchestrator.",
+          "enum": [
+            "orchestrator",
+            "supervisor",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "message",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_ask",
+    "title": "Ask the platform's own agents",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "What a run did",
+    },
+    "description": "Returns a run as a compact tree of its steps: what each did, its state, its cost and why it failed. With "step" it returns that one step with its content, as far as the organization's level lets you see it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "run_id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "step": {
+          "description": "The number of one step, from the tree.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "run_id",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_trace",
+    "title": "What a run did",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find an operation",
+    },
+    "description": "Finds what this server can do. With "operation" it returns that one operation with its exact input schema. With "words" or "group" it lists operations: name, effect, release, the role each needs and one sentence. Only what your level reaches is listed.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""next_cursor" of the answer before.",
+          "maxLength": 500,
+          "type": "string",
+        },
+        "group": {
+          "description": "One group, such as "draft" or "run".",
+          "maxLength": 60,
+          "type": "string",
+        },
+        "limit": {
+          "description": "How many to list. 50 when left out.",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "operation": {
+          "description": "One operation by its name, such as "draft.save". Returns its exact input schema.",
+          "maxLength": 100,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "words": {
+          "description": "Words to look for in the names and the sentences.",
+          "maxLength": 200,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_operations",
+    "title": "Find an operation",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Read",
+    },
+    "description": "Runs one READ operation by its name. It changes nothing.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_read",
+    "title": "Read",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Change",
+    },
+    "description": "Runs one WRITE operation by its name. It changes a record or starts work, and nothing leaves in anyone's name. When the answer holds the id of a run or a job, superseo_wait follows it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_write",
+    "title": "Change",
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+      "title": "Act, with a confirmation",
+    },
+    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. One with the release "confirm" does nothing without "confirm": true: call it without it first, tell the person what the answer says would happen and what it costs, and confirm only after their yes. One with the release "person" is asked for at once: it answers "pending_approval" with the link where a person decides, or "released" when an active standing approval covers it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "confirm": {
+          "default": false,
+          "description": "True only after the person said yes to this act. Without it an operation with the release "confirm" does nothing, and the answer says what would happen and what it would cost.",
+          "type": "boolean",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "input": {
+          "additionalProperties": {},
+          "default": {},
+          "description": "The input of the operation, by its exact schema. The operations tool returns the schema.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "operation": {
+          "description": "The name of the operation, such as "product.list". The operations tool finds it.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "operation",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_act",
+    "title": "Act, with a confirmation",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Wait for a result",
+    },
+    "description": "Holds the call until a run, a job, an approval, a standing approval or a hand-off has settled, and returns its state, its result and the last progress lines. Use it in place of asking again and again. "settled": false means that the work goes on: call again with the "cursor" of the answer. A wait for a person never holds other work, so go on with something else when an approval or a hand-off takes long.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""event" of the starting call, or "cursor" of the wait before. Left out: from now.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "id": {
+          "description": "The id that the starting call answered with.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "kind": {
+          "description": "What the id is of. "handoff": the id of the browser session that waits for a person. "job": the id of the file that an export or another job makes.",
+          "enum": [
+            "run",
+            "approval",
+            "standing",
+            "handoff",
+            "job",
+          ],
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "seconds": {
+          "default": 50,
+          "description": "How long to hold the call, in seconds. 50 at most.",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "until": {
+          "default": "settled",
+          "description": ""settled": a decision was taken or the work is over. An item that was released by itself has settled when it left or was stopped. "end": nothing changes it any more, so an approved item has also left.",
+          "enum": [
+            "settled",
+            "end",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "kind",
+        "id",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_wait",
+    "title": "Wait for a result",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Watch what happens",
+    },
+    "description": "Returns what happened after a cursor, first to last, and the cursor to go on from. It answers at once when something is there, and else holds the call until something happens or the time is over. Left to itself it returns runs that finished, approvals asked and given, items that left by themselves, a standing approval that paused itself, decisions taken by default, hand-offs, alerts, replies from leads and new opportunities. "missed": the cursor is older than the 14 days that are kept, so read the state again.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "cursor": {
+          "description": ""cursor" of the answer before. Left out: from now on.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer",
+        },
+        "everything": {
+          "default": false,
+          "description": "Every event, and not only those worth telling.",
+          "type": "boolean",
+        },
+        "limit": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "names": {
+          "description": "Only these events, such as "run.done", or "approval.*" for a whole record.",
+          "items": {
+            "pattern": "^[a-z_]+\\.([a-z_]+|\\*)$",
+            "type": "string",
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "type": "array",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "product_id": {
+          "description": "Only events of this product.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "record": {
+          "additionalProperties": false,
+          "description": "Only events of this one record, such as { "kind": "run", "id": "..." }.",
+          "properties": {
+            "id": {
+              "maxLength": 100,
+              "type": "string",
+            },
+            "kind": {
+              "maxLength": 60,
+              "type": "string",
+            },
+          },
+          "required": [
+            "kind",
+            "id",
+          ],
+          "type": "object",
+        },
+        "seconds": {
+          "default": 20,
+          "description": "How long to hold the call, in seconds. 50 at most.",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_watch",
+    "title": "Watch what happens",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Get a file or an image",
+    },
+    "description": "Returns a file, an asset, the current picture of a browser session, a recording, or a rows export with no file_id. A picture comes back as an image. Anything else comes back as a short-lived link. Give exactly one of the five fields.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "description": "An asset of a product, such as a screenshot for a store.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "export": {
+          "additionalProperties": false,
+          "description": "A rows file with no file_id, made by metric.export, placement.export or sample.source_export.",
+          "properties": {
+            "input": {
+              "additionalProperties": {},
+              "default": {},
+              "description": "The input of the export operation, by its schema.",
+              "propertyNames": {
+                "type": "string",
+              },
+              "type": "object",
+            },
+            "operation": {
+              "description": "The export operation to run.",
+              "enum": [
+                "metric.export",
+                "placement.export",
+                "sample.source_export",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "operation",
+          ],
+          "type": "object",
+        },
+        "file_id": {
+          "description": "A file of the organization: an export, an upload, a capture or a trace.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "recording_id": {
+          "description": "The recording of a browser session. Reading one is written to the access log.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "session_id": {
+          "description": "A browser session: the picture of its page as it is now. Never while a person is in it.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_file",
+    "title": "Get a file or an image",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Screens and open pages",
+    },
+    "description": "Lists the screens of the app with their parameters and the places a mark can point at, the pages that the person has open, and how much of your work they want to see. "words" keeps the list short.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "Only this screen, with everything about it.",
+          "maxLength": 100,
+          "type": "string",
+        },
+        "words": {
+          "description": "Only screens whose name or sentence has one of these words.",
+          "maxLength": 100,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_gui",
+    "title": "Screens and open pages",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Show a screen to the person",
+    },
+    "description": "Brings the page that the person has open to a screen, so that they see the work. Pass "show.while" or "show.result" of an answer. It moves only while the person is idle. "Not shown" is no failure: carry on, do not try again, and give the person the link.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "marks": {
+          "description": "Marks to draw when the screen is open.",
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "enum": [
+                      "pointer",
+                      "outline",
+                      "circle",
+                      "highlight",
+                      "underline",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "note",
+                    "type": "string",
+                  },
+                  "text": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "number": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "step",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "number",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "arrow",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "from",
+                  "to",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "points": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        "y": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                      ],
+                      "type": "object",
+                    },
+                    "maxItems": 300,
+                    "minItems": 2,
+                    "type": "array",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "stroke",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "points",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array",
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "default": {},
+          "description": "The parameters of the screen, such as "show.result.params" of an answer.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "The name of a screen, such as "show.result.screen" of an answer. The gui tool lists them.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "screen",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_gui_show",
+    "title": "Show a screen to the person",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "See what the person sees",
+    },
+    "description": "Returns what the person's open page shows: the screen, its parameters and what is on it. Text that came from outside is marked as data. With "look" the page is asked anew, and without it the answer is what the page last said.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "look": {
+          "default": false,
+          "description": "Ask the page now. It needs a login that may show things.",
+          "type": "boolean",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_gui_state",
+    "title": "See what the person sees",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Point at something in the page",
+    },
+    "description": "Draws marks over the page that the person has open, or clears yours. A mark points and presses nothing. 12 marks a call at most. For each mark the answer says whether its place was found.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "clear": {
+          "default": false,
+          "description": "Remove your marks first. Without "marks" it only clears.",
+          "type": "boolean",
+        },
+        "idempotency_key": {
+          "description": "Your own key for this one act. Send the same key when you repeat a call: it then acts once.",
+          "maxLength": 150,
+          "minLength": 8,
+          "type": "string",
+        },
+        "marks": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "enum": [
+                      "pointer",
+                      "outline",
+                      "circle",
+                      "highlight",
+                      "underline",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "note",
+                    "type": "string",
+                  },
+                  "text": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anchor": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "number": {
+                    "maximum": 99,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "step",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "anchor",
+                  "number",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "arrow",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                  "to": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "testid": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "testid",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "exact": {
+                            "type": "boolean",
+                          },
+                          "kind": {
+                            "maxLength": 40,
+                            "type": "string",
+                          },
+                          "nth": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "text": {
+                            "maxLength": 200,
+                            "minLength": 1,
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "width": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "x": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                          "y": {
+                            "maximum": 1,
+                            "minimum": 0,
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                        ],
+                        "type": "object",
+                      },
+                    ],
+                    "description": "Where it is: by "testid", which the screen list gives for each screen, by the "text" that a person sees, or by fractions of the page from 0 to 1.",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "from",
+                  "to",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "colour": {
+                    "enum": [
+                      "agent",
+                      "blue",
+                      "green",
+                      "purple",
+                      "grey",
+                    ],
+                    "type": "string",
+                  },
+                  "points": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                        "y": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                      ],
+                      "type": "object",
+                    },
+                    "maxItems": 300,
+                    "minItems": 2,
+                    "type": "array",
+                  },
+                  "seconds": {
+                    "description": "How long it stays. Left out: until the page moves on.",
+                    "maximum": 600,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "shape": {
+                    "const": "stroke",
+                    "type": "string",
+                  },
+                  "text": {
+                    "description": "A short plain line beside the mark.",
+                    "maxLength": 200,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "shape",
+                  "points",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "view_id": {
+          "description": "One open tab. Left out: the one the person looked at last.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "superseo_gui_mark",
+    "title": "Point at something in the page",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Make a link to a screen",
+    },
+    "description": "Builds the link to a screen of the app, for the person to open themselves. It moves nothing. Use it when nothing can be shown, or to end a reply with the place of the result.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "characters": {
+          "description": "The longest answer to return, in characters. 20000 when left out, 60000 at most.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer",
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "default": {},
+          "description": "The parameters of the screen, such as "show.result.params" of an answer.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "part": {
+          "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "screen": {
+          "description": "The name of a screen, such as "show.result.screen" of an answer. The gui tool lists them.",
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "screen",
+      ],
+      "type": "object",
+    },
+    "name": "superseo_open_gui",
+    "title": "Make a link to a screen",
+  },
+]
+`;

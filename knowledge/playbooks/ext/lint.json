@@ -1,0 +1,36 @@
+{
+  "key": "ext.lint",
+  "kind": "tactic",
+  "title": "Check the description against the listing policy",
+  "summary": "Check every draft of the description by rule: no keyword lists, no keyword more than five times, no anonymous praise. A breach means a rejection or a suspension.",
+  "statement": "Before a description goes to a person, rules check it: no lists of brands, sites or places, no keyword repeated without need more than five times, no testimonial without a name, no field left empty. These are the store's own examples of what it rejects or suspends for. A draft that breaks one is written again.",
+  "works_when": "The check runs on every draft, the small corrections included.",
+  "fails_when": "The words are counted, but not their plain variants, or the check is skipped for a small edit.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "No draft that breaks a rule reaches a person.",
+  "mechanism_check": "The record of the check stands beside each draft, and the store accepts the change with no notice about its text.",
+  "effort_minutes": 0,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Unnatural repetition of the same keyword more than 5 times\""
+    }
+  ]
+}

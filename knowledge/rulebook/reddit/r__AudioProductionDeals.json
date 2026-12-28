@@ -1,0 +1,36 @@
+{
+  "network": "reddit",
+  "community": "r/AudioProductionDeals",
+  "name": "r/AudioProductionDeals",
+  "url": "https://www.reddit.com/r/AudioProductionDeals/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "account_gates": {
+    "note": "Write to the moderator first. Only developers and authorised dealers post deals."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Rules of 1 November 2019, read in a copy: a developer writes to the moderator before posting a deal.",
+      "source_url": "https://lr.sudovanilla.org/r/AudioProductionDeals/comments/dq7j5k/welcome_to_audioproductiondeals_updated_rules_and"
+    },
+    {
+      "text": "Rules of 1 November 2019, read in a copy: only developers and authorised dealers may post.",
+      "source_url": "https://lr.sudovanilla.org/r/AudioProductionDeals/comments/dq7j5k/welcome_to_audioproductiondeals_updated_rules_and"
+    }
+  ],
+  "works_there": "A deal of one's own, agreed with the moderator first.",
+  "gets_removed": "Deals of others who were not checked.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

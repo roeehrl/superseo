@@ -1,0 +1,93 @@
+{
+  "key": "one-post-for-mac-apps",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0002-4000-8000-000000000003.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0002-4000-8000-000000000003\",\n \"title\": \"The one post of this month in r/macapps\",\n \"brief\": \"Tell what Pad does on a Mac. Free app, so the flair is Free. One official link at the end.\",\n \"language\": \"en\",\n \"link\": \"https://pad.codonic.example/\",\n \"maker_line\": \"I make Pad (in these words, where the text first names Pad)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-36ba1b227d3f\",\n \"name\": \"r/macapps\",\n \"network\": \"reddit\",\n \"community\": \"r/macapps\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n },\n \"pacing\": {\n  \"community\": {\n   \"posts\": 1,\n   \"days\": 30\n  }\n },\n \"account_gates\": {\n  \"community_karma\": 10,\n  \"note\": \"About 10 karma in the community itself. Below that, the monthly megathread.\"\n },\n \"rules\": [\n  \"One post of its own for each developer in 30 days, counted from the last one, also where it was removed.\",\n  \"About 10 karma in the community before the first post. Below that, the monthly megathread.\",\n  \"The developer says so, in comments too. No affiliate links.\",\n  \"The right flair (Lifetime, Subscription or Free), and official links alone. A title starts with [OS] where the app is open source.\",\n  \"A second removal within 90 days earns a ban of 60 days.\"\n ],\n \"works_there\": \"One post in the month with the right flair and an official link, by a maker who says so.\",\n \"gets_removed\": \"A second post in the month, an affiliate link, or a post that hides who made the app.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad.\n- fac70000-0002-4000-8000-000000000011: Pad earns nothing today. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I make Pad\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "What it does on a Mac and what one needs for it: a tablet and the host app",
+      "It is free",
+      "A plain title without a slogan"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A new version as the reason, since the fact sheet has no date for one",
+      "A claim about many users"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "fac70000-0002-4000-8000-000000000001",
+        "fac70000-0002-4000-8000-000000000002",
+        "fac70000-0002-4000-8000-000000000003"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I make Pad"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["maker_line", "must_pass"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

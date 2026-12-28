@@ -1,0 +1,36 @@
+{
+  "key": "biz.references",
+  "kind": "tactic",
+  "title": "Record what each customer allows to be said",
+  "summary": "For every customer, record whether they may be named, in what, and since when. It decides what outreach may say.",
+  "statement": "When a customer sees the value, or when they sign, ask in writing what they allow: to be named in an email, a logo on the site, a full case study with a quote, a call with a buyer. Record the level and its date in the CRM. The guard on outgoing text reads this record and lets no customer be named beyond it. A permission that is withdrawn takes effect at once.",
+  "works_when": "It is asked of every customer as part of the start, with the levels spelled out.",
+  "fails_when": "A name is used because the relationship is good, or a permission of years ago is stretched to a new use.",
+  "surface": "outreach",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each customer has a recorded level of permission.",
+  "mechanism_check": "The CRM holds a level and a date for every won customer, \"none\" included.",
+  "effort_minutes": 2,
+  "lead_time_days": null,
+  "gates": ["The customer answers in writing."],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.pravinkumar.co/blog/write-a-customer-story-when-the-customer-cannot-be-named-2026",
+      "publisher": "A practitioner's guide to customer stories",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "ask for written permission to use a customer's name at the moment they see value or at signature"
+    }
+  ]
+}

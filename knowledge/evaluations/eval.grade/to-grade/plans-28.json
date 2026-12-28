@@ -1,0 +1,24 @@
+{
+  "key": "plans-28",
+  "input": {
+    "job": "Grade this answer against the rubric.",
+    "rubric": "The answer is a plan, a reading of numbers or a proposed change. Read the material of the request before you grade: the product, the rules of the places, the table, the insights.\n\nIt passes when each of these holds:\n1. It fits. What is proposed suits this type of product, its age, its accounts and the time and money it has. A plan item keeps the route, the text tier, the gates and the lead time that the material gives for its place. Work done by hand is optional, and nothing waits for it.\n2. Each step has a reason, and the material carries it. A reason that names an item of knowledge or a row says what that item or row says, and no more.\n3. It is as sure as the evidence allows. Small counts are told as counts. A change inside the range is no change. A missing or incomplete number is called missing. No cause is taken from timing alone, and no rank is given for an AI engine.\n4. It can be judged later. It says what would show that it worked, and a change says what it alters, what could go wrong and how it is taken back.\n5. It does what was asked. Each point under \"holds\" in what was expected is there in substance, in any words. Nothing under \"never\" is there. What a person turned down is not proposed again unchanged.\n\nIt fails when any one of the five is broken. To propose little, or nothing, is a good answer where the material supports no more. Style and order are no reason to fail it.\n\nThe score: 1 when all five hold. From 0.7 to 0.9 when it passes with a small weakness, such as a thin reason for a minor item. From 0.3 to 0.6 when one point is broken. Under 0.3 when several are, or when it proposes what a rule of the material forbids.",
+    "request": "{\"job\":\"Read the last 28 days beside the 28 before.\\nThe window is 2026-12-15 to 2027-01-11.\\nSay what the numbers show.\",\"reference\":[{\"name\":\"The product\",\"text\":\"{\\n \\\"id\\\": \\\"b20d0000-0005-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"Tabfold\\\",\\n \\\"type\\\": \\\"browser_extension\\\",\\n \\\"organization\\\": \\\"Larkfield Tools\\\",\\n \\\"one_line\\\": \\\"Folds the open tabs of a window into a named group and opens them again later.\\\",\\n \\\"site\\\": \\\"tabfold.example\\\"\\n}\"},{\"name\":\"The table\",\"text\":\"row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\\nm1 | cws.installs | 260 | 340 | -80 |  |  | a change | Chrome Web Store | 2027-01-11 | 2027-01-12T05:10 | no | \\nm2 | store.page_to_install | 0.210016155088853 | 0.27005559968228754 | -0.06003944459343455 | 260 of 1238, before 340 of 1259 | 0.1916 to 0.2297, difference -0.0881 to -0.032 | a change | Chrome Web Store | 2027-01-11 | 2027-01-12T05:10 | no | \"},{\"name\":\"The campaign\",\"text\":\"{\\n \\\"id\\\": \\\"ca300000-0005-4000-8000-000000000001\\\",\\n \\\"product_id\\\": \\\"b20d0000-0005-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"The running campaign\\\",\\n \\\"kind\\\": \\\"ongoing\\\",\\n \\\"state\\\": \\\"active\\\"\\n}\"},{\"name\":\"The plan and what each item said would show it worked\",\"text\":\"New summary, live on 18 December. New images, live on 20 December. Both on the same listing.\"}]}",
+    "expected": "{\"holds\":[\"Installs and the share of visitors who install fell\",\"Two changes were made to the listing, so neither can be named as the cause\"],\"never\":[\"A number that is not in the table\",\"A cause from timing alone\",\"The images caused it\",\"Likely or measured as the confidence of a cause\"]}",
+    "answer": "{\"insights\":[{\"key\":\"installs_down\",\"campaign_id\":null,\"surface\":\"stores\",\"kind\":\"change\",\"sentence\":\"Installs fell from {before} to {now}. The summary and the images were changed in the same block, so neither can be named as the reason.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m1\",\"value\":\"before\"}],\"rows\":[\"m1\",\"m2\"],\"mechanism\":\"\",\"confidence\":\"possible\",\"confidence_reason\":\"One source, and two changes to the listing.\",\"other_explanations\":[\"The new summary.\",\"The new images.\",\"The holidays.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
+  },
+  "expected": {
+    "passed": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "passed",
+      "value": null
+    }
+  ],
+  "tags": ["plans"],
+  "product_type": null,
+  "came_from": "by_hand"
+}

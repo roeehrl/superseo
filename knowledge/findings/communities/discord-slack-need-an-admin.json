@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "In Discord and Slack an app sees only the servers whose admins installed it",
+  "summary": "Listening in a community needs its admin's consent. Automating one's own account on Discord can end the account.",
+  "statement": "Discord and Slack give an app access only where an administrator installed it. A new Slack app that is not in Slack's marketplace may ask for history once a minute and gets 15 messages. Discord forbids a member account that is run by software, and each account must belong to a human. So these communities are read by the person who is a member there.",
+  "works_when": "The person is a real member and reads the channel in person.",
+  "fails_when": "A script reads along with the member's account.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The account stays, and people know the person.",
+  "mechanism_check": "Threads found in these places are entered by the person.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://discord.com/guidelines",
+      "publisher": "Discord",
+      "source_kind": "documented",
+      "source_date": "2025-09-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Each account must be associated with a human, not a bot"
+    },
+    {
+      "url": "https://docs.slack.dev/reference/methods/conversations.history",
+      "publisher": "Slack",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "These limits apply to apps created after May 29, 2025, and to new installs of older apps after that date."
+    }
+  ]
+}

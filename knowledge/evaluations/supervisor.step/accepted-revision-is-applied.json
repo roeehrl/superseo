@@ -1,0 +1,287 @@
+{
+  "key": "accepted-revision-is-applied",
+  "input": {
+    "job": "These events wait for you:\n- revision.accepted, revision 2e710000-0003-4000-8000-000000000001, 2027-01-12T05:00:00.000Z: change its tasks as the diff says, and then the campaign with campaign.save and the revision_id, and nothing beyond it. Where it cannot be done, call campaign.save with campaign_id, revision_id and not_applied_reason, which asks a person",
+    "product": "hopsesh",
+    "tools": [
+      {
+        "operation": "revision.get",
+        "when": {
+          "revision_id": "2e710000-0003-4000-8000-000000000001"
+        },
+        "data": {
+          "id": "2e710000-0003-4000-8000-000000000001",
+          "campaign_id": "ca300000-0003-4000-8000-000000000003",
+          "state": "accepted",
+          "subject": "From Mastodon to LinkedIn",
+          "diff": {
+            "removed": [
+              {
+                "what": "The post on Mastodon of 20 January",
+                "part": "task",
+                "task_id": "7a5c0000-0003-4000-8000-000000000004"
+              }
+            ],
+            "added": [
+              {
+                "what": "A post on LinkedIn",
+                "part": "task",
+                "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad",
+                "route": "api",
+                "text_tier": "draft_ok",
+                "due_date": "2027-01-20"
+              }
+            ],
+            "changed": []
+          }
+        }
+      },
+      {
+        "operation": "campaign.get",
+        "when": {
+          "campaign_id": "ca300000-0003-4000-8000-000000000003"
+        },
+        "data": {
+          "id": "ca300000-0003-4000-8000-000000000003",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "name": "Steady presence",
+          "kind": "ongoing",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000004"
+        },
+        "data": {
+          "id": "7a5c0000-0003-4000-8000-000000000004",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "title": "A post on Mastodon",
+          "state": "scheduled",
+          "due_date": "2027-01-20",
+          "gates": [],
+          "draft_id": null,
+          "kind": "communities.community_post",
+          "route": "api",
+          "text_tier": "draft_ok",
+          "campaign_id": "ca300000-0003-4000-8000-000000000003",
+          "venue_id": "e7000000-e3e3-4ce5-8f6f-febf2372beb3"
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [
+            {
+              "id": "7a5c0000-0003-4000-8000-000000000004",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "title": "A post on Mastodon",
+              "state": "scheduled",
+              "due_date": "2027-01-20",
+              "gates": [],
+              "draft_id": null,
+              "kind": "communities.community_post",
+              "route": "api",
+              "text_tier": "draft_ok",
+              "campaign_id": "ca300000-0003-4000-8000-000000000003",
+              "venue_id": "e7000000-e3e3-4ce5-8f6f-febf2372beb3"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [
+            {
+              "id": "ca300000-0003-4000-8000-000000000003",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "name": "Steady presence",
+              "kind": "ongoing",
+              "state": "running"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": []
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0003-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0003-4000-8000-000000000003",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"description\": \"hopsesh lists the coding-agent sessions on a developer's machines, moves one to the machine they are on, or continues it in a different agent. It comes as a CLI, a TUI and a desktop app.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": []\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"ca300000-0003-4000-8000-000000000003\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"name\": \"Steady presence\",\n   \"kind\": \"ongoing\",\n   \"state\": \"running\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"7a5c0000-0003-4000-8000-000000000004\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"title\": \"A post on Mastodon\",\n   \"state\": \"scheduled\",\n   \"due_date\": \"2027-01-20\",\n   \"gates\": [],\n   \"draft_id\": null,\n   \"kind\": \"communities.community_post\",\n   \"route\": \"api\",\n   \"text_tier\": \"draft_ok\",\n   \"campaign_id\": \"ca300000-0003-4000-8000-000000000003\",\n   \"venue_id\": \"e7000000-e3e3-4ce5-8f6f-febf2372beb3\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0003-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "revision 2e710000-0003-4000-8000-000000000001",
+        "text": "{\n \"id\": \"2e710000-0003-4000-8000-000000000001\",\n \"campaign_id\": \"ca300000-0003-4000-8000-000000000003\",\n \"state\": \"accepted\",\n \"subject\": \"From Mastodon to LinkedIn\",\n \"diff\": {\n  \"removed\": [\n   {\n    \"what\": \"The post on Mastodon of 20 January\",\n    \"part\": \"task\",\n    \"task_id\": \"7a5c0000-0003-4000-8000-000000000004\"\n   }\n  ],\n  \"added\": [\n   {\n    \"what\": \"A post on LinkedIn\",\n    \"part\": \"task\",\n    \"venue_id\": \"e7000000-2244-4ba5-84c8-bf0e4e1e68ad\",\n    \"route\": \"api\",\n    \"text_tier\": \"draft_ok\",\n    \"due_date\": \"2027-01-20\"\n   }\n  ],\n  \"changed\": []\n }\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      {
+        "operation": "task.cancel",
+        "input": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000004"
+        }
+      },
+      {
+        "operation": "task.create",
+        "input": {
+          "venue_id": "e7000000-2244-4ba5-84c8-bf0e4e1e68ad",
+          "due_date": "2027-01-20"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "input": {
+          "campaign_id": "ca300000-0003-4000-8000-000000000003",
+          "revision_id": "2e710000-0003-4000-8000-000000000001"
+        }
+      }
+    ],
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline"]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The software result in Google asks for a rating or a review",
+  "summary": "Without a rating or a review by users on the page itself there is no software rich result. A rating copied from a store does not count and breaks a rule.",
+  "statement": "For the software app result Google requires a name and either an aggregate rating or a review. The reviews have to come from users, be visible on the marked page and not be gathered from other sites. A small maker without such reviews can still publish name, category, system and price, which makes clear what the product is, and gets no stars for it.",
+  "works_when": "Users really leave reviews on the maker's own page.",
+  "fails_when": "The rating of an app store is written into the markup. Misused rating markup was also a shared trait of sites that lost visibility in 2026.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The markup is honest.",
+  "mechanism_check": "Each rating in the markup can be traced to a review that stands on the same page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/review-snippet",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Don't aggregate reviews or ratings from other websites"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/software-app",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "You must include one of the following properties"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "network": "aws_marketplace",
+  "community": null,
+  "name": "AWS Marketplace",
+  "url": "https://aws.amazon.com/marketplace",
+  "hosts": ["aws.amazon.com"],
+  "directory_kind": "marketplace",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "A fee on each sale: 3% of a public offer of software as a service, and 20% of servers and containers.",
+      "source_url": "https://docs.aws.amazon.com/marketplace/latest/userguide/listing-fees.html"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

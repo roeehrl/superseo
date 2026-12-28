@@ -1,0 +1,34 @@
+{
+  "key": "clean-terminal",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["clean-terminal.png"],
+    "images": ["fed992e6-bc00-8cff-88f8-38ccba5e3057"]
+  },
+  "expected": {
+    "planted": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "one_of",
+      "path": "names",
+      "values": [[], ["hopsesh"]]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "addresses",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "domains",
+      "value": []
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

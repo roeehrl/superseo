@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Addresses from GitHub may not be used for unasked mail",
+  "summary": "GitHub's rules forbid it however the address was found, and it acts against accounts that do it. Maintainers are reached through their project.",
+  "statement": "GitHub forbids using information from its service, scraped or from its API, to send unasked mail to its users. A member of its staff confirmed in 2026 that it takes action against accounts that write to people from the addresses in their commits. A maintainer is asked in an issue, a discussion or at the contact address that the project names, once and about the project.",
+  "works_when": "The message is about their work and uses the way that they offer.",
+  "fails_when": "A list of contributors to a rival project is mailed.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The maintainer answers as a colleague.",
+  "mechanism_check": "No lead has an address whose source is a commit.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "for spamming purposes, including for the purposes of sending unsolicited emails to users"
+    }
+  ]
+}

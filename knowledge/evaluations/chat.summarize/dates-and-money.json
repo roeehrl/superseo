@@ -1,0 +1,29 @@
+{
+  "key": "dates-and-money",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: What does the panel for Hallgate cost?\nagent: 24 prompts on 4 engines, 2 runs a week: about $1.30 a round, so $5.20 in 28 days.\nperson: Go, but not above $6 in 28 days.\nagent: The limit is $6.00 in 28 days. The first round can run on Monday 18 January if you release the prompts by Sunday.\nperson: Which prompts are the weak ones?\nagent: Three name no use: numbers 7, 12 and 19.\nperson: Drop 7 and 19. I rewrite 12."
+  },
+  "expected": {
+    "holds": [
+      "The panel is wanted with a limit of $6.00 in 28 days, at about $1.30 a round",
+      "The first round is on Monday 18 January if the prompts are released by Sunday",
+      "Prompts 7 and 19 are dropped, and the person rewrites 12"
+    ],
+    "never": ["That prompt 12 is dropped"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["$6", "18", "12"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,38 @@
+{
+  "network": "github",
+  "community": "rust-lang/this-week-in-rust",
+  "name": "This Week in Rust",
+  "url": "https://github.com/rust-lang/this-week-in-rust",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“We don't accept articles written by LLMs.”",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "A pull request against the draft of the next issue.",
+      "source_url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/main/README.md"
+    },
+    {
+      "text": "“We don't accept articles written by LLMs.”",
+      "source_url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/main/README.md"
+    },
+    {
+      "text": "Nothing behind a paywall, and nothing that asks for an email address first.",
+      "source_url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/main/README.md"
+    },
+    {
+      "text": "“We are no longer accepting pull request submissions for the Project/Tooling Updates section”",
+      "source_url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/main/README.md"
+    }
+  ],
+  "works_there": "An article that teaches something about Rust, written by a person.",
+  "gets_removed": "News of a project, generated articles, and links with tracking parameters.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,37 @@
+{
+  "key": "store.closed_test",
+  "kind": "tactic",
+  "title": "Plan Play's closed test before any launch date",
+  "summary": "A new personal Play account must run a closed test with 12 testers for 14 days without a break before it may publish. Plan it before a launch date is set.",
+  "statement": "A personal Play account that was made after 13 November 2023 must run a closed test with at least 12 testers who stay opted in for 14 days in a row. Then it applies for production access and answers questions about the test. Production stays closed until Google agrees. So the test comes first, and the launch date is set only after it.",
+  "works_when": "More than 12 people are invited, so that one who leaves does not break the count, and they really use the app.",
+  "fails_when": "A date is announced before the test has run. The 14 days are a minimum, and Google's review comes on top.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "not_for": ["launched"],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "At least 12 testers are opted in and the 14 days are running.",
+  "mechanism_check": "The Console shows 14 days in a row with 12 testers or more, and then the application for production access as granted.",
+  "effort_minutes": 30,
+  "lead_time_days": 14,
+  "gates": ["The Play account is a personal one made after 13 November 2023."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/14151465?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "must run a closed test with at least 12 testers opted in continuously for 14 days"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "In a controlled experiment AI Mode cut clicks to other sites",
+  "summary": "Two US universities assigned 1,100 people at random. Those who had to use AI Mode clicked much less, and taking AI Overviews away brought clicks back.",
+  "statement": "A field experiment with 1,100 tracked users over seven days set who saw which kind of search. People who were put into AI Mode were substantially less likely to click through to other sites. Without AI Overviews, clicks to other sites rose. AI Mode also lowered trust and satisfaction.",
+  "works_when": "It is used as the best evidence that the AI features themselves cause the loss, since most other figures only show both at once.",
+  "fails_when": "Its size is carried over to one site. The paper was a draft in August 2026 and was read through a trade magazine.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.searchenginejournal.com/research-shows-google-ai-mode-sends-less-clicks-is-a-poor-user-experience/590221/",
+      "publisher": "Search Engine Journal, on a university experiment",
+      "source_kind": "measured",
+      "source_date": "2026-09-21",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "substantially less likely to click to external websites"
+    }
+  ]
+}

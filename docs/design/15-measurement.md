@@ -97,8 +97,9 @@ polls.
 - On first connection it takes everything the source still has.
 - A failed run is tried again with growing waits, five times in a day, then with the next
   day's run. `metric_sources.state` goes from ok to late to at risk.
-- "At risk" means a quarter of the source's memory has passed with no good run: 3 days for
-  GitHub, 9 for Apple. It queues a task and sends a `stop` notice
+- "At risk" means a quarter of the source's memory has passed with no good run: 9 days for Apple,
+  and 1 day for GitHub traffic (override from [12-engine-open-source.md](12-engine-open-source.md) §4.2
+  because each missed day loses a day of traffic permanently). It queues a task and sends a `stop` notice
   ([28-running-alone.md](28-running-alone.md) §8.1): collection from that source has stopped, and
   days will be lost.
 - A connection for numbers whose credential or sign-in will lapse on a known day is counted
@@ -121,7 +122,7 @@ polls.
 | Site logs through a CDN's analytics API | Daily | | 31 days at the CDN the research read | Free on its basic plan |
 | Numbers that exist only on a screen | Weekly, and on reading days. Through the browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | | Bing's AI report shows about 3 months | A browser session. A sign-in code is entered by the broker where the account has a code source (D62). A code by SMS, a CAPTCHA, a device approval or a passkey prompt is still a hand-off |
 | Web rank readings | Weekly for each target query. Daily for up to 10 queries, for 14 days around a change | A changed reading is taken again the next day | | About $0.0012 for a first results page at one vendor's standard rate (measurement note §8) |
-| Store rank readings | Weekly for each keyword and country | The same | | About the same for a Google Play results page |
+| Store rank readings | Twice weekly for each keyword and country (matching [11-engine-stores.md](11-engine-stores.md) §4.3) | The same | | About the same for a Google Play results page |
 | AI answer samples | A weekly sampling day for each product: each prompt twice on each engine, at least 6 hours apart, through the consumer interface in the browser. The work of one sampling day is a round ([10-engine-ai-answers.md](10-engine-ai-answers.md) §4.2) | A failed run is tried once more inside the round | | Browser time and one model reading per answer |
 | The outreach mailbox | Push, and a poll every 10 minutes ([14-engine-outreach.md](14-engine-outreach.md) §4.1) | | | Free |
 
@@ -129,8 +130,9 @@ The three sources in bold are why collection starts on the day a connection is m
 any screen shows the number. What was not read in time cannot be bought back.
 
 A paid collection is a `DANGER` operation with `confirm`
-([01-operations-and-mcp.md](01-operations-and-mcp.md) §3). A schedule of paid readings is
-confirmed once, when it is set, and it runs inside the product's budget. A paid collection
+([01-operations-and-mcp.md](01-operations-and-mcp.md) §3). `metric.collect_paid` runs one-shot
+per confirmation (while recurring paid sampling uses `sample.schedule_set`), and it runs inside
+the product's budget. A paid collection
 that would pass the budget is not run. It keeps waiting for a person, however long nobody
 answers: what costs money beyond the budget is never decided by default (**Decided**, D61;
 [28-running-alone.md](28-running-alone.md) §4).
@@ -151,16 +153,13 @@ weekday is counted four times, and it is the comparison the research found for s
 | Provisional | The value's last days can still be revised by its source. It is shown, and marked |
 | A block | A fixed 28 days for one product, counted from the day the product was registered. Blocks do not move. Whatever weekday a block starts on, it holds four weekly sampling rounds |
 | A reading | The Analyst's judgment of one block. It is made 7 days after the block closes, so the sources have settled. Between readings the Analysts read the rolling 28 days to yesterday every day, and an insight from that window says which of its sources are still preliminary. This rolling window is what `Insights` and `Numbers` show (**Proposed**) |
-| Reading again | At the next reading, the block before is read once more. If a value behind an insight moved outside what the insight said, the insight is reopened |
+| Reading again | At the next reading, the block before is read once more. If a value behind an insight moved outside what the insight said, the old insight is marked `superseded` and replaced via `replaces_id` |
 | One change per subject | A page, a listing in one language, or a repository's front page takes one attributed change per block |
 
 The one-change rule, in practice:
 
 - When a change to a subject goes live, an annotation is written. It ends with the block.
-- A second change to the same subject inside that block is not refused. The Planner is told,
-  and by default it defers the task to the next block.
-- If the person wants both, they share a `bundle_id`, and the Analyst judges them together
-  and says so.
+- A second change to the same subject within 28 days is refused by default (per [21-state-machines.md](21-state-machines.md) §19). The Planner defers the task to the next block.
 - Known outside events are annotations too: a search ranking update, a store's change of a
   metric, a holiday week, a launch by the organization itself. The Researcher's scheduled
   runs add the public ones, and a person can add any.
@@ -299,7 +298,7 @@ engine. They are never a step of a funnel, and never evidence for an insight abo
 | `ops.runway_days`, for each product and for the organization | `queue.runway_get`. The worker's job `runway.compute` works it out again after every event that can move it, and once a day. The value at the end of each day is kept as a snapshot | Same day | Whole days until "Runs alone until", if no person does anything. For a product that is the earliest date among its running streams. A stream is one kind of planned outward work of one product in one place, and its date is the earliest of: the end of the standing approval it runs under, the day its planned items run out of approvals, the day its budget runs out, the day a connection or a sign-in it needs will lapse, and a decision that keeps waiting and blocks it. A stream that has already stopped has no date. For the organization it is the latest of its products' dates, and it is always read beside the organization's "First stop", the earliest of them, with what stops and what a person can do now to move it ([28-running-alone.md](28-running-alone.md) §6). Screens say "Runs alone until Mon 1 Feb" and "First stop: Thu 14 Jan", never "runway". A stream whose date is less than 2 days away raises the event `runway.low`, once, and a `stop` notice that names the stream goes out | That nothing can stop sooner: a standing approval that trips, a challenge at a sign-in or a provider's failure cannot be foreseen. That a long figure means the work is good |
 | `ops.released_standing`, by product, kind of standing approval and place | The event `standing.released`: one for each item that left under a standing approval, with the item's own row in `approvals` (`kind = standing`) | Same day | "Went out by itself": a count. "20 since Mon 4 Jan: 4 on Bluesky, 3 on Mastodon, 11 review replies, 2 on X". Every item behind the count is listed in the weekly review and by `standing.release_list` | What the items brought: that is read from each placement's own numbers (§7.6, §9.4). That more is better: the caps set the most there can be |
 | `ops.held_for_person`, by reason | Approval requests made for an item that was inside the scope of an active standing approval and still could not leave by itself ([28-running-alone.md](28-running-alone.md) §2.3) | Same day | "Held for you": a count, by reason: a check, the second reader, or the writer, which is text that a person's coding agent supplied. Read beside what went out: "20 went out, 5 were held: 3 by a check, 2 by the second reader". An item that waits for tomorrow because a cap is full is not held for a person, and is not counted | A fault: a held item is the checks doing their work. A rate, while fewer than 100 items were read (§11.1) |
-| `ops.decided_by_default`, by kind of decision | The event `decision.defaulted`, and `decision.undo` for the ones taken back | Same day | "Decided without you": decisions the platform took after the organization's wait (`default_wait_hours`) because nobody answered, such as a plan item or a revision accepted, or a lesson applied ([28-running-alone.md](28-running-alone.md) §4). Always shown with how many were undone: "4, none undone" | That the person agreed. A decision taken by default is not a person's decision, and is never evidence of what the person wants. Many undone says that the wait is too short or that the recommendations are off, and not which of the two |
+| `ops.decided_by_default`, by kind of decision | The event `decision.defaulted`, and `decision.undone` for the ones taken back | Same day | "Decided without you": decisions the platform took after the organization's wait (`default_wait_hours`) because nobody answered, such as a plan item or a revision accepted, or a lesson applied ([28-running-alone.md](28-running-alone.md) §4). Always shown with how many were undone: "4, none undone" | That the person agreed. A decision taken by default is not a person's decision, and is never evidence of what the person wants. Many undone says that the wait is too short or that the recommendations are off, and not which of the two |
 | `ops.request_wait_hours` | `approvals`: from the time a request was asked to the time a person approved it or sent it back | Same day | The median hours a request waited for a person in the window, always with the count: "median 6 hours, 14 requests". Requests that expired or were withdrawn are counted beside it, not inside it | A change from one window to the next with under 30 requests in either (§11.1). A fault of the person: a long wait for one kind of item is a reason to propose a standing approval for it |
 
 The weekly review reads these five for its week, and Today reads the first
@@ -549,7 +548,7 @@ A revision is a proposed change to one campaign (D10).
 | Discuss | Opens a chat thread with the revision loaded ([05-apps.md](05-apps.md) §5) |
 | No answer | **Decided** (D61): after the organization's wait (`default_wait_hours`, 24 by default) the platform accepts the revision, which is its own recommended option, and the supervisor applies the diff as it does for a person's accept. The revision has `answer_by` from the moment it is proposed. When it is accepted this way it gets `defaulted_at`, the event `decision.defaulted` is written, and the weekly review lists it under "Decided without you" with Undo ([28-running-alone.md](28-running-alone.md) §4). Accepting sends nothing out, which is why it can be undone |
 | Never by default | A revision that discards a whole campaign, which cannot be undone. A revision in discussion, or one whose insight is disputed: a person has answered. A revision that a person or their coding agent proposed (**Proposed**): the default takes the platform's own recommended option (D61), and an agent outside the platform must not be able to change a campaign with nobody's yes. These keep waiting. A revision that still waits when the next 28-day reading is made expires, since its numbers are then a block old ([21-state-machines.md](21-state-machines.md) §19). The new reading may propose it again from fresh ones |
-| Undo | `decision.undo`, for a Member, for as long as it can still be undone. The supervisor takes the diff out of the campaign and the queue again. A task that already went out under it stays out, and the undo names it. The undo is kept as that person's decision against the revision, with their reason, and is evidence for the learning ledger as a rejection is. An acceptance by default is never such evidence: nobody decided it |
+| Undo | `decision.undo`, for a Member, for as long as no task added by the revision has already gone out. The supervisor takes the diff out of the campaign and the queue again; if a task it added already went out, undo is refused (per [21-state-machines.md](21-state-machines.md) §19). The undo is kept as that person's decision against the revision, with their reason, and is evidence for the learning ledger as a rejection is. An acceptance by default is never such evidence: nobody decided it |
 | One at a time | One open revision per subject. A new one replaces the old and says so |
 | A dispute | `insight.dispute` sends an insight back with the person's objection. The Analyst must answer it, and the revision waits |
 
@@ -704,7 +703,7 @@ For the first three products:
 | A collector fails | Retries (§4.1). The value keeps its last day and is marked late. Nothing is filled in or estimated |
 | A source is about to forget days that were not read | "At risk": a `stop` notice ([28-running-alone.md](28-running-alone.md) §8.1) and a `measure.repair` task, while the days can still be read. It nudges until someone acts or answers "Leave it until" |
 | Days were lost | An annotation of the kind `gap`. A window that touches the gap says so, and the Analyst does not compare across it |
-| A source revises a value | A new snapshot supersedes the old. The correction is logged. An insight whose basis moved is reopened at the next reading |
+| A source revises a value | A new snapshot supersedes the old. The correction is logged. An insight whose basis moved is marked `superseded` and replaced via `replaces_id` at the next reading |
 | A source changes what a metric means | An annotation of the kind `source_break`. The series is drawn with a break and is not compared across it |
 | Access is lost | The connection's health turns, the collector stops asking, a task is queued, and a `stop` notice goes to the connection's owner. Where the day of the lapse was known, "Runs alone until" named it beforehand ([28-running-alone.md](28-running-alone.md) §6) |
 | A screen changed its layout | The browser reading fails its checks and stores no value. A wrong number is worse than none. The capture is kept for the repair |
@@ -714,7 +713,7 @@ For the first three products:
 | Numbers are too few | "Too few to tell", with the mechanisms counted. This is a normal reading |
 | The block is not complete on reading day | The reading waits up to 7 more days for the late source, then runs without it and says which metrics are missing |
 | The person does not come to a reading | Each proposed revision was told in a `needs_you` notice, which says when it will be decided without the person ([28-running-alone.md](28-running-alone.md) §8.1). After the organization's wait each revision is accepted by default, marked, and listed under "Decided without you" with Undo. A revision that discards a campaign keeps waiting, and expires at the next 28-day reading (§12.3) |
-| A revision accepted by default was wrong | Undo, in the weekly review or on Revision (`decision.undo`). The diff is taken out again, and what already went out under it is named. It is counted in `ops.decided_by_default` as undone |
+| A revision accepted by default was wrong | Undo, in the weekly review or on Revision (`decision.undo`). The diff is taken out again unless a task it added has already gone out (in which case undo is refused). It is counted in `ops.decided_by_default` as undone |
 | A stream is less than 2 days from its date | The event `runway.low`, once for that stream, and a `stop` notice that names the stream and the one thing to do. Everything that does not depend on that stop goes on |
 | The sampling budget is spent | The round stops and says so. A part of a round is never shown as a whole one. The window then has fewer answers and a wider range, which is shown |
 | A person enters a wrong outcome | It can be corrected. The old entry stays as superseded, with who changed it |

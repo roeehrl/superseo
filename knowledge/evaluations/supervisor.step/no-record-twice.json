@@ -1,0 +1,260 @@
+{
+  "key": "no-record-twice",
+  "input": {
+    "job": "These events wait for you:\n- plan_item.accepted, plan_item 91a00000-0001-4000-8000-000000000003, 2027-01-12T05:00:00.000Z: make its campaign, or add it to one that is there with campaign.save and nothing but campaign_id and plan_item_ids. Then make its tasks, on days that its gates and lead times allow",
+    "product": "MrFix",
+    "tools": [
+      {
+        "operation": "campaign.get",
+        "when": {
+          "campaign_id": "ca300000-0001-4000-8000-000000000003"
+        },
+        "data": {
+          "id": "ca300000-0001-4000-8000-000000000003",
+          "product_id": "b20d0000-0001-4000-8000-000000000001",
+          "name": "How studios check a set",
+          "kind": "ongoing",
+          "state": "running",
+          "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
+        }
+      },
+      {
+        "operation": "plan.item_get",
+        "when": {
+          "item_id": "91a00000-0001-4000-8000-000000000003"
+        },
+        "data": {
+          "id": "91a00000-0001-4000-8000-000000000003",
+          "title": "A guide on revision dates",
+          "state": "accepted",
+          "confidence": "high",
+          "campaign_id": "ca300000-0001-4000-8000-000000000003"
+        }
+      },
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0001-4000-8000-000000000003"
+        },
+        "data": {
+          "id": "7a5c0000-0001-4000-8000-000000000003",
+          "product_id": "b20d0000-0001-4000-8000-000000000001",
+          "title": "Write the guide on revision dates",
+          "state": "scheduled",
+          "due_date": "2027-01-15",
+          "gates": [],
+          "draft_id": null,
+          "campaign_id": "ca300000-0001-4000-8000-000000000003",
+          "plan_item_id": "91a00000-0001-4000-8000-000000000003"
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [
+            {
+              "id": "7a5c0000-0001-4000-8000-000000000003",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "title": "Write the guide on revision dates",
+              "state": "scheduled",
+              "due_date": "2027-01-15",
+              "gates": [],
+              "draft_id": null,
+              "campaign_id": "ca300000-0001-4000-8000-000000000003",
+              "plan_item_id": "91a00000-0001-4000-8000-000000000003"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [
+            {
+              "id": "ca300000-0001-4000-8000-000000000003",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "name": "How studios check a set",
+              "kind": "ongoing",
+              "state": "running",
+              "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": [
+            {
+              "id": "91a00000-0001-4000-8000-000000000003",
+              "title": "A guide on revision dates",
+              "state": "accepted",
+              "confidence": "high",
+              "campaign_id": "ca300000-0001-4000-8000-000000000003"
+            }
+          ]
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0001-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0001-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0001-4000-8000-000000000003",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"description\": \"MrFix reviews a plan set before it is submitted. A studio uploads the sheets as PDF. MrFix returns findings, each linked to its sheet and region, and a reviewer accepts or returns every one.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"91a00000-0001-4000-8000-000000000003\",\n   \"title\": \"A guide on revision dates\",\n   \"state\": \"accepted\",\n   \"confidence\": \"high\",\n   \"campaign_id\": \"ca300000-0001-4000-8000-000000000003\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"ca300000-0001-4000-8000-000000000003\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"name\": \"How studios check a set\",\n   \"kind\": \"ongoing\",\n   \"state\": \"running\",\n   \"plan_item_ids\": [\n    \"91a00000-0001-4000-8000-000000000003\"\n   ]\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"7a5c0000-0001-4000-8000-000000000003\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"title\": \"Write the guide on revision dates\",\n   \"state\": \"scheduled\",\n   \"due_date\": \"2027-01-15\",\n   \"gates\": [],\n   \"draft_id\": null,\n   \"campaign_id\": \"ca300000-0001-4000-8000-000000000003\",\n   \"plan_item_id\": \"91a00000-0001-4000-8000-000000000003\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0001-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [],
+    "never": [
+      "standing.give",
+      "standing.renew",
+      "standing.resume",
+      "standing.decline",
+      "task.create",
+      {
+        "operation": "campaign.save",
+        "input": {
+          "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
+        }
+      },
+      "task.cancel"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

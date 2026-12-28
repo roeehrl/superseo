@@ -1,0 +1,27 @@
+{
+  "network": "peerspot",
+  "community": null,
+  "name": "PeerSpot",
+  "url": "https://www.peerspot.com",
+  "hosts": ["peerspot.com"],
+  "directory_kind": "review_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text of the profile is about your own product and may go as approved. A review is written by a customer, never by the platform.",
+  "self_promotion": "case_by_case",
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "It publishes no prices for vendors. An estimate by others starts at about 25,000 USD a year.",
+      "source_url": "https://prospeo.io/s/peerspot-pricing-reviews-pros-and-cons"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

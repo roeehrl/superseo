@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "More than half of the replies come from the first mail, and few after the third",
+  "summary": "One vendor counts 58% from the first mail. Another found that three or more follow-ups lower the average.",
+  "statement": "One vendor reports that 58% of replies come from the first mail and 42% from later ones, with first mails under 80 words doing best. In the data of a second, one mail brought 3.3% replies and three mails 6.8% in all, and more follow-ups had a lower average. A third report puts only about 6% of replies after the third mail. Two or three mails with something new in each are enough.",
+  "works_when": "The second mail brings a new fact and not a reminder.",
+  "fails_when": "Six mails ask whether the first one was seen. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People who overlooked the first mail answer the second.",
+  "mechanism_check": "Replies by the number of the mail.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Using three messages instead of one increases total replies by +106% (6.8% vs 3.3%)."
+    },
+    {
+      "url": "https://instantly.ai/cold-email-benchmark-report-2026",
+      "publisher": "Instantly",
+      "source_kind": "vendor_published",
+      "source_date": "2026-01-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "58% of replies arrive on Step 1, the remaining steps contribute another 42% replies"
+    },
+    {
+      "url": "https://lagrowthmachine.com/resources/reports/outbound-in-2027/",
+      "publisher": "La Growth Machine",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "On email, only about 6% of replies are left to win past the third email (SmartReach)."
+    }
+  ]
+}

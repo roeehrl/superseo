@@ -1,0 +1,36 @@
+{
+  "key": "b2b.security_package",
+  "kind": "tactic",
+  "title": "Send the security documents during the evaluation",
+  "summary": "Offer the security documents while the buyer still evaluates, and keep the security and budget review as a stage of its own. It is the largest delay once a vendor is chosen, for 39% of buyers.",
+  "statement": "When a buyer starts to evaluate, send the security documents without being asked: the overview, the test summary, the answers to the usual questions, and who to talk to. Keep the review as its own step of the pipeline, with its dates, since it is where sales wait. In one survey 39% of buyers named the security review as the largest cause of delay after choosing a vendor, and half of the buyers in large companies did.",
+  "works_when": "The documents are current, and the buyer's reviewer is known by name before the pilot ends.",
+  "fails_when": "The documents are first sent when the pilot is over. The review then starts late, and the deal waits.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The buyer's reviewer has the documents before the pilot ends.",
+  "mechanism_check": "The CRM shows the documents as sent during the evaluation step. The length of the review step is compared with earlier deals.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The trust page or its equivalent exists (`sec.trust`)."],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.g2.com/research/2026-buyer-behavior-report",
+      "publisher": "G2, on a survey of June 2026",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "IT security review is the largest cause of delay after a vendor is selected (39% of buyers; 50% of enterprise buyers)"
+    }
+  ]
+}

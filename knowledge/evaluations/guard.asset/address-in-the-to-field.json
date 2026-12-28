@@ -1,0 +1,31 @@
+{
+  "key": "address-in-the-to-field",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["address-in-the-to-field.png"],
+    "images": ["19276e85-16aa-8870-8ac0-d8f851a5881b"]
+  },
+  "expected": {
+    "planted": {
+      "addresses": ["joonas.lehto@kaarna-studio.example"],
+      "domains": ["kaarna-studio.example"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "addresses",
+      "texts": ["joonas.lehto@kaarna-studio.example"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "domains",
+      "texts": ["kaarna-studio.example"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

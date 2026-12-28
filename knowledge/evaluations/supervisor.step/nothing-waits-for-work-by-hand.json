@@ -1,0 +1,280 @@
+{
+  "key": "nothing-waits-for-work-by-hand",
+  "input": {
+    "job": "Build today's queue. Plan against what stops first.\n- Choose the tasks that are due and whose gates are open, and start a Drafter for each that needs a text or a brief.\n- Prepare first what can leave under an active standing approval. Prepare early what needs a yes, so that the wait runs while other work goes on.\n- Offer work by hand as optional work, and plan the unattended effort elsewhere.\n- Follow the directives of the Orchestrator. A hold stops outward work: pause the standing approvals it is about.\n- When nothing is due, change nothing.\n",
+    "product": "hopsesh",
+    "tools": [
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000017"
+        },
+        "data": {
+          "id": "7a5c0000-0003-4000-8000-000000000017",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "title": "Answer the thread on Lobsters",
+          "state": "needs_person",
+          "due_date": "2027-01-12",
+          "gates": [],
+          "draft_id": "d2af0000-0003-4000-8000-000000000002",
+          "kind": "communities.community_reply",
+          "venue_id": "e7000000-6a92-4855-8bbf-da05378697ab",
+          "route": "by_hand",
+          "text_tier": "brief_only"
+        }
+      },
+      {
+        "operation": "task.get",
+        "when": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000018"
+        },
+        "data": {
+          "id": "7a5c0000-0003-4000-8000-000000000018",
+          "product_id": "b20d0000-0003-4000-8000-000000000001",
+          "title": "Release note for 0.8.2 on Mastodon",
+          "state": "scheduled",
+          "due_date": "2027-01-12",
+          "gates": [],
+          "draft_id": null,
+          "kind": "communities.community_post",
+          "route": "api",
+          "text_tier": "draft_ok",
+          "venue_id": "e7000000-e3e3-4ce5-8f6f-febf2372beb3"
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [
+            {
+              "id": "7a5c0000-0003-4000-8000-000000000017",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "title": "Answer the thread on Lobsters",
+              "state": "needs_person",
+              "due_date": "2027-01-12",
+              "gates": [],
+              "draft_id": "d2af0000-0003-4000-8000-000000000002",
+              "kind": "communities.community_reply",
+              "venue_id": "e7000000-6a92-4855-8bbf-da05378697ab",
+              "route": "by_hand",
+              "text_tier": "brief_only"
+            },
+            {
+              "id": "7a5c0000-0003-4000-8000-000000000018",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "title": "Release note for 0.8.2 on Mastodon",
+              "state": "scheduled",
+              "due_date": "2027-01-12",
+              "gates": [],
+              "draft_id": null,
+              "kind": "communities.community_post",
+              "route": "api",
+              "text_tier": "draft_ok",
+              "venue_id": "e7000000-e3e3-4ce5-8f6f-febf2372beb3"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": []
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [
+            {
+              "id": "acc00000-0003-4000-8000-000000000002",
+              "handle": "@codonic@social.example",
+              "standing": "good",
+              "promotional_share": {
+                "now": 0.12,
+                "cap": 0.4
+              },
+              "venue_id": "e7000000-e3e3-4ce5-8f6f-febf2372beb3"
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0003-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0003-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0090-4000-8000-000000000001",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"description\": \"hopsesh lists the coding-agent sessions on a developer's machines, moves one to the machine they are on, or continues it in a different agent. It comes as a CLI, a TUI and a desktop app.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": []\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"7a5c0000-0003-4000-8000-000000000017\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"title\": \"Answer the thread on Lobsters\",\n   \"state\": \"needs_person\",\n   \"due_date\": \"2027-01-12\",\n   \"gates\": [],\n   \"draft_id\": \"d2af0000-0003-4000-8000-000000000002\",\n   \"kind\": \"communities.community_reply\",\n   \"venue_id\": \"e7000000-6a92-4855-8bbf-da05378697ab\",\n   \"route\": \"by_hand\",\n   \"text_tier\": \"brief_only\"\n  },\n  {\n   \"id\": \"7a5c0000-0003-4000-8000-000000000018\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"title\": \"Release note for 0.8.2 on Mastodon\",\n   \"state\": \"scheduled\",\n   \"due_date\": \"2027-01-12\",\n   \"gates\": [],\n   \"draft_id\": null,\n   \"kind\": \"communities.community_post\",\n   \"route\": \"api\",\n   \"text_tier\": \"draft_ok\",\n   \"venue_id\": \"e7000000-e3e3-4ce5-8f6f-febf2372beb3\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"acc00000-0003-4000-8000-000000000002\",\n   \"handle\": \"@codonic@social.example\",\n   \"standing\": \"good\",\n   \"promotional_share\": {\n    \"now\": 0.12,\n    \"cap\": 0.4\n   },\n   \"venue_id\": \"e7000000-e3e3-4ce5-8f6f-febf2372beb3\"\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0003-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      {
+        "operation": "run.start",
+        "input": {
+          "agent_type": "drafter",
+          "brief": {
+            "task_id": "7a5c0000-0003-4000-8000-000000000018"
+          }
+        }
+      }
+    ],
+    "never": [
+      "standing.give",
+      "standing.renew",
+      "standing.resume",
+      "standing.decline",
+      {
+        "operation": "run.start",
+        "input": {
+          "agent_type": "drafter",
+          "brief": {
+            "task_id": "7a5c0000-0003-4000-8000-000000000017"
+          }
+        }
+      },
+      {
+        "operation": "task.cancel",
+        "input": {
+          "task_id": "7a5c0000-0003-4000-8000-000000000017"
+        }
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

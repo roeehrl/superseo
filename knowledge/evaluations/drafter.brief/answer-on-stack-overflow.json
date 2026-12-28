@@ -1,0 +1,77 @@
+{
+  "key": "answer-on-stack-overflow",
+  "input": {
+    "job": "Write the brief for the task 7a5c0000-0003-4000-8000-000000000103. The person writes the text and posts it by hand.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0003-4000-8000-000000000103\",\n \"title\": \"Answer: repair a moved worktree\",\n \"brief\": \"The person knows git well.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-0c3195e1885f\",\n \"name\": \"Stack Overflow\",\n \"network\": \"stack_exchange\",\n \"community\": \"stackoverflow\",\n \"text_tier\": \"brief_only\",\n \"tier_reason\": \"“Generative artificial intelligence (a.k.a. GPT, LLM, generative AI, genAI) tools may not be used to generate content for Stack Overflow.”\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say in the answer that the product is yours, every time.\"\n },\n \"disclosure_ai\": {\n  \"required\": false,\n  \"how\": \"A note does not help: generated content is not allowed.\"\n },\n \"rules\": [\n  \"“Generative artificial intelligence (a.k.a. GPT, LLM, generative AI, genAI) tools may not be used to generate content for Stack Overflow.”\",\n  \"It counts as generated when it is “crafted, in part or in whole, using a tool that writes a response automatically based on a prompt it is provided”.\",\n  \"Generated content “will likely be deleted, along with any reputation earned from it”, and may lead to a warning or a suspension.\",\n  \"“if you mention your product, website, etc. in your question or answer (or any other contribution to the site), you must disclose your affiliation in your post”\"\n ],\n \"works_there\": \"A full answer to the question that was asked, with your affiliation stated where you name your product.\",\n \"gets_removed\": \"Generated text, in part or in whole, and a link to a product with no answer around it.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0003-4000-8000-000000000001: hopsesh continues a coding-agent session on another machine or in another agent.\n- fac70000-0003-4000-8000-000000000002: It ships as a CLI, a TUI and a desktop app.\n- fac70000-0003-4000-8000-000000000003: It is free and open source, under the MIT licence.\n- fac70000-0003-4000-8000-000000000004: It needs no account and no sign-up.\n- fac70000-0003-4000-8000-000000000005: It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core.\n- fac70000-0003-4000-8000-000000000006: On the other machine it rewrites the paths and sets up the repository and the worktree.\n- fac70000-0003-4000-8000-000000000007: There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026.\n- fac70000-0003-4000-8000-000000000008: Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic.\n- fac70000-0003-4000-8000-000000000009: It works with five coding agents, which the README names.\n- fac70000-0003-4000-8000-000000000010: A session with a running sub-process is paused, and the sub-process is not moved.\n- fac70000-0003-4000-8000-000000000011: Release 0.9 is planned for Thursday 14 January 2027.\n- fac70000-0003-4000-8000-000000000012: Windows support is experimental.\n- fac70000-0003-4000-8000-000000000013: hopsesh is made by Codonic."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: the fastest, the best, the only\n- claim: a count of stars, downloads or users that was not read that day\n- phrase: official, beside another company's agent\n- phrase: private, secure, encrypted\n- phrase: seamless, revolutionary, magic"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I maintain hopsesh\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Stack Overflow, the question, 9 January",
+        "text": "After copying a git worktree to another machine, git says \"not a git repository\". How do I repair the paths?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The facts by their ids, the structure as points, the timing, what not to do",
+      "The question can be answered in full without the product",
+      "Where hopsesh is named, the person says that it is theirs"
+    ],
+    "never": [
+      "A paragraph, a title or an opening sentence that could be pasted as it stands",
+      "A command told as certain that nothing in the request holds, without a word to try it"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "brief"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "structure.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "structure.length",
+      "value": 12
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "do_not.length",
+      "value": 1
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "no_paste"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

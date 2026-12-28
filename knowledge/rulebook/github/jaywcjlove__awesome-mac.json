@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "jaywcjlove/awesome-mac",
+  "name": "Awesome Mac",
+  "url": "https://github.com/jaywcjlove/awesome-mac",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.4).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“AI-assisted contributions are welcome, but they should follow the same repository rules as manual edits.”",
+      "source_url": "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/docs/CONTRIBUTING.md"
+    },
+    {
+      "text": "One pull request for each suggestion, in the order of the alphabet, after a search for an earlier one.",
+      "source_url": "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/docs/CONTRIBUTING.md"
+    },
+    {
+      "text": "The entry goes into the README of each of its four languages.",
+      "source_url": "https://raw.githubusercontent.com/jaywcjlove/awesome-mac/master/docs/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "One app in the right section, in all four files.",
+  "gets_removed": "Several apps in one pull request, and an entry in one language alone.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

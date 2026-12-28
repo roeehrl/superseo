@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play lets an app have 50 listings, one per keyword, country or link",
+  "summary": "A custom listing can answer a search keyword, a country, a lapsed user or a link of its own. Only listings with enough impressions show their numbers.",
+  "statement": "Up to 50 custom store listings are allowed. Each one is shown by country, search keyword, user state, ad traffic or an address with its own `listing` value, and has its own name, texts and graphics. They are not translated by Play. Numbers show only for listings that reach a minimum of impressions, which Google does not name. They are made in the Console, since the API has no resource for them.",
+  "works_when": "Each listing serves one use or one outside channel with real traffic.",
+  "fails_when": "Many thin listings are made at once, and none reaches the minimum.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A visitor who came for one use sees a page about it.",
+  "mechanism_check": "The Console shows numbers for the listing, and its click-through rate is compared with the default one.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9867158?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "For store listing data to appear in a store listing performance report breakdown, it must receive a sufficient minimum number of user impressions."
+    }
+  ]
+}

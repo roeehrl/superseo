@@ -90,12 +90,13 @@ moving the data.
 | `api` | The main routes, `/mcp`, the event stream, OAuth for agents, the endpoint runners and the broker dial | 640 MB |
 | `admin-api` | The admin routes and the admin `/mcp`. The same image, started with the admin route table | 256 MB |
 | `worker` | Agent runs, collectors, mail sending and reading, the notifier, the sweep of stored timers, the "runs alone" job, exports, the event dispatcher | 1.25 GB |
-| `broker` | Cloud browser sessions: open-web reading, and signed-in sessions of accounts that have a cloud profile (D58). At most 2 sessions at once, signed-in and open-web together. It has a volume of its own, `profiles`, for the encrypted cloud profiles | 2 GB |
+| `broker` | Cloud browser sessions: open-web reading, and signed-in sessions of accounts that have a cloud profile (D58). At most 2 sessions at once, signed-in and open-web together. It has a volume of its own, `profiles`, for the encrypted cloud profiles | 3.2 GB (`3200m`, incl. tmpfs) |
 | `postgres` | PostgreSQL with pgvector | 1.5 GB |
 | `redis` | Valkey. Limits, short caches, event fan-out. Nothing lives only there, so it keeps no file | 192 MB |
+| `searxng` | Self-hosted web search on the isolated `search` network | 256 MB |
 | `metrics`, `grafana` | The metrics store with its alert rules, and the dashboards | 512 MB together |
 
-The limits add up to about 6.5 GB, which leaves 1.5 GB for the system and the file cache.
+The limits add up to 8,000 MB (about 7.8 GiB, including `broker` tmpfs at `3200m` and `searxng` on the isolated `search` network). Note that `edge` is non-internal so `api`, `admin-api`, and `grafana` can reach outbound endpoints as well as the reverse proxy.
 
 Run once and exit, from the same image as `api`: `migrate`, `backup`, `ops`.
 
@@ -126,8 +127,8 @@ Run once and exit, from the same image as `api`: `migrate`, `backup`, `ops`.
   | `standing.expire` | Raises `standing.ending_soon` 3 days before a standing approval's `ends_at`, and ends it on that date | By the sweep |
   | `runway.compute` | Works out "runs alone until" for each stream, for each product and for the organization, and raises `runway.low` once for a stream whose date is less than 2 days away | After any event that can move the date, and once a day ([21](21-state-machines.md) §28) |
 
-  The second reader (`reviewer.second`) is a model call inside an agent run, on the other
-  provider than the one that wrote the text. So a standing release needs both providers up.
+  The second reader (`reviewer.second`) runs as a standalone worker job (`release.second_reader`),
+  not inside an agent run, on the other provider than the one that wrote the text. So a standing release needs both providers up.
   With one of them down the second reader cannot run, and no item leaves on one provider's
   word: the item waits as "no model" and is tried again, like any task with no other pair
   (§13). This last rule is **Proposed** here.
@@ -208,13 +209,13 @@ Rules for every container:
   check. If it has none, `caddy` issues them from its own authority, and that authority is
   installed on the owner's machines. Which of the two depends on where the DNS is managed,
   which 00 §6 lists as a thing to check.
-- **Mail the platform sends to its own users** goes through a mail-sending service, with its
+- **Mail the platform sends to its own users** goes through Brevo, with its
   DNS records on `superseo.codonic.dev`. That is a sign-in link, and every email of the
   notifier: a `stop` notice, a `needs_you` notice, the digest and the weekly review's email
-  ([28-running-alone.md](28-running-alone.md) §8.3). No service is named yet. It is chosen
-  when phase 0 is built. It has nothing to do with the outreach mailbox.
+  ([28-running-alone.md](28-running-alone.md) §8.3). It has nothing to do with the outreach mailbox.
 - **What the mail service must give** (Proposed): sending through an API with a key, the three
-  mail authentication records for the sending name, and a signed report back for each message:
+  mail authentication records for the sending name, and a webhook report back for each message
+  (authenticated with a static Bearer token in constant time, matching Brevo transactional webhooks):
   accepted, delivered, bounced, or marked as spam. The report arrives at
   `api.superseo.codonic.dev` and is written on the message's row of `notification_deliveries`.
   A hard bounce marks that person's address as failing: the notifier stops mailing it, says so
@@ -246,10 +247,15 @@ refuses to start when one is missing or unknown.
 | `WORKER_JOBS`, `BROKER_MAX_SESSIONS` | 6 and 2 to start |
 | `MCP`, `OUTBOUND`, `AGENTS` | `on` or `off`. The hard form of three kill switches (§12) |
 | `LOG_LEVEL` | `info` |
+| `DEPLOYMENT` | Environment name (`production`, `staging`, `local`) |
+| `HEARTBEAT_URL_FILE` | Healthchecks.io heartbeat URL file |
+| `BROKER_IDENTITY_KEY_FILE`, `BROKER_SEALING_KEY_FILE`, `BROKER_PASS_KEYS` | Broker identity, sealing, and pass verification keys |
+| `WEB_SEARCH_ORIGIN`, `BROKER_PUBLIC_KEYS`, `BROKER_FILES_HOST`, `OTEL_*`, `METRICS_BIND`, `TRIALS_*`, `CANCEL_URL` | Optional/accepted vars for search, telemetry, metrics, trials, and cancel links |
 
-**Secrets** are files in `/etc/superseo/secrets/`, readable by root only, handed to a
-container as a Compose secret. Their source is the owner's password manager, with one copy
-kept offline. None is in the repository or in an image.
+**Secrets** are files in `/etc/superseo/secrets/` (directory mode `0700`, files mode `0444` so
+non-root container UID `10001` can read bind-mounted Compose secrets), handed to a container
+as a Compose secret. Their source is the owner's password manager, with one copy kept offline.
+None is in the repository or in an image.
 
 **Not configuration.** A model provider's key, and the platform's own credentials at Google,
 GitHub, X and the others, are entered through the admin API, write-only, and stored encrypted
@@ -309,7 +315,7 @@ What a deploy interrupts, and what the platform does about it:
 | The API, for a few seconds | An open page reconnects its stream from its cursor and misses nothing (01 §8). A held `superseo_wait` fails, and the agent calls it again |
 | A run in the worker | The worker stops taking jobs and gives the current step 60 seconds. An unfinished job returns to the queue. The run goes on from its last stored step. A model call that was cut is made again, and its cost shows twice |
 | A write that was half done | Every write from a run carries a key built from the run and the step, so the repeated step writes once ([22-agent-specs.md](22-agent-specs.md) §1.4) |
-| A send in progress | The sender marks an item `sending` before it calls the provider and `sent` after, with the provider's own id. An item found as `sending` after a restart is looked up at the provider first: for mail, by the message id the platform set. It is never sent again blindly. Where a provider cannot be asked, the item is marked "unknown" and the person is asked to look |
+| A send in progress | The sender marks an item `sending` before it calls the provider and `sent` after, with the provider's own id. An item found as `sending` after a restart is looked up at the provider first: for mail, by recipient, subject, text, thread id, and timestamp (because Gmail overwrites `Message-ID`). It is never sent again blindly. Where a provider cannot be asked, the item is marked "unknown" and the person is asked to look |
 | A browser session | It is given 5 minutes to finish. Then it is closed by the broker's rule, with the write-back, and its task is queued again |
 | A notice, a nudge or a timer | A `notify.send` job that was cut is run again and sends once, by its key. A nudge, a default or the end of a standing approval that fell due during the deploy is acted on by the first sweep after it, because each is a stored time and not a timer in a process. An item released under a standing approval follows the row "A send in progress" |
 
@@ -435,7 +441,7 @@ from outside it:
 | A source that forgets, such as GitHub traffic | Not collected for 2 days | Not collected for 5 days, since it is lost at 14 |
 | A provider's quota or paid credit | Over 80% used | |
 | R2 errors | Over 1% for 10 minutes | |
-| Security events ([24-security.md](24-security.md) §13) | A refresh token used twice. A burst of failed sign-ins. A runner seen from a new address | An approval whose hash did not match. A refusal by a database policy. An admin name answering from the internet. Something shaped like a secret in a log |
+| Security events ([24-security.md](24-security.md) §13) | `refresh_token_reuse`, `failed_sign_ins`, `runner_new_address`, `runner_pass_refused`, `possible_injection`, `runner_two_connections`, `runner_key_changed`, `runner_release_refused` | `approval_hash_mismatch`, `standing_release_invalid`, `policy_refusal`, `admin_name_public`, `secret_in_log` |
 
 The owner, as the organization's user, also gets the product's own notices for some of
 these: a mailbox paused itself, a connection lost health, a hand-off waits, a standing
@@ -542,7 +548,7 @@ change there changes every figure below.
 | **Model calls, the platform** | $25 | $70 | $100 | Two full passes of the evaluation suites a month, by batch where offered, a nightly small pass, one shadow run, the weekly research for three product types |
 | **Paid reads** | | | | |
 | X | $10 | $32 | $60 | $0.005 for each post read, so 6,000 posts are $30. $0.20 for each post with a link (research report) |
-| Web search | $5 | $10 | $20 | 2,000 searches at about $5 a thousand. The provider is not chosen |
+| Web search (self-hosted SearXNG) | $0 | $0 | $0 | Self-hosted container on the isolated `search` network |
 | A keyword alert service for Reddit and similar | $0 | $20 | $30 | Free, or one paid service at $20 to $30 (research report) |
 | Signed-in plans at the AI engines that are sampled | $0 | $0 | $80 | Sampling without a plan where the engine allows it. Up to four plans at about $20 if not |
 | Google, Apple, GitHub, the Chrome Web Store, Bluesky, Mastodon, YouTube, package managers | $0 | $0 | $0 | Free at this volume |
@@ -583,7 +589,7 @@ Rules for all of them:
   check, so one that was released a moment before a pause still stops at the sender.
 - Work that a switch stops waits. It is not dropped. An approval that expires while it waits
   needs a new one.
-- Turning a switch off needs `confirm`. Every change is an audit row and an event, and the
+- Turning a kill switch off needs `confirm` (reversible pause/end operations like `standing.pause`, `standing.end`, `outreach.sequence_pause`, and `mcp.login_end` are `WRITE` with `release: none` per chapters 20 and 28). Every change is an audit row and an event, and the
   state of each switch is shown on AdminOperations and on Control.
 - A switch does not turn itself back on. After a restore, sending stays off until the
   reconciling job has run (§8).
@@ -709,6 +715,9 @@ when it is over.
 | A migration fails | The deploy stops before the new API starts, so the old release is still serving. Fix the migration in a new file. If a destructive one half ran, restore the backup the deploy took |
 | The broker could not enter a sign-in code | The session becomes a hand-off, as every code was before D62. If it repeats for one account, set its code source to `none` with `account.code_source_set` and look at the site: a new kind of challenge at sign-in also pauses the standing approvals of that account (`account_warning`) |
 | Decisions were taken by default that should not have been | `decision.list` shows what was taken and what will be, and `decision.undo` undoes one while it can still be undone. An admin can lengthen the wait with `settings.default_wait_set`, up to 168 hours |
+
+Additional operational runbooks live under `infra/runbooks/`: `web-search-blocked.md`, `payments.md`, and `changing-domains.md`.
+(`superseo_backup` carries `login replication` for WAL/base backups; base-make uses `--from-stdin` piping by default unless `pg_hba.conf` enables direct replication.)
 
 ## 14. What changes when a second organization joins
 

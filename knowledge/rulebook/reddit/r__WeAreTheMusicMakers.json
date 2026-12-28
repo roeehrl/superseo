@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/WeAreTheMusicMakers",
+  "name": "r/WeAreTheMusicMakers",
+  "url": "https://www.reddit.com/r/WeAreTheMusicMakers/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a copy: promotion is kept to the weekly Promotion thread, and requests for feedback to the weekly Feedback thread.",
+      "source_url": "https://reddit.sudovanilla.org/r/WeAreTheMusicMakers"
+    }
+  ],
+  "works_there": "The weekly thread for it.",
+  "gets_removed": "Promotion outside the weekly thread.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

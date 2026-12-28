@@ -1,0 +1,45 @@
+{
+  "key": "ext.links",
+  "kind": "tactic",
+  "title": "Tag every link to the store listing",
+  "summary": "Put a source, a medium and a campaign on every link to the listing. The store passes them on and its interface returns installs by them.",
+  "statement": "Each link to the listing carries `utm_source`, `utm_medium` and `utm_campaign`, minted with the placement. The store forwards these values to its Analytics property, and its interface breaks installs and page views down by the same values. So an install can be tied to the place that caused it, which few stores allow.",
+  "works_when": "The names follow one pattern, and no link to the listing goes out without them.",
+  "fails_when": "A bare link is shared in a thread. Its installs fall in with everyone who searched the store.",
+  "surface": "measure",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Installs are counted under the campaign of the link.",
+  "mechanism_check": "The store's interface shows page views or installs for the campaign within 14 days of the placement going live.",
+  "effort_minutes": 0,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/queryMetrics",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The API's `utm-*` and `install-source` dimensions give the same campaign breakdown programmatically."
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/google-analytics",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "`utm_source`, `utm_medium`, `utm_campaign` on a listing URL are forwarded to GA4"
+    }
+  ]
+}

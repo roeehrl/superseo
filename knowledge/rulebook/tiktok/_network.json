@@ -1,0 +1,29 @@
+{
+  "network": "tiktok",
+  "community": null,
+  "name": "TikTok",
+  "url": "https://www.tiktok.com",
+  "hosts": ["tiktok.com"],
+  "listen_route": "none",
+  "post_route": "none",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Nothing is planned here in this release (13 section 5.4), so no text goes out and the tier decides nothing.",
+  "self_promotion": null,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "An application that TikTok has not audited can post for the account's own eyes alone.",
+      "source_url": "https://developers.tiktok.com/doc/content-sharing-guidelines"
+    },
+    {
+      "text": "No promotional text, links, logos or watermarks may be added to what an application shares.",
+      "source_url": "https://developers.tiktok.com/doc/content-sharing-guidelines"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

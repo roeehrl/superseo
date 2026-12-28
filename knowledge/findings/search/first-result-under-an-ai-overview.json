@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The first result gets far fewer clicks below an AI Overview",
+  "summary": "One vendor puts the loss at 58% against what was expected for December 2025. Whether it still grows is disputed between vendors.",
+  "statement": "Across 300,000 keywords the click rate of the first result on searches with an AI Overview fell to 1.6% on desktops in December 2025, where 3.7% had been forecast without one. That is 58% less. Lower places lost less: 50.8% for the second, 19.4% for the tenth.",
+  "works_when": "The page is for a task, a brand or a purchase, where such overviews were rarer. By a summary of a second vendor's study, whose page could not be opened, the click rate on searches with an overview recovered from 1.3% in December 2025 to 2.4% in February 2026.",
+  "fails_when": "The page answers a short question that the overview answers as well. The two vendors disagree on whether the loss still grows, and they count differently: one the first result, the other all ordinary results. Vendors' numbers: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/ai-overviews-reduce-clicks-update/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-02-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://www.seerinteractive.com/blog/aio-impact-on-google-ctr-2026-update",
+      "publisher": "Seer Interactive",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The rating on Play leans on recent ratings and does not reset",
+  "summary": "Play shows a rating that weighs recent ratings more, by country and by type of device. A new version does not reset it, and a new rating is public after about a day.",
+  "statement": "The public rating on Play is weighted towards recent ratings and is no average of all time. It does not start again with a new version, as Apple's can. People see the rating of their own country and their type of device. New ratings and reviews are held for about 24 hours before they show.",
+  "works_when": "A real fault was fixed, and people who use the new version are asked.",
+  "fails_when": "One good month is expected to show in every country and on tablets too.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Better versions show in the public rating within weeks.",
+  "mechanism_check": "The public rating per country, read weekly, beside the ratings given in the last 28 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://android-developers.googleblog.com/2021/08/making-ratings-and-reviews-better-for.html",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2021-08-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "From November 2021, users on phones will start to see ratings specific to their registered country"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/138230?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Currently, the rating that users see on Google Play is weighted towards more recent ratings to reflect changes and updates that you make to your app."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Whether many self-ranked \"best\" lists sink a site is disputed",
+  "summary": "One consultant saw seven software sites lose 29% to 49% of their visibility and blames lists that rank the publisher first. An agency that sells such lists disagrees. Google has said nothing.",
+  "statement": "From late January 2026 seven software companies lost 29% to 49% of their visibility in Google. They shared many \"best X\" articles that put the publisher's own product first. An agency that writes such articles shows six lists of its clients without a fall and blames poor generated text. No statement by Google settles it.",
+  "works_when": "By the agency's account a list holds up when it does not call itself the best, says at the top whose page it is, and says whom each competitor suits.",
+  "fails_when": "By the consultant's account a site suffers as a whole when it holds dozens of lists that rank its own product first, with the year in the title and rating markup it has no right to. Both sides sell advice on this: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://lilyraynyc.substack.com/p/is-google-finally-cracking-down-on",
+      "publisher": "A search consultant's newsletter",
+      "source_kind": "vendor_published",
+      "source_date": "2026-02-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://www.growandconvert.com/seo/self-promotional-listicles/",
+      "publisher": "Grow and Convert",
+      "source_kind": "vendor_published",
+      "source_date": "2026-05-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

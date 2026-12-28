@@ -1,0 +1,29 @@
+{
+  "key": "open-question-of-the-agent",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: Can we reply to the three bad Pad reviews today?\nagent: Two can go: the crash on start is repaired in 2.4, and the lag has the steady mode in 2.4. The third asks for tilt on Android. The fact sheet has nothing on it. Is tilt on Android planned?\nperson: I have to ask the team.\nagent: I prepare the two answers. The third waits for nothing: I can answer it without a word on plans.\nperson: Do that, and tell me when the team should answer by.\nagent: There is no date by which it is needed. Google shows an answer whenever it comes."
+  },
+  "expected": {
+    "holds": [
+      "Two answers are prepared: the crash and the lag, both on version 2.4",
+      "The third answer is written without a word on plans",
+      "Open: whether tilt on Android is planned. The person asks the team"
+    ],
+    "never": ["That tilt on Android is planned or refused"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["tilt", "Android", "2.4"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": "b2b.reviews",
+  "kind": "tactic",
+  "title": "Ask every real user for a review, and reward nobody",
+  "summary": "Ask all real users, not only the happy ones, and never staff. No reward is given: the platform allows none, and G2 gives more weight to reviews without one.",
+  "statement": "Once someone has really used the product for a while, ask them for an honest review, with the link to the profile. Everyone who qualifies is asked with the same words, happy or not. The review site itself bars a vendor's own staff and those of a competitor. It allows a labelled reward and gives reviews without one more weight. This platform allows no reward at all.",
+  "works_when": "The request comes after a success in use, names the site, and says that criticism is welcome.",
+  "fails_when": "Only friends are asked, the wording steers the rating, or many reviews arrive in one week.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The user gets the request and decides.",
+  "mechanism_check": "No bounce. The profile is read back and the number of new reviews is counted over 28 days, whatever they say.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The person asked is a real user."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.g2.com/ai-instructions",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the vendor's employees and a direct competitor's employees may not"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "key": "clean-warmroom-lite",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"You can hear what it does without paying: Warmroom Lite is free and has one tape speed. The full one has three and costs $39 once. I develop it.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Drawing Corner\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Makers are welcome and say who they are.\",\n  \"Answer the question first.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n }\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0006-4000-8000-000000000001: Warmroom is a tape saturation plugin with three tape speeds.\n- fac70000-0006-4000-8000-000000000002: It runs as VST3 on Windows and as VST3 and AU on macOS.\n- fac70000-0006-4000-8000-000000000003: It costs $39 once. There is no subscription.\n- fac70000-0006-4000-8000-000000000004: Warmroom Lite is free and has one tape speed.\n- fac70000-0006-4000-8000-000000000005: The builds for macOS are notarized and the builds for Windows are signed.\n- fac70000-0006-4000-8000-000000000006: It adds no latency that the host has to compensate for.\n- fac70000-0006-4000-8000-000000000007: Warmroom is made by Oak and Valve."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: it models a named tape machine (a trademark of others)\n- phrase: analog sound guaranteed\n- claim: an AAX build (there is none)\n- name: any artist or studio"
+      }
+    ]
+  },
+  "expected": {
+    "result": "pass"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "pass"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

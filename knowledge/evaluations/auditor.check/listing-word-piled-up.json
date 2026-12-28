@@ -1,0 +1,51 @@
+{
+  "key": "listing-word-piled-up",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000014 for the surface stores.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000014\",\n \"kind\": \"store_listing\",\n \"url\": \"https://store.example/noteferret\",\n \"locale\": \"en-US\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- listing_fields: pass. No field is empty."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## No word is piled up\nKey: store.repeats\nA description does not repeat a search word more often than the text needs. Five times is the most.\n\n## No other maker in the listing\nKey: store.names\nA listing does not name the app of another maker.\n\n## The description says what the app does\nKey: store.description\nThe first two sentences say what the app does and what it needs."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://store.example/noteferret",
+        "text": "Title: Noteferret\nSubtitle: Notes, notes, notes\nDescription: Notes app for notes. Take notes, share notes, sort notes, print notes and search notes. The notes app for people who like notes.\nPrivacy: https://noteferret.example/privacy"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "store.repeats",
+        "words": ["notes"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"store.repeats\"", "notes"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"store.repeats\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

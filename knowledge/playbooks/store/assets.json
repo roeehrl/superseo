@@ -1,0 +1,57 @@
+{
+  "key": "store.assets",
+  "kind": "tactic",
+  "title": "Capture the screenshots and a preview from a scripted demo",
+  "summary": "Produce the store images by script from a demo, at least four at 1,080 pixels for Play and a search image or looping video for Apple. The images can then be made again for every version.",
+  "statement": "Script a demo with invented data and capture every image from it. Play shows an app in its recommendation formats only with at least four screenshots of 1,080 pixels or more. Apple shows the first one to three screenshots in search where there is no preview, and since October 2026 a separate image or looping video in the search results, on iOS 27 and later. Captions are written for people: whether Apple reads the words inside a screenshot is disputed, and Apple has not said that it does.",
+  "works_when": "The first image shows the product doing its main task, and the script runs again with each release.",
+  "fails_when": "The images hold real people's data, or text such as \"Best\" or \"Download now\", which Play forbids in them.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "api",
+  "text_tier": null,
+  "mechanism": "The store shows the new text or image to a visitor.",
+  "mechanism_check": "The listing is read back and holds the approved fields, within 3 days of the change going live. On Play at least four images are 1,080 pixels or more.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [
+    "The demo shows invented data only.",
+    "Apple's images go live with a version of the app. This is assumed from Apple's pages."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/product-page/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Up to 10 screenshots and up to 3 app previews (each up to 30 seconds) per localization"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/manage-app-information/manage-your-app-store-assets",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "shown on iOS 27 and iPadOS 27 or later"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9866151?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least four screenshots at 1,080 px minimum in 16:9 or 9:16"
+    }
+  ]
+}

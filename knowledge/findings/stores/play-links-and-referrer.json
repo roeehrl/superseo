@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play reports the source and the campaign of a link, and the app can read the rest",
+  "summary": "The Console shows utm_source and utm_campaign only, and folds small values into Other. The app itself can read the whole referrer for 90 days after the install.",
+  "statement": "A Play link can carry a `referrer` of up to 512 characters with UTM values. The Console reports the source and the campaign, under ads and referrals, and puts values with little traffic under \"Other\" without naming the limit. Medium, term and content reach only the app, through the Install Referrer library, for 90 days. That values inside `referrer` show up in the Console follows from Google's pages and has not been tested here.",
+  "works_when": "A few campaign names stand for whole channels, and a test link was followed to the Console first.",
+  "fails_when": "Every post has its own campaign, and all of them end up under \"Other\".",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Installs can be told apart by the channel that sent them.",
+  "mechanism_check": "The campaign appears by name in the store listing report within a month.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/google/play/installreferrer/library",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is available for 90 days and doesn't change unless the app is reinstalled"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9859173?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "only available when traffic source is filtered by ads and referrals"
+    }
+  ]
+}

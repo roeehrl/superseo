@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "ChatGPT's own tag on links cannot be relied on",
+  "summary": "Links from ChatGPT often carry `utm_source=chatgpt.com`, but reports say that the tag disappeared for a time in October 2026. A fall in tagged visits can be the tag and not the visitors.",
+  "statement": "ChatGPT adds `utm_source=chatgpt.com` to pages it cites, though not reliably. Reports say that the tag was added in June, was gone in October and was called a bug. No page of OpenAI that confirms the tag could be opened. A tagged visit without a medium can land in \"Unassigned\" in Google Analytics.",
+  "works_when": "Visits are counted by the referring site and by the tag together.",
+  "fails_when": "A report filters on the tag alone. Visits from the apps can come with neither, so even both together count too few. The reports were seen in summaries of a search only.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://seroundtable.com/utm-parameters-missing-chatgpt-42299.html",
+      "publisher": "Search Engine Roundtable",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    },
+    {
+      "url": "https://www.leadfeeder.com/blog/marketing-analytics/utm-source-chatgpt/",
+      "publisher": "Leadfeeder",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

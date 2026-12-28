@@ -1,0 +1,56 @@
+{
+  "name": "@superseo/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "entry.ts",
+  "exports": {
+    "./gui/screens": "./src/gui/screens.ts"
+  },
+  "scripts": {
+    "start": "bash ../../scripts/dev-web.sh admin",
+    "build": "bash ../../scripts/dev-web.sh admin --export",
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/support/tsconfig.json",
+    "test": "vitest run",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "catalog:",
+    "@superseo/api-client": "workspace:*",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/i18n": "workspace:*",
+    "@superseo/screens": "workspace:*",
+    "@superseo/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "expo": "catalog:",
+    "expo-constants": "catalog:",
+    "expo-font": "catalog:",
+    "expo-linking": "catalog:",
+    "expo-router": "catalog:",
+    "expo-status-bar": "catalog:",
+    "expo-system-ui": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-screens": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-web": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
+    "happy-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

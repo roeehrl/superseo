@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A certificate for signing programs lasts at most 460 days since March 2026",
+  "summary": "Certificates used to last up to 39 months. The shorter life means a renewal about every 15 months, and one user reports that the reputation began again after it.",
+  "statement": "Since 1 March 2026 a publicly trusted certificate for code signing may be valid for at most 460 days, where it was 39 months before. So the renewal comes roughly every 15 months. Microsoft documents no way to carry the SmartScreen reputation over to a new certificate, and one user had to build it again with the same name. A renewal in the week of a launch is a bad moment.",
+  "works_when": "The day of the renewal is in the calendar and lies well before a release.",
+  "fails_when": "The certificate runs out unseen, and the next build goes out unsigned. Published by a vendor: direction only.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": ["windows"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Every release is signed with a valid certificate that has had time to gather reputation.",
+  "mechanism_check": "The expiry date of the certificate in the newest build.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/answers/questions/5900208/smartscreen-reputation-reset-following-ev-certific",
+      "publisher": "Microsoft Q&A",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Same organization, same publisher name, same Certificate Authority — nothing changed except the certificate thumbprint as part of a routine renewal. Yet SmartScreen has effectively treated us as an unknown publisher, resetting years of established reputation overnight."
+    },
+    {
+      "url": "https://www.digicert.com/blog/understanding-the-new-code-signing-certificate-validity-change",
+      "publisher": "DigiCert",
+      "source_kind": "vendor_published",
+      "source_date": "2025-10-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The CA/Browser Forum has approved a new ballot that reduces the maximum validity period for publicly trusted code-signing certificates from 39 months (roughly three years) to 460 days (about 15 months). This change will take effect March 1, 2026"
+    }
+  ]
+}

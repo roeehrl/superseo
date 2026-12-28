@@ -1,0 +1,55 @@
+# The platform's own SearXNG: what `browser.search` and the jobs search the open web with (22 section 17, 04 section 7).
+# It is free, and it asks the engines below as a person's browser would. The service is in ../compose.yml, the adapter is
+# packages/connectors/src/providers/web_search, and what to do when the engines block the server is in
+# ../runbooks/web-search-blocked.md. What is not said here is as SearXNG itself has it:
+#
+#   https://docs.searxng.org/admin/settings/settings.html
+#
+# server.secret_key is not here. The service gives it from its secret.
+use_default_settings:
+  engines:
+    # General indexes of the web that keep to `site:`, and nothing else: no answers, boxes, currencies or dictionaries.
+    # Left out, as they were in version 2026.12.26: google (its addresses lead through one of its own that cannot be
+    # opened), bing and yahoo (they give a program pages that have nothing to do with the words), startpage and mojeek
+    # (each asks for a riddle to be computed). Another one is a name here, and a line at the end where it is switched off.
+    keep_only: [duckduckgo, qwant, yep]
+
+general:
+  instance_name: SuperSEO search
+  # Counts in its own memory, which only /stats of this instance shows. The platform has numbers of its own.
+  enable_metrics: false
+
+search:
+  # The adapter reads JSON. A format that is not named here is answered with 403. SearXNG itself wants html to be there.
+  formats: [html, json]
+  # A program asks, and nobody types.
+  autocomplete: ''
+  safe_search: 1
+  default_lang: en
+  suspended_times:
+    # An engine that showed a captcha is left alone for this long, in seconds. The adapter says when to come back by it.
+    SearxEngineCaptcha: 900
+    # Those of Cloudflare and of Google. SearXNG would leave such an engine alone for 15 days and for 7.
+    cf_SearxEngineCaptcha: 86400
+    recaptcha_SearxEngineCaptcha: 86400
+
+server:
+  # Nothing outside the stack reaches it, and the adapter keeps its own pace. So nothing here guards against strangers.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: GET
+
+outgoing:
+  # The adapter waits 15 seconds for an answer. An engine that takes longer than this is left out of it.
+  request_timeout: 6.0
+  max_request_timeout: 8.0
+
+# None of the plugins has a part in a search of a program. SearXNG calls init() even when active is false, and
+# tracker_url_remover fetches ClearURL rules from strangers at each start; an empty map replaces the defaults so none loads.
+plugins: {}
+
+engines:
+  # SearXNG has some of these switched off until somebody asks for them.
+  - { name: qwant, disabled: false }
+  - { name: yep, disabled: false }

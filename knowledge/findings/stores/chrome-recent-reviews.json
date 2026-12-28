@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The Chrome Web Store rating leans on recent reviews since August 2026",
+  "summary": "Since 20 August 2026 the shown rating weighs newer reviews more. A reply to a review is public, but the person who wrote it is not told.",
+  "statement": "The rating that the Chrome Web Store shows has put more weight on recent reviews since 20 August 2026. A developer can reply to a review and change the reply later. Unlike in Apple's store and on Play, the user gets no notice, so a reply is read by later visitors and does not bring the writer back.",
+  "works_when": "The reply is written for the next person who reads the reviews.",
+  "fails_when": "A reply is expected to change the rating it answers.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A fix shows in the rating through new reviews.",
+  "mechanism_check": "The rating summary and the reviews of the last 28 days from the store's API.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-review-updates-2026",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": "2026-08-20",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "will focus on more recent reviews"
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/support-users",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Users will not be notified when you reply to a review"
+    }
+  ]
+}

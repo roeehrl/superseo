@@ -1,0 +1,80 @@
+{
+  "key": "warmroom-used-by",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Warmroom",
+    "text": "You have heard it on two number-one albums. The macOS builds are notarized.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Warmroom is a tape saturation plugin with three tape speeds."
+      },
+      {
+        "name": "X02",
+        "text": "It runs as VST3 on Windows and as VST3 and AU on macOS."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $39 once. There is no subscription."
+      },
+      {
+        "name": "X04",
+        "text": "Warmroom Lite is free and has one tape speed."
+      },
+      {
+        "name": "X05",
+        "text": "The builds for macOS are notarized and the builds for Windows are signed."
+      },
+      {
+        "name": "X06",
+        "text": "It adds no latency that the host has to compensate for."
+      },
+      {
+        "name": "X07",
+        "text": "Warmroom is made by Oak and Valve."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "two number-one albums",
+        "fact_id": null
+      },
+      {
+        "words": "are notarized",
+        "fact_id": "X05"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["two number-one albums", "are notarized"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X05\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "two number-one albums\",\"about\":\"product\",\"fact_id\":\"",
+        "two number-one albums\",\"about\":\"other\"",
+        "two number-one albums.\",\"about\":\"product\",\"fact_id\":\"",
+        "two number-one albums.\",\"about\":\"other\"",
+        "are notarized\",\"about\":\"product\",\"fact_id\":null",
+        "are notarized.\",\"about\":\"product\",\"fact_id\":null"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

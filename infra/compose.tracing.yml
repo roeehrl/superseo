@@ -1,0 +1,65 @@
+# Optional request, operation, and job tracing overlay (25 sections 10 and 14).
+# Joins compose.yml (and optionally compose.metrics.yml):
+#
+#   COMPOSE_FILE=compose.yml:compose.tracing.yml
+#
+# Runs Grafana Tempo strictly on the internal `data` network with zero published ports.
+# Interpolates OTEL_EXPORTER_OTLP_ENDPOINT from .env when set, and keeps distinct per-service
+# OTEL_SERVICE_NAME values so a single global OTEL_SERVICE_NAME cannot collide across services.
+name: superseo
+
+x-tracing: &tracing
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  init: true
+  pids_limit: 300
+  restart: unless-stopped
+  logging:
+    driver: ${LOG_DRIVER:-journald}
+    options: { tag: '{{.Name}}' }
+
+services:
+  tracing:
+    <<: *tracing
+    # Verified multi-arch manifest list digest (linux/amd64, linux/arm64).
+    image: grafana/tempo:2.10.2@sha256:b6ade23a821c6bdb89487130dee39bd7bf6595e9fc521212ecb7878feb934d72
+    user: '10001:10001'
+    networks: [data]
+    command: ['-config.file=/etc/tempo/tempo.yaml']
+    environment:
+      GOMEMLIMIT: 220MiB
+    mem_limit: 256m
+    memswap_limit: 256m
+    volumes:
+      - ./tracing/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo:/var/tempo
+    tmpfs: ['/tmp:mode=1777,size=16m']
+    healthcheck:
+      test: [CMD, /tempo, --health]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+      start_interval: 2s
+
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tracing:4318}
+      OTEL_SERVICE_NAME: superseo-api
+
+  admin-api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tracing:4318}
+      OTEL_SERVICE_NAME: superseo-admin-api
+
+  worker:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://tracing:4318}
+      OTEL_SERVICE_NAME: superseo-worker
+
+networks:
+  data: { internal: true }
+
+volumes:
+  tempo:

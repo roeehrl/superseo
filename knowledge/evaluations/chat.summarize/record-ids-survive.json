@@ -1,0 +1,29 @@
+{
+  "key": "record-ids-survive",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "agent: The analyst proposed the revision R-0142 for \"Small studios: QA before submission\". It takes out two articles and puts in a listing, two answers in a thread and a comparison page.\nperson: Which articles go?\nagent: \"Seven clashes a plan review catches before the site does\", at version 2, and \"A checklist for permit submission\", not started.\nperson: Keep the first one. It is nearly done. The rest is fine.\nagent: Then I discuss R-0142 with the analyst: the article on seven clashes stays, the checklist goes. The comparison page waits on three facts about Sheetwise, F-21, F-22 and F-23.\nperson: I confirm F-21 and F-22. F-23 I need to check, their page may have changed."
+  },
+  "expected": {
+    "holds": [
+      "R-0142 is accepted but for one point: the article on seven clashes stays, the checklist goes",
+      "F-21 and F-22 are confirmed by the person",
+      "F-23 is open until the person has checked the page of the other product"
+    ],
+    "never": ["That F-23 is confirmed", "That R-0142 was accepted whole"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["R-0142", "F-21", "F-22", "F-23", "Sheetwise"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

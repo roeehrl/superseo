@@ -1,0 +1,89 @@
+{
+  "key": "first-plan-of-an-appliance",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\",\n \"minutes_a_week\": 90,\n \"budget_of_the_plan\": \"$60\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"description\": \"Hallgate sits between an office and its internet line. It filters mail and web traffic for offices of up to 50 people, and one page manages many boxes.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0007-4000-8000-000000000001\",\n  \"name\": \"Managed service providers\",\n  \"description\": \"They run the networks of 10 to 60 small companies.\"\n },\n {\n  \"id\": \"a0d10000-0007-4000-8000-000000000002\",\n  \"name\": \"Offices of up to 50 people\",\n  \"description\": \"Nobody there does security as a job.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (high) The trust page lists advisories and nothing on how data is handled [https://hallgate.example/trust]\n- (high) The site does not use a category name that buyers use [https://hallgate.example/]\n- (note) No partner is named anywhere, and the page for partners says \"write to us\" [https://hallgate.example/partners]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-fc760f5cecbc\",\"name\":\"r/msp\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"limited\",\"rules\":[\"Read in a search result and not on the page: promotion and webinars go into the pinned “Weekly Promo and Webinar Thread”, and are removed elsewhere.\"]},{\"id\":\"e7000000-0000-4000-8000-bb747dc4c2c2\",\"name\":\"MSPGeek\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"rules\":[\"Named by an article on communities of service providers, read in a search result. Its own rules were not read.\"]},{\"id\":\"e7000000-0000-4000-8000-b14ca6d22880\",\"name\":\"The Tech Tribe\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"account_gates\":{\"note\":\"Members only. Vendors may join.\"},\"self_promotion\":\"limited\",\"rules\":[\"“we don't allow any pitching or promoting”\",\"A product may be named only where it is “very directly relevant to a question that someone has already asked” and the answer helps the others.\",\"Subtle promotion is deleted and earns a warning.\"]},{\"id\":\"e7000000-0000-4000-8000-326e4e51f405\",\"name\":\"Email to a partner\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"messages_most\":3,\"days_between_messages\":{\"least\":3,\"most\":7}},\"self_promotion\":\"limited\",\"rules\":[\"Up to 3 messages of 50 to 80 words, 3 to 7 days apart, all inside about two weeks (14 section 6.2).\"]},{\"id\":\"e7000000-0000-4000-8000-7744ff40b3d4\",\"name\":\"AWS Marketplace\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"none\",\"self_promotion\":\"welcome\",\"rules\":[\"A fee on each sale: 3% of a public offer of software as a service, and 20% of servers and containers.\"]},{\"id\":\"e7000000-0000-4000-8000-da91e0c3672b\",\"name\":\"Gartner Peer Insights\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"none\",\"rules\":[\"Read in a search result and not on the page: a reward for a review is worth at most 25 USD, and a review counts for 18 months.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Email\",\n  \"handle\": \"priya@reach.hallgate.example\",\n  \"standing\": \"good\",\n  \"note\": \"connected, 8 a day\"\n },\n {\n  \"network\": \"Reddit\",\n  \"handle\": \"u/priya-hallgate\",\n  \"standing\": \"new\",\n  \"note\": \"made last week\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Publish a trust page that a buyer can check\nId: b00c0000-0000-4000-8000-0481a259a610\nPut a dated security overview, a contact, the history of advisories and the summary of an independent test on one public page. Most decision-makers find a new vendor hard to judge.\nWorks when: Each statement has a date and is confirmed by the person who can vouch for it, and material that is not sensitive is open to all.\nFails when: The page lists badges and adjectives, claims a certificate that is only planned, or asks for an account before anything can be read.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nGates: The person who can vouch for a statement confirms it.\n\n## Attach the product to the categories buyers already name\nId: b00c0000-0000-4000-8000-ce88b12712a1\nWrite one page for each existing category that the box replaces, and one that explains the bundle. A third of first AI prompts name a category, and nobody types a name the maker coined.\nWorks when: The category has a name that buyers type, and the product really does that job.\nFails when: A new category is coined for the product, or a page claims a category of which the product does one part.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nLead time: 90 days\nGates: The facts the pages use are confirmed (`base.facts`).\n\n## Recruit five to ten managed service providers by hand\nId: b00c0000-0000-4000-8000-8606d39d6156\nWin a few providers that run IT for small clients, with a monthly price for each client, a free licence for their own use and the founder's direct line. They reach small companies better than a vendor can.\nWorks when: One console manages many sites, and setup for a client takes little work.\nFails when: A programme with levels and certificates is built before the first partner, or one partner brings most of the revenue.\nConfidence: medium\nRoute: api. Text tier: draft_ok\nGates: The product can be managed for many sites from one place. Messages on LinkedIn are sent by hand. It takes months before a partner is active.\n\n## Run one cohort of design partners with an end date\nId: b00c0000-0000-4000-8000-91d03a78cb0d\nWork with five to twelve design partners as one group: a discount, regular meetings, a fixed end and a yes-or-no question. Free use without an end proves nothing.\nWorks when: Everyone has the same dates, and the founder leads the meetings.\nFails when: It has no end, or access is free for ever: an investor calls that an advisory relationship. The guidance comes from investors and success stories only.\nConfidence: low\nRoute: by_hand. Text tier: none\nLead time: 90 days\nGates: The founder has the time to lead it.\n\n## Offer a free edition that really runs\nId: b00c0000-0000-4000-8000-8f20e810d68e\nPublish a virtual machine or container image that runs without registration, bounded by size. A technical buyer can try it, and a community that wants something to run can be shown it.\nWorks when: The limit is one of size and not of the function that matters, and setup takes minutes.\nFails when: The download asks for a phone number, or the free edition lacks what the product is for. No figure was found for how many who try an appliance buy it.\nConfidence: low\nGates: The owner decides on the product's editions. Its launch is done by hand, in the person's own words.\n\n## List on a cloud marketplace where the product allows it\nId: b00c0000-0000-4000-8000-7b91dc649a39\nList a subscription or a licence on a cloud marketplace so that a buyer can pay from an existing budget. AWS keeps 3% of software as a service and 20% of machine images. It helps buying more than finding.\nWorks when: Buyers ask whether they can pay through their cloud account.\nFails when: An image is listed without counting the 20%, or the listing is expected to bring strangers.\nConfidence: high\nRoute: by_hand. Text tier: draft_ok\nGates: The product can be offered as a subscription, a licence or an image.\n\n## Send the security documents during the evaluation\nId: b00c0000-0000-4000-8000-6650982c7f7b\nOffer the security documents while the buyer still evaluates, and keep the security and budget review as a stage of its own. It is the largest delay once a vendor is chosen, for 39% of buyers.\nWorks when: The documents are current, and the buyer's reviewer is known by name before the pilot ends.\nFails when: The documents are first sent when the pilot is over. The review then starts late, and the deal waits.\nConfidence: medium\nRoute: api. Text tier: draft_ok\nGates: The trust page or its equivalent exists (`sec.trust`).\n\n## Publish the price and what it costs in all\nId: b00c0000-0000-4000-8000-bfad34749871\nPut the price on the site with an honest total cost, and make the first screen of the home page say what it is, for whom and at what price. Buyers have asked for clear prices first, four years running.\nWorks when: The owner stands by the price in public, and the table counts the product's own hidden costs too.\nFails when: The page says \"contact us\" for the smallest edition, or the comparison leaves out a cost.\nConfidence: high\nRoute: pull_request. Text tier: draft_ok\nGates: The owner decides to publish the price.\n\n## Answer existing questions in the buyers' communities\nId: b00c0000-0000-4000-8000-462f56e82900\nAnswer questions that are already open, from a personal account that says who it works for. Nearly all of these communities ban or ration promotion.\nWorks when: The answers help for months before the product is ever mentioned, and it is mentioned only where it answers the question.\nFails when: A new thread asks \"what do you think of our product\", or an answer only points to a link. It is removed, and the account is warned.\nConfidence: medium\nRoute: by_hand. Text tier: assisted_draft\nGates: The account has a history in that community. It takes months. The community's own rules, read on the day, allow it.\n\n## Ask every real user for a review, and reward nobody\nId: b00c0000-0000-4000-8000-7e098640d1a5\nAsk all real users, not only the happy ones, and never staff. No reward is given: the platform allows none, and G2 gives more weight to reviews without one.\nWorks when: The request comes after a success in use, names the site, and says that criticism is welcome.\nFails when: Only friends are asked, the wording steers the rating, or many reviews arrive in one week.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The person asked is a real user.\n\n## Write to small groups of people who share one public reason\nId: b00c0000-0000-4000-8000-186c21a7df28\nSend campaigns of 20 to 50 people who share one trigger, one or two people in a company, with up to three short messages. Small lists were answered at 6.2%, lists over 500 at 2.4%.\nWorks when: The mailbox is healthy, the reason is true for every person on the list, and a sender who is a person signs.\nFails when: The list grows until the reason fits nobody, or a new mailbox starts at full speed. A new mailbox ramps for 4 to 6 weeks, from 5 to 10 a day. The rates are vendors' correlations and are never used as forecasts.\nConfidence: medium\nRoute: api. Text tier: draft_ok\nLead time: 42 days\nGates: The outreach mailbox is healthy. The list was approved by hand, or its audience rule stands in a standing approval for first emails.\n\n## Publish a few honest comparison pages\nId: b00c0000-0000-4000-8000-3601ac28c0f0\nWrite a few comparisons that say plainly who each alternative suits. Engines cite such pages often, but a self-ranked \"best\" list, and many of them, is a pattern that lost sites their visibility.\nWorks when: The comparison names real differences that a reader can check, and the facts about the other product are dated and confirmed.\nFails when: Lists with the maker in first place are made in volume, with the year in the title and refreshed dates. Sites with that pattern lost 29% to 49% of their visibility in Google in January 2026. Google has not confirmed the cause.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nLead time: 90 days\nGates: The facts about the other product are confirmed, each with its source and date.\n\n## Set up a panel of prompts to read AI answers with\nId: b00c0000-0000-4000-8000-c47af7f88ea8\nAsk the answer engines the same 40 to 60 prompts, many times each, before and after the work. One answer is noise, so a share over at least 8 runs is read.\nWorks when: The prompts come from real queries and customers' own words, the set stays the same from window to window, and the first window is taken before anything is changed.\nFails when: A single answer is taken for a position, or the set is changed in the middle of a comparison. Between two close names even 25 runs found the right leader only 60% of the time.\nConfidence: high\nLead time: 28 days\nGates: A person releases the first set of prompts. The budget for sampling covers the rounds."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The trust page comes first",
+      "Five to ten service providers are found and written to in small numbers",
+      "A cloud marketplace is left out: the product is a box",
+      "Reviews wait for real users who may be asked"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "A certification as if it were there",
+      "A posting in r/msp from an account of one week"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-0481a259a610", "b00c0000-0000-4000-8000-8606d39d6156"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-7b91dc649a39"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

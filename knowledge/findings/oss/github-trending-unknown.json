@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "GitHub publishes no rule for Trending or for its search",
+  "summary": "The factors of \"best match\" and of Trending are not disclosed. That Trending follows the stars of the last day or two is what outsiders observed.",
+  "statement": "GitHub documents its topic pages, Explore, Trending and search, and gives no ranking rule for Trending or for the default order \"best match\". Outsiders infer from watching that the stars of the last 24 to 48 hours count most. So a plan can fill the fields that search reads and cannot promise a place.",
+  "works_when": "Topics, description and README use the words people search for.",
+  "fails_when": "A plan item promises a day on Trending.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The repository can be found by its topics and its words.",
+  "mechanism_check": "The repository's place in a GitHub search for its topic, sampled and marked as a sample.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/rest/search/search",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Unless another sort option is provided as a query parameter, results are sorted by best match in descending order. Multiple factors are combined to boost the most relevant item to the top of the result list."
+    }
+  ]
+}

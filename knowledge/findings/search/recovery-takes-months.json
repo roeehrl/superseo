@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A site that fell can need months to come back, and deleting is a last resort",
+  "summary": "Google says that improvements can show in days or take several months, sometimes until the next core update. Deleting content is what it advises last.",
+  "statement": "After a large fall Google advises a look at the whole site and improvements that last, not quick fixes. Some take effect in a few days. It can take several months until its systems have learned that a site is better in the long run. If nothing changes after a few months, the next core update may be needed.",
+  "works_when": "Improvements are made once, thoroughly, and left in place for a quarter.",
+  "fails_when": "A new idea is tried each week, or half of the site is deleted in the first one.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/core-updates",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "it could take several months for our systems to learn and confirm"
+    }
+  ]
+}

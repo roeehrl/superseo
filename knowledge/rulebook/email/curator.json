@@ -1,0 +1,32 @@
+{
+  "network": "email",
+  "community": "curator",
+  "name": "Email to a curator",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "Only where the curator invites mail, and then in the person's own words. Otherwise their stated way of submission (14 section 6.2).",
+  "self_promotion": "limited",
+  "pacing": {
+    "messages_most": 1
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "One short message, and only where the page invites mail (14 section 6.2)."
+    }
+  ],
+  "works_there": "The way of submission that they state.",
+  "gets_removed": "Mail where the list asks for a pull request.",
+  "fields": {
+    "body": {
+      "words_most": 80
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

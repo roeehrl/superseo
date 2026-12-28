@@ -1,0 +1,2154 @@
+{
+  "paths": {
+    "/v1/review/list": {
+      "get": {
+        "operationId": "review.list",
+        "summary": "Lists the queue with how long each proposal has waited.",
+        "tags": ["review"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "waiting", "type": "string", "enum": ["waiting", "decided"] }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["research", "results", "dated", "admin"] }
+          },
+          {
+            "name": "knowledge_item_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "add",
+                                      "edit",
+                                      "merge",
+                                      "retire",
+                                      "dated_change",
+                                      "lesson_record"
+                                    ]
+                                  },
+                                  "target": {
+                                    "type": "string",
+                                    "enum": ["knowledge", "instruction", "playbook"]
+                                  },
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": ["research", "results", "dated", "admin"]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "proposed",
+                                      "comparing",
+                                      "compared",
+                                      "approved",
+                                      "rejected",
+                                      "rolled_back",
+                                      "expired"
+                                    ]
+                                  },
+                                  "title": { "type": "string" },
+                                  "proposed_at": { "type": "string", "format": "date-time" },
+                                  "decided_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "decided_by": { "type": ["string", "null"] },
+                                  "decision_reason": { "type": ["string", "null"] },
+                                  "rolled_back_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "rolled_back_by": { "type": ["string", "null"] },
+                                  "rollback_reason": { "type": ["string", "null"] },
+                                  "item": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "title": { "type": "string" },
+                                          "version": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["id", "title", "version"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "surface": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "search",
+                                          "answers",
+                                          "stores",
+                                          "oss",
+                                          "communities",
+                                          "outreach",
+                                          "measure",
+                                          "knowledge"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "product_types": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "store_app",
+                                        "browser_extension",
+                                        "desktop_plugin",
+                                        "open_source",
+                                        "appliance",
+                                        "business_platform"
+                                      ]
+                                    }
+                                  },
+                                  "waited_hours": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "expires_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "evidence": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sources": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "newest_on": {
+                                        "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                      }
+                                    },
+                                    "required": ["sources", "newest_on"],
+                                    "additionalProperties": false
+                                  },
+                                  "needs_comparison": { "type": "boolean" },
+                                  "comparison_won": { "type": ["boolean", "null"] },
+                                  "question": { "type": ["string", "null"] },
+                                  "asked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "made_version": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "target",
+                                  "origin",
+                                  "source",
+                                  "state",
+                                  "title",
+                                  "proposed_at",
+                                  "decided_at",
+                                  "decided_by",
+                                  "decision_reason",
+                                  "rolled_back_at",
+                                  "rolled_back_by",
+                                  "rollback_reason",
+                                  "item",
+                                  "surface",
+                                  "product_types",
+                                  "waited_hours",
+                                  "expires_at",
+                                  "evidence",
+                                  "needs_comparison",
+                                  "comparison_won",
+                                  "question",
+                                  "asked_at",
+                                  "made_version"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "waiting": {
+                              "type": "object",
+                              "properties": {
+                                "research": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "results": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "dated": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "admin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "all": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["research", "results", "dated", "admin", "all"],
+                              "additionalProperties": false
+                            },
+                            "decided": {
+                              "type": "object",
+                              "properties": {
+                                "approved": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "rejected": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "rolled_back": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["approved", "rejected", "rolled_back"],
+                              "additionalProperties": false
+                            },
+                            "next_research": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": { "type": "string", "enum": ["scan", "verify", "watch"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "item": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "title": { "type": "string" },
+                                            "version": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["id", "title", "version"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "scans": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "product_type": {
+                                            "type": "string",
+                                            "enum": [
+                                              "store_app",
+                                              "browser_extension",
+                                              "desktop_plugin",
+                                              "open_source",
+                                              "appliance",
+                                              "business_platform"
+                                            ]
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "search",
+                                              "answers",
+                                              "stores",
+                                              "oss",
+                                              "communities",
+                                              "outreach",
+                                              "measure",
+                                              "knowledge"
+                                            ]
+                                          }
+                                        },
+                                        "required": ["product_type", "surface"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["kind", "at", "item", "scans"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["items", "next_cursor", "waiting", "decided", "next_research"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/get": {
+      "get": {
+        "operationId": "review.get",
+        "summary": "Returns one proposal: diff, evidence, what it would touch as counts, comparison result.",
+        "tags": ["review"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["add", "edit", "merge", "retire", "dated_change", "lesson_record"]
+                            },
+                            "target": { "type": "string", "enum": ["knowledge", "instruction", "playbook"] },
+                            "origin": {
+                              "type": "string",
+                              "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                            },
+                            "source": { "type": "string", "enum": ["research", "results", "dated", "admin"] },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "proposed",
+                                "comparing",
+                                "compared",
+                                "approved",
+                                "rejected",
+                                "rolled_back",
+                                "expired"
+                              ]
+                            },
+                            "title": { "type": "string" },
+                            "proposed_at": { "type": "string", "format": "date-time" },
+                            "decided_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "decided_by": { "type": ["string", "null"] },
+                            "decision_reason": { "type": ["string", "null"] },
+                            "rolled_back_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "rolled_back_by": { "type": ["string", "null"] },
+                            "rollback_reason": { "type": ["string", "null"] },
+                            "item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["id", "title", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "surface": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search",
+                                    "answers",
+                                    "stores",
+                                    "oss",
+                                    "communities",
+                                    "outreach",
+                                    "measure",
+                                    "knowledge"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "product_types": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "store_app",
+                                  "browser_extension",
+                                  "desktop_plugin",
+                                  "open_source",
+                                  "appliance",
+                                  "business_platform"
+                                ]
+                              }
+                            },
+                            "waited_hours": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "expires_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "type": "object",
+                              "properties": {
+                                "sources": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "newest_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["sources", "newest_on"],
+                              "additionalProperties": false
+                            },
+                            "needs_comparison": { "type": "boolean" },
+                            "comparison_won": { "type": ["boolean", "null"] },
+                            "question": { "type": ["string", "null"] },
+                            "asked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "made_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "note": { "type": "string" },
+                            "weakened_by": { "type": "string" },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "action": { "type": "string", "enum": ["add", "edit", "retire"] },
+                                  "item": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "title": { "type": "string" },
+                                          "version": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": ["id", "title", "version"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "is_outdated": { "type": "boolean" },
+                                  "fields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": { "type": "string" },
+                                        "before": {},
+                                        "after": {}
+                                      },
+                                      "required": ["field", "before", "after"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "sources": {
+                                    "anyOf": [
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "publisher": { "type": "string", "maxLength": 300 },
+                                            "source_kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "documented",
+                                                "measured",
+                                                "vendor_published",
+                                                "practitioner",
+                                                "own_results"
+                                              ]
+                                            },
+                                            "source_date": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "date" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "read_on": { "type": "string", "format": "date" },
+                                            "opened": { "type": "boolean" },
+                                            "url": { "type": "string" },
+                                            "quoted_as": { "type": ["string", "null"] }
+                                          },
+                                          "required": [
+                                            "publisher",
+                                            "source_kind",
+                                            "source_date",
+                                            "read_on",
+                                            "opened",
+                                            "url",
+                                            "quoted_as"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "retired_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "contradicted",
+                                          "rule_changed",
+                                          "dated_change_arrived",
+                                          "results_contradict",
+                                          "merged"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "replaced_by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "title": { "type": "string" }
+                                        },
+                                        "required": ["id", "title"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "item",
+                                  "is_outdated",
+                                  "fields",
+                                  "sources",
+                                  "retired_reason",
+                                  "replaced_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "record": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "claim": { "type": "string", "minLength": 3, "maxLength": 500 },
+                                    "surface": {
+                                      "type": "string",
+                                      "enum": [
+                                        "search",
+                                        "answers",
+                                        "stores",
+                                        "oss",
+                                        "communities",
+                                        "outreach",
+                                        "measure",
+                                        "knowledge"
+                                      ]
+                                    },
+                                    "product_type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "store_app",
+                                        "browser_extension",
+                                        "desktop_plugin",
+                                        "open_source",
+                                        "appliance",
+                                        "business_platform"
+                                      ]
+                                    },
+                                    "place": { "type": ["string", "null"] },
+                                    "mechanism": { "type": "string" },
+                                    "direction": {
+                                      "type": "string",
+                                      "enum": ["helped", "hurt", "no_effect"]
+                                    },
+                                    "evidence_class": {
+                                      "type": "string",
+                                      "enum": ["fact", "measured", "likely"]
+                                    },
+                                    "size": {
+                                      "type": "string",
+                                      "enum": ["under_10", "10_to_99", "100_to_999", "1000_or_more"]
+                                    },
+                                    "held_for": {
+                                      "type": "string",
+                                      "enum": ["one_reading", "two_readings", "three_or_more_readings"]
+                                    },
+                                    "relates_to": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": [
+                                    "claim",
+                                    "surface",
+                                    "product_type",
+                                    "place",
+                                    "mechanism",
+                                    "direction",
+                                    "evidence_class",
+                                    "size",
+                                    "held_for",
+                                    "relates_to"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "read_sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "publisher": { "type": "string", "maxLength": 300 },
+                                  "source_kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "documented",
+                                      "measured",
+                                      "vendor_published",
+                                      "practitioner",
+                                      "own_results"
+                                    ]
+                                  },
+                                  "source_date": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "read_on": { "type": "string", "format": "date" },
+                                  "opened": { "type": "boolean" },
+                                  "url": { "type": ["string", "null"] },
+                                  "quoted_as": { "type": ["string", "null"] },
+                                  "capture_url": {
+                                    "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "publisher",
+                                  "source_kind",
+                                  "source_date",
+                                  "read_on",
+                                  "opened",
+                                  "url",
+                                  "quoted_as",
+                                  "capture_url"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "touches": {
+                              "type": "object",
+                              "properties": {
+                                "plan_items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "organizations": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "campaigns": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "lessons": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "playbooks": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": [
+                                "plan_items",
+                                "organizations",
+                                "campaigns",
+                                "lessons",
+                                "playbooks"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "proposed_by": {
+                              "type": "object",
+                              "properties": {
+                                "by": { "type": "string", "enum": ["research_run", "lesson", "staff"] },
+                                "name": { "type": ["string", "null"] },
+                                "run_id": {
+                                  "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["by", "name", "run_id"],
+                              "additionalProperties": false
+                            },
+                            "graded_by": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["code", "end_state", "judge", "person"] }
+                            },
+                            "gate": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "is_met": { "type": "boolean" },
+                                    "why": { "type": ["string", "null"] },
+                                    "can_be_overridden": { "type": "boolean" },
+                                    "holds_until": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "comparison": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "task": {
+                                              "type": "string",
+                                              "enum": [
+                                                "orchestrator.turn",
+                                                "orchestrator.generalize",
+                                                "supervisor.step",
+                                                "chat.reply",
+                                                "chat.summarize",
+                                                "learner.read",
+                                                "learner.profile",
+                                                "researcher.search",
+                                                "researcher.report",
+                                                "auditor.check",
+                                                "planner.plan",
+                                                "listener.score",
+                                                "drafter.write",
+                                                "drafter.brief",
+                                                "reviewer.check",
+                                                "reviewer.second",
+                                                "outreach.qualify",
+                                                "outreach.write",
+                                                "sorter.classify",
+                                                "analyst.read",
+                                                "analyst.revise",
+                                                "analyst.read_answer",
+                                                "operator.act",
+                                                "decide.route",
+                                                "decide.judge",
+                                                "eval.grade",
+                                                "guard.claims",
+                                                "guard.leak",
+                                                "guard.asset",
+                                                "embed.text",
+                                                "custom.run"
+                                              ]
+                                            },
+                                            "state": {
+                                              "type": "string",
+                                              "enum": ["running", "done", "failed"]
+                                            },
+                                            "candidate": {
+                                              "type": "object",
+                                              "properties": {
+                                                "provider": { "type": "string" },
+                                                "model": { "type": "string" },
+                                                "settings": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "effort": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": ["low", "medium", "high"]
+                                                        },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "max_output_tokens": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 9007199254740991
+                                                        },
+                                                        { "type": "null" }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": ["effort", "max_output_tokens"],
+                                                  "additionalProperties": false
+                                                },
+                                                "route_version": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "instruction_version_id": {
+                                                  "anyOf": [
+                                                    { "type": "string", "format": "uuid" },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "playbook": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "product_type": {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "store_app",
+                                                            "browser_extension",
+                                                            "desktop_plugin",
+                                                            "open_source",
+                                                            "appliance",
+                                                            "business_platform"
+                                                          ]
+                                                        },
+                                                        "version": {
+                                                          "type": "integer",
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 9007199254740991
+                                                        }
+                                                      },
+                                                      "required": ["product_type", "version"],
+                                                      "additionalProperties": false
+                                                    },
+                                                    { "type": "null" }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "provider",
+                                                "model",
+                                                "settings",
+                                                "route_version",
+                                                "instruction_version_id",
+                                                "playbook"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            "baseline": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "provider": { "type": "string" },
+                                                    "model": { "type": "string" },
+                                                    "settings": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "effort": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string",
+                                                              "enum": ["low", "medium", "high"]
+                                                            },
+                                                            { "type": "null" }
+                                                          ]
+                                                        },
+                                                        "max_output_tokens": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 9007199254740991
+                                                            },
+                                                            { "type": "null" }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": ["effort", "max_output_tokens"],
+                                                      "additionalProperties": false
+                                                    },
+                                                    "route_version": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 9007199254740991
+                                                        },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "instruction_version_id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "playbook": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "product_type": {
+                                                              "type": "string",
+                                                              "enum": [
+                                                                "store_app",
+                                                                "browser_extension",
+                                                                "desktop_plugin",
+                                                                "open_source",
+                                                                "appliance",
+                                                                "business_platform"
+                                                              ]
+                                                            },
+                                                            "version": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 9007199254740991
+                                                            }
+                                                          },
+                                                          "required": ["product_type", "version"],
+                                                          "additionalProperties": false
+                                                        },
+                                                        { "type": "null" }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "provider",
+                                                    "model",
+                                                    "settings",
+                                                    "route_version",
+                                                    "instruction_version_id",
+                                                    "playbook"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "is_whole_suite": { "type": "boolean" },
+                                            "brought_case": { "type": ["string", "null"] },
+                                            "cases": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "wins": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "losses": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "ties": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "must_pass_failures": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "score": {
+                                              "anyOf": [
+                                                { "type": "number", "minimum": 0, "maximum": 1 },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "baseline_score": {
+                                              "anyOf": [
+                                                { "type": "number", "minimum": 0, "maximum": 1 },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "passed": { "type": ["boolean", "null"] },
+                                            "won": { "type": ["boolean", "null"] },
+                                            "cost_micros": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "started_by": { "type": ["string", "null"] },
+                                            "started_at": { "type": "string", "format": "date-time" },
+                                            "finished_at": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "date-time" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "failed_reason": { "type": ["string", "null"] }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "task",
+                                            "state",
+                                            "candidate",
+                                            "baseline",
+                                            "is_whole_suite",
+                                            "brought_case",
+                                            "cases",
+                                            "wins",
+                                            "losses",
+                                            "ties",
+                                            "must_pass_failures",
+                                            "score",
+                                            "baseline_score",
+                                            "passed",
+                                            "won",
+                                            "cost_micros",
+                                            "started_by",
+                                            "started_at",
+                                            "finished_at",
+                                            "failed_reason"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "is_met",
+                                    "why",
+                                    "can_be_overridden",
+                                    "holds_until",
+                                    "comparison"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "origin",
+                            "source",
+                            "state",
+                            "title",
+                            "proposed_at",
+                            "decided_at",
+                            "decided_by",
+                            "decision_reason",
+                            "rolled_back_at",
+                            "rolled_back_by",
+                            "rollback_reason",
+                            "item",
+                            "surface",
+                            "product_types",
+                            "waited_hours",
+                            "expires_at",
+                            "evidence",
+                            "needs_comparison",
+                            "comparison_won",
+                            "question",
+                            "asked_at",
+                            "made_version",
+                            "note",
+                            "weakened_by",
+                            "changes",
+                            "record",
+                            "read_sources",
+                            "touches",
+                            "proposed_by",
+                            "graded_by",
+                            "gate"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/ask": {
+      "post": {
+        "operationId": "review.ask",
+        "summary": "Asks for more evidence, which queues a Verify run.",
+        "tags": ["review"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "proposal_id": { "type": "string", "format": "uuid" },
+                      "question": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["proposal_id", "question"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["add", "edit", "merge", "retire", "dated_change", "lesson_record"]
+                            },
+                            "target": { "type": "string", "enum": ["knowledge", "instruction", "playbook"] },
+                            "origin": {
+                              "type": "string",
+                              "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                            },
+                            "source": { "type": "string", "enum": ["research", "results", "dated", "admin"] },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "proposed",
+                                "comparing",
+                                "compared",
+                                "approved",
+                                "rejected",
+                                "rolled_back",
+                                "expired"
+                              ]
+                            },
+                            "title": { "type": "string" },
+                            "proposed_at": { "type": "string", "format": "date-time" },
+                            "decided_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "decided_by": { "type": ["string", "null"] },
+                            "decision_reason": { "type": ["string", "null"] },
+                            "rolled_back_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "rolled_back_by": { "type": ["string", "null"] },
+                            "rollback_reason": { "type": ["string", "null"] },
+                            "item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["id", "title", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "surface": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search",
+                                    "answers",
+                                    "stores",
+                                    "oss",
+                                    "communities",
+                                    "outreach",
+                                    "measure",
+                                    "knowledge"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "product_types": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "store_app",
+                                  "browser_extension",
+                                  "desktop_plugin",
+                                  "open_source",
+                                  "appliance",
+                                  "business_platform"
+                                ]
+                              }
+                            },
+                            "waited_hours": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "expires_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "type": "object",
+                              "properties": {
+                                "sources": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "newest_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["sources", "newest_on"],
+                              "additionalProperties": false
+                            },
+                            "needs_comparison": { "type": "boolean" },
+                            "comparison_won": { "type": ["boolean", "null"] },
+                            "question": { "type": ["string", "null"] },
+                            "asked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "made_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "origin",
+                            "source",
+                            "state",
+                            "title",
+                            "proposed_at",
+                            "decided_at",
+                            "decided_by",
+                            "decision_reason",
+                            "rolled_back_at",
+                            "rolled_back_by",
+                            "rollback_reason",
+                            "item",
+                            "surface",
+                            "product_types",
+                            "waited_hours",
+                            "expires_at",
+                            "evidence",
+                            "needs_comparison",
+                            "comparison_won",
+                            "question",
+                            "asked_at",
+                            "made_version"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/approve": {
+      "post": {
+        "operationId": "review.approve",
+        "summary": "Makes a proposal live.",
+        "tags": ["review"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "proposal_id": { "type": "string", "format": "uuid" },
+                      "eval_run_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 },
+                      "override_reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["proposal_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["add", "edit", "merge", "retire", "dated_change", "lesson_record"]
+                            },
+                            "target": { "type": "string", "enum": ["knowledge", "instruction", "playbook"] },
+                            "origin": {
+                              "type": "string",
+                              "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                            },
+                            "source": { "type": "string", "enum": ["research", "results", "dated", "admin"] },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "proposed",
+                                "comparing",
+                                "compared",
+                                "approved",
+                                "rejected",
+                                "rolled_back",
+                                "expired"
+                              ]
+                            },
+                            "title": { "type": "string" },
+                            "proposed_at": { "type": "string", "format": "date-time" },
+                            "decided_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "decided_by": { "type": ["string", "null"] },
+                            "decision_reason": { "type": ["string", "null"] },
+                            "rolled_back_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "rolled_back_by": { "type": ["string", "null"] },
+                            "rollback_reason": { "type": ["string", "null"] },
+                            "item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["id", "title", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "surface": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search",
+                                    "answers",
+                                    "stores",
+                                    "oss",
+                                    "communities",
+                                    "outreach",
+                                    "measure",
+                                    "knowledge"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "product_types": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "store_app",
+                                  "browser_extension",
+                                  "desktop_plugin",
+                                  "open_source",
+                                  "appliance",
+                                  "business_platform"
+                                ]
+                              }
+                            },
+                            "waited_hours": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "expires_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "type": "object",
+                              "properties": {
+                                "sources": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "newest_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["sources", "newest_on"],
+                              "additionalProperties": false
+                            },
+                            "needs_comparison": { "type": "boolean" },
+                            "comparison_won": { "type": ["boolean", "null"] },
+                            "question": { "type": ["string", "null"] },
+                            "asked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "made_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "playbook_drafts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "product_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "store_app",
+                                      "browser_extension",
+                                      "desktop_plugin",
+                                      "open_source",
+                                      "appliance",
+                                      "business_platform"
+                                    ]
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["product_type", "version"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "origin",
+                            "source",
+                            "state",
+                            "title",
+                            "proposed_at",
+                            "decided_at",
+                            "decided_by",
+                            "decision_reason",
+                            "rolled_back_at",
+                            "rolled_back_by",
+                            "rollback_reason",
+                            "item",
+                            "surface",
+                            "product_types",
+                            "waited_hours",
+                            "expires_at",
+                            "evidence",
+                            "needs_comparison",
+                            "comparison_won",
+                            "question",
+                            "asked_at",
+                            "made_version",
+                            "playbook_drafts"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/reject": {
+      "post": {
+        "operationId": "review.reject",
+        "summary": "Closes a proposal with a reason.",
+        "tags": ["review"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "proposal_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["proposal_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["add", "edit", "merge", "retire", "dated_change", "lesson_record"]
+                            },
+                            "target": { "type": "string", "enum": ["knowledge", "instruction", "playbook"] },
+                            "origin": {
+                              "type": "string",
+                              "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                            },
+                            "source": { "type": "string", "enum": ["research", "results", "dated", "admin"] },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "proposed",
+                                "comparing",
+                                "compared",
+                                "approved",
+                                "rejected",
+                                "rolled_back",
+                                "expired"
+                              ]
+                            },
+                            "title": { "type": "string" },
+                            "proposed_at": { "type": "string", "format": "date-time" },
+                            "decided_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "decided_by": { "type": ["string", "null"] },
+                            "decision_reason": { "type": ["string", "null"] },
+                            "rolled_back_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "rolled_back_by": { "type": ["string", "null"] },
+                            "rollback_reason": { "type": ["string", "null"] },
+                            "item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["id", "title", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "surface": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search",
+                                    "answers",
+                                    "stores",
+                                    "oss",
+                                    "communities",
+                                    "outreach",
+                                    "measure",
+                                    "knowledge"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "product_types": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "store_app",
+                                  "browser_extension",
+                                  "desktop_plugin",
+                                  "open_source",
+                                  "appliance",
+                                  "business_platform"
+                                ]
+                              }
+                            },
+                            "waited_hours": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "expires_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "type": "object",
+                              "properties": {
+                                "sources": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "newest_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["sources", "newest_on"],
+                              "additionalProperties": false
+                            },
+                            "needs_comparison": { "type": "boolean" },
+                            "comparison_won": { "type": ["boolean", "null"] },
+                            "question": { "type": ["string", "null"] },
+                            "asked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "made_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "origin",
+                            "source",
+                            "state",
+                            "title",
+                            "proposed_at",
+                            "decided_at",
+                            "decided_by",
+                            "decision_reason",
+                            "rolled_back_at",
+                            "rolled_back_by",
+                            "rollback_reason",
+                            "item",
+                            "surface",
+                            "product_types",
+                            "waited_hours",
+                            "expires_at",
+                            "evidence",
+                            "needs_comparison",
+                            "comparison_won",
+                            "question",
+                            "asked_at",
+                            "made_version"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/review/rollback": {
+      "post": {
+        "operationId": "review.rollback",
+        "summary": "Restores the version before an approved proposal.",
+        "tags": ["review"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "proposal_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["proposal_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["add", "edit", "merge", "retire", "dated_change", "lesson_record"]
+                            },
+                            "target": { "type": "string", "enum": ["knowledge", "instruction", "playbook"] },
+                            "origin": {
+                              "type": "string",
+                              "enum": ["scan", "verify", "watch", "triggered", "lesson", "admin"]
+                            },
+                            "source": { "type": "string", "enum": ["research", "results", "dated", "admin"] },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "proposed",
+                                "comparing",
+                                "compared",
+                                "approved",
+                                "rejected",
+                                "rolled_back",
+                                "expired"
+                              ]
+                            },
+                            "title": { "type": "string" },
+                            "proposed_at": { "type": "string", "format": "date-time" },
+                            "decided_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "decided_by": { "type": ["string", "null"] },
+                            "decision_reason": { "type": ["string", "null"] },
+                            "rolled_back_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "rolled_back_by": { "type": ["string", "null"] },
+                            "rollback_reason": { "type": ["string", "null"] },
+                            "item": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "title": { "type": "string" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["id", "title", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "surface": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search",
+                                    "answers",
+                                    "stores",
+                                    "oss",
+                                    "communities",
+                                    "outreach",
+                                    "measure",
+                                    "knowledge"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "product_types": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "store_app",
+                                  "browser_extension",
+                                  "desktop_plugin",
+                                  "open_source",
+                                  "appliance",
+                                  "business_platform"
+                                ]
+                              }
+                            },
+                            "waited_hours": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "expires_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "type": "object",
+                              "properties": {
+                                "sources": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "newest_on": {
+                                  "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                }
+                              },
+                              "required": ["sources", "newest_on"],
+                              "additionalProperties": false
+                            },
+                            "needs_comparison": { "type": "boolean" },
+                            "comparison_won": { "type": ["boolean", "null"] },
+                            "question": { "type": ["string", "null"] },
+                            "asked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "made_version": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "playbook_drafts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "product_type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "store_app",
+                                      "browser_extension",
+                                      "desktop_plugin",
+                                      "open_source",
+                                      "appliance",
+                                      "business_platform"
+                                    ]
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["product_type", "version"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "origin",
+                            "source",
+                            "state",
+                            "title",
+                            "proposed_at",
+                            "decided_at",
+                            "decided_by",
+                            "decision_reason",
+                            "rolled_back_at",
+                            "rolled_back_by",
+                            "rollback_reason",
+                            "item",
+                            "surface",
+                            "product_types",
+                            "waited_hours",
+                            "expires_at",
+                            "evidence",
+                            "needs_comparison",
+                            "comparison_won",
+                            "question",
+                            "asked_at",
+                            "made_version",
+                            "playbook_drafts"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

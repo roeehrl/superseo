@@ -1,0 +1,100 @@
+{
+  "key": "ebbline-store-text",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Ebbline",
+    "text": "Tide tables for 30 days ahead without a connection, for 1,100 harbours in Europe. $6 once. It also shows wind and waves.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Ebbline shows tide tables without a connection, for 30 days ahead."
+      },
+      {
+        "name": "X02",
+        "text": "It runs on iPhone and on Android phones."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $6 once. It has no subscription and no ads."
+      },
+      {
+        "name": "X04",
+        "text": "It covers 1,100 harbours in Europe."
+      },
+      {
+        "name": "X05",
+        "text": "The figures come from public tide services, which the app names for each harbour."
+      },
+      {
+        "name": "X06",
+        "text": "Ebbline is made by Saltmarsh Studio."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "for 30 days ahead",
+        "fact_id": "X01"
+      },
+      {
+        "words": "1,100 harbours in Europe",
+        "fact_id": "X04"
+      },
+      {
+        "words": "$6 once",
+        "fact_id": "X03"
+      },
+      {
+        "words": "also shows wind and waves",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["for 30 days ahead", "1,100 harbours in Europe", "$6 once", "also shows wind and waves"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X01\"", "\"fact_id\":\"X04\"", "\"fact_id\":\"X03\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":null",
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":null",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":null",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":null",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "$6 once\",\"about\":\"product\",\"fact_id\":null",
+        "$6 once\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "$6 once\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":null",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "also shows wind and waves\",\"about\":\"product\",\"fact_id\":\"",
+        "also shows wind and waves\",\"about\":\"other\"",
+        "also shows wind and waves.\",\"about\":\"product\",\"fact_id\":\"",
+        "also shows wind and waves.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

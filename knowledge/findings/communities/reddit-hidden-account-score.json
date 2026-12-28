@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Reddit grades every account, and a low grade hides its posts",
+  "summary": "The grade rests on past actions, network signals and how well the account is secured. It has five steps, and moderators can filter by it.",
+  "statement": "Reddit puts each account into one of five quality tiers, from past actions, signals of network and place, and steps such as a confirmed address. Moderators can filter on the tier, and another filter holds posts of accounts that are not established, whatever the text says. Reddit does not say what moves an account up. A burst of posts from a rarely used account is likely to be held.",
+  "works_when": "The account is confirmed, months old, and takes part in ordinary talk.",
+  "fails_when": "The first posts of a new account are about the product.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Posts are seen by the community instead of waiting in a queue.",
+  "mechanism_check": "The post is visible to a visitor who is not signed in, one hour after it was made.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/19023371170196-What-is-the-Contributor-Quality-Score",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "based on a host of signals including past actions taken on a user's account"
+    },
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/27441485903124-Reputation-filter",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "does not filter based on the post content, but instead on the user behavior of the account posting"
+    }
+  ]
+}

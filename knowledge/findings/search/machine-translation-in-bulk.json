@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A large site lost ground in Europe with machine-translated pages",
+  "summary": "After the updates of May and June 2026 one analyst saw the machine-translated pages of a large forum fall in four countries. Translation is allowed when it is good.",
+  "statement": "Reddit's machine-translated pages fell in Italy, Spain, Germany and France, in ordinary results and in the AI features. The analyst shows charts and gives no percentages. By his account Google told him that such translation is acceptable only when its quality is really high, and that a recovery takes months.",
+  "works_when": "One language at a time, starting where people already see the site, with a native speaker who reads each page.",
+  "fails_when": "All guides are published in ten languages in one night. This is one analyst's reading of one site.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each translation was read.",
+  "mechanism_check": "A named person approved each translated page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.gsqi.com/marketing-blog/reddit-ai-translations-drop/",
+      "publisher": "A search consultant's blog",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

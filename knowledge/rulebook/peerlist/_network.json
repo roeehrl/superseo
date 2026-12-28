@@ -1,0 +1,26 @@
+{
+  "network": "peerlist",
+  "community": null,
+  "name": "Peerlist",
+  "url": "https://peerlist.io",
+  "hosts": ["peerlist.io"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Its own rules were not read. It is treated as the other places where makers launch.",
+  "self_promotion": "welcome",
+  "stale_after_hours": 72,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Only the five projects at the top of the week get a link to their website.",
+      "source_url": "https://dev.to/avinash201199/which-startup-directories-are-worth-submitting-to-in-2026-bmm"
+    }
+  ],
+  "works_there": "A project of one's own in the weekly launch, under a personal profile.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

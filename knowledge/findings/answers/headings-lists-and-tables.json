@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Microsoft recommends headings, lists and short answers, and Google asks for no special style",
+  "summary": "The two advise different things. Clear structure helps a reader in either case, so it is used where the matter calls for it and not as a trick.",
+  "statement": "Microsoft recommends clear headings, questions with answers, lists, tables and concise answers, limits close to the claims they limit, and HTML instead of pictures and PDF files. Google says that nobody has to write in a specific way for its AI search, nor cut a text into small pieces.",
+  "works_when": "A comparison is a table and a sequence is a list, because it reads better, and each claim stands beside its limit.",
+  "fails_when": "Every page is cut into questions and answers. No test was found that shows a gain from answers at the top alone.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://about.ads.microsoft.com/en/blog/post/december-2026/geo-in-2026-whats-changed-what-still-works",
+      "publisher": "Microsoft Advertising blog",
+      "source_kind": "documented",
+      "source_date": "2026-12-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ai-features",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "You don't need to write in a specific way just for generative AI search."
+    }
+  ]
+}

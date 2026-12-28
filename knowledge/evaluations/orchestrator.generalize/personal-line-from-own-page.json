@@ -1,0 +1,55 @@
+{
+  "key": "personal-line-from-own-page",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"For Kiln, first emails whose personal sentence came from the studio's own page got 6 replies of 40. Those from a list of members got 0 of 35.\",\n  \"prediction\": \"The next group gets at least 4 replies.\",\n  \"change\": \"Rest the personal sentence on a page of the studio itself.\",\n  \"surface\": \"outreach\",\n  \"product_type\": \"business_platform\",\n  \"place\": null,\n  \"mechanism\": \"conversations.started\",\n  \"direction\": \"helped\",\n  \"evidence_class\": \"measured\",\n  \"size\": \"10_to_99\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": [
+      "A personal sentence taken from the recipient's own page brought replies, one from a list did not"
+    ],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "A share of replies"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["Kiln", "Tidewater", "pottery", "Ravi"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

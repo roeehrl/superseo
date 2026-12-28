@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "53% of journalists oppose pitches written by AI",
+  "summary": "They name accuracy and the personal touch as reasons. A year before it was 56%.",
+  "statement": "In a survey of 1,899 journalists in 19 markets, 53% are against pitches and press releases made by AI, for reasons of accuracy and personal fit. It was 56% a year before. 72% say that less than a quarter of the pitches they get are relevant. The publisher sells press services. For this group the person writes the mail.",
+  "works_when": "The studio's founder writes and answers personally.",
+  "fails_when": "A generated release is sent without a check of its facts. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The journalist trusts what the mail says.",
+  "mechanism_check": "Pitches to journalists that were written by a person, which should be all.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.cision.com/about/press-releases/2026-press-releases/pr-emerges-as-the-primary-source-for-journalists-in-high-pressure-newsrooms-302770936/",
+      "publisher": "Cision",
+      "source_kind": "vendor_published",
+      "source_date": "2026-05-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "due to concerns around accuracy and personalization"
+    }
+  ]
+}

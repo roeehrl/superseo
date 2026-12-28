@@ -1,0 +1,95 @@
+# The server, its containers, the database, the certificates and the backups (25 sections 8 and 9).
+groups:
+  - name: server
+    rules:
+      - record: superseo:memory_used_ratio
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
+      - alert: MemoryHigh
+        expr: superseo:memory_used_ratio > 0.85
+        for: 10m
+        labels: { level: warn, says: Over 85% of the server's memory has been in use for 10 minutes }
+      - alert: KilledForMemory
+        expr: increase(superseo_container_out_of_memory_total[15m]) > 0.5
+        labels:
+          level: page
+          says: 'Something in the container {{ $labels.service }} was killed for memory'
+
+      # /watched/server is on the server's own disk, /watched/database on the volume.
+      - record: superseo:disk_used_ratio
+        # As `df` says it: what a file system keeps back for root counts for neither side.
+        expr: |
+          label_replace(
+            (node_filesystem_size_bytes{mountpoint=~"/watched/.+"} - node_filesystem_free_bytes)
+              / (node_filesystem_size_bytes - node_filesystem_free_bytes + node_filesystem_avail_bytes),
+            "disk", "$1", "mountpoint", "/watched/(.+)")
+      - alert: DiskFills
+        expr: superseo:disk_used_ratio > 0.7
+        labels:
+          level: warn
+          runbook: The disk fills
+          runbook_file: disk-fills.md
+          says: 'Over 70% of the {{ $labels.disk }} disk is used'
+      - alert: DiskNearlyFull
+        expr: superseo:disk_used_ratio > 0.85
+        labels:
+          level: page
+          runbook: The disk fills
+          runbook_file: disk-fills.md
+          says: 'Over 85% of the {{ $labels.disk }} disk is used'
+
+  - name: database
+    rules:
+      - record: superseo:database_connections_ratio
+        expr: superseo_worker_database_connections / superseo_worker_database_connections_most
+      - alert: DatabaseConnectionsMany
+        expr: superseo:database_connections_ratio > 0.8
+        labels: { level: warn, says: Over 80% of the database's connections are in use }
+      - alert: DatabaseConnectionsGone
+        expr: superseo:database_connections_ratio > 0.95
+        labels: { level: page, says: Over 95% of the database's connections are in use }
+      - alert: TransactionOpen
+        expr: superseo_worker_database_longest_transaction_seconds > 5 * 60
+        labels: { level: warn, says: A transaction has been open in the database for over 5 minutes }
+
+  - name: certificates
+    rules:
+      # From an authority outside: the three public names, and the admin names where they are proved through the DNS.
+      - alert: CertificateEnds
+        expr: superseo_certificate_ends_seconds{by="outside"} - time() < 14 * 86400
+        labels:
+          level: warn
+          says: 'The certificate of {{ $labels.host }} ends in under 14 days'
+      - alert: CertificateNearlyGone
+        expr: superseo_certificate_ends_seconds{by="outside"} - time() < 5 * 86400
+        labels:
+          level: page
+          says: 'The certificate of {{ $labels.host }} ends in under 5 days'
+      # From the server's own authority. Caddy signs those for 12 hours and again when a third is left, so the days
+      # above would hold always, and what tells of a fault is one that was not signed again.
+      - alert: OwnCertificateEnds
+        expr: superseo_certificate_ends_seconds{by="server"} - time() < 3 * 3600
+        labels:
+          level: warn
+          says: 'The certificate of {{ $labels.host }} was not signed again in time by the server itself'
+      - alert: OwnCertificateNearlyGone
+        expr: superseo_certificate_ends_seconds{by="server"} - time() < 3600
+        labels:
+          level: page
+          says: 'The certificate of {{ $labels.host }} ends in under an hour, and the server does not sign it again'
+
+  - name: backups
+    rules:
+      - alert: BackupOld
+        expr: time() - superseo_backup_last_success_seconds > 26 * 3600
+        labels: { level: page, says: The last good backup is older than 26 hours }
+      - alert: BackupNone
+        expr: absent(superseo_backup_last_success_seconds)
+        for: 26h
+        labels: { level: page, says: There has been no good backup for 26 hours }
+      - alert: DrillOld
+        expr: time() - superseo_restore_drill_last_success_seconds > 35 * 86400
+        labels: { level: warn, says: The last passed restore drill is older than 35 days }
+      - alert: DrillNone
+        expr: absent(superseo_restore_drill_last_success_seconds)
+        for: 1d
+        labels: { level: warn, says: No restore drill has passed yet }

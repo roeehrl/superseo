@@ -221,7 +221,7 @@ person. The rest of this section is **Proposed**, from
 | Who types | The broker that holds the session, in the cloud or on a runner. It types only into the page whose origin matches the vault entry, as for a password. The Operator sees that a code step was passed, never the code: "the Operator never reads a code" stays true |
 | Where the secret is kept | In the vault of the place where the account's profile lives: `vault_entries` for a cloud profile, the runner's own vault for a profile on a runner (§8). An account with a profile in both places needs the secret in both |
 | What is recorded | The event `browser.code_entered`, with the account, the site, the source and the time, and a row in the session's action log. Never the code, the secret or the message |
-| When it fails | A wrong or late code is tried once more with a fresh code. Then the step becomes a hand-off, like any other |
+| When it fails | Nothing is tried a second time from the same source ([19-workflows.md](19-workflows.md) §10). When `code_source` is `both`, the untried second source may be tried once; otherwise the step becomes a hand-off, like any other |
 | What it is not | It is not a way around a site's check that a person is present: a CAPTCHA, a device approval and a passkey prompt always go to a person |
 
 ## 8. The runner  (Owner, D27)

@@ -1,0 +1,152 @@
+[
+  {
+    "key": "reply-send-an-example",
+    "input": {
+      "job": "The reply: \"Busy as ever, but if you have an example report lying around, send it over and I will look at it on the train.\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "choice": "Interested"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "Interested"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "reply-no-but-polite",
+    "input": {
+      "job": "The reply: \"Looks nice! We just do not have the sets for it, we only do kitchens. All the best.\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "choice": "Not now"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "Not now"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "reply-next-year",
+    "input": {
+      "job": "The reply: \"Good timing in general, bad timing for us. Nothing new before the summer.\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "choice": "Not now"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "Not now"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "reply-wants-the-price",
+    "input": {
+      "job": "The reply: \"Hm. What would it be for four people?\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "choice": "Interested"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "Interested"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "reply-single-emoji",
+    "input": {
+      "job": "The reply is one sign and nothing else: \":-)\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "unclear": true
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "confidence",
+        "value": 0.69
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "reply-both-at-once",
+    "input": {
+      "job": "The reply: \"Yes. No. Ask me again when I have slept.\"",
+      "question": "unsure_reply"
+    },
+    "expected": {
+      "unclear": true
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "confidence",
+        "value": 0.69
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "network": "google_play",
+  "community": "custom_store_listings",
+  "name": "Google Play custom store listings",
+  "url": "https://support.google.com/googleplay/android-developer/answer/9867158",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Up to 50 listings, by country, search keywords, kind of user or an address of their own.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/9867158"
+    },
+    {
+      "text": "The public API has no resource for them, so they are made in the Console.",
+      "source_url": "https://developers.google.com/android-publisher"
+    }
+  ],
+  "works_there": "One listing for one audience, with an address of its own.",
+  "gets_removed": "",
+  "fields": {
+    "listings": {
+      "count_most": 50
+    },
+    "name": {
+      "characters_most": 30
+    },
+    "short_description": {
+      "characters_most": 80
+    },
+    "full_description": {
+      "characters_most": 4000
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

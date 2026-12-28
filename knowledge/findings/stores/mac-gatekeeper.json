@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A Mac app that is not notarized can no longer be opened with a right click",
+  "summary": "Since macOS 15 the old way past Gatekeeper is gone, and people have to go through the system settings. Homebrew drops casks that fail the same check.",
+  "statement": "Since macOS Sequoia a Control-click no longer opens software that is not signed correctly or notarized. The user has to go to Privacy & Security in the system settings, which few will do for an unknown app. Homebrew announced that casks which fail Gatekeeper are disabled from September 2026. For a download from a site, signing and notarizing are thus the entrance and no extra.",
+  "works_when": "Every build is notarized before it is linked, test builds too.",
+  "fails_when": "The page explains how to get past the block and leaves the build as it is.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app opens at the first double click.",
+  "mechanism_check": "A fresh Mac opens the downloaded app without a block.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brew.sh/2026/06/11/homebrew-6.0.0/",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": "2026-06-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Casks that fail macOS Gatekeeper checks, deprecated in 5.0.0, remain on track to be disabled in September 2026."
+    },
+    {
+      "url": "https://developer.apple.com/news/?id=saqachfa",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "users will no longer be able to Control-click to override Gatekeeper when opening software that isn't signed correctly or notarized"
+    }
+  ]
+}

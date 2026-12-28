@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Buyers of software compare fewer than three products on average",
+  "summary": "83% had three or fewer on their list, 2.7 on average. 87% bought a market leader or a tool made for their niche.",
+  "statement": "A survey of 1,862 buyers of technology in January 2026 found that 83% had three or fewer products on their list, 2.7 on average, and 67% bought the one they favoured at the start. 66% bought an established leader, and 87% bought either a leader or a tool for their own niche. For a small vendor the niche is thus the open door.",
+  "works_when": "The page says in its first line for whom the product is made.",
+  "fails_when": "The product is described as something for every company. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Buyers of the niche see it as the one made for them.",
+  "mechanism_check": "The share of new talks that come from the named niche.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.marketscale.com/industries/business-services/94-of-b2b-buyers-fact-check-ai-research-outputs-and-vendors-are-underestimating-how-far-trust-has-fallen",
+      "publisher": "MarketScale",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Eighty-three percent shortlisted three or fewer products, with an average shortlist of 2.7."
+    }
+  ]
+}

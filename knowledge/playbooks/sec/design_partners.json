@@ -1,0 +1,36 @@
+{
+  "key": "sec.design_partners",
+  "kind": "tactic",
+  "title": "Run one cohort of design partners with an end date",
+  "summary": "Work with five to twelve design partners as one group: a discount, regular meetings, a fixed end and a yes-or-no question. Free use without an end proves nothing.",
+  "statement": "Choose five to twelve companies that match the customer the product is for, strangers rather than friends. They get a lower price and early access, and give a regular meeting and honest use. The end date and what will be asked on it are agreed on the first day: buy, or stop. One group can give the first paying customers, the first references, case studies and reviews.",
+  "works_when": "Everyone has the same dates, and the founder leads the meetings.",
+  "fails_when": "It has no end, or access is free for ever: an investor calls that an advisory relationship. The guidance comes from investors and success stories only.",
+  "surface": "outreach",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The partners meet, use the product and answer on the date.",
+  "mechanism_check": "The CRM holds the end date for each partner and, on that date, a yes or a no for each.",
+  "effort_minutes": null,
+  "lead_time_days": 90,
+  "gates": ["The founder has the time to lead it."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.bvp.com/atlas/design-partners-the-pre-launch-edge-most-ai-founders-ignore",
+      "publisher": "Bessemer Venture Partners",
+      "source_kind": "practitioner",
+      "source_date": "2026-05-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "most practitioners suggest five to twelve design partners"
+    }
+  ]
+}

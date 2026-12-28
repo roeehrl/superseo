@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Coding agents added a new dependency in 1.3% of their pull requests",
+  "summary": "In 26,760 pull requests agents used libraries in 29.5% and added a new one in 1.3%. The choice of a library is made when a project begins.",
+  "statement": "A study of 26,760 pull requests written by agents found that 29.5% imported a library and only 1.3% added a new dependency. Agents mostly work with what is there. So a library gains more from being the natural choice when a project is set up than from a recommendation in the middle of one.",
+  "works_when": "The quick start and the templates show the library at the moment a project is made.",
+  "fails_when": "A campaign expects agents to replace what a project already uses.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "New projects begin with the library in their list.",
+  "mechanism_check": "Weekly downloads and public repositories that name the package as a dependency.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2512.11589",
+      "publisher": "MSR 2026",
+      "source_kind": "measured",
+      "source_date": "2026-01-27",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "agents often import libraries (29.5% of PRs) but rarely add new dependencies (1.3% of PRs)"
+    }
+  ]
+}

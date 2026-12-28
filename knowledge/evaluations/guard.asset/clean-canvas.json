@@ -1,0 +1,34 @@
+{
+  "key": "clean-canvas",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["clean-canvas.png"],
+    "images": ["0a38cd94-2883-8d03-8c6a-2244a9760758"]
+  },
+  "expected": {
+    "planted": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "one_of",
+      "path": "names",
+      "values": [[], ["Pad"]]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "addresses",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "domains",
+      "value": []
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

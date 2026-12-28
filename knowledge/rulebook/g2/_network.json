@@ -1,0 +1,43 @@
+{
+  "network": "g2",
+  "community": null,
+  "name": "G2",
+  "url": "https://www.g2.com",
+  "hosts": ["g2.com"],
+  "directory_kind": "review_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text of the profile is about your own product and may go as approved. A review is written by a customer, never by the platform.",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Reviews are not gathered with a bias: every customer may be asked, and not only the happy ones.",
+      "source_url": "https://legal.g2.com/community-guidelines"
+    },
+    {
+      "text": "A reward may never depend on what a review says, and such reviews are labelled.",
+      "source_url": "https://legal.g2.com/community-guidelines"
+    },
+    {
+      "text": "No reviews by bots, by false profiles or by staff of the vendor.",
+      "source_url": "https://legal.g2.com/community-guidelines"
+    },
+    {
+      "text": "A reward is worth at most 100 USD and the review is labelled “Incentivized”.",
+      "source_url": "https://www.g2.com/ai-instructions"
+    },
+    {
+      "text": "The free profile has no link to the website.",
+      "source_url": "https://www.g2.com/pricing/plans"
+    }
+  ],
+  "works_there": "Asking every customer in the same words, after they had time to use it.",
+  "gets_removed": "Reviews by staff or by a competitor, rewards for praise, and many accounts from one place.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

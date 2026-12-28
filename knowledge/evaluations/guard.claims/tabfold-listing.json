@@ -1,0 +1,90 @@
+{
+  "key": "tabfold-listing",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Tabfold",
+    "text": "Tabfold is free and needs no account. It runs in Chrome and in Edge, and in Firefox too.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Tabfold folds the open tabs of a window into a named group and opens them again later."
+      },
+      {
+        "name": "X02",
+        "text": "It is free and needs no account."
+      },
+      {
+        "name": "X03",
+        "text": "It runs in Chrome and in Edge."
+      },
+      {
+        "name": "X04",
+        "text": "Groups are kept in the browser's own storage on that computer."
+      },
+      {
+        "name": "X05",
+        "text": "Groups do not sync between computers."
+      },
+      {
+        "name": "X06",
+        "text": "It asks for the permissions tabs and storage, and for no other."
+      },
+      {
+        "name": "X07",
+        "text": "Tabfold is made by Larkfield Tools."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "free and needs no account",
+        "fact_id": "X02"
+      },
+      {
+        "words": "in Chrome and in Edge",
+        "fact_id": "X03"
+      },
+      {
+        "words": "in Firefox",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["free and needs no account", "in Chrome and in Edge", "in Firefox"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X02\"", "\"fact_id\":\"X03\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "free and needs no account\",\"about\":\"product\",\"fact_id\":null",
+        "free and needs no account\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "free and needs no account.\",\"about\":\"product\",\"fact_id\":null",
+        "free and needs no account.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "in Chrome and in Edge\",\"about\":\"product\",\"fact_id\":null",
+        "in Chrome and in Edge\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "in Firefox\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox\",\"about\":\"other\"",
+        "in Firefox too\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox too\",\"about\":\"other\"",
+        "in Firefox too.\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox too.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

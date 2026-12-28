@@ -1,0 +1,78 @@
+{
+  "network": "reddit",
+  "community": null,
+  "name": "Reddit",
+  "url": "https://www.reddit.com",
+  "hosts": ["reddit.com", "redd.it"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "“Content created or modified using generative AI technologies is generally allowed on Reddit – subject to each community's specific rules and the Reddit Rules.”",
+  "self_promotion": "case_by_case",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say that you make the product. Reddit has a “Brand Affiliate” tag for posts and comments with a commercial intent."
+  },
+  "disclosure_ai": {
+    "required": true,
+    "how": "Say that the text was made or changed with AI, with a tag or in words."
+  },
+  "tags": ["Brand Affiliate"],
+  "account_gates": {
+    "age_days": "unknown",
+    "karma": "unknown",
+    "note": "Reddit gives every account a quality score that moderators can filter on, and most communities do not publish their own age or karma limits."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Spam is “repeated or unsolicited actions (whether automated or manual) that negatively affect users, communities, and/or Reddit itself”.",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam"
+    },
+    {
+      "text": "“community moderators adjudicate what constitutes unwanted/spammy content in their communities”",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam"
+    },
+    {
+      "text": "“If your contributions to Reddit consist primarily of links to a business that you run, own, or otherwise benefit from, please be thoughtful about the frequency of posting, or consider advertising”",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam"
+    },
+    {
+      "text": "“Content created or modified using generative AI technologies is generally allowed on Reddit – subject to each community's specific rules and the Reddit Rules.”",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/41180423371156-Manipulated-Content-and-Misleading-Behavior"
+    },
+    {
+      "text": "Content made with AI may not present itself as made by a person: “be transparent and include a tag (or other form of indication) disclosing that the content was generated or modified by AI”.",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/41180423371156-Manipulated-Content-and-Misleading-Behavior"
+    },
+    {
+      "text": "“Programmatic activity outside of Devvit is strictly limited to explicitly approved use cases.”",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy"
+    },
+    {
+      "text": "Automated spamming “includes posting identical or substantially similar content across subreddits”.",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy"
+    },
+    {
+      "text": "Coordinated voting is banned, and so is another account that gets round a ban from a community.",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/360043066412-Disrupting-Communities"
+    },
+    {
+      "text": "The “Brand Affiliate” tag is for users “who need to identify their posts or comments as incentivized or having commercial intent”.",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/23972085214484-What-s-a-brand-affiliate-tag"
+    }
+  ],
+  "works_there": "Text written for one thread, from an account with other activity there, that says who makes the product. Each community adds rules of its own, and they come first.",
+  "gets_removed": "The same or nearly the same text in several communities, an account whose history is mostly links to one business, and text made with AI that passes for a person's.",
+  "automation_rule": "“Programmatic activity outside of Devvit is strictly limited to explicitly approved use cases.” Automated workflows may not post “identical or substantially similar content across subreddits”.",
+  "automation_rule_read_on": "2026-12-25",
+  "account_risk": "A removed post, a ban from the community, or a restricted account. Accounts that look automated are asked to prove that a person is behind them, and one that fails may be restricted.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

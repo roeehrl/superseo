@@ -19,7 +19,7 @@ nobody answers, sign-in codes and notices are from
 [28-running-alone.md](28-running-alone.md) (D59 to D62), and that chapter is the home of
 their rules.
 
-There are 482 operations in the main registry and 157 in the admin registry.
+There are 483 operations in the main registry and 157 in the admin registry.
 
 ## 1. How to read a line  (Decided in outline, D32 to D34, D59)
 
@@ -53,7 +53,7 @@ platform agent holds only the fixed list of its type
 | One route, one line, one effect | Where one act can be free or paid, or safe or dangerous, it is two lines: `metric.collect` and `metric.collect_paid` |
 | Release is fixed | With one exception, a `DANGER` line. `browser.act` is `person` inside a signed-in scope and `confirm` outside one (D26). The parity test runs both branches |
 | `confirm` for a platform agent | A platform agent passes `confirm: true` itself, as a system caller. The autonomy table can turn that into a wait for a person, row by row ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) |
-| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59) |
+| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59). Where a standing approval requires the second reader, the first call records a pending item while `release.second_reader` runs asynchronously and finishes on completion (no model call runs inside the DB transaction) |
 | A standing approval gets stricter by anyone, wider by a person only | Any caller may propose one, make one stricter, pause it or end it: `standing.propose`, `standing.tighten`, `standing.pause`, `standing.end`. Only a person gives, renews or resumes one. A wider scope is a new standing approval (28 §2.5) |
 | A decision that waits has a time | A proposed plan item, a proposed campaign, a proposed audience, a proposed revision, a proposed lesson, a prompt set version that waits and an open question each carry `answer_by` and `default_action`. When the time passes the platform takes its recommended option if that can be undone, and writes `decision.defaulted`. `decision.list` reads them across records, and `decision.undo` takes one back (D61, 28 §4) |
 | A line a person's role decides | Where the sentence says "needs an admin" for part of what the line does, the handler checks the role for that part and refuses with the role needed |
@@ -144,7 +144,7 @@ The organization itself, its pause switches, its logs, exports and deletion.
 |---|---|---|---|---|---|---|
 | `org.list` | `READ` | `none` | yes | Signed in | `Products` | Lists the organizations the caller belongs to. An agent login sees only the one it is bound to (D41). |
 | `org.get` | `READ` | `none` | yes | Viewer | `Settings` | Returns the organization: name, plan, time zone, languages and the state of its pause switches. |
-| `org.create` | `WRITE` | `none` | yes | Signed in | `Products` | Creates an organization with the caller as its owner. An agent needs a new login to work in it. In the internal phase an organization is made with the `ops` tool, and the screen that would offer this line is not drawn. |
+| `org.create` | `WRITE` | `none` | yes | Signed in | `Products` | Creates an organization with the caller as its owner. An agent needs a new login to work in it. Offered on `Products` via the organizations card. |
 | `org.update` | `WRITE` | `none` | yes | Admin | `Settings` | Changes the name, the time zone and the default language. |
 | `org.search` | `READ` | `none` | yes | Viewer | `CommandPalette` | Finds records by words across products, tasks, drafts, leads, venues and runs. |
 | `org.agents_pause` | `DANGER` | `confirm` | yes | Admin | `Control` | Stops every run of the organization. A running step finishes and nothing new starts (D43). |
@@ -651,6 +651,7 @@ Samples of AI answers and of search results.
 | `sample.list` | `READ` | `none` | yes | Viewer | `AnswerPrompt` | Lists observations by prompt or query, engine and round. |
 | `sample.get` | `READ` | `none` | yes | Viewer | `AnswerPrompt` | Returns one answer with its text as outside text, its mentions, its sources and its capture. |
 | `sample.share` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Returns a share with its range, level and counts. Never a rank. |
+| `sample.verdict_set` | `WRITE` | `none` | never: AnswerPrompt | Member | `AnswerPrompt` | Overrule whether a sampled answer named the product or named it first. |
 | `sample.source_list` | `READ` | `none` | yes | Viewer | `AnswerSources` | Lists cited sources with their share, their kind and whether the product is there. |
 | `sample.source_get` | `READ` | `none` | yes | Viewer | `AnswerSources` | Returns one cited source and the way in. |
 | `sample.source_check` | `WRITE` | `none` | yes | Member | `AnswerSources` | Reads a cited page again. |
@@ -681,7 +682,7 @@ Proposed changes to a campaign.
 |---|---|---|---|---|---|---|
 | `revision.list` | `READ` | `none` | yes | Viewer | `Insights` | Lists revisions with their state. |
 | `revision.get` | `READ` | `none` | yes | Viewer | `Revision` | Returns one revision as a diff, with its insights, expected effect and risk. A proposed revision carries `answer_by` and `default_action`. |
-| `revision.propose` | `WRITE` | `none` | yes | Member | `Revision` | Proposes a revision to a campaign as a diff. It is accepted when nobody answers by its `answer_by`, unless it discards a campaign: that one keeps waiting (D61). |
+| `revision.propose` | `WRITE` | `none` | yes | Member | `Revision` | Proposes a revision to a campaign as a diff. A platform-proposed revision is accepted when nobody answers by its `answer_by`, unless it discards a campaign; a revision proposed by a person or a coding agent keeps waiting and is never accepted by default (D61). |
 | `revision.accept` | `WRITE` | `none` | yes | Member | `Revision` | Accepts a revision, and the supervisor applies its diff. One that discards a campaign is accepted through `campaign.discard`. |
 | `revision.reject` | `WRITE` | `none` | yes | Member | `Revision` | Rejects a revision, with a reason. |
 | `revision.discuss` | `WRITE` | `none` | yes | Member | `Revision` | Opens a chat thread anchored to the revision. |
@@ -795,7 +796,7 @@ Instruction layers.
 | `instruction.save` | `WRITE` | `none` | yes | Member | `Instructions` | Saves a draft version of a product, campaign or role layer. It changes no run until `instruction.activate` makes it current. The organization layer needs an admin. |
 | `instruction.test` | `WRITE` | `none` | yes | Member | `Instructions` | Runs a version, a draft included, on the organization's saved cases, and keeps the result with the version. |
 | `instruction.activate` | `DANGER` | `confirm` | yes | Admin | `Instructions` | Makes a draft version current: runs that start after it use it. The confirmation shows how the draft did on the saved cases, and says plainly when it was not tested. |
-| `instruction.rollback` | `DANGER` | `confirm` | yes | Member | `Instructions` | Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`. |
+| `instruction.rollback` | `DANGER` | `confirm` | yes | Member | `Instructions` | Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`. The organization layer needs an admin. |
 | `instruction.case_list` | `READ` | `none` | yes | Viewer | `Instructions` | Lists the organization's saved cases for the test bench, by model task. |
 | `instruction.case_save` | `WRITE` | `none` | yes | Member | `Instructions` | Saves a case for the test bench, or changes one: frozen inputs and what is expected. A case is private to the organization. |
 | `instruction.case_remove` | `WRITE` | `none` | yes | Member | `Instructions` | Removes a saved case from the test bench. Results of past tests keep it. |
@@ -1346,7 +1347,7 @@ the screen that covers it, and the parity test reads that list too.
 **Decided:** some things only a person does. Each has a line marked `never` with the screen.
 The pipeline refuses such a line for every caller that is not a person on a first-party
 session: the web app's session or the phone app's. An agent login or an API token is refused
-whatever its level ([24-security.md](24-security.md) §6). There are 30 such lines
+whatever its level ([24-security.md](24-security.md) §6). There are 31 such lines
 in the main registry and 16 in the admin registry. On the admin registry one more
 caller counts as the person: the `ops` tool, which the platform owner runs on the server
 itself, and which sets the first keys before the admin app exists
@@ -1362,7 +1363,7 @@ itself, and which sets the first keys before the admin app exists
 | Type in a hand-off: a CAPTCHA, a device approval, a passkey, a code sent by SMS | `browser.handoff_take`, `browser.handoff_return` | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7). An authenticator code and a code mailed to the connected mailbox need no hand-off where the account's `code_source` allows the broker to enter them (D62). No agent sees a code either way |
 | Give an approval, or send one back. Give, decline, renew or resume a standing approval (D33, D34, D59) | `approval.give`, `approval.send_back`, `standing.give`, `standing.decline`, `standing.renew`, `standing.resume` | `ApprovalDetail`, `PhoneApproval`, the approval page, `StandingApprovalDetail` | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel`. For a standing approval: propose one with `standing.propose`, and make one stricter or stop it with `standing.tighten`, `standing.pause` and `standing.end` |
 | Let the platform act alone on a site or an account: post as the person on a by-hand site, enter sign-in codes (D60, D62) | `venue.autopost_set`, `account.code_source_set` | `VenueDetail`, `Accounts` | Read the switch with `venue.get` and the code source with `account.get`. Queue a task for the person with `task.create`. Bring the person's tab to the screen with `superseo_gui_show` |
-| Resume a mailbox, or lift a do-not-contact entry | `outreach.mailbox_resume`, `suppression.remove` | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. This row is not part of D34. It is **Proposed**: a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7). The owner is asked to confirm it ([06-phases.md](06-phases.md) §3) |
+| Resume a mailbox, or lift a do-not-contact entry | `outreach.mailbox_resume`, `suppression.remove`, `sample.verdict_set` | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. **Decided (D63):** a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7, [06-phases.md](06-phases.md) §3) |
 | Set a model provider's key or a connector's app credential, in the admin app | `provider.key_set`, `connector.key_set` | `AdminAI`, `AdminConnectors` | Run the live check, read health |
 | Approve or refuse an agent's login on the admin server (D34) | `mcp.login_approve`, `mcp.login_refuse` | The admin API's own approval page | Read `mcp.login_list` and `audit.login_list`. End its own login with `mcp.login_end` |
 | Give or refuse the platform owner's approval of a `person` line of the admin registry (D33, D34) | `approval.approve`, `approval.reject` | `AdminCustomers`, `AdminRecords` | Ask with the `person` line, such as `customer.delete`. Read `approval.get` and wait with `superseoadmin_wait` |
@@ -1414,12 +1415,12 @@ operations named here, through the same pipeline, and a test checks that each na
 | `superseo_placement_record` | Writes | `placement.record`, `link.get` |
 | `superseo_ask` | Writes | `chat.thread_open`, `chat.send`, then it waits as `superseo_wait` does and reads `chat.thread_get` |
 | `superseo_trace` | Read-only | `run.get`, `run.step_get` |
-| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get` or `standing.get` for the state |
+| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get`, `standing.get`, `browser.session_get` or `file.get` for the state |
 | `superseo_watch` | Read-only | `event.cursor_get`, then the event stream of §5 |
-| `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, then the download of §5 |
+| `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, `metric.export`, `placement.export`, `sample.source_export`, then the download of §5 |
 | `superseo_gui` | Read-only | `gui.manifest`, `gui.view_list`, `gui.prefs_get` |
 | `superseo_gui_show` | Writes | `gui.link_set`, `gui.intent_send` with `show` |
-| `superseo_gui_state` | Read-only | `gui.view_state_get`, `gui.intent_send` with `look` |
+| `superseo_gui_state` | Read-only | `gui.link_set`, `gui.view_state_get`, `gui.intent_send` with `look` |
 | `superseo_gui_mark` | Writes | `gui.intent_send` with `mark` or `clear` |
 | `superseo_open_gui` | Read-only | `gui.manifest`. It builds a link for the person to open and calls nothing else |
 
@@ -1428,7 +1429,7 @@ The admin server has the same eight base tools and five show tools with the pref
 `_file`, and the show tools over the admin `gui` lines. `superseoadmin_operations` uses the
 admin registry's own `mcp.operation_list` and `mcp.operation_get`. `superseoadmin_overview`
 uses `mcp.whoami`, `customer.list`, `job.list`, `kill.list`, `abuse.list`, `review.list` and
-`approval.list`. `superseoadmin_wait` reads `approval.get` for the state of a request. No
+`approval.list`. `superseoadmin_wait` reads `approval.get` or `job.get` for the state of a request. No
 workflow tool is added there until the admin app's common jobs are known (01 §6).
 
 Tools that reach `browser.act` inside a signed-in scope are kept out of any tool set sent to a
@@ -1439,12 +1440,12 @@ public directory (01 §6).
 | Effect and release | Main registry | Admin registry | Both |
 |---|---|---|---|
 | `READ`, release `none` | 190 | 63 | 253 |
-| `WRITE`, release `none` | 214 | 48 | 262 |
+| `WRITE`, release `none` | 215 | 48 | 263 |
 | `DANGER`, release `confirm` | 66 | 45 | 111 |
 | `DANGER`, release `person` | 11 | 1 | 12 |
 | `DANGER`, release `confirm` or `person` by the state of the record | 1 | 0 | 1 |
-| **All lines** | 482 | 157 | 639 |
-| Of these, `agents: never` | 30 | 16 | 46 |
+| **All lines** | 483 | 157 | 640 |
+| Of these, `agents: never` | 31 | 16 | 47 |
 | Of these, open to an agent | 452 | 141 | 593 |
 | Open to an agent login at Read only | 190 | 63 | 253 |
 | Added at Operate (main server only) | 204 | | 204 |
@@ -1463,10 +1464,9 @@ leaves in a person's name, changes billing or deletes the organization's data. T
 registry has one: `customer.delete`.
 
 4 of the 11, and `browser.act` inside a signed-in scope, can
-answer `released` under a standing approval (D59): `approval.request`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`. The other
-7 always wait for a person's yes for the item: `org.data_delete`, `org.delete`, `billing.plan_change`, `billing.cancel`, `store.experiment_start`, `store.experiment_stop`, `sample.set_release`. One of those,
+answer `released` under a standing approval (D59): `approval.request`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`. Of the other 7, 6 always wait for a person's yes for the item: `org.data_delete`, `org.delete`, `billing.plan_change`, `billing.cancel`, `store.experiment_start`, `store.experiment_stop`. The seventh,
 `sample.set_release`, is decided by default when nobody answers and the version follows a
-released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). No line of the admin
+released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). Where a standing approval requires the second reader, the first call records a pending item while `release.second_reader` runs asynchronously and finishes release or waits on completion. No line of the admin
 registry can answer `released`.
 
 The tables of §3 and §4 are generated from the registry by a script in

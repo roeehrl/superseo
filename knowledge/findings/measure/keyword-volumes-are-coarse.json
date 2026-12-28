@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search volumes that come from Google Ads are renewed once a month and can be missing",
+  "summary": "One supplier of keyword data says so of its own feed. A missing volume does not mean that nobody searches.",
+  "statement": "DataForSEO says of the volumes it sells from the Google Ads interface that they are renewed around the middle of the month, and that restricted categories have none. Other suppliers may take theirs from elsewhere, so the origin is looked up for each tool. For narrow software terms such a volume can be coarse or missing. Once a page is shown for a search, its impressions in Search Console are the better sign of demand.",
+  "works_when": "Volumes are used to compare two terms with each other.",
+  "fails_when": "A term with \"0\" is dropped although customers use it in their mails.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "low",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dataforseo.com/pricing/keywords-data/google-ads",
+      "publisher": "DataForSEO",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

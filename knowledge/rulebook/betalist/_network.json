@@ -1,0 +1,43 @@
+{
+  "network": "betalist",
+  "community": null,
+  "name": "BetaList",
+  "url": "https://betalist.com",
+  "hosts": ["betalist.com"],
+  "directory_kind": "startup_directory",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "For technology startups that are new to its audience.",
+      "source_url": "https://betalist.com/criteria"
+    },
+    {
+      "text": "Up to two features: one before the launch and one at it.",
+      "source_url": "https://betalist.com/criteria"
+    },
+    {
+      "text": "A landing page of its own, and no link to a store or a free subdomain.",
+      "source_url": "https://betalist.com/criteria"
+    },
+    {
+      "text": "Visitors can sign up there.",
+      "source_url": "https://betalist.com/criteria"
+    },
+    {
+      "text": "Reported by others: a submission is paid.",
+      "source_url": "https://dev.to/avinash201199/which-startup-directories-are-worth-submitting-to-in-2026-bmm"
+    }
+  ],
+  "works_there": "A page of its own with a sign-up, before most people know the product.",
+  "gets_removed": "A link to a store, and a product that was everywhere already.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

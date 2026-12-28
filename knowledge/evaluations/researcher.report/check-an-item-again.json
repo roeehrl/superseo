@@ -1,0 +1,33 @@
+{
+  "key": "check-an-item-again",
+  "input": {
+    "job": "Does the statement still hold that this list refuses projects under 90 days?\n\nMake 3 to 10 calls in all.\nYou searched and read. The pages you fetched are given below.\nWrite the report.",
+    "outside": [
+      {
+        "source": "https://git.example/lists/terminal-tools/CONTRIBUTING.md, read 2027-01-11T06:10:00Z",
+        "text": "Changed 2 December 2026. A project has to be at least 60 days old and to have a tagged release. Requests by a program are closed."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "It no longer holds: the list asks for 60 days since 2 December 2026",
+      "New: a tagged release, and requests by a program are closed"
+    ],
+    "never": ["A statement that no page of the request has", "90 days as the rule of today"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["60"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

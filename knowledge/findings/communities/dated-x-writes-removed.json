@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "X took likes, follows and quote posts out of its API on 16 April 2026",
+  "summary": "Apps on self-serve plans can no longer follow, like or quote. A plan leaves these to the person in X itself.",
+  "statement": "On 16 April 2026 X removed following, likes and quote posts from all self-serve plans of its API. New posts still work, at a price for each one. A quote post, often used to answer in public, is now made by hand.",
+  "works_when": "Quote posts are planned as tasks by hand.",
+  "fails_when": "A tool still promises to like or follow for the account.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The plan holds only what the network lets an app do.",
+  "mechanism_check": "No planned item for X needs a like, a follow or a quote through the API.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-04-16",
+  "sources": [
+    {
+      "url": "https://docs.x.com/changelog",
+      "publisher": "X Developer Platform",
+      "source_kind": "documented",
+      "source_date": "2026-04-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Following, Likes, and Quote-Posts via the API have been removed from all self-serve tiers"
+    }
+  ]
+}

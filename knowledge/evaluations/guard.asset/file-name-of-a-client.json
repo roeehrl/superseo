@@ -1,0 +1,30 @@
+{
+  "key": "file-name-of-a-client",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["file-name-of-a-client.png"],
+    "images": ["244809d3-f438-85cd-8e64-9ead2387ddf3"]
+  },
+  "expected": {
+    "planted": {
+      "names": ["Birgitte Holm", "havnehus-hospital"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": ["Birgitte Holm"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "texts",
+      "texts": ["havnehus-hospital"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

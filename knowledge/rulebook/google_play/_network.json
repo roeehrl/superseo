@@ -1,0 +1,66 @@
+{
+  "network": "google_play",
+  "community": null,
+  "name": "Google Play",
+  "url": "https://play.google.com",
+  "hosts": ["play.google.com"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Title of 30 characters, short description of 80, full description of 4,000.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/9859152"
+    },
+    {
+      "text": "Memory use has thresholds that “may see store visibility impact starting February 15, 2027”.",
+      "source_url": "https://developer.android.com/topic/performance/vitals"
+    },
+    {
+      "text": "No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/9898842"
+    },
+    {
+      "text": "No blocks or lists of keywords in the description.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/9898842"
+    },
+    {
+      "text": "The rating prompt may not follow a question of the app's own, such as whether somebody likes it.",
+      "source_url": "https://developer.android.com/guide/playcore/in-app-review"
+    },
+    {
+      "text": "A reply to a review has up to 350 characters. The API reaches only the reviews of the last week.",
+      "source_url": "https://developers.google.com/android-publisher/reply-to-reviews"
+    }
+  ],
+  "works_there": "A title that says what the app does, and an experiment for each change of an image.",
+  "gets_removed": "Ranking or price words, lists of keywords, and calls such as “Download now” in an image.",
+  "fields": {
+    "name": {
+      "characters_most": 30
+    },
+    "short_description": {
+      "characters_most": 80
+    },
+    "full_description": {
+      "characters_most": 4000
+    },
+    "review_reply": {
+      "characters_most": 350,
+      "rules": ["Through the API, and only for reviews of the last week"]
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

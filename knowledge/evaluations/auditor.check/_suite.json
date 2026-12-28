@@ -1,0 +1,5 @@
+{
+  "pass_bar": 0.85,
+  "bar_from": "Chapter 26 section 7.3 asks for 8 in 10 of the planted defects, and at most one finding on a clean site. The suite has 16 cases with one planted defect each and 4 clean ones: 13 of the 16 and all 4 are 17 of 20. A clean case names the one rule about which a careful reader may argue, and no other rule may fail there, so that at most one finding passes.",
+  "max_drop": 0.03
+}

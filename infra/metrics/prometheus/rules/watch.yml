@@ -1,0 +1,69 @@
+# Whether the watching itself works. The chapter has no row for these: a rule over a number that is not there is
+# silent, and silence must not look like health.
+groups:
+  - name: watch
+    rules:
+      # A part of the pages comes from the logs, through superseo-watch: a stop that reached nobody is one of them.
+      - alert: ServerWatchSilent
+        expr: time() - superseo_host_watch_last_seconds > 600 or absent(superseo_host_watch_last_seconds)
+        for: 5m
+        labels: { level: page, says: superseo-watch on the server has not run for 10 minutes. Until it runs no alarm in a log is seen }
+      - alert: NothingToRead
+        expr: up{job!="worker"} == 0
+        for: 10m
+        labels:
+          level: warn
+          says: 'The metrics store cannot read the numbers of {{ $labels.job }}'
+      # Each number of numbers.ts that is always there, while the program that gives it out answers.
+      - alert: NumberMissing
+        expr: |
+          (
+            label_replace(absent(superseo_worker_info), "number", "superseo_worker_info", "", "")
+            or label_replace(absent(superseo_worker_oldest_waiting_job_seconds), "number", "superseo_worker_oldest_waiting_job_seconds", "", "")
+            or label_replace(absent(superseo_worker_waiting_jobs), "number", "superseo_worker_waiting_jobs", "", "")
+            or label_replace(absent(superseo_worker_running_jobs), "number", "superseo_worker_running_jobs", "", "")
+            or label_replace(absent(superseo_worker_dispatcher_lag_seconds), "number", "superseo_worker_dispatcher_lag_seconds", "", "")
+            or label_replace(absent(superseo_worker_sweep_age_seconds), "number", "superseo_worker_sweep_age_seconds", "", "")
+            or label_replace(absent(superseo_worker_failed_jobs), "number", "superseo_worker_failed_jobs", "", "")
+            or label_replace(absent(superseo_worker_failed_jobs_last_hour), "number", "superseo_worker_failed_jobs_last_hour", "", "")
+            or label_replace(absent(superseo_worker_partitions_missing), "number", "superseo_worker_partitions_missing", "", "")
+            or label_replace(absent(superseo_worker_platform_mail_day), "number", "superseo_worker_platform_mail_day", "", "")
+            or label_replace(absent(superseo_worker_platform_mail_unreported_seconds), "number", "superseo_worker_platform_mail_unreported_seconds", "", "")
+            or label_replace(absent(superseo_worker_platform_mail_failing_seconds), "number", "superseo_worker_platform_mail_failing_seconds", "", "")
+            or label_replace(absent(superseo_worker_push_tokens_refused_day), "number", "superseo_worker_push_tokens_refused_day", "", "")
+            or label_replace(absent(superseo_worker_push_failing_seconds), "number", "superseo_worker_push_failing_seconds", "", "")
+            or label_replace(absent(superseo_worker_cloud_session_wait_seconds), "number", "superseo_worker_cloud_session_wait_seconds", "", "")
+            or label_replace(absent(superseo_worker_browser_sessions_without_progress_last_hour), "number", "superseo_worker_browser_sessions_without_progress_last_hour", "", "")
+            or label_replace(absent(superseo_worker_model_cost_last_hour_micros), "number", "superseo_worker_model_cost_last_hour_micros", "", "")
+            or label_replace(absent(superseo_worker_database_connections), "number", "superseo_worker_database_connections", "", "")
+            or label_replace(absent(superseo_worker_database_connections_most), "number", "superseo_worker_database_connections_most", "", "")
+            or label_replace(absent(superseo_worker_database_longest_transaction_seconds), "number", "superseo_worker_database_longest_transaction_seconds", "", "")
+            or label_replace(absent(superseo_worker_security_events_last_hour), "number", "superseo_worker_security_events_last_hour", "", "")
+            or label_replace(absent(superseo_worker_file_store_requests_total), "number", "superseo_worker_file_store_requests_total", "", "")
+          ) and on () up{job="worker"} == 1
+          or (
+            label_replace(absent(superseo_api_info), "number", "superseo_api_info", "", "")
+            or label_replace(absent(superseo_api_ready), "number", "superseo_api_ready", "", "")
+            or label_replace(absent(superseo_api_requests_total), "number", "superseo_api_requests_total", "", "")
+            or label_replace(absent(superseo_api_request_duration_seconds_bucket), "number", "superseo_api_request_duration_seconds_bucket", "", "")
+            or label_replace(absent(superseo_api_file_store_requests_total), "number", "superseo_api_file_store_requests_total", "", "")
+          ) and on () up{job="api"} == 1
+          or (
+            label_replace(absent(superseo_container_healthy), "number", "superseo_container_healthy", "", "")
+            or label_replace(absent(superseo_container_memory_bytes), "number", "superseo_container_memory_bytes", "", "")
+            or label_replace(absent(superseo_container_memory_limit_bytes), "number", "superseo_container_memory_limit_bytes", "", "")
+            or label_replace(absent(superseo_container_restarts_total), "number", "superseo_container_restarts_total", "", "")
+            or label_replace(absent(superseo_container_out_of_memory_total), "number", "superseo_container_out_of_memory_total", "", "")
+            or label_replace(absent(superseo_certificate_ends_seconds), "number", "superseo_certificate_ends_seconds", "", "")
+          ) and on () up{job="host"} == 1
+        for: 15m
+        labels:
+          level: warn
+          number: '{{ $labels.number }}'
+          says: 'No program gives out {{ $labels.number }}, so what is watched by it is not watched'
+      - alert: RulesFail
+        expr: increase(prometheus_rule_evaluation_failures_total[15m]) > 0
+        labels: { level: warn, says: The metrics store could not work out one of its rules }
+      - alert: NotifyingFails
+        expr: increase(grafana_alerting_notifications_failed_total[15m]) > 0
+        labels: { level: warn, says: A page or the daily summary could not be delivered on one of its two ways }

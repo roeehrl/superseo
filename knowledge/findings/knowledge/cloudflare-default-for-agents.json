@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "New sites on Cloudflare shut assistants out of pages with advertising",
+  "summary": "Since 15 September 2026 new domains block agents and training crawlers on pages that show ads, by default. Search crawlers are let in. The owner can change it on every plan.",
+  "statement": "Cloudflare sorts AI visitors into Search, Agent and Training. Agents are programs that act for a person in real time, such as a browser that an assistant steers. For domains added from 15 September 2026 the announced default blocks Agent and Training on pages with ads and allows Search.",
+  "works_when": "The owner looks at the three settings once and decides whether an assistant may read a page for a customer.",
+  "fails_when": "A new site with an ad on its help page wonders why assistants cannot open it. Whether the default came as announced was not confirmed.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Assistants reach the pages they should.",
+  "mechanism_check": "The setting for Agent is one that the owner chose, and a page opens in an assistant.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.cloudflare.com/changelog/post/2026-07-01-ai-traffic-options/",
+      "publisher": "Cloudflare changelog",
+      "source_kind": "documented",
+      "source_date": "2026-07-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "automated activity acting in real time on a person's behalf"
+    }
+  ]
+}

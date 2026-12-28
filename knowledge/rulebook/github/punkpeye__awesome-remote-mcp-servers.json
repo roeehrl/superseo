@@ -1,0 +1,55 @@
+{
+  "network": "github",
+  "community": "punkpeye/awesome-remote-mcp-servers",
+  "name": "Awesome Remote MCP Servers",
+  "url": "https://github.com/punkpeye/awesome-remote-mcp-servers",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.4).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“We only merge PRs that show your website links back to your” listing at Glama. A README does not count.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "The address answers in public. A check tests it on every pull request.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "Usable by anyone: “Private, invite-only, and single-tenant endpoints are not.”",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "One sentence of up to 120 characters on what the tools do.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "The account that opens the pull request has starred the repository. Without that it is not merged.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "The entry carries the badge of its connector listing at Glama: “PRs that add an entry without one are not merged.”",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "“Every entry needs an authentication marker”: none, a key or OAuth.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-remote-mcp-servers/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A hosted server that anybody can sign up for.",
+  "gets_removed": "Servers by invitation, servers that need a process on the user's machine, and an entry with no badge.",
+  "fields": {
+    "description": {
+      "characters_most": 120
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "An app may post on LinkedIn for a person but cannot read what came of it",
+  "summary": "Posting and commenting are open to every developer. Reading one's own posts and their figures needs an approval that only registered companies get.",
+  "statement": "Any developer can get the right to post, comment and like for a signed-in LinkedIn member. Reading the member's posts, comments and likes is restricted to approved apps, and the programme for it takes registered legal organizations only. No documented call searches other people's posts. So replies and numbers are read by the person, or in the browser.",
+  "works_when": "The person looks at the post after a day and notes the replies.",
+  "fails_when": "A report shows zero because nothing could be read.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Replies on LinkedIn are answered in time.",
+  "mechanism_check": "Each LinkedIn post has its figures entered by hand, or shows them as missing.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api",
+      "publisher": "LinkedIn",
+      "source_kind": "documented",
+      "source_date": "2026-05-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "This permission is restricted and is available to approved users only."
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "publisher": "LinkedIn",
+      "source_kind": "documented",
+      "source_date": "2026-06-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Post, comment and like posts on behalf of an authenticated member."
+    }
+  ]
+}

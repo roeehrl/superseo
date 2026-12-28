@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Redirects and canonical links are strong signals, a sitemap is a weak one",
+  "summary": "Google chooses the canonical address from several signals of different strength. They should all name the same one.",
+  "statement": "To tell Google which of several addresses counts, a redirect and a canonical link are strong signals. Being in the sitemap is a weak one. A block in robots.txt and `noindex` are not meant for this. The canonical link stands in the HTML, with the full address, and names a page in the same language.",
+  "works_when": "Each page names itself, internal links use that same address, and the script changes nothing about it.",
+  "fails_when": "The HTML names one address and a script another, or a translated page names the English one.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Google picks the intended address.",
+  "mechanism_check": "The inspection of the address in Search Console names the same canonical that the page names.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a canonical page in the same language"
+    }
+  ]
+}

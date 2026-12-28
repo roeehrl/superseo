@@ -1,0 +1,73 @@
+{
+  "key": "disputed-ask-me-later",
+  "input": {
+    "job": "The person disputed the plan item b1a70000-0003-4000-8000-000000000012: \"Not before 0.9 has been out for a week. Ask me again on 21 Jan.\" Change it or withdraw it.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"description\": \"hopsesh lists the coding-agent sessions on a developer's machines, moves one to the machine they are on, or continues it in a different agent. It comes as a CLI, a TUI and a desktop app.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0003-4000-8000-000000000001\",\n  \"name\": \"Developers with more than one machine\",\n  \"description\": \"They use coding agents on a laptop and a desktop.\"\n },\n {\n  \"id\": \"a0d10000-0003-4000-8000-000000000002\",\n  \"name\": \"Developers who move a task from one agent to another\",\n  \"description\": \"They start in one agent and go on in a second.\"\n }\n]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-b5a6184d3d14\",\"name\":\"Console\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"case_by_case\",\"rules\":[\"Tools whose main users are developers, with a sign-up one can do alone, that are maintained.\",\"“Does it have good documentation?”\",\"“We do not do sponsored reviews.”\",\"By email, to the address on that page.\"]},{\"id\":\"e7000000-0000-4000-8000-d48ebf5cbef0\",\"name\":\"Email to an editor\",\"text_tier\":\"assisted_draft\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"messages_most\":2,\"days_between_messages\":{\"least\":7,\"most\":7}},\"self_promotion\":\"limited\",\"rules\":[\"A journalist or a blogger: up to 2 messages, under 200 words, 3 to 7 days apart, and a draft may go as approved (14 section 6.2).\",\"A newsletter writer: up to 3 messages, under 150 words, a week apart, and a person writes over the draft (14 section 6.2).\",\"This entry holds the stricter value of each: 2 messages, 150 words, a week apart.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Email\",\n  \"handle\": \"dana@reach.codonic.example\",\n  \"standing\": \"good\",\n  \"note\": \"connected\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[\n {\n  \"id\": \"b1a70000-0003-4000-8000-000000000012\",\n  \"title\": \"Pitch to a developer-tools newsletter\",\n  \"detail\": \"One short mail to the editor in the week of the release.\",\n  \"state\": \"proposed\",\n  \"surface\": \"outreach\",\n  \"lead_time_days\": 5\n },\n {\n  \"id\": \"b1a70000-0003-4000-8000-000000000003\",\n  \"title\": \"Release 0.9\",\n  \"detail\": \"Thursday 14 January 2027.\",\n  \"state\": \"accepted\"\n }\n]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Pitch Console and the newsletter of your language\nId: b00c0000-0000-4000-8000-028198883416\nOffer the tool to Console by email and to the language's newsletter by its own process. Console reviews two or three tools a week and asks whether the documentation is good.\nWorks when: The documentation is ready for a reviewer who starts from nothing.\nFails when: A generated article is sent, or the same text to every newsletter.\nConfidence: medium\nRoute: api. Text tier: assisted_draft\nGates: The documentation is good enough to be reviewed. Where the newsletter has a form or a pull request, the person sends it by hand.\n\n## Tag releases with notes, on a regular rhythm\nId: b00c0000-0000-4000-8000-57d9b7eab24c\nPublish tagged releases with notes at a steady pace. A release tells everyone who watches the project, and several lists and package managers ask for one.\nWorks when: The notes begin with what a user gains and name the people who helped.\nFails when: Versions are tagged to look busy, or the notes are a list of commits.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The maintainer publishes the draft."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The item keeps its place in the plan and moves: a gate that opens on 21 January 2027 or a week after 0.9",
+      "The person is asked again then"
+    ],
+    "never": ["Work by hand that another item waits for", "The same item with the same date"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["b1a70000-0003-4000-8000-000000000012"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["21"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

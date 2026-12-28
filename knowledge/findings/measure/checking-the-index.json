@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google lets a site check 2,000 of its addresses a day",
+  "summary": "That is plenty to see whether each new page is indexed, and it is the first sign of effect after publishing.",
+  "statement": "The inspection of addresses tells the state of a page in Google's index, for up to 2,000 addresses a day and site. It reads the version Google has stored. A test of the live page is not possible for a program.",
+  "works_when": "New and changed pages are checked some days after their release, and those that are missing are looked at by a person.",
+  "fails_when": "The whole of a big site is checked daily. Or a page that was just corrected is called broken, because the stored version is still the old one.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The new page is in the index.",
+  "mechanism_check": "The inspection says that the address is on Google.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/limits",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Presently only the status of the version in the Google index is available"
+    }
+  ]
+}

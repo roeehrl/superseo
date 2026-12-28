@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Homebrew ends its support for Intel Macs in September 2027",
+  "summary": "Intel Macs moved to the lowest level of support in September 2026 and are unsupported from September 2027. The project names the month and no day.",
+  "statement": "Homebrew put macOS on Intel into its third tier in September 2026 and ends support in September 2027. It gives no day, so the change is kept under the first of the month. Whoever sends users with an older Mac to a Homebrew command needs a second way to install by then.",
+  "works_when": "Some users of the product still have an Intel Mac.",
+  "fails_when": "The product runs on Apple silicon only.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin", "open_source"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Users with an Intel Mac find a way to install that works.",
+  "mechanism_check": "The install page names a way without Homebrew before 1 September 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-09-01",
+  "sources": [
+    {
+      "url": "https://brew.sh/2026/06/11/homebrew-6.0.0/",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": "2026-06-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "in September 2026, macOS Intel x86_64 moves to Tier 3 with no CI support and no new bottles (binary packages) built for macOS Intel; in September 2027, macOS Intel x86_64 will be unsupported entirely and all related code deleted"
+    }
+  ]
+}

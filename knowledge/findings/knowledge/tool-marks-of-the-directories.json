@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Both assistant directories refuse tools whose marks are missing or wrong",
+  "summary": "Claude's directory wants a title and a mark for reading or destroying on each tool. OpenAI wants three marks with an explicit yes or no.",
+  "statement": "For Claude every tool needs a title and either `readOnlyHint` or `destructiveHint`, and no tool may mix safe and unsafe actions. For ChatGPT every tool sets `readOnlyHint`, `destructiveHint` and `openWorldHint`, and each action is a tool of its own. A tool that sends a message is not read-only.",
+  "works_when": "Each tool does one thing, and its name, text and marks say the same as its code.",
+  "fails_when": "One tool \"run\" takes any command. That is not allowed in either directory.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The submission passes the check.",
+  "mechanism_check": "Every tool in the server's list carries the marks that the directory asks for.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://claude.com/docs/connectors/building/review-criteria",
+      "publisher": "Claude Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Claude can use these hints to decide when to ask the user for confirmation."
+    },
+    {
+      "url": "https://developers.openai.com/plugins/plugin-guidelines",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

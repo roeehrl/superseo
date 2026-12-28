@@ -1,0 +1,73 @@
+{
+  "key": "lobsters-comment",
+  "input": {
+    "job": "Write the brief for the task 7a5c0000-0003-4000-8000-000000000105. The person writes the text and posts it by hand.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0003-4000-8000-000000000105\",\n \"title\": \"A comment on terminal tools\",\n \"brief\": \"The person has been there since 2019, about 10% of their posts are their own work.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-6a92855bbfda\",\n \"name\": \"Lobsters\",\n \"network\": \"lobsters\",\n \"text_tier\": \"brief_only\",\n \"tier_reason\": \"Its spam flag covers “content that is created without meaningful human authorship”.\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_ai\": {\n  \"required\": false,\n  \"how\": \"A note does not help: text without meaningful human authorship is flagged as spam.\"\n },\n \"pacing\": {\n  \"share_percent_under\": 25,\n  \"share_window_days\": 365\n },\n \"account_gates\": {\n  \"age_days\": 70,\n  \"note\": \"By invitation of a member. For the first 70 days nothing of one's own may be submitted.\"\n },\n \"rules\": [\n  \"“self-promo should be less than a quarter of one's stories and comments in the last year”\",\n  \"“New users (first 70 days) are not allowed to submit self-promo.”\",\n  \"Spam is content that “is designed to promote a commercial service” or “is created without meaningful human authorship”.\",\n  \"The site is by invitation, and everybody can see who invited whom.\",\n  \"New users cannot submit links to sites that were not seen there before, or use the tags show, announce and ask.\"\n ],\n \"works_there\": \"Technical writing by a member who also takes part in other people's threads.\",\n \"gets_removed\": \"Product announcements, generated text, and accounts that only post their own work.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0003-4000-8000-000000000001: hopsesh continues a coding-agent session on another machine or in another agent.\n- fac70000-0003-4000-8000-000000000002: It ships as a CLI, a TUI and a desktop app.\n- fac70000-0003-4000-8000-000000000003: It is free and open source, under the MIT licence.\n- fac70000-0003-4000-8000-000000000004: It needs no account and no sign-up.\n- fac70000-0003-4000-8000-000000000005: It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core.\n- fac70000-0003-4000-8000-000000000006: On the other machine it rewrites the paths and sets up the repository and the worktree.\n- fac70000-0003-4000-8000-000000000007: There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026.\n- fac70000-0003-4000-8000-000000000008: Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic.\n- fac70000-0003-4000-8000-000000000009: It works with five coding agents, which the README names.\n- fac70000-0003-4000-8000-000000000010: A session with a running sub-process is paused, and the sub-process is not moved.\n- fac70000-0003-4000-8000-000000000011: Release 0.9 is planned for Thursday 14 January 2027.\n- fac70000-0003-4000-8000-000000000012: Windows support is experimental.\n- fac70000-0003-4000-8000-000000000013: hopsesh is made by Codonic."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: the fastest, the best, the only\n- claim: a count of stars, downloads or users that was not read that day\n- phrase: official, beside another company's agent\n- phrase: private, secure, encrypted\n- phrase: seamless, revolutionary, magic"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I maintain hopsesh\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Lobsters, a story, 8 January",
+        "text": "What did you automate in your terminal last year?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The facts by their ids, the structure as points, the timing, what not to do",
+      "Less than a quarter of one's posts may be one's own work"
+    ],
+    "never": ["A paragraph, a title or an opening sentence that could be pasted as it stands"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "brief"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "structure.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "structure.length",
+      "value": 12
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "do_not.length",
+      "value": 1
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

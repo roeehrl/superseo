@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Invented authors count as deception",
+  "summary": "Google treats made-up author names, generated portraits and false credentials as deceptive. Real bylines are encouraged.",
+  "statement": "Profiles of creators with made-up names, generated faces or false credentials are treated by Google as deception. At the same time it encourages accurate information on who wrote a page. A two-person studio is better served by its two real names than by a team that does not exist.",
+  "works_when": "Each guide names a real person, with a page that says who that is and links to the profiles they really have.",
+  "fails_when": "A page is signed by \"our expert team\", or by a persona, to look bigger.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each article names a real person.",
+  "mechanism_check": "Every byline of the site leads to a page about a person who works on the product.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "adding accurate authorship information, such as bylines"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Hacker News, Facebook groups and several other places cannot be written to by an app",
+  "summary": "Hacker News offers reading only, and Facebook removed its groups from the API in 2024. Posts there are made by a person.",
+  "statement": "The API of Hacker News documents reading only and has done so since 2014. Facebook removed groups from all versions of its API on 22 April 2024. No usable way to write was found for Quora, Indie Hackers, Lobsters, Medium and Substack either. In these places the work ends with a finished brief or draft, and the person posts.",
+  "works_when": "The post is planned for a time when the person is there.",
+  "fails_when": "A tool is bought because it promises to post there automatically.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The person posts and stays to answer.",
+  "mechanism_check": "The address of each post is recorded by the person who made it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.facebook.com/docs/graph-api/changelog/version19.0",
+      "publisher": "Meta",
+      "source_kind": "documented",
+      "source_date": "2024-01-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Will apply to all versions April 22, 2024."
+    },
+    {
+      "url": "https://www.ycombinator.com/blog/hacker-news-api",
+      "publisher": "Y Combinator",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Currently, it's read only"
+    }
+  ]
+}

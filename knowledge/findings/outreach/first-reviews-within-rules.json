@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "First reviews may come from every real user, pilots and partners included, and never from staff",
+  "summary": "G2 takes reviews of partners and allows a gift of a small value that does not depend on the opinion. Reviews without a gift count more.",
+  "statement": "G2 lets real users and business partners review and shuts out the staff of the vendor and of its rivals. A gift such as a card is allowed when it never depends on the opinion, is marked and stays within 100 dollars in value. Reviews without one weigh more. So a vendor with few customers asks every pilot, every partner and every trial user who worked with the product, and not only the happy ones.",
+  "works_when": "Everyone who used the product for some weeks is asked, with one link.",
+  "fails_when": "Only satisfied customers are asked, or the founder writes one.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Honest reviews from people who can be checked.",
+  "mechanism_check": "People asked, against people who used the product.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://legal.g2.com/community-guidelines",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Users who have a business relationship with a seller, such as resellers, can often provide valuable insight and are not restricted from leaving reviews on G2."
+    },
+    {
+      "url": "https://www.g2.com/ai-instructions",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "G2 does not publish reviews from employees of the company that makes the product, or from employees of a direct competitor."
+    }
+  ]
+}

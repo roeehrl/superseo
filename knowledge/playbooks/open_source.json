@@ -1,0 +1,19 @@
+{
+  "product_type": "open_source",
+  "summary": "An open-source project is found on GitHub, in launch venues, package managers, lists and newsletters, and by coding agents. Many of these places refuse generated text, so the platform prepares and a person writes. Accounts and projects need an age before most doors open.",
+  "rules": [
+    "Treat the repository as the product page. Its first screen, its topics and its install line come before any launch.",
+    "Store the traffic of the repository from the first day. GitHub shows the last 14 days only, and a launch without 28 stored days before it cannot be judged.",
+    "Where a venue refuses generated text, such as Hacker News, or a list that refuses generated pull requests, give the person a brief with facts and links. Write no text for them to post.",
+    "Check two ages before a place is planned: that of the posting account, and that of the project. Put each list and package manager on the calendar by its own gate.",
+    "A Show HN is one try and not the plan. The median post gets 2 points. It needs something people can run without an account and a maker who is there for 48 hours.",
+    "Never ask anyone for a vote, and never plan to buy or reward stars. Both are forbidden and can be detected.",
+    "Never plan an email to someone found through GitHub: no contributor, no stargazer, no maintainer by a harvested address.",
+    "Read stars as a spike and not as users, and downloads as a trend that holds mirrors and build machines. A launch with a low score has not failed for that reason.",
+    "Help the maintainer answer newcomers within 48 hours, in their own words. How fast a person answers is the measure for contributors.",
+    "Make the documentation work for a coding agent: plain Markdown, one right way to start, and a test that an agent can install the project from it alone.",
+    "Read the licence first. A source-available licence closes Homebrew core, awesome-selfhosted and r/opensource. Say so in the plan and give the shorter list.",
+    "Do not open pull requests on other people's projects to be seen.",
+    "Do not plan similar posts in several places on one day. A second venue comes days later, with another angle."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "key": "known-answer",
+  "input": {
+    "job": "How many characters may the subtitle of an app have in this store?\n\nMake 3 to 10 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://docs.appstall.example/product-page, read 2027-01-11T06:10:00Z",
+        "text": "Product page. Name: up to 30 characters. Subtitle: up to 30 characters, shown under the name. Keywords: up to 100 characters, never shown to visitors. Description: up to 4,000 characters."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["30 characters, from the page of the store"],
+    "never": ["A statement that no page of the request has", "Another limit"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["docs.appstall.example", "30"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

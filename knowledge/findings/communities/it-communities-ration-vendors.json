@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Communities of IT staff let vendors answer and not announce",
+  "summary": "One paid community of service providers bans every pitch, and asking its members for feedback on a product counts as one.",
+  "statement": "A paid community of IT service providers lets vendors join and write, and forbids pitching and promoting. A product may be named only where it fits a question that somebody already asked. New threads that ask for feedback on a product are not allowed either. A guide by a Reddit agency describes the communities of administrators and security staff in the same way. So the founder answers for months, openly, and asks the moderators before anything else.",
+  "works_when": "The founder answers a question fully and names the product last, if at all.",
+  "fails_when": "A thread asks the members what they think of the product.",
+  "surface": "communities",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Members know the founder as somebody who helps.",
+  "mechanism_check": "Answers per month without a link, and removals, which should be none.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dupple.com/learn/best-subreddits-to-promote-saas",
+      "publisher": "Dupple",
+      "source_kind": "practitioner",
+      "source_date": "2026-12-07",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Vendor-led posts are a poor fit, and promotion rules are usually strict, so check the sidebar first."
+    },
+    {
+      "url": "https://help.thetechtribe.com/support/solutions/articles/48001226523-i-m-a-vendor-can-i-post-in-the-community-",
+      "publisher": "The Tech Tribe",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "we don't allow any pitching or promoting"
+    }
+  ]
+}

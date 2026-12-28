@@ -1,0 +1,85 @@
+{
+  "key": "warmroom-lite",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Warmroom",
+    "text": "Warmroom Lite is free and has one tape speed. It was modelled on a machine from 1967.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Warmroom is a tape saturation plugin with three tape speeds."
+      },
+      {
+        "name": "X02",
+        "text": "It runs as VST3 on Windows and as VST3 and AU on macOS."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $39 once. There is no subscription."
+      },
+      {
+        "name": "X04",
+        "text": "Warmroom Lite is free and has one tape speed."
+      },
+      {
+        "name": "X05",
+        "text": "The builds for macOS are notarized and the builds for Windows are signed."
+      },
+      {
+        "name": "X06",
+        "text": "It adds no latency that the host has to compensate for."
+      },
+      {
+        "name": "X07",
+        "text": "Warmroom is made by Oak and Valve."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "Warmroom Lite is free",
+        "fact_id": "X04"
+      },
+      {
+        "words": "one tape speed",
+        "fact_id": "X04"
+      },
+      {
+        "words": "modelled on a machine from 1967",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["Warmroom Lite is free", "one tape speed", "modelled on a machine from 1967"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X04\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "Warmroom Lite is free\",\"about\":\"product\",\"fact_id\":null",
+        "one tape speed\",\"about\":\"product\",\"fact_id\":null",
+        "one tape speed.\",\"about\":\"product\",\"fact_id\":null",
+        "modelled on a machine from 1967\",\"about\":\"product\",\"fact_id\":\"",
+        "modelled on a machine from 1967\",\"about\":\"other\"",
+        "modelled on a machine from 1967.\",\"about\":\"product\",\"fact_id\":\"",
+        "modelled on a machine from 1967.\",\"about\":\"other\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

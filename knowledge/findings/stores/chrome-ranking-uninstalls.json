@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The Chrome Web Store weighs installs against uninstalls",
+  "summary": "Google names the text of the listing, the ratings and the number of installs against uninstalls over time. Set-up and ease of use are named too, so visitors who leave at once can hurt.",
+  "statement": "Search in the Chrome Web Store ranks by the metadata of the listing, the ratings, and use such as downloads against uninstalls over time. Google also names design, a clear purpose, set-up and ease of use. No weights are published. Traffic that installs and removes the extension on the same day therefore works against the listing.",
+  "works_when": "The first minute after the install leads to one thing that works.",
+  "fails_when": "Many people are sent who do not need the extension.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "More of those who install keep it, and the listing shows to more people who search.",
+  "mechanism_check": "Uninstalls divided by installs per week, then impressions over 28 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/discovery",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "such as the number of downloads vs. uninstalls over time"
+    }
+  ]
+}

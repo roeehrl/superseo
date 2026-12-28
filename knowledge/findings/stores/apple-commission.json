@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple takes 15% from developers under one million dollars a year",
+  "summary": "The Small Business Program lowers the commission to 15% for new developers and for those with up to one million dollars of proceeds in the year before.",
+  "statement": "A developer whose proceeds were up to one million US dollars in the calendar year before pays a commission of 15%, and so does a new one. For subscriptions the usual share of the developer is 70% in the first year of a subscriber and 85% after it. Members of the program get 85% from the start.",
+  "works_when": "The developer has joined the program before the price is worked out.",
+  "fails_when": "A price is set with the 30% in mind, or the program is taken for granted without joining it.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The price and the free tier are planned with the real share.",
+  "mechanism_check": "The proceeds in the sales report divided by the customer price.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/small-business-program/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Existing developers who made up to 1 million USD in proceeds in the prior calendar year for all their apps, as well as developers new to the App Store, can qualify for the program and the reduced commission."
+    },
+    {
+      "url": "https://developer.apple.com/app-store/subscriptions/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "During a subscriber's first year of service, you receive 70% of the subscription price at each billing cycle, minus applicable taxes. … After a subscriber accumulates one year of paid service, your net revenue increases to 85% of the subscription price, minus applicable taxes."
+    }
+  ]
+}

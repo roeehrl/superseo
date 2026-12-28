@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "The next version of the Model Context Protocol comes out on 30 March 2027",
+  "summary": "A product with an MCP server gets a new version of the standard twice a year. The date is fixed, and the text is frozen a month before.",
+  "statement": "The project behind MCP has named 30 March 2027 as the day of its next revision. New versions come out every six months. The features are settled two and a half months before, first libraries follow a month and a half before, and the text is frozen one month before. Its content is not known from the announcement.",
+  "works_when": "The maker reads the list of changes when the text is frozen, and tries the new library before the day.",
+  "fails_when": "A server that runs is rewritten at once. The old version keeps working with programs that support it.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The server works with new clients.",
+  "mechanism_check": "After 30 March 2027 the server answers a client that uses the new version.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-03-30",
+  "sources": [
+    {
+      "url": "https://blog.modelcontextprotocol.io/posts/mcp-release-cycle/",
+      "publisher": "MCP blog",
+      "source_kind": "documented",
+      "source_date": "2026-11-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://modelcontextprotocol.io/community/release-cycle",
+      "publisher": "MCP documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "published every six months, generally on the last Tuesday of March and September"
+    }
+  ]
+}

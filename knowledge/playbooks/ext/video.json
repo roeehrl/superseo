@@ -1,0 +1,36 @@
+{
+  "key": "ext.video",
+  "kind": "tactic",
+  "title": "Make one normal-length video that answers a \"how do I\" search",
+  "summary": "Record one ordinary video that answers a question people type into a video search, with the tagged link in its description. Short clips have not brought users to tools.",
+  "statement": "Pick one \"how do I\" question that the extension answers, and record a video of a few minutes that shows the whole answer with demo data. The title is the question. The tagged link to the listing stands at the top of the description. Makers report that search-driven tutorials can bring customers over months, while short vertical clips brought views and hardly a visitor.",
+  "works_when": "People search for the question by video, and the answer can be seen on the screen.",
+  "fails_when": "The video is an advertisement for the extension, or the task is easier to read than to watch. The reports are makers' own and were seen only as summaries.",
+  "surface": "search",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The video is public and found for its question.",
+  "mechanism_check": "`placement.live` after 2 days and `placement.visits` on its link within 14 days. Views alone prove nothing.",
+  "effort_minutes": 30,
+  "lead_time_days": null,
+  "gates": ["The video shows demo data only."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://sellontube.com/blog/youtube-marketing-case-studies",
+      "publisher": "SellOnTube",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "one software company attributes most users to YouTube and says its main proof video gets 65% of views from YouTube search"
+    }
+  ]
+}

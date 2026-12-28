@@ -142,7 +142,7 @@ Whoever may approve today resumes it or ends it (21 §8.1). So the trips stay ei
 |---|---|---|---|
 | List, read | `standing.list`, `standing.get` | READ | Viewer. Agents: yes |
 | See what would leave under a scope in the next 14 days, with three example drafts | `standing.preview` | READ | Member. Agents: yes |
-| Propose one | `standing.propose` | WRITE, `none` | Member. Agents: yes. The supervisor proposes one when a person has approved the same kind of item as written several times |
+| Propose one | `standing.propose` | WRITE, `none` | Member. Agents: yes. The supervisor proposes one when a person has approved 5 items (or 2 sequences, `enoughSequences = 2`) of the same scope as written inside 28 days |
 | Give it | `standing.give` | DANGER, `confirm`, agents **never** | Whoever may approve by the approver rule (D45) |
 | Decline a proposal | `standing.decline` | WRITE, agents never | The same |
 | Renew: same scope, new end date | `standing.renew` | DANGER, `confirm`, agents never | The same |
@@ -157,8 +157,8 @@ Only a person may give, widen (which is a new one), renew or resume one.
 
 States: `proposed` to `active` (given) or `declined`. `active` to `paused` (a trip, or a
 person) and back (a person). `active` or `paused` to `ended` (its date, anyone ending it, or
-a newer one for the same scope). Events: `standing.proposed`, `standing.given`,
-`standing.released` (an item left under it), `standing.paused`, `standing.resumed`,
+a newer one for the same scope). Events: `standing.proposed`, `standing.declined`, `standing.given`,
+`standing.released` (an item left under it), `standing.tightened`, `standing.renewed`, `standing.paused`, `standing.resumed`,
 `standing.ending_soon` (3 days before the end), `standing.ended`.
 
 A coding agent that asks for a release gets `released` with `released_under` when the item
@@ -292,14 +292,14 @@ organization.
 ## 8. Reaching the person: notices and nudges
 
 One notifier sends in-app notices, push and email from the event hub. It needs a mail
-service for the platform's own email (chosen in phase 0), the phone app's own push service,
+service for the platform's own email (Brevo), the phone app's own push service,
 and web push in a desktop browser where the person allowed it.
 
 ### 8.1 Three urgencies
 
 | Urgency | When | Channels and timing |
 |---|---|---|
-| `stop` | Work has stopped, or will within 24 hours: a standing approval tripped, a mailbox paused itself, a hand-off waits, a connection or sign-in was lost, all outbound work was paused, a stream's date is less than 2 days away (`runway.low`, §6) | In-app, push and email at once. Never held by quiet hours. A nudge after 1 hour and after 4 hours, then once a day, until someone acts |
+| `stop` | Work has stopped, or will within 2 days (48 hours): a standing approval tripped, a mailbox paused itself, a hand-off waits, a connection or sign-in was lost, all outbound work was paused, a stream's date is less than 2 days away (`runway.low`, §6) | In-app, push and email at once. Never held by quiet hours. A nudge after 1 hour and after 4 hours, then once a day, until someone acts |
 | `needs_you` | A person's yes is asked: an approval request, a standing approval proposed or ending in 3 days, a question, a reply to answer | In-app at once. Push at once outside quiet hours. Email at once if it expires or defaults within 48 hours, otherwise in the digest. One nudge 24 hours before it expires or is decided without the person |
 | `fyi` | Something went out by itself, something was decided without the person, a result came in | In-app, and the digest. Never a push |
 
@@ -347,7 +347,7 @@ Every notice sent is a row of `notification_deliveries` (channel, sent, opened, 
 by whom). New operations: `notification.rule_list` (READ), `notification.delivery_list`
 (READ: what was sent to whom, when, and whether it was acted on), `notification.snooze`,
 `settings.backup_person_set`. Events: `notice.sent`, `notice.nudged`, `notice.escalated`,
-`notice.acted`. Job kinds: `notify.send`, `notify.nudge`, `notify.digest`. The full lists
+`notice.snoozed`, `notice.acted`, `notice.closed`. Job kinds: `notify.send`, `notify.nudge`, `notify.digest`, `notify.settle`, `notify.system_mail`. The full lists
 of events, jobs, fields and tables that this chapter adds are in chapters
 [21](21-state-machines.md) (§28) and [27](27-data-model-full.md).
 

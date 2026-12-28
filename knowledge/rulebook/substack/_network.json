@@ -1,0 +1,26 @@
+{
+  "network": "substack",
+  "community": null,
+  "name": "Substack",
+  "url": "https://substack.com",
+  "hosts": ["substack.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps it an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 168,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "There is no API for posting.",
+      "source_url": "https://substack.com/api-tos"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

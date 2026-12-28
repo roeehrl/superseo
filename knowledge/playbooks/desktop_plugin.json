@@ -1,0 +1,19 @@
+{
+  "product_type": "desktop_plugin",
+  "summary": "Desktop software and audio plugins have no store funnel of their own. The product's site is the funnel, and the trust prompt of the system is where people are lost. Editors and hubs have stated wishes: the platform prepares, the person writes and sends.",
+  "rules": [
+    "Look first at the way from the click to the first run. The trust prompt of the operating system is the largest loss that can be avoided.",
+    "Do not plan any promotion of a build that is not signed, or on the Mac not notarized.",
+    "Do not promise that a certificate removes the Windows warning. A new file earns its reputation over several weeks and hundreds of clean installs, and an EV certificate no longer skips it. Prefer few builds that live long.",
+    "The Microsoft Store is the one route without the warning from the first day. Consider it for every Windows app.",
+    "Count downloads and first runs in the product's own analytics. Neither Apple nor Microsoft gives numbers for software that people download from its site.",
+    "Where a source gives no numbers, such as winget, download sites and plugin hubs, say \"no source\". Never estimate them.",
+    "Write to one editor at a time, in the format the outlet states. Gather the facts for the person, who writes the pitch in their own words.",
+    "KVR Audio forbids email from AI agents. Prepare a brief for the person there and do nothing else.",
+    "Communities that take a maker's post once a month or in a weekly thread are scarce places. Keep them for the strongest release.",
+    "Propose a Homebrew cask only when the repository meets the thresholds. Until then a tap of the project's own is the way.",
+    "A page for a format or a host is worth making only where something true about that host was tested. Never copy one text with the name replaced.",
+    "Do not propose a free edition without the step to the paid one. Most people on a list of free downloads never buy.",
+    "Between releases little happens here, and that is normal. Do not fill a quiet week with posts."
+  ]
+}

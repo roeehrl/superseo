@@ -1,0 +1,98 @@
+# The notifier's health, the platform's own mail and push, and working alone (25 sections 9 and 9.1, 28 section 8).
+groups:
+  - name: stops
+    rules:
+      - alert: StopChannelFailed
+        expr: sum by (organization, channel) (superseo_worker_notice_deliveries{urgency="stop", outcome="failed"}) > 0
+        labels:
+          level: warn
+          runbook: A stop notice was not delivered
+          runbook_file: stop-not-delivered.md
+          says: 'A stop notice of the organization {{ $labels.organization }} failed on the channel {{ $labels.channel }}'
+      - alert: StopNotActedOn
+        expr: superseo_worker_oldest_open_stop_seconds > 4 * 3600
+        labels:
+          level: warn
+          says: 'A stop notice of the organization {{ $labels.organization }} was not acted on after 4 hours, when it also went to the backup person'
+      - alert: StopNotActedOnForADay
+        expr: superseo_worker_oldest_open_stop_seconds > 24 * 3600
+        labels:
+          level: page
+          says: 'A stop notice of the organization {{ $labels.organization }} was not acted on after 24 hours, when it went to every owner'
+      # The worker says it in its log, five minutes after the stop, and superseo-watch reads it there: this must not
+      # hang on the notifier. It is held for an hour, so that a second one for another organization is seen as well.
+      - alert: StopReachedNobody
+        expr: |
+          max by (organization, event) (superseo_log_alert_last_seconds{alert="stop_reached_nobody"}) > time() - 3600
+        labels:
+          level: page
+          runbook: A stop notice was not delivered
+          runbook_file: stop-not-delivered.md
+          says: 'A stop reached nobody: neither push nor email delivered {{ $labels.event }} to anyone of the organization {{ $labels.organization }} within 5 minutes'
+
+  - name: platform_mail
+    rules:
+      - alert: PlatformMailBounces
+        expr: |
+          superseo_worker_platform_mail_day{outcome="bounced"}
+            / ignoring (outcome) (superseo_worker_platform_mail_day{outcome="sent"} >= 10) > 0.02
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: Over 2% of a day's messages of the platform's own mail bounced }
+      - alert: PlatformMailMarkedAsSpam
+        expr: superseo_worker_platform_mail_day{outcome="complained"} > 0
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: A message of the platform's own mail was marked as spam }
+      - alert: PlatformMailUnreported
+        expr: superseo_worker_platform_mail_unreported_seconds > 30 * 60
+        labels: { level: warn, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: There has been no delivery report from the mail service for 30 minutes }
+      - alert: PlatformMailDown
+        expr: superseo_worker_platform_mail_failing_seconds >= 10 * 60
+        labels: { level: page, runbook: The platform's own mail is down, runbook_file: platform-mail-down.md, says: The mail service has refused or not answered for 10 minutes }
+
+  - name: push
+    rules:
+      - alert: PushTokenRefused
+        expr: superseo_worker_push_tokens_refused_day > 0
+        labels: { level: warn, says: A device token was refused by a push service. The person registers the device again }
+      - alert: PushDown
+        expr: min(superseo_worker_push_failing_seconds) >= 15 * 60 and count(superseo_worker_push_failing_seconds) == 2
+        labels: { level: page, runbook: A stop notice was not delivered, runbook_file: stop-not-delivered.md, says: Expo's push service and web push have both failed for 15 minutes }
+
+  - name: alone
+    rules:
+      - alert: DigestLate
+        expr: superseo_worker_digest_late_seconds > 3600
+        labels:
+          level: warn
+          says: 'A digest of the organization {{ $labels.organization }} was not sent within an hour of the time of its person'
+      - alert: RunwayNotComputed
+        expr: superseo_worker_runway_age_seconds > 26 * 3600
+        labels:
+          level: warn
+          runbook: '"Runs alone until" is wrong'
+          runbook_file: runs-alone-wrong.md
+          says: 'runway.compute has not run for 26 hours for the organization {{ $labels.organization }}'
+      - alert: FirstStopNear
+        expr: superseo_worker_streams_ending_soon > 0
+        labels:
+          level: warn
+          says: 'A stream of the organization {{ $labels.organization }} is less than 2 days from its date. The organization has a stop notice of its own'
+      - alert: StandingApprovalTripped
+        expr: superseo_worker_standing_approvals_tripped > 0
+        labels:
+          level: warn
+          runbook: A standing approval released something wrong
+          runbook_file: standing-approval-wrong.md
+          says: 'A standing approval of the organization {{ $labels.organization }} paused itself: {{ $labels.trip }}'
+      - alert: ManyHeldForAPerson
+        expr: |
+          superseo_worker_held_for_person{days="7"}
+            / (superseo_worker_held_for_person{days="7"} + superseo_worker_released_standing{days="7"}) > 1 / 3
+        labels:
+          level: warn
+          says: 'More than a third of a week of items of the organization {{ $labels.organization }} were held for a person'
+      - alert: StandingReleaseInvalid
+        expr: superseo_worker_security_events_last_hour{kind="standing_release_invalid"} > 0
+        labels:
+          level: page
+          runbook: A standing approval released something wrong
+          runbook_file: standing-approval-wrong.md
+          says: 'An item left under a standing approval that was not active, or outside its dates or caps. Turn sending off first'

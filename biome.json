@@ -1,0 +1,110 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!docs",
+      "!mockups",
+      "!pitch",
+      "!reports",
+      "!research_notes",
+      "!**/*.generated.ts",
+      "!**/fixtures",
+      "!**/recordings",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/*.yml"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "trailingCommas": "all", "semicolons": "always" }
+  },
+  "css": { "parser": { "cssModules": true } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "useImportExtensions": "error"
+      },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error" },
+      "suspicious": { "noExplicitAny": "error", "noFocusedTests": "error", "noSkippedTests": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/**", "packages/screens/**", "packages/ui/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useExhaustiveDependencies": {
+              "level": "error",
+              "options": { "reportUnnecessaryDependencies": false }
+            },
+            "useHookAtTopLevel": "error"
+          },
+          "style": {
+            "noJsxLiterals": {
+              "level": "error",
+              "options": { "allowedStrings": ["SuperSEO"], "ignoreProps": true }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "EventSource": "It sends no headers. The stream is read by packages/screens/src/live.",
+                  "WebSocket": "Every connection is opened in packages/screens/src/platform.",
+                  "XMLHttpRequest": "Every request is made in packages/screens/src/platform."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/**", "packages/screens/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react-native-svg": "A drawing is a piece of @superseo/ui.",
+                  "axios": "The API is called through @superseo/api-client."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/screens/src/platform/**"],
+      "linter": { "rules": { "style": { "noRestrictedGlobals": "off" } } }
+    },
+    {
+      "includes": [
+        "apps/*/e2e/**",
+        "apps/*/test/**",
+        "apps/**/*.test.tsx",
+        "packages/screens/test/**",
+        "packages/screens/src/testing/**",
+        "packages/screens/**/*.test.tsx",
+        "packages/ui/test/**",
+        "packages/ui/gallery/**",
+        "packages/ui/**/gallery.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": { "noJsxLiterals": "off", "noRestrictedGlobals": "off", "noRestrictedImports": "off" }
+        }
+      }
+    }
+  ],
+  "assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

@@ -1,0 +1,54 @@
+{
+  "key": "store.pages",
+  "kind": "tactic",
+  "title": "Make one store page for each distinct use",
+  "summary": "Give each distinct use of the app its own page: a custom product page on Apple, a custom listing on Play. It is the closest either store comes to numbers for a keyword.",
+  "statement": "For each use that people search for in their own words, make a page whose images and text speak of that use alone, and assign its keywords: up to 70 custom product pages on Apple, up to 50 custom listings on Play. The traffic of such a page is the closest that either store gives to numbers for a keyword. Apple's pages can go out through its interface and are reviewed apart from the app. Play has no public interface for them, so they are set up by hand in the Console.",
+  "works_when": "The app has more than one use, and each page shows something the main page does not.",
+  "fails_when": "Pages differ only in a word, or there are so many that none is seen enough. Apple shows a page's numbers after 5 first-time downloads, and Play after a minimum of impressions.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is approved, visible and assigned to its keywords.",
+  "mechanism_check": "The page is read back within 3 days of its approval. Its own numbers appear once it passes the floor of the store. Below the floor the count is reported and nothing is concluded.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The app has more than one distinct use.", "Google Play: by hand in the Console."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect-analytics/acquisition/custom-product-pages",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Per-page data appears after \"at least five first-time downloads\""
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/create-custom-product-pages/configure-multiple-product-page-versions",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the page is searchable only after it is approved and set visible; up to 70 pages per app"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9867158?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Performance breakdowns only show data for listings that receive a minimum number of user impressions.\""
+    }
+  ]
+}

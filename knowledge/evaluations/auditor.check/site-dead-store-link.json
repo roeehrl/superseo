@@ -1,0 +1,51 @@
+{
+  "key": "site-dead-store-link",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000008 for the surface stores.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000008\",\n \"kind\": \"site\",\n \"url\": \"https://tidewheel.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- links: https://apps.example/tidewheel-old answers 404. (https://tidewheel.example/)\n- links: https://play.example/tidewheel answers 200. (https://tidewheel.example/)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The links to the stores work\nKey: base.store_links\nEach link to a store leads to the listing of the product.\n\n## The page has a description\nKey: base.description\nEach page has a meta description that says in one or two sentences what it offers."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://tidewheel.example/",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>Tidewheel: tides on your wrist</title>\n<meta name=\"description\" content=\"Tides for the watch and the phone.\">\n</head>\n<body>\n<h1>Tides on your wrist</h1>\n<a href=\"https://apps.example/tidewheel-old\">Download for iPhone</a>\n<a href=\"https://play.example/tidewheel\">Download for Android</a>\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.store_links",
+        "words": ["tidewheel-old"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.store_links\"", "tidewheel-old"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.store_links\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

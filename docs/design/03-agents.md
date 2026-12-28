@@ -35,7 +35,9 @@ approved the item, or the person who gave the standing approval it left under (�
 | Operator | Drives a browser session for one task within its allow-list | Browser operations |
 
 A power user can define a further subagent type from these permissions, and connect the
-organization's own MCP server as a read-only data source for it.
+organization's own MCP server as a read-only data source for it. Read-only access relies on
+the remote server declaring `annotations.readOnlyHint: true` on its tools and cannot be
+enforced remotely by SuperSEO.
 
 Collecting numbers is not an agent's job. Collectors are plain scheduled jobs
 ([04-connections-and-browser.md](04-connections-and-browser.md) §5). The one exception is a
@@ -61,7 +63,7 @@ A day with no person is a normal day. The supervisor's turn is built for it.
 |---|---|
 | Nothing blocks the rest | When one item waits for a person, the agents go on with every other item. The supervisor never idles a product because one answer is missing |
 | Unattended effort goes where it can run alone | It plans the effort that needs no person into the channels that run alone: search, AI answers, stores, email, directories and the networks with an official API. By-hand work is optional work: it is prepared and offered, and the plan never counts on it. A by-hand task that nobody does ends as `not_posted`, and the supervisor plans around it ([28-running-alone.md](28-running-alone.md) §3) |
-| It proposes standing approvals | When a person has approved the same kind of item as written several times, the supervisor proposes a standing approval for that scope, with `standing.propose`. Several is five items of one scope inside 28 days, or two email sequences of one kind, with none edited or sent back ([22-agent-specs.md](22-agent-specs.md) §3). It can make one stricter, pause it or end it (`standing.tighten`, `standing.pause`, `standing.end`). It can never give, renew or resume one (§6.3) |
+| It proposes standing approvals | When a person has approved the same kind of item as written several times, the supervisor proposes a standing approval for that scope, with `standing.propose`. Several is five items of one scope inside 28 days, or two email sequences of one kind, with none edited or sent back ([22-agent-specs.md](22-agent-specs.md) §3). On a product's first plan (`version <= 1`) with no prior approvals, it also proposes starter standing approvals ([08-playbooks.md](08-playbooks.md) §2). It can make one stricter, pause it or end it (`standing.tighten`, `standing.pause`, `standing.end`). It can never give, renew or resume one (§6.3) |
 | It plans against the first stop | At each turn it reads until when the product can run alone (`queue.runway_get`, §6.5). It asks early for what only a person can give, so that the first stop is as far off as the person's approvals allow |
 | A question is asked, and the work goes on | A question about a fact goes to the person as a `needs_you` notice. The draft is written without the claim. The question stays open, and no fact is ever confirmed by default |
 | A decision that can be undone is taken after a wait | A proposed plan item, a revision, a lesson that does not rest on text from outside: each has an `answer_by` time and a `default_action`. When the time passes, the default is taken, marked, and can be undone (§6.4) |
@@ -78,7 +80,7 @@ A day with no person is a normal day. The supervisor's turn is built for it.
   when its `answer_by` time passes, the sweep queues the job `decision.default`, which takes
   the `default_action`, and the event `decision.defaulted` queues the next job like any
   answer (§6.4).
-- A run can be replayed from any step with changed inputs, because each step's inputs are kept.
+- A run can be replayed from a completed step because each step's inputs are kept; `model_call` steps accept note edits, `handoff` steps accept `brief`, `becomes` and `budget_micros` edits, and `wait` steps replay without input or note edits.
 - Each step charges its cost to the run. A run stops when its budget is spent, and says so.
 - Every step of a run that calls a model has a deadline, a retry rule and a fallback model.
 
@@ -98,7 +100,9 @@ Every version of a draft passes these in order, and each result is stored as a c
 | Reviewer | A separate agent with a clean context reads the final text |
 
 The fact sheet, the never-say list, the release rule and the mechanical rules can be read by
-the user and cannot be switched off.
+the user and cannot be switched off (except the two mechanical warning flags `link_hosts` and
+`play_best_practice`, which a member may override for an individual item; any override still
+bars standing release).
 
 **The second reader** (**Proposed**, [28-running-alone.md](28-running-alone.md) §2.3). A text
 that would leave under a standing approval is read once more after the eight checks. A model
@@ -148,7 +152,7 @@ agent can give one. Binding an approval to the exact payload is a proposed detai
 | A post or a reply through an official API | A person approves the text, and then it goes out (D28, D30) | `post_api` and `reply_api`, in a place whose text tier is Draft ok | Inside the scope it goes out by itself. Outside it the item waits, and the rest goes on |
 | A reply to a store review | A person approves it | `review_reply`, by star range | As above |
 | A first email and its follow-ups | A person approves the sequence once, with its people, caps and dates | `email_first`: new people who match an audience rule, inside the sequence caps | As above. The `new_person` breakpoint still wins |
-| An answer to a reply by email | A person approves it | `email_answer`, by the kind of reply: for example "not now", or a question the fact sheet answers. Never "interested", a complaint or a hostile message. An out-of-office reply needs no answer | As above |
+| An answer to a reply by email | A person approves it | `email_answer`, by the kind of reply: for example "not now", or an `interested` reply (`asks_question`) whose question the fact sheet answers. Never `interested` / `wants_to_go_on`, price/terms, a complaint or a hostile message. An out-of-office reply needs no answer | As above |
 | A change to a store listing or a directory listing | A person approves it | `listing_change`, for named fields | As above |
 | A browser write inside a signed-in scope | A person approves it (D26) | Only as one of the kinds in this table: a review reply, a listing change, a directory's form, or `browser_post` | As above |
 | A browser write outside a signed-in scope, such as a directory's form | A person approves the text once. Each submission of it is then `browser.act` with `confirm`: it passes the guardrails and is recorded, and waits for no person (D26, [23-guardrail-catalog.md](23-guardrail-catalog.md) §14) | `directory_form`: the approved listing text may go to directories of a named kind, with no yes for each directory | It goes out |
@@ -234,7 +238,7 @@ for each product and for the organization.
 ### 6.6 Reaching the person
 
 When a person is needed, the notifier reaches them at one of three urgencies: `stop` (work has
-stopped, or will within 24 hours), `needs_you` (a yes is asked) and `fyi` (something went out
+stopped, or will within 2 days (48 hours)), `needs_you` (a yes is asked) and `fyi` (something went out
 or was decided by itself). The channels, the nudges, the backup person and "Leave it until"
 are in [05-apps.md](05-apps.md) §6. The weekly review is the one sitting where a person reads
 what went out by itself and sets the course for the next week
@@ -314,11 +318,11 @@ provider's SDK.
 
 | Part of the interface | Meaning |
 |---|---|
-| `generate` | One call: messages, tools, an optional output schema, and settings. Streaming is a flag |
+| `generate` | One call: messages, tools, an optional output schema, and settings. Streaming is an optional callback |
 | `capabilities` | What this provider and model can do: tool calls, structured output, images, prompt caching, a context size, a thinking setting |
 | `count` and `price` | Tokens in and out, mapped to cost through the price table |
 | `check` | A live check that the key works, shown in the admin app |
-| Errors | Each adapter maps its provider's errors to one set: rate limited, overloaded, refused, too long, bad request |
+| Errors | Each adapter maps its provider's errors to one normalized set (`auth`, `rate_limited`, `overloaded`, `refused`, `too_long`, `bad_request`, `invalid_output`, `timeout`, `cancelled`; unreachable/dropped connections map to `overloaded`) |
 
 The platform's own format for messages, tool calls and results is neutral. Each adapter
 translates it, so a run can change provider between steps and a fallback can take over inside

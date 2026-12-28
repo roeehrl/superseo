@@ -1,0 +1,41 @@
+{
+  "network": "app_store",
+  "community": "custom_product_pages",
+  "name": "App Store custom product pages",
+  "url": "https://developer.apple.com/app-store/custom-product-pages/",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Up to 70 pages, on iPhone and iPad.",
+      "source_url": "https://developer.apple.com/app-store/custom-product-pages/"
+    },
+    {
+      "text": "Each has its own screenshots, previews and promotional text, and is reviewed apart from an update of the app.",
+      "source_url": "https://developer.apple.com/app-store/custom-product-pages/"
+    },
+    {
+      "text": "A page can be shown in search for keywords given to it. Each combination belongs to one page.",
+      "source_url": "https://developer.apple.com/app-store/search/"
+    }
+  ],
+  "works_there": "One page for one audience or one search.",
+  "gets_removed": "The same keywords on two pages.",
+  "fields": {
+    "pages": {
+      "count_most": 70
+    },
+    "promotional_text": {
+      "characters_most": 170
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

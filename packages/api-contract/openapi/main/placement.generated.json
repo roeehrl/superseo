@@ -1,0 +1,3449 @@
+{
+  "paths": {
+    "/v1/placement/list": {
+      "get": {
+        "operationId": "placement.list",
+        "summary": "Lists placements by product, venue, route, state and how each was released: a person's yes for the item, a standing approval, or by hand.",
+        "tags": ["placement"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "venue_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "route",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["api", "browser", "by_hand", "pull_request"] }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["recorded", "live", "not_found", "removed"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "released",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+            }
+          },
+          {
+            "name": "standing_approval_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "posted_from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "posted_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "product": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "campaign": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "task_kind": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "search.connect",
+                                          "search.site_fix",
+                                          "search.page_new",
+                                          "search.guide_new",
+                                          "search.comparison_page",
+                                          "search.free_tool",
+                                          "search.page_set_pilot",
+                                          "search.page_set_expand",
+                                          "search.page_refresh",
+                                          "search.page_merge",
+                                          "search.section_prune",
+                                          "search.page_translate",
+                                          "search.journalist_request",
+                                          "search.data_study",
+                                          "search.mention_reclaim",
+                                          "answers.prompt_set_release",
+                                          "answers.crawler_access",
+                                          "answers.facts_page",
+                                          "answers.listing_fix",
+                                          "answers.author_ask",
+                                          "answers.review_request",
+                                          "answers.demo_video",
+                                          "answers.description_fix",
+                                          "answers.agent_docs_fix",
+                                          "answers.agent_install_fix",
+                                          "answers.agent_directory_submission",
+                                          "stores.connect",
+                                          "stores.listing_change",
+                                          "stores.listing_locale",
+                                          "stores.asset_capture",
+                                          "stores.listing_experiment",
+                                          "stores.experiment_read",
+                                          "stores.review_reply",
+                                          "stores.store_event",
+                                          "stores.featuring_nomination",
+                                          "stores.custom_page",
+                                          "stores.marketplace_entry",
+                                          "stores.store_code_fix",
+                                          "stores.console_read",
+                                          "oss.connect",
+                                          "oss.repo_fix",
+                                          "oss.repo_settings",
+                                          "oss.release_notes",
+                                          "oss.install_path",
+                                          "oss.install_test",
+                                          "oss.list_submission",
+                                          "oss.issue_reply",
+                                          "oss.first_issues",
+                                          "oss.docs_page",
+                                          "oss.registry_listing",
+                                          "communities.community_reply",
+                                          "communities.community_post",
+                                          "communities.thread_reply",
+                                          "communities.launch_post",
+                                          "communities.take_part",
+                                          "communities.account_setup",
+                                          "communities.venue_review",
+                                          "communities.directory_submission",
+                                          "communities.listening_setup",
+                                          "communities.standing_check",
+                                          "outreach.audience",
+                                          "outreach.mailbox_setup",
+                                          "outreach.list_review",
+                                          "outreach.release",
+                                          "outreach.reply",
+                                          "outreach.unsorted",
+                                          "outreach.offer",
+                                          "outreach.challenge",
+                                          "outreach.outcome",
+                                          "outreach.reconnect",
+                                          "measure.connect",
+                                          "measure.repair",
+                                          "measure.handoff",
+                                          "measure.enter",
+                                          "measure.reading",
+                                          "knowledge.lesson_review",
+                                          "knowledge.lesson_rollback",
+                                          "knowledge.replan",
+                                          "knowledge.override_review"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "opportunity_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "title": { "type": ["string", "null"] },
+                                  "venue_id": { "type": "string", "format": "uuid" },
+                                  "place": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": { "type": "string", "format": "uuid" },
+                                      "name": { "type": "string" },
+                                      "network": { "type": "string" },
+                                      "community": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["id", "name", "network", "community"],
+                                    "additionalProperties": false
+                                  },
+                                  "account": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "handle": { "type": "string" },
+                                          "label": { "type": "string" }
+                                        },
+                                        "required": ["id", "handle", "label"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "route": {
+                                    "type": "string",
+                                    "enum": ["api", "browser", "by_hand", "pull_request"]
+                                  },
+                                  "url": { "type": "string" },
+                                  "is_shared_url": { "type": "boolean" },
+                                  "parent_placement_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "is_promotional": { "type": "boolean" },
+                                  "posted_at": { "type": "string", "format": "date-time" },
+                                  "posted_by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "via": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["id", "name", "via"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "released": {
+                                    "type": "object",
+                                    "properties": {
+                                      "how": {
+                                        "type": "string",
+                                        "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+                                      },
+                                      "approval_id": {
+                                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                      },
+                                      "standing_approval": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": { "type": "string", "format": "uuid" },
+                                              "kind": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "post_api",
+                                                  "reply_api",
+                                                  "review_reply",
+                                                  "email_first",
+                                                  "email_answer",
+                                                  "listing_change",
+                                                  "directory_form",
+                                                  "browser_post"
+                                                ]
+                                              }
+                                            },
+                                            "required": ["id", "kind"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["how", "approval_id", "standing_approval"],
+                                    "additionalProperties": false
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["recorded", "live", "not_found", "removed"]
+                                  },
+                                  "verified_by": {
+                                    "anyOf": [
+                                      { "type": "string", "enum": ["api", "listener", "person"] },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "live_verified_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_checked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "next_check_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "differs_from_approved": { "type": ["boolean", "null"] },
+                                  "removed": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "by_whom": { "type": ["string", "null"] },
+                                          "reason": { "type": ["string", "null"] },
+                                          "rule": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["at", "by_whom", "reason", "rule"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "pull_request": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "number": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "state": { "type": "string", "enum": ["open", "merged", "closed"] },
+                                          "closes_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["number", "state", "closes_at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "link_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
+                                  "link": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "form": {
+                                            "type": "string",
+                                            "enum": ["tagged", "short", "store_token"]
+                                          },
+                                          "tag": { "type": "string" },
+                                          "url": { "type": "string" }
+                                        },
+                                        "required": ["id", "form", "tag", "url"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "clicks": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "anyOf": [
+                                          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "counted_by": {
+                                        "anyOf": [
+                                          { "type": "string", "enum": ["analytics", "platform"] },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "why_none": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": ["no_link", "not_connected", "not_read"]
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["value", "counted_by", "why_none"],
+                                    "additionalProperties": false
+                                  },
+                                  "conversations": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "product",
+                                  "campaign",
+                                  "task_id",
+                                  "task_kind",
+                                  "opportunity_id",
+                                  "title",
+                                  "venue_id",
+                                  "place",
+                                  "account",
+                                  "route",
+                                  "url",
+                                  "is_shared_url",
+                                  "parent_placement_id",
+                                  "is_promotional",
+                                  "posted_at",
+                                  "posted_by",
+                                  "released",
+                                  "state",
+                                  "verified_by",
+                                  "live_verified_at",
+                                  "last_checked_at",
+                                  "next_check_at",
+                                  "differs_from_approved",
+                                  "removed",
+                                  "pull_request",
+                                  "link_id",
+                                  "link",
+                                  "clicks",
+                                  "conversations"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "summary": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "recorded": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "live": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    "not_found": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "removed": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "clicks": {
+                                      "anyOf": [
+                                        { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "conversations": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "routes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "route": {
+                                            "type": "string",
+                                            "enum": ["api", "browser", "by_hand", "pull_request"]
+                                          },
+                                          "total": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "recorded": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "live": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "not_found": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "removed": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "clicks": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "conversations": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "route",
+                                          "total",
+                                          "recorded",
+                                          "live",
+                                          "not_found",
+                                          "removed",
+                                          "clicks",
+                                          "conversations"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "recorded",
+                                    "live",
+                                    "not_found",
+                                    "removed",
+                                    "clicks",
+                                    "conversations",
+                                    "routes"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["items", "next_cursor", "summary"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/get": {
+      "get": {
+        "operationId": "placement.get",
+        "summary": "Returns one placement with its address, link, live checks and replies.",
+        "tags": ["placement"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "placement_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "campaign": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "task_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "task_kind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search.connect",
+                                    "search.site_fix",
+                                    "search.page_new",
+                                    "search.guide_new",
+                                    "search.comparison_page",
+                                    "search.free_tool",
+                                    "search.page_set_pilot",
+                                    "search.page_set_expand",
+                                    "search.page_refresh",
+                                    "search.page_merge",
+                                    "search.section_prune",
+                                    "search.page_translate",
+                                    "search.journalist_request",
+                                    "search.data_study",
+                                    "search.mention_reclaim",
+                                    "answers.prompt_set_release",
+                                    "answers.crawler_access",
+                                    "answers.facts_page",
+                                    "answers.listing_fix",
+                                    "answers.author_ask",
+                                    "answers.review_request",
+                                    "answers.demo_video",
+                                    "answers.description_fix",
+                                    "answers.agent_docs_fix",
+                                    "answers.agent_install_fix",
+                                    "answers.agent_directory_submission",
+                                    "stores.connect",
+                                    "stores.listing_change",
+                                    "stores.listing_locale",
+                                    "stores.asset_capture",
+                                    "stores.listing_experiment",
+                                    "stores.experiment_read",
+                                    "stores.review_reply",
+                                    "stores.store_event",
+                                    "stores.featuring_nomination",
+                                    "stores.custom_page",
+                                    "stores.marketplace_entry",
+                                    "stores.store_code_fix",
+                                    "stores.console_read",
+                                    "oss.connect",
+                                    "oss.repo_fix",
+                                    "oss.repo_settings",
+                                    "oss.release_notes",
+                                    "oss.install_path",
+                                    "oss.install_test",
+                                    "oss.list_submission",
+                                    "oss.issue_reply",
+                                    "oss.first_issues",
+                                    "oss.docs_page",
+                                    "oss.registry_listing",
+                                    "communities.community_reply",
+                                    "communities.community_post",
+                                    "communities.thread_reply",
+                                    "communities.launch_post",
+                                    "communities.take_part",
+                                    "communities.account_setup",
+                                    "communities.venue_review",
+                                    "communities.directory_submission",
+                                    "communities.listening_setup",
+                                    "communities.standing_check",
+                                    "outreach.audience",
+                                    "outreach.mailbox_setup",
+                                    "outreach.list_review",
+                                    "outreach.release",
+                                    "outreach.reply",
+                                    "outreach.unsorted",
+                                    "outreach.offer",
+                                    "outreach.challenge",
+                                    "outreach.outcome",
+                                    "outreach.reconnect",
+                                    "measure.connect",
+                                    "measure.repair",
+                                    "measure.handoff",
+                                    "measure.enter",
+                                    "measure.reading",
+                                    "knowledge.lesson_review",
+                                    "knowledge.lesson_rollback",
+                                    "knowledge.replan",
+                                    "knowledge.override_review"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "opportunity_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "title": { "type": ["string", "null"] },
+                            "venue_id": { "type": "string", "format": "uuid" },
+                            "place": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "network": { "type": "string" },
+                                "community": { "type": ["string", "null"] }
+                              },
+                              "required": ["id", "name", "network", "community"],
+                              "additionalProperties": false
+                            },
+                            "account": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "handle": { "type": "string" },
+                                    "label": { "type": "string" }
+                                  },
+                                  "required": ["id", "handle", "label"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "route": {
+                              "type": "string",
+                              "enum": ["api", "browser", "by_hand", "pull_request"]
+                            },
+                            "url": { "type": "string" },
+                            "is_shared_url": { "type": "boolean" },
+                            "parent_placement_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_promotional": { "type": "boolean" },
+                            "posted_at": { "type": "string", "format": "date-time" },
+                            "posted_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "released": {
+                              "type": "object",
+                              "properties": {
+                                "how": {
+                                  "type": "string",
+                                  "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+                                },
+                                "approval_id": {
+                                  "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                },
+                                "standing_approval": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "post_api",
+                                            "reply_api",
+                                            "review_reply",
+                                            "email_first",
+                                            "email_answer",
+                                            "listing_change",
+                                            "directory_form",
+                                            "browser_post"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["id", "kind"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["how", "approval_id", "standing_approval"],
+                              "additionalProperties": false
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["recorded", "live", "not_found", "removed"]
+                            },
+                            "verified_by": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["api", "listener", "person"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "live_verified_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "next_check_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "differs_from_approved": { "type": ["boolean", "null"] },
+                            "removed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "by_whom": { "type": ["string", "null"] },
+                                    "reason": { "type": ["string", "null"] },
+                                    "rule": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "by_whom", "reason", "rule"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pull_request": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "state": { "type": "string", "enum": ["open", "merged", "closed"] },
+                                    "closes_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["number", "state", "closes_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "link_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "form": { "type": "string", "enum": ["tagged", "short", "store_token"] },
+                                    "tag": { "type": "string" },
+                                    "url": { "type": "string" }
+                                  },
+                                  "required": ["id", "form", "tag", "url"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "clicks": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "counted_by": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["analytics", "platform"] },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "why_none": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["no_link", "not_connected", "not_read"] },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["value", "counted_by", "why_none"],
+                              "additionalProperties": false
+                            },
+                            "conversations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "text": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "draft_id": { "type": "string", "format": "uuid" },
+                                    "version_id": { "type": "string", "format": "uuid" },
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "kind": { "type": "string", "enum": ["text", "brief"] },
+                                    "body": { "type": ["string", "null"] },
+                                    "fields": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "propertyNames": { "type": "string" },
+                                          "additionalProperties": {}
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["draft_id", "version_id", "version", "kind", "body", "fields"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "has_live_text": { "type": "boolean" },
+                            "suggestion_distance": {
+                              "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "type": "null" }]
+                            },
+                            "capture_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "evidence": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": { "type": "string" },
+                                    "run_id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    }
+                                  },
+                                  "required": ["url", "run_id"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "found": { "type": "boolean" },
+                                  "by": { "type": "string", "enum": ["api", "listener", "person"] },
+                                  "note": { "type": ["string", "null"] }
+                                },
+                                "required": ["at", "found", "by", "note"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "missed_checks": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "first_missed_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "whole_link": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "product": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "name": { "type": "string" }
+                                          },
+                                          "required": ["id", "name"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "campaign": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "name": { "type": "string" }
+                                          },
+                                          "required": ["id", "name"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "task": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "title": { "type": "string" }
+                                          },
+                                          "required": ["id", "title"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "placement": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": { "type": "string", "format": "uuid" },
+                                            "url": { "type": "string" },
+                                            "state": {
+                                              "type": "string",
+                                              "enum": ["recorded", "live", "not_found", "removed"]
+                                            },
+                                            "place": {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": { "type": "string", "format": "uuid" },
+                                                "name": { "type": "string" },
+                                                "network": { "type": "string" },
+                                                "community": { "type": ["string", "null"] }
+                                              },
+                                              "required": ["id", "name", "network", "community"],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "required": ["id", "url", "state", "place"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "form": { "type": "string", "enum": ["tagged", "short", "store_token"] },
+                                    "tag": { "type": "string" },
+                                    "destination": { "type": "string" },
+                                    "parameters": {
+                                      "type": "object",
+                                      "propertyNames": { "type": "string" },
+                                      "additionalProperties": { "type": "string" }
+                                    },
+                                    "url": { "type": "string" },
+                                    "short_host": { "type": ["string", "null"] },
+                                    "store": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": ["app_store", "google_play", "chrome_web_store"]
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "channel": { "type": ["string", "null"] },
+                                    "minted": {
+                                      "type": "object",
+                                      "properties": {
+                                        "by": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": {
+                                                  "anyOf": [
+                                                    { "type": "string", "format": "uuid" },
+                                                    { "type": "null" }
+                                                  ]
+                                                },
+                                                "name": { "type": "string" },
+                                                "via": { "type": ["string", "null"] }
+                                              },
+                                              "required": ["id", "name", "via"],
+                                              "additionalProperties": false
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "at": { "type": "string", "format": "date-time" }
+                                      },
+                                      "required": ["by", "at"],
+                                      "additionalProperties": false
+                                    },
+                                    "retired": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "by": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "anyOf": [
+                                                        { "type": "string", "format": "uuid" },
+                                                        { "type": "null" }
+                                                      ]
+                                                    },
+                                                    "name": { "type": "string" },
+                                                    "via": { "type": ["string", "null"] }
+                                                  },
+                                                  "required": ["id", "name", "via"],
+                                                  "additionalProperties": false
+                                                },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "at": { "type": "string", "format": "date-time" }
+                                          },
+                                          "required": ["by", "at"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "product",
+                                    "campaign",
+                                    "task",
+                                    "placement",
+                                    "form",
+                                    "tag",
+                                    "destination",
+                                    "parameters",
+                                    "url",
+                                    "short_host",
+                                    "store",
+                                    "channel",
+                                    "minted",
+                                    "retired"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "replies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "opportunity_id": { "type": "string", "format": "uuid" },
+                                  "placement_id": { "type": "string", "format": "uuid" },
+                                  "kind": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "question",
+                                          "objection",
+                                          "thanks",
+                                          "fault_report",
+                                          "hostile",
+                                          "moderator_note"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["new", "queued", "dismissed", "expired", "answered"]
+                                  },
+                                  "url": { "type": "string" },
+                                  "language": { "type": ["string", "null"] },
+                                  "posted_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "seen_at": { "type": "string", "format": "date-time" },
+                                  "task_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "opportunity_id",
+                                  "placement_id",
+                                  "kind",
+                                  "state",
+                                  "url",
+                                  "language",
+                                  "posted_at",
+                                  "seen_at",
+                                  "task_id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "replies_until": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "recorded": {
+                              "type": "object",
+                              "properties": {
+                                "by": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "uuid" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "name": { "type": "string" },
+                                        "via": { "type": ["string", "null"] }
+                                      },
+                                      "required": ["id", "name", "via"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "at": { "type": "string", "format": "date-time" }
+                              },
+                              "required": ["by", "at"],
+                              "additionalProperties": false
+                            },
+                            "verified": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "anyOf": [
+                                                { "type": "string", "format": "uuid" },
+                                                { "type": "null" }
+                                              ]
+                                            },
+                                            "name": { "type": "string" },
+                                            "via": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["id", "name", "via"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "at": { "type": "string", "format": "date-time" }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "history": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": { "type": "string", "format": "date-time" },
+                                  "what": { "type": "string" },
+                                  "from": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["recorded", "live", "not_found", "removed"]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "to": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": ["recorded", "live", "not_found", "removed"]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "by": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "uuid" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "name": { "type": "string" },
+                                          "via": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["id", "name", "via"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["at", "what", "from", "to", "by"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "product",
+                            "campaign",
+                            "task_id",
+                            "task_kind",
+                            "opportunity_id",
+                            "title",
+                            "venue_id",
+                            "place",
+                            "account",
+                            "route",
+                            "url",
+                            "is_shared_url",
+                            "parent_placement_id",
+                            "is_promotional",
+                            "posted_at",
+                            "posted_by",
+                            "released",
+                            "state",
+                            "verified_by",
+                            "live_verified_at",
+                            "last_checked_at",
+                            "next_check_at",
+                            "differs_from_approved",
+                            "removed",
+                            "pull_request",
+                            "link_id",
+                            "link",
+                            "clicks",
+                            "conversations",
+                            "text",
+                            "has_live_text",
+                            "suggestion_distance",
+                            "capture_id",
+                            "evidence",
+                            "checks",
+                            "missed_checks",
+                            "first_missed_at",
+                            "whole_link",
+                            "replies",
+                            "replies_until",
+                            "recorded",
+                            "verified",
+                            "history"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/record": {
+      "post": {
+        "operationId": "placement.record",
+        "summary": "Records that the person posted by hand, with the address, so tracking starts.",
+        "tags": ["placement"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "url": { "type": "string", "maxLength": 2000, "format": "uri" },
+                      "task_id": { "type": "string", "format": "uuid" },
+                      "draft_id": { "type": "string", "format": "uuid" },
+                      "product_id": { "type": "string", "format": "uuid" },
+                      "venue_id": { "type": "string", "format": "uuid" },
+                      "account_id": { "type": "string", "format": "uuid" },
+                      "link_id": { "type": "string", "format": "uuid" },
+                      "parent_placement_id": { "type": "string", "format": "uuid" },
+                      "is_promotional": { "type": "boolean" },
+                      "posted_at": { "type": "string", "format": "date-time" }
+                    },
+                    "required": ["url"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "campaign": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "task_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "task_kind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search.connect",
+                                    "search.site_fix",
+                                    "search.page_new",
+                                    "search.guide_new",
+                                    "search.comparison_page",
+                                    "search.free_tool",
+                                    "search.page_set_pilot",
+                                    "search.page_set_expand",
+                                    "search.page_refresh",
+                                    "search.page_merge",
+                                    "search.section_prune",
+                                    "search.page_translate",
+                                    "search.journalist_request",
+                                    "search.data_study",
+                                    "search.mention_reclaim",
+                                    "answers.prompt_set_release",
+                                    "answers.crawler_access",
+                                    "answers.facts_page",
+                                    "answers.listing_fix",
+                                    "answers.author_ask",
+                                    "answers.review_request",
+                                    "answers.demo_video",
+                                    "answers.description_fix",
+                                    "answers.agent_docs_fix",
+                                    "answers.agent_install_fix",
+                                    "answers.agent_directory_submission",
+                                    "stores.connect",
+                                    "stores.listing_change",
+                                    "stores.listing_locale",
+                                    "stores.asset_capture",
+                                    "stores.listing_experiment",
+                                    "stores.experiment_read",
+                                    "stores.review_reply",
+                                    "stores.store_event",
+                                    "stores.featuring_nomination",
+                                    "stores.custom_page",
+                                    "stores.marketplace_entry",
+                                    "stores.store_code_fix",
+                                    "stores.console_read",
+                                    "oss.connect",
+                                    "oss.repo_fix",
+                                    "oss.repo_settings",
+                                    "oss.release_notes",
+                                    "oss.install_path",
+                                    "oss.install_test",
+                                    "oss.list_submission",
+                                    "oss.issue_reply",
+                                    "oss.first_issues",
+                                    "oss.docs_page",
+                                    "oss.registry_listing",
+                                    "communities.community_reply",
+                                    "communities.community_post",
+                                    "communities.thread_reply",
+                                    "communities.launch_post",
+                                    "communities.take_part",
+                                    "communities.account_setup",
+                                    "communities.venue_review",
+                                    "communities.directory_submission",
+                                    "communities.listening_setup",
+                                    "communities.standing_check",
+                                    "outreach.audience",
+                                    "outreach.mailbox_setup",
+                                    "outreach.list_review",
+                                    "outreach.release",
+                                    "outreach.reply",
+                                    "outreach.unsorted",
+                                    "outreach.offer",
+                                    "outreach.challenge",
+                                    "outreach.outcome",
+                                    "outreach.reconnect",
+                                    "measure.connect",
+                                    "measure.repair",
+                                    "measure.handoff",
+                                    "measure.enter",
+                                    "measure.reading",
+                                    "knowledge.lesson_review",
+                                    "knowledge.lesson_rollback",
+                                    "knowledge.replan",
+                                    "knowledge.override_review"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "opportunity_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "title": { "type": ["string", "null"] },
+                            "venue_id": { "type": "string", "format": "uuid" },
+                            "place": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "network": { "type": "string" },
+                                "community": { "type": ["string", "null"] }
+                              },
+                              "required": ["id", "name", "network", "community"],
+                              "additionalProperties": false
+                            },
+                            "account": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "handle": { "type": "string" },
+                                    "label": { "type": "string" }
+                                  },
+                                  "required": ["id", "handle", "label"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "route": {
+                              "type": "string",
+                              "enum": ["api", "browser", "by_hand", "pull_request"]
+                            },
+                            "url": { "type": "string" },
+                            "is_shared_url": { "type": "boolean" },
+                            "parent_placement_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_promotional": { "type": "boolean" },
+                            "posted_at": { "type": "string", "format": "date-time" },
+                            "posted_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "released": {
+                              "type": "object",
+                              "properties": {
+                                "how": {
+                                  "type": "string",
+                                  "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+                                },
+                                "approval_id": {
+                                  "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                },
+                                "standing_approval": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "post_api",
+                                            "reply_api",
+                                            "review_reply",
+                                            "email_first",
+                                            "email_answer",
+                                            "listing_change",
+                                            "directory_form",
+                                            "browser_post"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["id", "kind"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["how", "approval_id", "standing_approval"],
+                              "additionalProperties": false
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["recorded", "live", "not_found", "removed"]
+                            },
+                            "verified_by": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["api", "listener", "person"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "live_verified_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "next_check_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "differs_from_approved": { "type": ["boolean", "null"] },
+                            "removed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "by_whom": { "type": ["string", "null"] },
+                                    "reason": { "type": ["string", "null"] },
+                                    "rule": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "by_whom", "reason", "rule"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pull_request": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "state": { "type": "string", "enum": ["open", "merged", "closed"] },
+                                    "closes_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["number", "state", "closes_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "link_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "form": { "type": "string", "enum": ["tagged", "short", "store_token"] },
+                                    "tag": { "type": "string" },
+                                    "url": { "type": "string" }
+                                  },
+                                  "required": ["id", "form", "tag", "url"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "clicks": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "counted_by": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["analytics", "platform"] },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "why_none": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["no_link", "not_connected", "not_read"] },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["value", "counted_by", "why_none"],
+                              "additionalProperties": false
+                            },
+                            "conversations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "over_pace": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "limit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "account_gap",
+                                      "account_day",
+                                      "account_week",
+                                      "community",
+                                      "share"
+                                    ]
+                                  },
+                                  "says": { "type": "string" }
+                                },
+                                "required": ["limit", "says"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "tasks_held": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "id",
+                            "product",
+                            "campaign",
+                            "task_id",
+                            "task_kind",
+                            "opportunity_id",
+                            "title",
+                            "venue_id",
+                            "place",
+                            "account",
+                            "route",
+                            "url",
+                            "is_shared_url",
+                            "parent_placement_id",
+                            "is_promotional",
+                            "posted_at",
+                            "posted_by",
+                            "released",
+                            "state",
+                            "verified_by",
+                            "live_verified_at",
+                            "last_checked_at",
+                            "next_check_at",
+                            "differs_from_approved",
+                            "removed",
+                            "pull_request",
+                            "link_id",
+                            "link",
+                            "clicks",
+                            "conversations",
+                            "over_pace",
+                            "tasks_held"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/verify": {
+      "post": {
+        "operationId": "placement.verify",
+        "summary": "Records that a placement was seen live, with the evidence.",
+        "tags": ["placement"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "placement_id": { "type": "string", "format": "uuid" },
+                      "evidence": {
+                        "type": "object",
+                        "properties": {
+                          "url": { "type": "string", "maxLength": 2000, "format": "uri" },
+                          "passage": {
+                            "type": "object",
+                            "properties": {
+                              "quote": { "type": "string", "minLength": 1, "maxLength": 4000 },
+                              "from": { "type": "string", "maxLength": 300 },
+                              "source": { "type": "string", "maxLength": 2000 },
+                              "read_at": { "type": "string", "format": "date-time" }
+                            },
+                            "required": ["quote", "from", "source", "read_at"],
+                            "additionalProperties": false
+                          },
+                          "capture_id": { "type": "string", "format": "uuid" }
+                        },
+                        "required": ["url"],
+                        "additionalProperties": false
+                      },
+                      "run_id": { "type": "string", "format": "uuid" },
+                      "replies": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "quote": { "type": "string", "minLength": 1, "maxLength": 8000 },
+                            "from": { "type": "string", "maxLength": 300 },
+                            "source": { "type": "string", "maxLength": 2000 },
+                            "read_at": { "type": "string", "format": "date-time" },
+                            "author": {
+                              "default": null,
+                              "anyOf": [{ "type": "string", "maxLength": 300 }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["quote", "from", "source", "read_at"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["placement_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "campaign": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "task_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "task_kind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search.connect",
+                                    "search.site_fix",
+                                    "search.page_new",
+                                    "search.guide_new",
+                                    "search.comparison_page",
+                                    "search.free_tool",
+                                    "search.page_set_pilot",
+                                    "search.page_set_expand",
+                                    "search.page_refresh",
+                                    "search.page_merge",
+                                    "search.section_prune",
+                                    "search.page_translate",
+                                    "search.journalist_request",
+                                    "search.data_study",
+                                    "search.mention_reclaim",
+                                    "answers.prompt_set_release",
+                                    "answers.crawler_access",
+                                    "answers.facts_page",
+                                    "answers.listing_fix",
+                                    "answers.author_ask",
+                                    "answers.review_request",
+                                    "answers.demo_video",
+                                    "answers.description_fix",
+                                    "answers.agent_docs_fix",
+                                    "answers.agent_install_fix",
+                                    "answers.agent_directory_submission",
+                                    "stores.connect",
+                                    "stores.listing_change",
+                                    "stores.listing_locale",
+                                    "stores.asset_capture",
+                                    "stores.listing_experiment",
+                                    "stores.experiment_read",
+                                    "stores.review_reply",
+                                    "stores.store_event",
+                                    "stores.featuring_nomination",
+                                    "stores.custom_page",
+                                    "stores.marketplace_entry",
+                                    "stores.store_code_fix",
+                                    "stores.console_read",
+                                    "oss.connect",
+                                    "oss.repo_fix",
+                                    "oss.repo_settings",
+                                    "oss.release_notes",
+                                    "oss.install_path",
+                                    "oss.install_test",
+                                    "oss.list_submission",
+                                    "oss.issue_reply",
+                                    "oss.first_issues",
+                                    "oss.docs_page",
+                                    "oss.registry_listing",
+                                    "communities.community_reply",
+                                    "communities.community_post",
+                                    "communities.thread_reply",
+                                    "communities.launch_post",
+                                    "communities.take_part",
+                                    "communities.account_setup",
+                                    "communities.venue_review",
+                                    "communities.directory_submission",
+                                    "communities.listening_setup",
+                                    "communities.standing_check",
+                                    "outreach.audience",
+                                    "outreach.mailbox_setup",
+                                    "outreach.list_review",
+                                    "outreach.release",
+                                    "outreach.reply",
+                                    "outreach.unsorted",
+                                    "outreach.offer",
+                                    "outreach.challenge",
+                                    "outreach.outcome",
+                                    "outreach.reconnect",
+                                    "measure.connect",
+                                    "measure.repair",
+                                    "measure.handoff",
+                                    "measure.enter",
+                                    "measure.reading",
+                                    "knowledge.lesson_review",
+                                    "knowledge.lesson_rollback",
+                                    "knowledge.replan",
+                                    "knowledge.override_review"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "opportunity_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "title": { "type": ["string", "null"] },
+                            "venue_id": { "type": "string", "format": "uuid" },
+                            "place": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "network": { "type": "string" },
+                                "community": { "type": ["string", "null"] }
+                              },
+                              "required": ["id", "name", "network", "community"],
+                              "additionalProperties": false
+                            },
+                            "account": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "handle": { "type": "string" },
+                                    "label": { "type": "string" }
+                                  },
+                                  "required": ["id", "handle", "label"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "route": {
+                              "type": "string",
+                              "enum": ["api", "browser", "by_hand", "pull_request"]
+                            },
+                            "url": { "type": "string" },
+                            "is_shared_url": { "type": "boolean" },
+                            "parent_placement_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_promotional": { "type": "boolean" },
+                            "posted_at": { "type": "string", "format": "date-time" },
+                            "posted_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "released": {
+                              "type": "object",
+                              "properties": {
+                                "how": {
+                                  "type": "string",
+                                  "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+                                },
+                                "approval_id": {
+                                  "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                },
+                                "standing_approval": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "post_api",
+                                            "reply_api",
+                                            "review_reply",
+                                            "email_first",
+                                            "email_answer",
+                                            "listing_change",
+                                            "directory_form",
+                                            "browser_post"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["id", "kind"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["how", "approval_id", "standing_approval"],
+                              "additionalProperties": false
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["recorded", "live", "not_found", "removed"]
+                            },
+                            "verified_by": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["api", "listener", "person"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "live_verified_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "next_check_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "differs_from_approved": { "type": ["boolean", "null"] },
+                            "removed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "by_whom": { "type": ["string", "null"] },
+                                    "reason": { "type": ["string", "null"] },
+                                    "rule": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "by_whom", "reason", "rule"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pull_request": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "state": { "type": "string", "enum": ["open", "merged", "closed"] },
+                                    "closes_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["number", "state", "closes_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "link_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "form": { "type": "string", "enum": ["tagged", "short", "store_token"] },
+                                    "tag": { "type": "string" },
+                                    "url": { "type": "string" }
+                                  },
+                                  "required": ["id", "form", "tag", "url"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "clicks": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "counted_by": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["analytics", "platform"] },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "why_none": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["no_link", "not_connected", "not_read"] },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["value", "counted_by", "why_none"],
+                              "additionalProperties": false
+                            },
+                            "conversations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "id",
+                            "product",
+                            "campaign",
+                            "task_id",
+                            "task_kind",
+                            "opportunity_id",
+                            "title",
+                            "venue_id",
+                            "place",
+                            "account",
+                            "route",
+                            "url",
+                            "is_shared_url",
+                            "parent_placement_id",
+                            "is_promotional",
+                            "posted_at",
+                            "posted_by",
+                            "released",
+                            "state",
+                            "verified_by",
+                            "live_verified_at",
+                            "last_checked_at",
+                            "next_check_at",
+                            "differs_from_approved",
+                            "removed",
+                            "pull_request",
+                            "link_id",
+                            "link",
+                            "clicks",
+                            "conversations"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/check": {
+      "post": {
+        "operationId": "placement.check",
+        "summary": "Asks for a live check now.",
+        "tags": ["placement"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "placement_id": { "type": "string", "format": "uuid" } },
+                    "required": ["placement_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "placement_id": { "type": "string", "format": "uuid" },
+                            "state": {
+                              "type": "string",
+                              "enum": ["recorded", "live", "not_found", "removed"]
+                            },
+                            "asked_at": { "type": "string", "format": "date-time" },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "next_check_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "placement_id",
+                            "state",
+                            "asked_at",
+                            "last_checked_at",
+                            "next_check_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/removal_record": {
+      "post": {
+        "operationId": "placement.removal_record",
+        "summary": "Records that a placement was removed, by whom and why if known.",
+        "tags": ["placement"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "placement_id": { "type": "string", "format": "uuid" },
+                      "by_whom": { "type": "string", "minLength": 1, "maxLength": 200 },
+                      "reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                      "rule": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                    },
+                    "required": ["placement_id"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "product": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "campaign": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "task_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "task_kind": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "search.connect",
+                                    "search.site_fix",
+                                    "search.page_new",
+                                    "search.guide_new",
+                                    "search.comparison_page",
+                                    "search.free_tool",
+                                    "search.page_set_pilot",
+                                    "search.page_set_expand",
+                                    "search.page_refresh",
+                                    "search.page_merge",
+                                    "search.section_prune",
+                                    "search.page_translate",
+                                    "search.journalist_request",
+                                    "search.data_study",
+                                    "search.mention_reclaim",
+                                    "answers.prompt_set_release",
+                                    "answers.crawler_access",
+                                    "answers.facts_page",
+                                    "answers.listing_fix",
+                                    "answers.author_ask",
+                                    "answers.review_request",
+                                    "answers.demo_video",
+                                    "answers.description_fix",
+                                    "answers.agent_docs_fix",
+                                    "answers.agent_install_fix",
+                                    "answers.agent_directory_submission",
+                                    "stores.connect",
+                                    "stores.listing_change",
+                                    "stores.listing_locale",
+                                    "stores.asset_capture",
+                                    "stores.listing_experiment",
+                                    "stores.experiment_read",
+                                    "stores.review_reply",
+                                    "stores.store_event",
+                                    "stores.featuring_nomination",
+                                    "stores.custom_page",
+                                    "stores.marketplace_entry",
+                                    "stores.store_code_fix",
+                                    "stores.console_read",
+                                    "oss.connect",
+                                    "oss.repo_fix",
+                                    "oss.repo_settings",
+                                    "oss.release_notes",
+                                    "oss.install_path",
+                                    "oss.install_test",
+                                    "oss.list_submission",
+                                    "oss.issue_reply",
+                                    "oss.first_issues",
+                                    "oss.docs_page",
+                                    "oss.registry_listing",
+                                    "communities.community_reply",
+                                    "communities.community_post",
+                                    "communities.thread_reply",
+                                    "communities.launch_post",
+                                    "communities.take_part",
+                                    "communities.account_setup",
+                                    "communities.venue_review",
+                                    "communities.directory_submission",
+                                    "communities.listening_setup",
+                                    "communities.standing_check",
+                                    "outreach.audience",
+                                    "outreach.mailbox_setup",
+                                    "outreach.list_review",
+                                    "outreach.release",
+                                    "outreach.reply",
+                                    "outreach.unsorted",
+                                    "outreach.offer",
+                                    "outreach.challenge",
+                                    "outreach.outcome",
+                                    "outreach.reconnect",
+                                    "measure.connect",
+                                    "measure.repair",
+                                    "measure.handoff",
+                                    "measure.enter",
+                                    "measure.reading",
+                                    "knowledge.lesson_review",
+                                    "knowledge.lesson_rollback",
+                                    "knowledge.replan",
+                                    "knowledge.override_review"
+                                  ]
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "opportunity_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "title": { "type": ["string", "null"] },
+                            "venue_id": { "type": "string", "format": "uuid" },
+                            "place": {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string", "format": "uuid" },
+                                "name": { "type": "string" },
+                                "network": { "type": "string" },
+                                "community": { "type": ["string", "null"] }
+                              },
+                              "required": ["id", "name", "network", "community"],
+                              "additionalProperties": false
+                            },
+                            "account": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "handle": { "type": "string" },
+                                    "label": { "type": "string" }
+                                  },
+                                  "required": ["id", "handle", "label"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "route": {
+                              "type": "string",
+                              "enum": ["api", "browser", "by_hand", "pull_request"]
+                            },
+                            "url": { "type": "string" },
+                            "is_shared_url": { "type": "boolean" },
+                            "parent_placement_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "is_promotional": { "type": "boolean" },
+                            "posted_at": { "type": "string", "format": "date-time" },
+                            "posted_by": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                    },
+                                    "name": { "type": "string" },
+                                    "via": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name", "via"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "released": {
+                              "type": "object",
+                              "properties": {
+                                "how": {
+                                  "type": "string",
+                                  "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+                                },
+                                "approval_id": {
+                                  "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                },
+                                "standing_approval": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "post_api",
+                                            "reply_api",
+                                            "review_reply",
+                                            "email_first",
+                                            "email_answer",
+                                            "listing_change",
+                                            "directory_form",
+                                            "browser_post"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["id", "kind"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["how", "approval_id", "standing_approval"],
+                              "additionalProperties": false
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["recorded", "live", "not_found", "removed"]
+                            },
+                            "verified_by": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["api", "listener", "person"] },
+                                { "type": "null" }
+                              ]
+                            },
+                            "live_verified_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "next_check_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "differs_from_approved": { "type": ["boolean", "null"] },
+                            "removed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "by_whom": { "type": ["string", "null"] },
+                                    "reason": { "type": ["string", "null"] },
+                                    "rule": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["at", "by_whom", "reason", "rule"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "pull_request": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "state": { "type": "string", "enum": ["open", "merged", "closed"] },
+                                    "closes_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["number", "state", "closes_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "link_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "link": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "form": { "type": "string", "enum": ["tagged", "short", "store_token"] },
+                                    "tag": { "type": "string" },
+                                    "url": { "type": "string" }
+                                  },
+                                  "required": ["id", "form", "tag", "url"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "clicks": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "counted_by": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["analytics", "platform"] },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "why_none": {
+                                  "anyOf": [
+                                    { "type": "string", "enum": ["no_link", "not_connected", "not_read"] },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": ["value", "counted_by", "why_none"],
+                              "additionalProperties": false
+                            },
+                            "conversations": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "standing_approvals_paused": {
+                              "type": "array",
+                              "items": { "type": "string", "format": "uuid" }
+                            },
+                            "tasks_held": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "id",
+                            "product",
+                            "campaign",
+                            "task_id",
+                            "task_kind",
+                            "opportunity_id",
+                            "title",
+                            "venue_id",
+                            "place",
+                            "account",
+                            "route",
+                            "url",
+                            "is_shared_url",
+                            "parent_placement_id",
+                            "is_promotional",
+                            "posted_at",
+                            "posted_by",
+                            "released",
+                            "state",
+                            "verified_by",
+                            "live_verified_at",
+                            "last_checked_at",
+                            "next_check_at",
+                            "differs_from_approved",
+                            "removed",
+                            "pull_request",
+                            "link_id",
+                            "link",
+                            "clicks",
+                            "conversations",
+                            "standing_approvals_paused",
+                            "tasks_held"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/send_retry": {
+      "post": {
+        "operationId": "placement.send_retry",
+        "summary": "Tries again to send an approved payload that the provider refused. The hash is checked again.",
+        "tags": ["placement"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "task_id": { "type": "string", "format": "uuid" },
+                      "approval_id": { "type": "string", "format": "uuid" }
+                    },
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "approval_id": { "type": "string", "format": "uuid" },
+                            "task_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
+                            "state": { "type": "string", "enum": ["sending", "void"] },
+                            "use_by": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["approval_id", "task_id", "state", "use_by"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/reply_list": {
+      "get": {
+        "operationId": "placement.reply_list",
+        "summary": "Lists replies to a placement that the Listener saw, as outside text.",
+        "tags": ["placement"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "viewer",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "placement_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["question", "objection", "thanks", "fault_report", "hostile", "moderator_note"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["new", "queued", "dismissed", "expired", "answered"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "opportunity_id": { "type": "string", "format": "uuid" },
+                                  "placement_id": { "type": "string", "format": "uuid" },
+                                  "kind": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "question",
+                                          "objection",
+                                          "thanks",
+                                          "fault_report",
+                                          "hostile",
+                                          "moderator_note"
+                                        ]
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["new", "queued", "dismissed", "expired", "answered"]
+                                  },
+                                  "url": { "type": "string" },
+                                  "language": { "type": ["string", "null"] },
+                                  "posted_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "seen_at": { "type": "string", "format": "date-time" },
+                                  "task_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "opportunity_id",
+                                  "placement_id",
+                                  "kind",
+                                  "state",
+                                  "url",
+                                  "language",
+                                  "posted_at",
+                                  "seen_at",
+                                  "task_id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] }
+                          },
+                          "required": ["items", "next_cursor"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/placement/export": {
+      "get": {
+        "operationId": "placement.export",
+        "summary": "Returns the placements of a filter as a file, through `superseo_file`.",
+        "tags": ["placement"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "member",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "venue_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "route",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["api", "browser", "by_hand", "pull_request"] }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": { "type": "string", "enum": ["recorded", "live", "not_found", "removed"] }
+                }
+              }
+            }
+          },
+          {
+            "name": "released",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["item", "standing", "by_hand", "pull_request", "open_form"]
+            }
+          },
+          {
+            "name": "standing_approval_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "posted_from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "posted_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": { "default": "csv", "type": "string", "enum": ["csv", "json"] }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string" },
+                            "content_type": { "type": "string" },
+                            "size_bytes": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "row_count": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "link": { "type": "string", "format": "uri" },
+                            "link_expires_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": [
+                            "name",
+                            "content_type",
+                            "size_bytes",
+                            "row_count",
+                            "link",
+                            "link_expires_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

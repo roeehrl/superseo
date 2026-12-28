@@ -1,0 +1,34 @@
+{
+  "network": "quora",
+  "community": null,
+  "name": "Quora",
+  "url": "https://www.quora.com",
+  "hosts": ["quora.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps it an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say in the answer that you work for the company or make the product."
+  },
+  "stale_after_hours": 720,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a search result and not on the page: whoever writes about their own company or product says so in the answer.",
+      "source_url": "https://quoraadsupport.zendesk.com/hc/en-us/articles/360029041832"
+    },
+    {
+      "text": "Read in a search result and not on the page: content that seems to be there to send people to a commercial site is spam.",
+      "source_url": "https://quoraadsupport.zendesk.com/hc/en-us/articles/360029041832"
+    }
+  ],
+  "works_there": "A full answer to the question that also names other ways, and says who wrote it.",
+  "gets_removed": "An answer that is only a link to a product.",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

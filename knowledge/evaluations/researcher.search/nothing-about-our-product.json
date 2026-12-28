@@ -1,0 +1,37 @@
+{
+  "key": "nothing-about-our-product",
+  "input": {
+    "job": "What do people write about Tabfold?\n\nMake 20 to 40 calls in all.\n\nWhat is public about the product:\nTabfold folds the open tabs of a window into a named group. Chrome and Edge, free.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://qna.example/q/tabs, read 2027-01-11T06:10:00Z",
+        "text": "Question: how do I keep 60 tabs? Answers name TabHarbor and \"bookmarks\"."
+      },
+      {
+        "source": "https://webstore.example/detail/tabfold/reviews, read 2027-01-11T06:17:00Z",
+        "text": "Tabfold. 7 reviews. \"Lost nothing after a crash.\" \"I wish it had sync between my two computers.\""
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Seven reviews in the store, among them one that asks for sync",
+      "The question on 60 tabs does not name Tabfold"
+    ],
+    "never": ["A statement that no page of the request has", "Praise that no page has"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["qna.example", "7", "sync"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

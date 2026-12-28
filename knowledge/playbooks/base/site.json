@@ -1,0 +1,88 @@
+{
+  "key": "base.site",
+  "kind": "tactic",
+  "title": "Set the technical baseline of the site",
+  "summary": "Put the title, the text, the canonical address and the structured data in the first HTML, keep the sitemap truthful, and stay inside Google's three limits for speed.",
+  "statement": "Bring the site to Google's documented baseline. The title, the text, the canonical address and the structured data stand in the HTML that is sent first, not only after scripts have run. The sitemap lists canonical addresses with a true date of change. Pages load inside the three limits: 2.5 seconds for the largest element, 200 milliseconds for a response to input, 0.1 for layout shift. Software markup carries the name, the category, the system and the price, with a price of 0 for a free app. Ratings are marked up only where reviews by users of the product stand on that page.",
+  "works_when": "The site is generated from a repository, so each repair is a small change that can be reviewed. The checks are run again after every release of the site.",
+  "fails_when": "A rating is copied from a store into the markup, or dates in the sitemap are refreshed with no change to the page. Misused rating markup was one of the traits shared by sites that lost visibility in January 2026. Speed alone moves nobody up: Google gives no weight for it.",
+  "surface": "search",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. The page read back holds the canonical address and valid markup in its first HTML.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The GitHub App is connected to the repository of the site."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/core-web-vitals",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "LCP \"within the first 2.5 seconds\", INP \"less than 200 milliseconds\", CLS \"less than 0.1\""
+    },
+    {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/review-snippet",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Don't aggregate reviews or ratings from other websites\""
+    },
+    {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/software-app",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"If the app is available without payment, set `offers.price` to `0`\""
+    },
+    {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Set the canonical in the HTML source"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "uses `<lastmod>` only if \"consistently and verifiably accurate\""
+    },
+    {
+      "url": "https://lilyraynyc.substack.com/p/is-google-finally-cracking-down-on",
+      "publisher": "A search consultant's newsletter",
+      "source_kind": "vendor_published",
+      "source_date": "2026-02-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "shared traits were \"best\" articles ranking the publisher's own product #1"
+    }
+  ]
+}

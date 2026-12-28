@@ -1,0 +1,44 @@
+{
+  "network": "reddit",
+  "community": "r/SaaS",
+  "name": "r/SaaS",
+  "url": "https://www.reddit.com/r/SaaS/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "State your affiliation where you name the product."
+  },
+  "pacing": {
+    "community": {
+      "posts": 1,
+      "days": 60,
+      "links": 3
+    }
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "A product may be named where the affiliation is stated: one mention or three links in 60 days.",
+      "source_url": "https://citenzo.com/tools/reddit-self-promotion-rules/"
+    },
+    {
+      "text": "No affiliate links, and no selling by direct message.",
+      "source_url": "https://citenzo.com/tools/reddit-self-promotion-rules/"
+    }
+  ],
+  "works_there": "A reply that helps, with the affiliation stated.",
+  "gets_removed": "More than one mention in 60 days, affiliate links, and selling by message.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

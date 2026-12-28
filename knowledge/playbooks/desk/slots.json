@@ -1,0 +1,36 @@
+{
+  "key": "desk.slots",
+  "kind": "tactic",
+  "title": "Keep the scarce community slots for the strongest release",
+  "summary": "Some communities allow one promotional post in 30 days or a weekly thread. Spend the place on the release that matters most.",
+  "statement": "List the communities that allow a maker to post at all, with the cap of each, such as one post by a developer in 30 days or a weekly thread. Decide which release each place is for, and let the smaller ones go by. The person writes the post, says that they made the app, and stays to answer.",
+  "works_when": "The account took part there before, and the release has something that people asked for.",
+  "fails_when": "The place goes to a small update a week before the large one. The rules of these communities were read only through third parties, so the live rules are read on the day.",
+  "surface": "communities",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "The post is live and stays up.",
+  "mechanism_check": "`placement.live` after 2 days, so that a removal is seen. `placement.visits` on its link within 14 days.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The person took part in the community before.", "The cap has room on the day."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://leadsrover.io/subreddits/r/macapps",
+      "publisher": "LeadsRover",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "developer posts limited to once per 30 days per developer"
+    }
+  ]
+}

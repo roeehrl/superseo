@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The median software product turns 8% of its free users into paying ones in six months",
+  "summary": "A quarter of the products that stay free for ever are below 2.5%. A trial that asks for a card converts around 30%.",
+  "statement": "A survey of 200 business software products in January 2026 measured who pays within six months of signing up. The median is 8%. Among products with a free version for ever, 25% stay under 2.5%, and more than 15% is rare. Trials that ask for a card convert at around 30%, more than five times those without, and fewer people begin one. For self-hosted software and virtual machines no figure was found.",
+  "works_when": "The free version ends where a team would need more.",
+  "fails_when": "The 30% is read without the people whom the card kept away.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": ["freemium"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People use the free version and grow out of it.",
+  "mechanism_check": "Free users of one month who pay within six months.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://growthunhinged.com/p/free-to-paid-conversion-report",
+      "publisher": "Growth Unhinged",
+      "source_kind": "measured",
+      "source_date": "2026-02-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Free trials that require a credit card see 30% free-to-paid conversion – more than 5x ones that don't require one."
+    }
+  ]
+}

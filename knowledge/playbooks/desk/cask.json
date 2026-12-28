@@ -1,0 +1,57 @@
+{
+  "key": "desk.cask",
+  "kind": "tactic",
+  "title": "Submit a Homebrew cask once the project is notable enough",
+  "summary": "Homebrew takes a cask from a repository with 75 stars, or 225 when the owner submits it, that is at least 30 days old. Below that, wait or keep a tap of your own.",
+  "statement": "Check the thresholds first: 30 forks, 30 watchers or 75 stars, and three times that when the owner submits it, on a repository at least 30 days old. The app must pass the Gatekeeper checks of macOS. Below the thresholds a tap of your own is the way, but since Homebrew 6.0.0 each user has to trust it first, which is one more step. A cask reaches people who already install by command.",
+  "works_when": "The app is signed and notarized, its code is public, and other people already use it.",
+  "fails_when": "A closed app without a public repository is submitted by its maker. It must then show in the pull request why it is notable, which is hard.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The pull request is merged and the cask installs.",
+  "mechanism_check": "The pull request is read back as merged. Installs then appear in Homebrew's public figures, which count operations and not people.",
+  "effort_minutes": 15,
+  "lead_time_days": 30,
+  "gates": [
+    "The repository meets the thresholds and is at least 30 days old.",
+    "The build is signed and notarized."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brew.sh/2026/06/11/homebrew-6.0.0/",
+      "publisher": "Homebrew blog",
+      "source_kind": "documented",
+      "source_date": "2026-06-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"explicitly trusted before their code is evaluated or run\""
+    },
+    {
+      "url": "https://docs.brew.sh/Acceptable-Casks",
+      "publisher": "Homebrew Documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "apps must pass Homebrew's Gatekeeper checks and must not require SIP or Gatekeeper to be disabled"
+    },
+    {
+      "url": "https://docs.brew.sh/Package-Acceptance-Policy",
+      "publisher": "Homebrew Documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"at least 90 forks, 90 watchers or 225 stars\""
+    }
+  ]
+}

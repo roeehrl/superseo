@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Keywords in Apple's description and promotional text do nothing for its search",
+  "summary": "Apple says that promotional text does not affect the place in its search, and asks developers not to put extra keywords into the description. The description is written for the reader and for web search.",
+  "statement": "Apple states that promotional text has no effect on the place in App Store search, and tells developers not to add unnecessary keywords to the description. The description does appear in web search results. So both texts are written to convince a visitor, and the words to be found by go into the name, the subtitle and the keyword field.",
+  "works_when": "The description is edited for a reader who already sees the page.",
+  "fails_when": "Time goes into a description in the hope of a better place in the store.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The visitor reads why the app suits the need, and web search can show the page.",
+  "mechanism_check": "The conversion from product page view to download over 28 days. App Store search impressions are not expected to move.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/product-page/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Don't add unnecessary keywords to your description in an attempt to improve search results."
+    },
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Promotional text doesn't affect your app's search ranking"
+    }
+  ]
+}

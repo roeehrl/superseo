@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Every kind of reply needs its own next step",
+  "summary": "Two tools sort replies into five kinds. An answer that says stop ends all mail at once, and an absence notice only pauses it.",
+  "statement": "Two makers of outreach tools sort replies in nearly the same way: interested, not interested or not now, wrong person, away, and do not contact. Each has one action. A stop closes the address for good, an absence pauses, a wrong person leads to the right one. For the press, creators and maintainers no published scheme was found.",
+  "works_when": "A person looks at replies that cannot be sorted with certainty.",
+  "fails_when": "An unclear \"please no more\" is sorted as a question. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Nobody who said stop is written to again.",
+  "mechanism_check": "Replies without a class after one day, which should be none.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://how.reply.io/learn/reply-classification.md",
+      "publisher": "Reply.io",
+      "source_kind": "vendor_published",
+      "source_date": "2026-08-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the contact is paused with an Out-of-office status and resumed after a set number of days, because the system cannot read the return date from the email"
+    },
+    {
+      "url": "https://instantly.ai/blog/ai-prompts-for-sales-reply-triage/",
+      "publisher": "Instantly",
+      "source_kind": "vendor_published",
+      "source_date": "2026-11-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Always honor opt-outs immediately. Add the contact to your blocklist and stop all sends."
+    }
+  ]
+}

@@ -146,6 +146,7 @@ each intent writes one audit row.
 | `events` | The hub's source: every change, numbered per organization |
 | `notifications`, `devices` | One notice for each thing people are told about, with its urgency (`stop`, `needs_you`, `fyi`), who acted on it, and who left it until when (`snoozed_until`, `snoozed_by`: new, 28 §8.2). Push tokens |
 | `notification_rules` | New, 28 §8.4. The platform's rule for each event: its urgency, its channels, its nudge times and who is reached. Platform rows |
+| `notification_prefs`, `notification_schedules` | Per-person channel preferences by urgency/event and digest/quiet-hours schedules |
 | `notification_deliveries` | New, 28 §8.4. Every notice sent: to whom, on which channel, when, and when it was opened |
 | `weekly_reviews` | New. One person's weekly review of one week: when it was opened and closed ([27-data-model-full.md](27-data-model-full.md) §22) |
 | `ai_providers`, `models`, `model_routes`, `prices` | Providers with write-only keys, each model with its capabilities, a route of (provider, model) pairs per task with its kind (fixed, by rule, by decision model), prices as data |
@@ -157,7 +158,7 @@ each intent writes one audit row.
 person's decision carries three fields: `answer_by`, the time by which an answer is asked.
 `default_action`, what the platform does when that time passes with no answer. And
 `defaulted_at`, set when it did. The tables are `plan_items`, `campaigns`, `audiences`,
-`revisions`, `org_lessons`, `prompt_sets`, and each open question of `product_profile`. A default is taken only where it
+`revisions`, `org_lessons`, `prompt_sets`, and each open question inside `product_profile.questions` (jsonb). A default is taken only where it
 can be undone. No fact is ever confirmed by default and no approval is ever given by default
 ([27-data-model-full.md](27-data-model-full.md) §19).
 
@@ -172,7 +173,8 @@ the latest of them. A job writes them.
 
 - High-volume, append-only tables are partitioned by month: `events`, `run_steps`,
   `model_calls`, `metric_snapshots`, `samples`, `mcp_calls`, `audit_log`,
-  `notification_deliveries`.
+  `notification_deliveries`, `search_rows`, `access_log`, `security_events`,
+  `webhook_deliveries`.
 - Recordings and raw responses are files in R2, or on the runner, with a kept-for period per
   kind that the organization can shorten.
 - Deleting an organization removes its rows and files as a unit. It is a `person` release, and

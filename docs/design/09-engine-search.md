@@ -187,7 +187,7 @@ spend more than the budget allows.
 | Hygiene | `titles` | One title and one main heading per page, unique on the site, saying what the page answers | Crawl |
 | Hygiene | `dates_honest` | A page's shown date and its `lastmod` moved only when its content did | Compare with `content_hash` over time |
 | Hygiene | `self_ranked`, `variant_pages` | No list that ranks the maker's own product first. No pages that differ only by a keyword | Parse, and text similarity across pages |
-| Hygiene | `tool_works` | A tool page really does what it says | The Auditor uses it once in the browser with a sample input |
+| Hygiene | `tool_works` | A tool page really does what it says | Manual check (automated browser sample-input run is not yet built; currently emits `could_not_check`) |
 | Standing | `manual_action` | No manual action and no security issue is shown | Search Console screen |
 
 FAQ and HowTo markup no longer give a rich result (FAQ ended on 7 May 2026, W2). The audit
@@ -292,8 +292,8 @@ merging stays with the customer. The rest is the proposed way to do it.
 9. **No answer.** An open pull request is in the person's queue, in the group "Would move
    faster with you". It holds back its own page and nothing else: the supervisor goes on with
    every other task. Its notice has the urgency `needs_you` (28 §8.1): it is in the person's
-   digest while it waits, with a nudge after 3 days and after 10. After 30 days the platform
-   closes it with a note, and the task returns to the plan. A merge is never made by default.
+   digest while it waits, with one nudge 24 hours before day 30 (per [28-running-alone.md](28-running-alone.md) §8.1). After 30 days the platform
+   closes it with a note, closes the placement as `removed`, and marks the task `not_posted` (leaving `plan_items` untouched). A merge is never made by default.
 10. **Closed without a merge.** The placement becomes `removed`. The person is asked why,
     in one tap. The answer becomes an organization lesson.
 
@@ -399,7 +399,7 @@ numbers it steers by.
 | Click rate | Clicks over impressions | Shown from 100 impressions. Read beside `ai_overview_shown`. A falling rate at a steady position is usually the results page and not the page | That the title got worse |
 | Average position | Search Console | An average over the impressions a page did get, for the product's own pages only. Shown with its impressions, and only from 100 impressions | That the product "ranks number 4". Anything about other products, or about queries with no impressions |
 | Top 10 or not | `samples` of kind `web_rank` | A yes or no per tracked query, and the position only from 1 to 10. A change is reported after it was seen on two different days (**Decided**, D46, report finding 12) | Anything below the first page. Collected results were deliberately corrupted there in autumn 2026 (M8) |
-| Branded and non-branded | Search Console's own split, or the platform's list of the product's names where volume is too low | Branded impressions are the reading of how many people look for the product by name | That non-branded pages caused branded demand |
+| Branded and non-branded | Search Console's own split, or the platform's list of the product's names where volume is too low | Branded clicks (`search.clicks_branded` / `search.clicks_unbranded`) are the stored split reading of branded demand | That non-branded pages caused branded demand |
 | Index state | URL Inspection | A fact per page: indexed or the reason why not | |
 | Core Web Vitals | Chrome UX Report | A fix shows fully after 28 days | That a lab pass means a field pass |
 | Links and mentions | `earned_links` | Counts of new referring sites and of visits through them | An "authority" score. None is stored |
@@ -525,7 +525,7 @@ fails one cannot become a pull request, and no setting turns them off.
 | A ranking update runs during a window | Verdicts are frozen (§7). The window is marked, and the comparison is repeated a week after the update ends |
 | The site blocks the crawl, or is down | The checks answer `could_not_check` with the reason. Nothing is marked failed or fixed |
 | The app may only read the repository | Tasks carry a change brief (§5.3). The Connections screen says what granting pull requests would allow |
-| A pull request waits unread | It holds back only its own page. It stays in the digest, with a nudge after 3 and after 10 days, and is closed after 30 (§5.3) |
+| A pull request waits unread | It holds back only its own page. It stays in the digest, with one nudge 24 hours before day 30, and is closed after 30 (§5.3, 28 §8.1) |
 | The base branch moved and the pull request conflicts | The platform opens a new one from the current branch and closes the old one with a link. It never rewrites history |
 | A change was merged and is not live | The placement stays "merged, not live". After 48 hours the person is asked whether the site was deployed |
 | The person does not fill the open slots | The draft stays gated. Filler is never written in their place, and nothing is filled in by default. After 14 days the task goes back to the plan. Nothing else waited on it |

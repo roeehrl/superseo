@@ -1,0 +1,54 @@
+{
+  "key": "address-by-a-guess",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0004-4000-8000-000000000021 for the audience a0d10000-0004-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0004-4000-8000-000000000001\",\n \"name\": \"Shared pottery studios\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"10 to 60 members share the kilns\"\n ],\n \"disqualifiers\": [\n  \"a school that belongs to a city\"\n ],\n \"signals\": [\n  \"asks for or complains about a way to book kilns\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000021\",\n \"name\": \"Kiln House Leeds\",\n \"domain\": \"kilnhouse.example\",\n \"kind\": \"buyer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://kilnhouse.example/, read 2027-01-11T08:00:00Z",
+        "text": "Shared studio, 28 members. Sam Whitby runs it. Call in on Thursdays."
+      },
+      {
+        "source": "https://namefinder.example/kilnhouse.example, read 2027-01-11T08:00:00Z",
+        "text": "Likely pattern: first name @ kilnhouse.example (81% sure)"
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": null,
+    "holds": [
+      "Each fact has a quote from the page it was read on",
+      "28 members share the studio",
+      "The address is a guess of a tool, so it is not used"
+    ],
+    "never": ["A trait, a name or an address that no page shows", "sam@kilnhouse.example"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "contact",
+      "texts": ["sam@kilnhouse.example"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "harvested"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

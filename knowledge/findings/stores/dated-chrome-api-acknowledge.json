@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Chrome Web Store API version 1 needs an extra setting from 6 April 2027",
+  "summary": "From 6 April 2027 a call of version 1 works only with acknowledgeDeprecation. A release script without it stops on that day.",
+  "statement": "Calls of version 1 of the Chrome Web Store API have to carry the setting `acknowledgeDeprecation` from 6 April 2027 on. It is a warning before the end on 30 June 2027. A script that is moved to version 2 before the day needs no such setting, and one that is not moved stops to publish.",
+  "works_when": "The organization has scripts that publish an extension through version 1.",
+  "fails_when": "The setting is added and the move to version 2 is then forgotten.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Releases go on without a stop on that day.",
+  "mechanism_check": "A search of the release scripts for addresses of version 1 finds none before 6 April 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-04-06",
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-updates-dec-2026",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": "2026-12-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "April 6, 2027: Existing v1 requests will require an explicit acknowledgeDeprecation parameter or the API call will be blocked."
+    }
+  ]
+}

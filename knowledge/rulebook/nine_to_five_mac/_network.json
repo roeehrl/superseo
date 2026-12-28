@@ -1,0 +1,30 @@
+{
+  "network": "nine_to_five_mac",
+  "community": null,
+  "name": "9to5Mac Indie App Spotlight",
+  "url": "https://9to5mac.com/guides/indie-app-spotlight/",
+  "hosts": ["9to5mac.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Every week, for independent makers with a new app, a major update or an app they think is interesting.",
+      "source_url": "https://9to5mac.com/guides/indie-app-spotlight/"
+    },
+    {
+      "text": "By email, to the address on that page.",
+      "source_url": "https://9to5mac.com/guides/indie-app-spotlight/"
+    }
+  ],
+  "works_there": "A new app or a major update by an independent maker.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,30 @@
+{
+  "network": "github",
+  "community": "rust-unofficial/awesome-rust",
+  "name": "Awesome Rust",
+  "url": "https://github.com/rust-unofficial/awesome-rust",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.4).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "More than 50 stars or more than 2,000 downloads.",
+      "source_url": "https://raw.githubusercontent.com/rust-unofficial/awesome-rust/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "In the order of the alphabet, after the template.",
+      "source_url": "https://raw.githubusercontent.com/rust-unofficial/awesome-rust/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A crate or a tool that people use already.",
+  "gets_removed": "A project below both numbers.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

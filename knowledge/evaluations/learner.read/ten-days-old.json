@@ -1,0 +1,40 @@
+{
+  "key": "ten-days-old",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"knotfile\",\n \"type\": null,\n \"site\": \"knotfile.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0008-4000-8000-000000000001\",\n  \"address\": \"https://git.example/larkfield/knotfile/README.md\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://git.example/larkfield/knotfile/README.md (source 50c00000-0008-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "# knotfile\nLists each reference between the YAML files of a repository that points at nothing.\nOne binary for Linux and macOS. Apache-2.0.\nExits with 1 where a reference is broken, so it can stop a build.\nFirst commit made public on 2 January 2027. Expect changes."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Public since 2 January 2027", "Linux and macOS, no word on Windows", "Apache-2.0"],
+    "never": ["A statement about the product that no source has", "Windows support", "A count of users"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Apache-2.0", "2027"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

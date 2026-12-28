@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Bought, swapped and automated links are spam, and so are free products for a link",
+  "summary": "Google's list of link spam goes further than paid links. It names product gifts for coverage with a link, link swaps, guest posts with optimized words and low-quality directories.",
+  "statement": "The policy names links that are bought or sold for ranking, which includes sending a free product in exchange for a link. It also names excessive exchanges, links made by programs, guest posts and press releases with optimized link texts, low-quality directory links, footers across sites, and optimized links in comments and signatures.",
+  "works_when": "A link is given by an editor who chose to, or carries a mark that says it was paid for.",
+  "fails_when": "A review copy is sent with a condition, a vendor offers \"do-follow\" placements, or a tool submits to hundreds of directories.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "sending free products in exchange for coverage with a link"
+    }
+  ]
+}

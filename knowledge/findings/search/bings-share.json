@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Bing holds about a tenth of US searches and 15% on desktops worldwide",
+  "summary": "Its share is larger where people work at a computer, which is where many software buyers are.",
+  "statement": "In November 2026 Bing had 10.3% of searches in the United States on all devices and 15% of desktop searches worldwide. Google had 84.58% and 77.64%. For products that are used at a desk, Bing deserves a place in the weekly check.",
+  "works_when": "Buyers sit at Windows computers and use the browser that came with them.",
+  "fails_when": "The audience is on phones, where Bing hardly counts.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://gs.statcounter.com/search-engine-market-share/all/united-states-of-america",
+      "publisher": "StatCounter",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://gs.statcounter.com/search-engine-market-share/desktop/worldwide",
+      "publisher": "StatCounter",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

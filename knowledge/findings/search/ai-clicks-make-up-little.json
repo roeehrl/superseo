@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "On nine sites, clicks from Google's AI features made up for about 4% of the clicks lost",
+  "summary": "Ordinary clicks were estimated to fall by 16.7% from May to December 2026, and clicks from AI features rose by 6.8%. The study was only seen in the summary of a search.",
+  "statement": "An analyst's study of nine sites, dated 7 December 2026, estimates that ordinary clicks from Google fell by 16.7% between May and December 2026. Clicks from the AI features rose by 6.8% in that time, which offset about 4% of the loss.",
+  "works_when": "A site looks up both numbers in its own Search Console, where clicks from the AI features are reported since December 2026.",
+  "fails_when": "It is carried over to other sites. Nine sites are few, the loss is an estimate, and the page itself could not be opened.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://fourweekmba.com/ai-9-site-study-ai-clicks-offset-just-4-of-lost-google-clicks/",
+      "publisher": "FourWeekMBA, on a study by Kevin Indig",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

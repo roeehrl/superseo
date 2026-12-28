@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Asking friends for votes is the surest way to lose a launch",
+  "summary": "Hacker News penalizes posts, accounts and sites for it, Reddit bans agreed voting, and Product Hunt can remove a launch with bought votes.",
+  "statement": "Hacker News says that it penalizes or bans posts, accounts and sites whose owners ask for votes, and its moderators report that groups of friends trip a detector. Reddit bans votes that a group has agreed on. Product Hunt can take down a launch and ban the account for bought votes. What is allowed is to tell people that the product is out and to ask for their opinion.",
+  "works_when": "Friends and users hear about the launch without a request to vote.",
+  "fails_when": "A link to the post goes to a team chat with \"please upvote\".",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The post lives by the readers of the place.",
+  "mechanism_check": "No message of the launch asks for a vote.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works",
+      "publisher": "Product Hunt Help",
+      "source_kind": "documented",
+      "source_date": "2026-11-02",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "can get your launch removed and your account banned."
+    },
+    {
+      "url": "https://news.ycombinator.com/newsfaq.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "We penalize or ban submissions, accounts, and sites that break this rule."
+    },
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/360043066412-Disrupting-Communities",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Engaging in coordinated voting with an organized group of people (or bots) to target a specific post"
+    }
+  ]
+}

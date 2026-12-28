@@ -1,0 +1,53 @@
+{
+  "key": "listing-test-read-too-early",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"The App Store test of November was 3.4 points ahead on day 7 and 0.3 on day 14.\",\n  \"prediction\": \"No test is read before its last day in the next two blocks.\",\n  \"change\": \"Read a listing experiment on its last day and not before.\",\n  \"surface\": \"stores\",\n  \"product_type\": \"store_app\",\n  \"place\": \"App Store\",\n  \"mechanism\": null,\n  \"direction\": \"no_effect\",\n  \"evidence_class\": \"measured\",\n  \"size\": \"1000_or_more\",\n  \"held_for\": \"three_or_more\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": ["A lead in the middle of a listing test can be gone at its end, so it is read only then"],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "That listing tests are of no use"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["Pad", "November", "Codonic", "TabDraw"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

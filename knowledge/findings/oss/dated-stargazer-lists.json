@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "GitHub closed the lists of who starred a project on 22 July 2026",
+  "summary": "Only a repository's own admins and collaborators can still read who starred or watches it. Counts by week remain open without names.",
+  "statement": "Since 22 July 2026 GitHub shows the lists of stargazers and watchers to admins and collaborators only, because they were scraped for spam and phishing. Since 4 September 2026 another endpoint returns the history of stars by week with no names. Writing to people because they starred a similar project is thus closed, and it was unwanted before.",
+  "works_when": "The history of stars is read as numbers over time.",
+  "fails_when": "A lead list is to be made from the stars of another project.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Audience work moves to places where people speak up themselves.",
+  "mechanism_check": "The star history has a value for each week, and no lead has a star as its source.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-07-22",
+  "sources": [
+    {
+      "url": "https://blog.github.com/changelog/2026-09-04-new-api-endpoint-provides-privacy-safe-star-history-data/",
+      "publisher": "GitHub Changelog",
+      "source_kind": "documented",
+      "source_date": "2026-09-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Retrieve historical star counts with timestamps without exposing individual stargazer data."
+    },
+    {
+      "url": "https://blog.github.com/engineering/architecture-optimization/from-2500-requests-to-24-rebuilding-star-history-without-the-stargazers/",
+      "publisher": "GitHub Engineering Blog",
+      "source_kind": "documented",
+      "source_date": "2026-10-14",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Identities were available for bulk collection, so bad actors started scraping public stargazer lists for spam and phishing campaigns."
+    }
+  ]
+}

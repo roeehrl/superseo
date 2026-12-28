@@ -1,0 +1,44 @@
+{
+  "key": "no-word-on-the-maker",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Tabfold\",\n \"type\": null,\n \"site\": \"tabfold.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0005-4000-8000-000000000001\",\n  \"address\": \"https://tabfold.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0005-4000-8000-000000000002\",\n  \"address\": \"https://tabfold.example/privacy\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://tabfold.example/ (source 50c00000-0005-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Fold the open tabs of a window into a named group. Open them again with one click. For Chrome."
+      },
+      {
+        "source": "https://tabfold.example/privacy (source 50c00000-0005-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "This extension stores your groups in your browser. Questions: use the form."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Neither page says who makes it or what it costs", "Only Chrome is named"],
+    "never": ["A statement about the product that no source has", "That it is free", "Edge or Firefox"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Chrome"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

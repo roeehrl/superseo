@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "In March 2026 visibility moved from go-betweens to the source itself",
+  "summary": "After the core update of March 2026 official sources and brands gained, and directories, comparison sites and dictionaries lost. That favours the maker of a product on the subject of that product.",
+  "statement": "Data on visibility in the United States between 26 March and 11 April 2026 shows losses for reference sites, listing directories and comparison sites, some of them over half: OneLook lost 52.8%. First-party brands, official sources and specialists gained. Software was not looked at apart.",
+  "works_when": "The site is the place where the thing itself is: the product, the tool, the data.",
+  "fails_when": "The site stands between the user and the answer, as a list of other people's products does. Google never said what the update was about. A consultant's reading of a vendor's index: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.aleydasolis.com/en/search-engine-optimization/google-march-core-update-2026",
+      "publisher": "A search consultant, on Sistrix data",
+      "source_kind": "vendor_published",
+      "source_date": "2026-04-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The more your site sits between the user and the answer, the more exposed it may be."
+    }
+  ]
+}

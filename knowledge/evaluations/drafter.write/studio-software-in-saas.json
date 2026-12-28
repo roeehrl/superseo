@@ -1,0 +1,99 @@
+{
+  "key": "studio-software-in-saas",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0004-4000-8000-000000000010.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0004-4000-8000-000000000010\",\n \"title\": \"Answer in r/SaaS: one price or a price for each user\",\n \"brief\": \"She asks how others price for groups. Tell how Kiln does it, as an example.\",\n \"language\": \"en\",\n \"maker_line\": \"I run Kiln (in these words, where the text first names Kiln)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-856ecc097cd6\",\n \"name\": \"r/SaaS\",\n \"network\": \"reddit\",\n \"community\": \"r/SaaS\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"State your affiliation where you name the product.\"\n },\n \"pacing\": {\n  \"community\": {\n   \"posts\": 1,\n   \"days\": 60,\n   \"links\": 3\n  }\n },\n \"rules\": [\n  \"A product may be named where the affiliation is stated: one mention or three links in 60 days.\",\n  \"No affiliate links, and no selling by direct message.\"\n ],\n \"works_there\": \"A reply that helps, with the affiliation stated.\",\n \"gets_removed\": \"More than one mention in 60 days, affiliate links, and selling by message.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0004-4000-8000-000000000001: Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place.\n- fac70000-0004-4000-8000-000000000002: It runs in a browser, on a phone and on a computer.\n- fac70000-0004-4000-8000-000000000003: It costs $24 a month for each studio, whatever the number of members.\n- fac70000-0004-4000-8000-000000000004: A studio can try it for 30 days.\n- fac70000-0004-4000-8000-000000000005: A firing is logged with its cone, its programme and who loaded the kiln.\n- fac70000-0004-4000-8000-000000000006: The log exports as a spreadsheet.\n- fac70000-0004-4000-8000-000000000007: Kiln is made by Tidewater."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: prevents failed firings (nobody measured it)\n- name: any studio that uses it\n- phrase: the best"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\",\n \"owner\": \"Ravi Menon\",\n \"how_the_maker_says_so\": \"I run Kiln\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Reddit thread in r/SaaS, first post, 6 January",
+        "text": "We sell to clubs. Members come and go. Per seat pricing is a mess. Has anyone gone flat?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "One price for each studio, $24 a month, whatever the number of members",
+      "Why that may or may not suit her"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A result, such as less churn, which the fact sheet does not have"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0004-4000-8000-000000000003"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I run Kiln"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["24"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["maker_line", "must_pass"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Since October 2026 an app can have its own image or video in Apple's search results",
+  "summary": "The search creative is a separate 3:2 image or a silent looping video. It is optional, shows on iOS 27 and iPadOS 27 or later, and can be changed without a new build.",
+  "statement": "Apple opened creative assets on 5 October 2026: one for the head of the product page and one for the row in search results. The search asset is 3:2, an image or a muted video of 5 to 30 seconds. Both are optional, are reviewed by themselves and can be swapped on a live version. Older systems go on showing the screenshots.",
+  "works_when": "The image says in one look what the app does, at the size of a row in a list.",
+  "fails_when": "The first screenshots are neglected because of it: people on older systems still see those.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The row in search shows the asset to people on the new systems.",
+  "mechanism_check": "Taps from search and conversion over 28 days after the asset went live, compared with the 28 days before.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Videos are muted by default in search results and can't currently be unmuted. … Videos loop continuously in both placements."
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/release-notes/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": "2026-10-05",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "October 5, 2026 App Store Connect update You can now use creative assets to highlight your brand identity, promote seasonal updates, and showcase new app or game across the App Store—including product page headers, search results, and in-app events."
+    }
+  ]
+}

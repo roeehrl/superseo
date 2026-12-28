@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Lists of 21 to 50 people had 6.2% replies, lists over 500 had 2.4%",
+  "summary": "One or two people per company also did better than three or more. Many small groups with one shared reason beat one large list.",
+  "statement": "In one vendor's data on 31 million mails of 2025, sequences to 21 to 50 people had 6.2% replies and those to more than 500 had 2.4%. One or two people per company brought 5.1%, three or more 3.5%. A smaller list tends to be better chosen, which may be the whole cause. That is also the lesson.",
+  "works_when": "Everyone on the list shares one reason, such as a tool they use.",
+  "fails_when": "A list of 500 is cut into ten pieces and stays the same list. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The mail fits each person on the list.",
+  "mechanism_check": "Replies per list, with its size beside it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Sequences with 21–50 recipients outperform by +158% compared to 500+ recipients (6.2% vs 2.4%). … Contacting one or two people per company yields a +46% higher reply rate than emailing 3+ people per company (5.1% vs 3.5%)."
+    }
+  ]
+}

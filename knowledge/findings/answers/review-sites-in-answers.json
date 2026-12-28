@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "How much review sites count in AI answers is disputed",
+  "summary": "One agency found no citation of G2 or Capterra in ChatGPT's software answers. Another counted review sites in 84% of answers to questions about the best reviews. The wording of the question decides.",
+  "statement": "In one test of 40 software categories G2 and Capterra received no citation in ChatGPT. In a second, with 113 questions put to five products, 932 of 5,001 cited pages were pages of review sites, and G2's four sites had 65% of them. They were in 84% of answers to \"best reviews\" questions and in 18% of answers to \"which is best\".",
+  "works_when": "Review sites count where buyers ask for reviews, and in products other than ChatGPT.",
+  "fails_when": "They count for little in ChatGPT's answers to a plain question on what to choose. Both studies are by agencies that sell this work: direction only.",
+  "surface": "answers",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://derivatex.agency/report/chatgpt-software-recommendation-sources/",
+      "publisher": "DerivateX",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://www.marketscale.com/industries/marketing-tech/study-g2s-sites-take-65-of-the-b2b-review-site-pages-ai-apps-cite",
+      "publisher": "MarketScale, on a study by Cited",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

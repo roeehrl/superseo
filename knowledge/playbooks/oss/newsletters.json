@@ -1,0 +1,48 @@
+{
+  "key": "oss.newsletters",
+  "kind": "tactic",
+  "title": "Pitch Console and the newsletter of your language",
+  "summary": "Offer the tool to Console by email and to the language's newsletter by its own process. Console reviews two or three tools a week and asks whether the documentation is good.",
+  "statement": "Write to Console, which reviews two or three developer tools a week and publishes what it looks at: whether the main user is a developer, whether one can start alone, whether the documentation is good. Then follow the process of the newsletter for the project's language. This Week in Rust takes a pull request against the next issue and does not accept articles written by LLMs. The person rewrites the draft in their own words before anything is sent.",
+  "works_when": "The documentation is ready for a reviewer who starts from nothing.",
+  "fails_when": "A generated article is sent, or the same text to every newsletter.",
+  "surface": "outreach",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "api",
+  "text_tier": "assisted_draft",
+  "mechanism": "The newsletter takes the tool up.",
+  "mechanism_check": "No bounce and an answer within 14 days, or the pull request read back as merged. After publication, `placement.visits` on the link within 14 days.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [
+    "The documentation is good enough to be reviewed.",
+    "Where the newsletter has a form or a pull request, the person sends it by hand."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://console.dev/selection-criteria",
+      "publisher": "Console",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Does it have good documentation?\""
+    },
+    {
+      "url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/master/README.md",
+      "publisher": "This Week in Rust",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We don't accept articles written by LLMs\""
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "New Chrome Web Store publishers have no API version 1 since 16 December 2026",
+  "summary": "A publisher account made after 16 December 2026 cannot call version 1 of the store's API. Release scripts for a new account are written for version 2.",
+  "statement": "Google closed version 1 of the Chrome Web Store API to newly created publishers on 16 December 2026. Accounts from before can call it until it is shut down on 30 June 2027. Many older guides and release scripts still use version 1 and fail for a new account.",
+  "works_when": "The publisher account is new, or a new one is planned.",
+  "fails_when": "The account is older: for it the next two dates count.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The first release goes out through version 2.",
+  "mechanism_check": "The release scripts name no address of version 1.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-12-16",
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-updates-dec-2026",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": "2026-12-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "As of today: Newly created publishers won't be able to call API v1 endpoints."
+    }
+  ]
+}

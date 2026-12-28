@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "ChatGPT's use of Reddit rises and falls within months",
+  "summary": "In the last week of October 2026 Reddit fell out of ChatGPT's ten most cited sites, although it led over the whole year. No plan should rest on one site.",
+  "statement": "In 2026 reddit.com was the site that ChatGPT cited most, in 4.1% of answers. In the week to 29 October 2026 it was no longer among the first ten. In Google's AI Mode it stood at 7.7% over the same year.",
+  "works_when": "Taking part in a community pays by itself, through the people there.",
+  "fails_when": "Threads are written to be cited. That breaks the rules of the community, and the effect can be gone next month. A vendor's count: direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://llmpulse.ai/blog/domains-ai-cited-most-2026/",
+      "publisher": "LLM Pulse",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

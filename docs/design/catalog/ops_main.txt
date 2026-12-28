@@ -2,7 +2,7 @@
 ## org|The organization itself, its pause switches, its logs, exports and deletion
 org.list|R|n|y|Signed in|Products|Lists the organizations the caller belongs to. An agent login sees only the one it is bound to (D41).
 org.get|R|n|y|Viewer|Settings|Returns the organization: name, plan, time zone, languages and the state of its pause switches.
-org.create|W|n|y|Signed in|Products|Creates an organization with the caller as its owner. An agent needs a new login to work in it. In the internal phase an organization is made with the `ops` tool, and the screen that would offer this line is not drawn.
+org.create|W|n|y|Signed in|Products|Creates an organization with the caller as its owner. An agent needs a new login to work in it. Offered on `Products` via the organizations card.
 org.update|W|n|y|Admin|Settings|Changes the name, the time zone and the default language.
 org.search|R|n|y|Viewer|CommandPalette|Finds records by words across products, tasks, drafts, leads, venues and runs.
 org.agents_pause|D|c|y|Admin|Control|Stops every run of the organization. A running step finishes and nothing new starts (D43).
@@ -341,6 +341,7 @@ sample.round_get|R|n|y|Viewer|ProductAIAnswers|Returns one round.
 sample.list|R|n|y|Viewer|AnswerPrompt|Lists observations by prompt or query, engine and round.
 sample.get|R|n|y|Viewer|AnswerPrompt|Returns one answer with its text as outside text, its mentions, its sources and its capture.
 sample.share|R|n|y|Viewer|ProductAIAnswers|Returns a share with its range, level and counts. Never a rank.
+sample.verdict_set|W|n|n:AnswerPrompt:guard|Member|AnswerPrompt|Overrule whether a sampled answer named the product or named it first.
 sample.source_list|R|n|y|Viewer|AnswerSources|Lists cited sources with their share, their kind and whether the product is there.
 sample.source_get|R|n|y|Viewer|AnswerSources|Returns one cited source and the way in.
 sample.source_check|W|n|y|Member|AnswerSources|Reads a cited page again.
@@ -359,7 +360,7 @@ insight.dismiss|W|n|y|Member|Insights|Marks an insight as seen and not acted on.
 ## revision|Proposed changes to a campaign
 revision.list|R|n|y|Viewer|Insights|Lists revisions with their state.
 revision.get|R|n|y|Viewer|Revision|Returns one revision as a diff, with its insights, expected effect and risk. A proposed revision carries `answer_by` and `default_action`.
-revision.propose|W|n|y|Member|Revision|Proposes a revision to a campaign as a diff. It is accepted when nobody answers by its `answer_by`, unless it discards a campaign: that one keeps waiting (D61).
+revision.propose|W|n|y|Member|Revision|Proposes a revision to a campaign as a diff. A platform-proposed revision is accepted when nobody answers by its `answer_by`, unless it discards a campaign; a revision proposed by a person or a coding agent keeps waiting and is never accepted by default (D61).
 revision.accept|W|n|y|Member|Revision|Accepts a revision, and the supervisor applies its diff. One that discards a campaign is accepted through `campaign.discard`.
 revision.reject|W|n|y|Member|Revision|Rejects a revision, with a reason.
 revision.discuss|W|n|y|Member|Revision|Opens a chat thread anchored to the revision.
@@ -437,7 +438,7 @@ instruction.version_list|R|n|y|Viewer|Instructions|Lists the versions of one lay
 instruction.save|W|n|y|Member|Instructions|Saves a draft version of a product, campaign or role layer. It changes no run until `instruction.activate` makes it current. The organization layer needs an admin.
 instruction.test|W|n|y|Member|Instructions|Runs a version, a draft included, on the organization's saved cases, and keeps the result with the version.
 instruction.activate|D|c|y|Admin|Instructions|Makes a draft version current: runs that start after it use it. The confirmation shows how the draft did on the saved cases, and says plainly when it was not tested.
-instruction.rollback|D|c|y|Member|Instructions|Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`.
+instruction.rollback|D|c|y|Member|Instructions|Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`. The organization layer needs an admin.
 instruction.case_list|R|n|y|Viewer|Instructions|Lists the organization's saved cases for the test bench, by model task.
 instruction.case_save|W|n|y|Member|Instructions|Saves a case for the test bench, or changes one: frozen inputs and what is expected. A case is private to the organization.
 instruction.case_remove|W|n|y|Member|Instructions|Removes a saved case from the test bench. Results of past tests keep it.

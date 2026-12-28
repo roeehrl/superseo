@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "tactic",
+  "title": "Before the first customers, conversations are worth more than any marketing tool",
+  "summary": "One critic argues that a founder who does not know yet who buys has no use for an AI marketing chief. Talk to people first, then choose channels.",
+  "statement": "Work on communities and AI answers assumes that the maker knows the customer already. Until then talk to people who have the problem, one by one, and write down their words. The words become the needs of the panel, the titles of the pages and the first sentence of the listing.",
+  "works_when": "The product has no steady users yet, or nobody can say in one sentence who it is for.",
+  "fails_when": "It becomes a reason never to publish anything. It is one writer's opinion, without numbers.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The customer can be described.",
+  "mechanism_check": "The owner can name the need in words that at least a few people used themselves.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://unionpress.beehiiv.com/p/ai-replacing-marketers",
+      "publisher": "Union Press newsletter",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

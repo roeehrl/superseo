@@ -1,0 +1,33 @@
+{
+  "network": "reddit",
+  "community": "r/programming",
+  "name": "r/programming",
+  "url": "https://www.reddit.com/r/programming/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "A trial ban on content about and by language models in April 2026, reported as replaced by rules on quality. Until the rules can be read, the words are the person's own.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "In April 2026 it tried a ban on posts about language models, on “how I use AI to code” articles and on comparisons of AI tools.",
+      "source_url": "https://dev.to/alanwest/rprogramming-just-banned-all-llm-posts-the-backlash-against-ai-slop-hit-critical-mass-knc"
+    },
+    {
+      "text": "Reported later by one source: rules on quality and relevance took the place of the ban, and their details are not published.",
+      "source_url": "https://aiweekly.co/alerts/rprogramming-replaces-ai-ban-with-quality-rules"
+    }
+  ],
+  "works_there": "Technical writing about programming, by the person who did the work.",
+  "gets_removed": "Posts about AI tools, and announcements of a product.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

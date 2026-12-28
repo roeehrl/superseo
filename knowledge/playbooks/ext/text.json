@@ -1,0 +1,57 @@
+{
+  "key": "ext.text",
+  "kind": "tactic",
+  "title": "Match the name and the summary to what people search for",
+  "summary": "Write a name of at most 75 characters and a summary of at most 132 in the words people use when they look for this. These fields show in the search results, and the store ranks on them among other things.",
+  "statement": "Write the name and the short summary for someone who searches the store for a task: what the extension does, in the words of that task. The name may have 75 characters and the summary 132, in plain text. Both stand in the search results, and the store says that it ranks on the listing's own data, on ratings and on installs against uninstalls. Superlatives and the names of competing extensions stay out.",
+  "works_when": "The summary says one thing the extension does, and a visitor knows from it whether they need it.",
+  "fails_when": "The name is a list of keywords, or a promise that the first minute of use does not keep. Installs that are removed at once count against the item.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The store shows the new text or image to a visitor.",
+  "mechanism_check": "The listing is read back and holds the approved fields, within 3 days of the change going live. Then impressions and page views over 28 days, against the 28 days before.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [
+    "The store reviews the change.",
+    "A person enters the text in the developer dashboard. The store's interface does not take it."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/extensions/reference/manifest/name",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"a short, plain text string (maximum of 75 characters)\""
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/best-listing",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Summary: plain text, 132 characters or fewer; shown on home page, category pages and search results"
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/discovery",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"ranked based on a number of criteria, including metadata from your item's listing page\""
+    }
+  ]
+}

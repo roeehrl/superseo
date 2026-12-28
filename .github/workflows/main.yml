@@ -1,0 +1,148 @@
+# What runs at every merge, and holds the deploy (chapter 26 section 16, chapter 25 section 6). The images are built once,
+# checked, and only then get the names that infra/deploy.sh looks for.
+#
+# The packages at ghcr.io are private, and this repository is public. So the sign-in there is a token of the owner's, and the
+# repository itself has no access to the packages: a fork of a public repository can get what the repository may read.
+name: Main
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository }}
+  # What the server runs on. An image is built and tried on a machine of the same kind.
+  PLATFORM: ${{ vars.PLATFORM || 'linux/amd64' }}
+
+jobs:
+  checks:
+    name: Checks
+    # The most that a job in there asks for. Each has its own part of it.
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      pull-requests: read
+    uses: ./.github/workflows/change.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+
+  flows:
+    name: Flows
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flows.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+
+  old-client:
+    name: The client of the last release
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - name: PostgreSQL and Redis
+        run: bash scripts/ci/services.sh up
+      - name: Test the old client against this API
+        env:
+          # It installs the packages of the last release.
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+        run: bash scripts/ci/old-client/run.sh
+
+  images:
+    name: Images
+    runs-on: ${{ vars.PLATFORM == 'linux/arm64' && 'ubuntu-24.04-arm' || vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.build.outputs.APP_DIGEST }}
+      broker: ${{ steps.build.outputs.BROKER_DIGEST }}
+      web: ${{ steps.build.outputs.WEB_DIGEST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
+      - id: build
+        env:
+          BUILD_CACHE: registry
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+        run: bash scripts/ci/images.sh build "$GITHUB_SHA"
+
+  stack:
+    name: The whole stack from the images
+    needs: images
+    runs-on: ${{ vars.PLATFORM == 'linux/arm64' && 'ubuntu-24.04-arm' || vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      APP_DIGEST: ${{ needs.images.outputs.app }}
+      BROKER_DIGEST: ${{ needs.images.outputs.broker }}
+      WEB_DIGEST: ${{ needs.images.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/images.sh prepare
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
+      - name: Test the stack
+        run: bash scripts/ci/images.sh check
+
+  publish:
+    name: Publish the images
+    needs: [checks, flows, old-client, images, stack]
+    # Without it GitHub leaves this job out whenever a job inside the checks was, as the evaluations are here. The step that
+    # reads NEEDS lets nothing through that is not done and good.
+    if: ${{ !cancelled() }}
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To read what failed in an earlier attempt of the same run.
+      actions: read
+    env:
+      APP_DIGEST: ${{ needs.images.outputs.app }}
+      BROKER_DIGEST: ${{ needs.images.outputs.broker }}
+      WEB_DIGEST: ${{ needs.images.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/attempts.ts
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
+      - run: bash scripts/ci/images.sh publish "$GITHUB_SHA"

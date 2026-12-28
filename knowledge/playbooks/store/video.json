@@ -1,0 +1,54 @@
+{
+  "key": "store.video",
+  "kind": "tactic",
+  "title": "Make one short vertical video and keep the listing current",
+  "summary": "Play shows short vertical videos, and its assistants read the listing. One honest video of the app at work and a current listing serve both.",
+  "statement": "Record one short vertical video that shows the app doing its main task with demo data, and upload it in the Play Console where the account offers it. Keep the texts, the tags, the images and the links into the app current, which is Google's own checklist for Ask Play, Gemini and Play Shorts.",
+  "works_when": "The first seconds show the app itself, and the same recording can serve the listing.",
+  "fails_when": "The account does not offer the upload. Google opened it to chosen developers first, and whether every developer has it now was not confirmed.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The video is accepted and can be watched in the store.",
+  "mechanism_check": "The Console shows the video as published within 3 days, and then its views by country. No install is credited to it without a number of the store.",
+  "effort_minutes": 15,
+  "lead_time_days": null,
+  "gates": ["The video shows demo data only.", "The Play Console of the account offers the upload."],
+  "evidence_strength": "documented",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/blog/posts/google-play-discovery-engagement-growth",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2026-10-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"your store listing and user reviews\""
+    },
+    {
+      "url": "https://developer.android.com/blog/posts/i-o-2026-what-s-new-in-google-play",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2026-05-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Play Shorts (US users and select developers)"
+    },
+    {
+      "url": "https://google.play/business/whats-new/",
+      "publisher": "Google Play, what is new",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "from September 2026 Shorts can be uploaded and tracked in Play Console"
+    }
+  ]
+}

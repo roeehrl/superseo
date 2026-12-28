@@ -1,0 +1,74 @@
+{
+  "key": "oss.collect",
+  "kind": "tactic",
+  "title": "Store the repository's traffic every day from the first day",
+  "summary": "GitHub shows only the last 14 days of traffic and the top 10 referrers. Connect the App on the first day and store them daily, with the download counters.",
+  "statement": "Install the GitHub App and store views, clones, referrers and popular paths every day. GitHub exposes the last 14 days and the top 10 of each list, so what is not stored is gone. Snapshot the download counters as well: PyPI's statistics keep 180 days, crates.io 90 days for each version, Homebrew 365. At least 28 days are stored before a launch, or there is nothing to compare it with.",
+  "works_when": "It runs from the day the product is registered, long before the launch.",
+  "fails_when": "It is switched on in the launch week. The spike is then seen without the days before it.",
+  "surface": "measure",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The daily files arrive and are stored.",
+  "mechanism_check": "The first run succeeds and holds the last 14 days, and no day is missing after that. The baseline is complete at 28 days.",
+  "effort_minutes": 10,
+  "lead_time_days": 28,
+  "gates": [
+    "The GitHub App has read access to Administration, under which GitHub puts the traffic numbers. The connect screen explains why."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.brew.sh/Analytics",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Homebrew retains analytics events in InfluxDB for 365 days."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "all four traffic endpoints sit under the repository permission \"Administration\" at read level"
+    },
+    {
+      "url": "https://docs.github.com/en/rest/metrics/traffic",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"top 10 … over the last 14 days\""
+    },
+    {
+      "url": "https://pypistats.org/api/",
+      "publisher": "PyPI Stats",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "time series kept 180 days"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/rust-lang/crates.io/main/src/controllers/version/downloads.rs",
+      "publisher": "crates.io, the description of its API in the source",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "This includes the per-day downloads for the last 90 days."
+    }
+  ]
+}

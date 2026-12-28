@@ -1,0 +1,52 @@
+{
+  "key": "base.tool",
+  "kind": "tactic",
+  "title": "Offer one working free tool or one guide with original data",
+  "summary": "Build one small tool that works without a sign-up, or one hands-on guide with data of your own. Such pages are clicked from AI features far more than home pages are.",
+  "statement": "Choose one task that the audience does and that the product knows well. Either build a tool that does it on the page, with no login and with its working shown, or write a guide from first-hand use with measurements of your own. In 143 sites, links to guides inside Google's AI features were clicked at about 1.4 times the usual rate, and links to the home pages of software makers at 0.06 times.",
+  "works_when": "The task is narrow, people search for it in words that name a calculator, a converter, a checker or a template, and the tool stands in the HTML of the page.",
+  "fails_when": "The tool is a form that asks for an email address, or the guide repeats what others wrote. The figures come from one agency's sample. Tools are cheap to build now, so the advantage of a plain one shrinks.",
+  "surface": "search",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. The tool gives a right answer to a test input after each release.",
+  "effort_minutes": 15,
+  "lead_time_days": 90,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/the-free-tools-seo-strategy/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "no login, tool present in the page HTML rather than an iframe"
+    },
+    {
+      "url": "https://ppc.land/links-in-googles-ai-answers-get-clicked-17-less-often-siege-media-finds/",
+      "publisher": "PPC Land, on a study by Siege Media",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "links in AI features on blog and guide pages got about 1.4x the CTR of regular results on the same sites"
+    }
+  ]
+}

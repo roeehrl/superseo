@@ -1,0 +1,42 @@
+{
+  "key": "no-share-of-a-small-base",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 3 | 1 | 2 |  |  | too few | The outreach mailbox | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | what the replies say |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | 3 of the 21 people that were written to answered, and 2 of the 3 ask for a box to test. In the window before, 1 of 9 answered"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"replies_few\",\n  \"campaign_id\": null,\n  \"surface\": \"outreach\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"There were {now} replies, after {before}, which is too few to compare.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m1\",\n    \"value\": \"now\"\n   },\n   {\n    \"slot\": \"before\",\n    \"row\": \"m1\",\n    \"value\": \"before\"\n   }\n  ],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"too_few_to_tell\",\n  \"confidence_reason\": \"So few replies come and go by chance.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n },\n {\n  \"key\": \"ask_for_box\",\n  \"campaign_id\": null,\n  \"surface\": \"outreach\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"Two of the replies ask for a box to test.\",\n  \"slots\": [],\n  \"rows\": [\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Each reply was read in the mailbox.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No change of the audience or the text on three replies"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["too_few"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

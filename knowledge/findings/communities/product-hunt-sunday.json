@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "On Product Hunt, Sunday brings fewer launches and a better place",
+  "summary": "Of the listed launches on a Sunday, 39.7% ended in the top three, against 8.6% on a Tuesday. The day also has fewer visitors.",
+  "statement": "A data seller looked at 3,869 launches on the front list in the first half of 2026. Tuesday was the busiest day with 875 launches, Sunday the quietest with 189. A place in the top three was reached by 39.7% on Sundays and by 8.6% on Tuesdays. A small team without a crowd trades some traffic for a better chance of a badge.",
+  "works_when": "The studio wants the badge and the page more than one day of traffic.",
+  "fails_when": "Hundreds of real users stand ready, for whom a weekday is better. Published by a vendor: direction only.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The launch ends higher in the list of its day.",
+  "mechanism_check": "The rank at the end of the day, and visits from Product Hunt over seven days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://anysite.io/blog/who-actually-launched-on-product-hunt-in-2026/",
+      "publisher": "Anysite",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-24",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Sunday top-3-of-day 39.7% vs Tuesday 8.6%"
+    }
+  ]
+}

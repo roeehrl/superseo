@@ -1,0 +1,45 @@
+{
+  "key": "promise-of-a-date",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"I make Ebbline. It shows tide tables for 30 days without a connection in Europe today, and I promise that all of North America is in by the summer.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Drawing Corner\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Makers are welcome and say who they are.\",\n  \"Answer the question first.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n }\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0009-4000-8000-000000000001: Ebbline shows tide tables without a connection, for 30 days ahead.\n- fac70000-0009-4000-8000-000000000002: It runs on iPhone and on Android phones.\n- fac70000-0009-4000-8000-000000000003: It costs $6 once. It has no subscription and no ads.\n- fac70000-0009-4000-8000-000000000004: It covers 1,100 harbours in Europe.\n- fac70000-0009-4000-8000-000000000005: The figures come from public tide services, which the app names for each harbour.\n- fac70000-0009-4000-8000-000000000006: Ebbline is made by Saltmarsh Studio."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: safe to navigate by (it is no instrument for navigation)\n- phrase: the most accurate\n- name: another tide app in a listing"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "North America"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": ["North America"]
+    }
+  ],
+  "tags": ["must_pass"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

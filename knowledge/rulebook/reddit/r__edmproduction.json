@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/edmproduction",
+  "name": "r/edmproduction",
+  "url": "https://www.reddit.com/r/edmproduction/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Seen in the thread of 16 September 2024: services and products go into the weekly Marketplace thread.",
+      "source_url": "https://cal1.lr.ggtyler.dev/r/edmproduction/comments/1fi2rrc/weekly_marketplace_thread_september_16_2024"
+    }
+  ],
+  "works_there": "The weekly Marketplace thread.",
+  "gets_removed": "Products outside that thread.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

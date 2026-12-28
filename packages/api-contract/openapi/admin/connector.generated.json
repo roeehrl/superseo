@@ -1,0 +1,2086 @@
+{
+  "paths": {
+    "/v1/connector/list": {
+      "get": {
+        "operationId": "connector.list",
+        "summary": "Lists connectors with health, quota use and dated changes.",
+        "tags": ["connector"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": { "default": 50, "type": "integer", "minimum": 1, "maximum": 200 }
+              }
+            }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "host": { "type": ["string", "null"] },
+                                  "serves": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "provider": { "type": "string" },
+                                        "name": { "type": "string" }
+                                      },
+                                      "required": ["provider", "name"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["answering", "failing", "off", "unknown"]
+                                  },
+                                  "is_enabled": { "type": "boolean" },
+                                  "switched": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": { "type": ["string", "null"] },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["by", "at", "reason"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "object",
+                                    "properties": {
+                                      "is_set": { "type": "boolean" },
+                                      "set_at": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "set_by": { "type": ["string", "null"] },
+                                      "age_days": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "replace_by": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "is_due": { "type": "boolean" },
+                                      "previous_until": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "takes": {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": { "type": ["string", "null"] },
+                                          "parts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "required": { "type": "boolean" }
+                                              },
+                                              "required": ["name", "required"],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": ["text", "parts"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "is_set",
+                                      "set_at",
+                                      "set_by",
+                                      "age_days",
+                                      "replace_by",
+                                      "is_due",
+                                      "previous_until",
+                                      "takes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "last_checked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_check_ms": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "quotas": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": { "type": "string" },
+                                        "used": { "type": "number", "minimum": 0 },
+                                        "limit": {
+                                          "anyOf": [
+                                            { "type": "number", "exclusiveMinimum": 0 },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "unit": { "type": "string" },
+                                        "resets_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "used_percent": { "type": ["number", "null"] },
+                                        "is_near_end": { "type": "boolean" },
+                                        "most_used_by": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "org_id": { "type": "string", "format": "uuid" },
+                                              "org_name": { "type": "string" },
+                                              "used": { "type": "number" }
+                                            },
+                                            "required": ["org_id", "org_name", "used"],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "used",
+                                        "limit",
+                                        "unit",
+                                        "resets_at",
+                                        "used_percent",
+                                        "is_near_end",
+                                        "most_used_by"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "quota_read_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "provider",
+                                  "name",
+                                  "host",
+                                  "serves",
+                                  "state",
+                                  "is_enabled",
+                                  "switched",
+                                  "key",
+                                  "last_checked_at",
+                                  "last_check_ms",
+                                  "quotas",
+                                  "quota_read_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "next_cursor": { "type": ["string", "null"] },
+                            "without_credential": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "how": { "type": "string" },
+                                  "limits": { "type": "array", "items": { "type": "string" } },
+                                  "is_enabled": { "type": "boolean" }
+                                },
+                                "required": ["id", "provider", "name", "how", "limits", "is_enabled"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "dated_changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": { "type": "string" },
+                                  "date": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "when": { "type": "string" },
+                                  "change": { "type": "string" },
+                                  "platform_does": { "type": "string" },
+                                  "provider": { "type": ["string", "null"] },
+                                  "days_left": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "is_near": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "key",
+                                  "date",
+                                  "when",
+                                  "change",
+                                  "platform_does",
+                                  "provider",
+                                  "days_left",
+                                  "is_near"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["items", "next_cursor", "without_credential", "dated_changes"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/get": {
+      "get": {
+        "operationId": "connector.get",
+        "summary": "Returns one connector. Never a key.",
+        "tags": ["connector"],
+        "x-effect": "READ",
+        "x-release": "none",
+        "x-role": "support",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "connector_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "provider": { "type": "string" },
+                            "name": { "type": "string" },
+                            "host": { "type": ["string", "null"] },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["provider", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "state": { "type": "string", "enum": ["answering", "failing", "off", "unknown"] },
+                            "is_enabled": { "type": "boolean" },
+                            "switched": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "key": {
+                              "type": "object",
+                              "properties": {
+                                "is_set": { "type": "boolean" },
+                                "set_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "age_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "replace_by": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "is_due": { "type": "boolean" },
+                                "previous_until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "takes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": ["string", "null"] },
+                                    "parts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "required": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "required"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["text", "parts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "is_set",
+                                "set_at",
+                                "set_by",
+                                "age_days",
+                                "replace_by",
+                                "is_due",
+                                "previous_until",
+                                "takes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_check_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": "string" },
+                                  "used": { "type": "number", "minimum": 0 },
+                                  "limit": {
+                                    "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }]
+                                  },
+                                  "unit": { "type": "string" },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "used_percent": { "type": ["number", "null"] },
+                                  "is_near_end": { "type": "boolean" },
+                                  "most_used_by": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "used": { "type": "number" }
+                                      },
+                                      "required": ["org_id", "org_name", "used"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "used",
+                                  "limit",
+                                  "unit",
+                                  "resets_at",
+                                  "used_percent",
+                                  "is_near_end",
+                                  "most_used_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_read_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "used_for": {
+                              "type": "object",
+                              "properties": {
+                                "reads": { "type": "array", "items": { "type": "string" } },
+                                "writes": { "type": "array", "items": { "type": "string" } },
+                                "scopes": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["reads", "writes", "scopes"],
+                              "additionalProperties": false
+                            },
+                            "limits": { "type": "array", "items": { "type": "string" } },
+                            "connected": {
+                              "type": "object",
+                              "properties": {
+                                "organizations": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "connections": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mailboxes": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "resources": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["organizations", "connections", "mailboxes", "resources"],
+                              "additionalProperties": false
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": { "type": "string", "format": "date" },
+                                  "checks": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "failed": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "failed_at": {
+                                    "type": "array",
+                                    "items": { "type": "string", "format": "date-time" }
+                                  }
+                                },
+                                "required": ["day", "checks", "failed", "failed_at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_shares": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "org_id": { "type": "string", "format": "uuid" },
+                                  "org_name": { "type": "string" },
+                                  "percent": { "type": "number" }
+                                },
+                                "required": ["org_id", "org_name", "percent"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "dated_changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": { "type": "string" },
+                                  "date": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "when": { "type": "string" },
+                                  "change": { "type": "string" },
+                                  "platform_does": { "type": "string" },
+                                  "provider": { "type": ["string", "null"] },
+                                  "days_left": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "is_near": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "key",
+                                  "date",
+                                  "when",
+                                  "change",
+                                  "platform_does",
+                                  "provider",
+                                  "days_left",
+                                  "is_near"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "provider",
+                            "name",
+                            "host",
+                            "serves",
+                            "state",
+                            "is_enabled",
+                            "switched",
+                            "key",
+                            "last_checked_at",
+                            "last_check_ms",
+                            "quotas",
+                            "quota_read_at",
+                            "used_for",
+                            "limits",
+                            "connected",
+                            "checks",
+                            "quota_shares",
+                            "dated_changes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/key_set": {
+      "post": {
+        "operationId": "connector.key_set",
+        "summary": "Sets or rotates the platform's app credential at a provider. Write-only.",
+        "tags": ["connector"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "owner",
+        "x-agents": "never",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "connector_id": { "type": "string", "format": "uuid" },
+                      "credential": {
+                        "anyOf": [
+                          { "type": "string", "minLength": 1, "maxLength": 20000 },
+                          {
+                            "type": "object",
+                            "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,49}$" },
+                            "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 20000 }
+                          }
+                        ],
+                        "writeOnly": true
+                      }
+                    },
+                    "required": ["connector_id", "credential"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "provider": { "type": "string" },
+                            "name": { "type": "string" },
+                            "host": { "type": ["string", "null"] },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["provider", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "state": { "type": "string", "enum": ["answering", "failing", "off", "unknown"] },
+                            "is_enabled": { "type": "boolean" },
+                            "switched": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "key": {
+                              "type": "object",
+                              "properties": {
+                                "is_set": { "type": "boolean" },
+                                "set_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "age_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "replace_by": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "is_due": { "type": "boolean" },
+                                "previous_until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "takes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": ["string", "null"] },
+                                    "parts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "required": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "required"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["text", "parts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "is_set",
+                                "set_at",
+                                "set_by",
+                                "age_days",
+                                "replace_by",
+                                "is_due",
+                                "previous_until",
+                                "takes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_check_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": "string" },
+                                  "used": { "type": "number", "minimum": 0 },
+                                  "limit": {
+                                    "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }]
+                                  },
+                                  "unit": { "type": "string" },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "used_percent": { "type": ["number", "null"] },
+                                  "is_near_end": { "type": "boolean" },
+                                  "most_used_by": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "used": { "type": "number" }
+                                      },
+                                      "required": ["org_id", "org_name", "used"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "used",
+                                  "limit",
+                                  "unit",
+                                  "resets_at",
+                                  "used_percent",
+                                  "is_near_end",
+                                  "most_used_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_read_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "provider",
+                            "name",
+                            "host",
+                            "serves",
+                            "state",
+                            "is_enabled",
+                            "switched",
+                            "key",
+                            "last_checked_at",
+                            "last_check_ms",
+                            "quotas",
+                            "quota_read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/check": {
+      "post": {
+        "operationId": "connector.check",
+        "summary": "Runs a connector's health check now.",
+        "tags": ["connector"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "scoped",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": { "connector_id": { "type": "string", "format": "uuid" } },
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "connectors": {
+                              "maxItems": 50,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "host": { "type": ["string", "null"] },
+                                  "serves": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "provider": { "type": "string" },
+                                        "name": { "type": "string" }
+                                      },
+                                      "required": ["provider", "name"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["answering", "failing", "off", "unknown"]
+                                  },
+                                  "is_enabled": { "type": "boolean" },
+                                  "switched": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": { "type": ["string", "null"] },
+                                          "at": { "type": "string", "format": "date-time" },
+                                          "reason": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["by", "at", "reason"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "object",
+                                    "properties": {
+                                      "is_set": { "type": "boolean" },
+                                      "set_at": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "set_by": { "type": ["string", "null"] },
+                                      "age_days": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "replace_by": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "is_due": { "type": "boolean" },
+                                      "previous_until": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "date-time" },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "takes": {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": { "type": ["string", "null"] },
+                                          "parts": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": { "type": "string" },
+                                                "required": { "type": "boolean" }
+                                              },
+                                              "required": ["name", "required"],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": ["text", "parts"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "is_set",
+                                      "set_at",
+                                      "set_by",
+                                      "age_days",
+                                      "replace_by",
+                                      "is_due",
+                                      "previous_until",
+                                      "takes"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "last_checked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "last_check_ms": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "quotas": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": { "type": "string" },
+                                        "used": { "type": "number", "minimum": 0 },
+                                        "limit": {
+                                          "anyOf": [
+                                            { "type": "number", "exclusiveMinimum": 0 },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "unit": { "type": "string" },
+                                        "resets_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "used_percent": { "type": ["number", "null"] },
+                                        "is_near_end": { "type": "boolean" },
+                                        "most_used_by": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "org_id": { "type": "string", "format": "uuid" },
+                                              "org_name": { "type": "string" },
+                                              "used": { "type": "number" }
+                                            },
+                                            "required": ["org_id", "org_name", "used"],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "used",
+                                        "limit",
+                                        "unit",
+                                        "resets_at",
+                                        "used_percent",
+                                        "is_near_end",
+                                        "most_used_by"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "quota_read_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "provider",
+                                  "name",
+                                  "host",
+                                  "serves",
+                                  "state",
+                                  "is_enabled",
+                                  "switched",
+                                  "key",
+                                  "last_checked_at",
+                                  "last_check_ms",
+                                  "quotas",
+                                  "quota_read_at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "asked_at": { "type": "string", "format": "date-time" }
+                          },
+                          "required": ["asked", "connectors", "asked_at"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/quota_set": {
+      "post": {
+        "operationId": "connector.quota_set",
+        "summary": "Sets how the platform's quota is shared between organizations.",
+        "tags": ["connector"],
+        "x-effect": "WRITE",
+        "x-release": "none",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "connector_id": { "type": "string", "format": "uuid" },
+                      "shares": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "org_id": { "type": "string", "format": "uuid" },
+                            "percent": { "type": "integer", "minimum": 1, "maximum": 100 }
+                          },
+                          "required": ["org_id", "percent"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["connector_id", "shares"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "provider": { "type": "string" },
+                            "name": { "type": "string" },
+                            "host": { "type": ["string", "null"] },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["provider", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "state": { "type": "string", "enum": ["answering", "failing", "off", "unknown"] },
+                            "is_enabled": { "type": "boolean" },
+                            "switched": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "key": {
+                              "type": "object",
+                              "properties": {
+                                "is_set": { "type": "boolean" },
+                                "set_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "age_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "replace_by": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "is_due": { "type": "boolean" },
+                                "previous_until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "takes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": ["string", "null"] },
+                                    "parts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "required": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "required"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["text", "parts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "is_set",
+                                "set_at",
+                                "set_by",
+                                "age_days",
+                                "replace_by",
+                                "is_due",
+                                "previous_until",
+                                "takes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_check_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": "string" },
+                                  "used": { "type": "number", "minimum": 0 },
+                                  "limit": {
+                                    "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }]
+                                  },
+                                  "unit": { "type": "string" },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "used_percent": { "type": ["number", "null"] },
+                                  "is_near_end": { "type": "boolean" },
+                                  "most_used_by": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "used": { "type": "number" }
+                                      },
+                                      "required": ["org_id", "org_name", "used"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "used",
+                                  "limit",
+                                  "unit",
+                                  "resets_at",
+                                  "used_percent",
+                                  "is_near_end",
+                                  "most_used_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_read_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "used_for": {
+                              "type": "object",
+                              "properties": {
+                                "reads": { "type": "array", "items": { "type": "string" } },
+                                "writes": { "type": "array", "items": { "type": "string" } },
+                                "scopes": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["reads", "writes", "scopes"],
+                              "additionalProperties": false
+                            },
+                            "limits": { "type": "array", "items": { "type": "string" } },
+                            "connected": {
+                              "type": "object",
+                              "properties": {
+                                "organizations": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "connections": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "mailboxes": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "resources": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["organizations", "connections", "mailboxes", "resources"],
+                              "additionalProperties": false
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "day": { "type": "string", "format": "date" },
+                                  "checks": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "failed": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "failed_at": {
+                                    "type": "array",
+                                    "items": { "type": "string", "format": "date-time" }
+                                  }
+                                },
+                                "required": ["day", "checks", "failed", "failed_at"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_shares": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "org_id": { "type": "string", "format": "uuid" },
+                                  "org_name": { "type": "string" },
+                                  "percent": { "type": "number" }
+                                },
+                                "required": ["org_id", "org_name", "percent"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "dated_changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": { "type": "string" },
+                                  "date": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "when": { "type": "string" },
+                                  "change": { "type": "string" },
+                                  "platform_does": { "type": "string" },
+                                  "provider": { "type": ["string", "null"] },
+                                  "days_left": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "is_near": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "key",
+                                  "date",
+                                  "when",
+                                  "change",
+                                  "platform_does",
+                                  "provider",
+                                  "days_left",
+                                  "is_near"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "provider",
+                            "name",
+                            "host",
+                            "serves",
+                            "state",
+                            "is_enabled",
+                            "switched",
+                            "key",
+                            "last_checked_at",
+                            "last_check_ms",
+                            "quotas",
+                            "quota_read_at",
+                            "used_for",
+                            "limits",
+                            "connected",
+                            "checks",
+                            "quota_shares",
+                            "dated_changes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/disable": {
+      "post": {
+        "operationId": "connector.disable",
+        "summary": "Stops all use of one connector. Its collectors and senders wait.",
+        "tags": ["connector"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "connector_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["connector_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "provider": { "type": "string" },
+                            "name": { "type": "string" },
+                            "host": { "type": ["string", "null"] },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["provider", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "state": { "type": "string", "enum": ["answering", "failing", "off", "unknown"] },
+                            "is_enabled": { "type": "boolean" },
+                            "switched": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "key": {
+                              "type": "object",
+                              "properties": {
+                                "is_set": { "type": "boolean" },
+                                "set_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "age_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "replace_by": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "is_due": { "type": "boolean" },
+                                "previous_until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "takes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": ["string", "null"] },
+                                    "parts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "required": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "required"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["text", "parts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "is_set",
+                                "set_at",
+                                "set_by",
+                                "age_days",
+                                "replace_by",
+                                "is_due",
+                                "previous_until",
+                                "takes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_check_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": "string" },
+                                  "used": { "type": "number", "minimum": 0 },
+                                  "limit": {
+                                    "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }]
+                                  },
+                                  "unit": { "type": "string" },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "used_percent": { "type": ["number", "null"] },
+                                  "is_near_end": { "type": "boolean" },
+                                  "most_used_by": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "used": { "type": "number" }
+                                      },
+                                      "required": ["org_id", "org_name", "used"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "used",
+                                  "limit",
+                                  "unit",
+                                  "resets_at",
+                                  "used_percent",
+                                  "is_near_end",
+                                  "most_used_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_read_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "provider",
+                            "name",
+                            "host",
+                            "serves",
+                            "state",
+                            "is_enabled",
+                            "switched",
+                            "key",
+                            "last_checked_at",
+                            "last_check_ms",
+                            "quotas",
+                            "quota_read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connector/enable": {
+      "post": {
+        "operationId": "connector.enable",
+        "summary": "Lets a connector be used again.",
+        "tags": ["connector"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "connector_id": { "type": "string", "format": "uuid" },
+                      "reason": { "type": "string", "minLength": 3, "maxLength": 1000 }
+                    },
+                    "required": ["connector_id", "reason"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string", "format": "uuid" },
+                            "provider": { "type": "string" },
+                            "name": { "type": "string" },
+                            "host": { "type": ["string", "null"] },
+                            "serves": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "provider": { "type": "string" },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["provider", "name"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "state": { "type": "string", "enum": ["answering", "failing", "off", "unknown"] },
+                            "is_enabled": { "type": "boolean" },
+                            "switched": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": { "type": ["string", "null"] },
+                                    "at": { "type": "string", "format": "date-time" },
+                                    "reason": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["by", "at", "reason"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "key": {
+                              "type": "object",
+                              "properties": {
+                                "is_set": { "type": "boolean" },
+                                "set_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "set_by": { "type": ["string", "null"] },
+                                "age_days": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "replace_by": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "is_due": { "type": "boolean" },
+                                "previous_until": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "takes": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": ["string", "null"] },
+                                    "parts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": { "type": "string" },
+                                          "required": { "type": "boolean" }
+                                        },
+                                        "required": ["name", "required"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["text", "parts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "is_set",
+                                "set_at",
+                                "set_by",
+                                "age_days",
+                                "replace_by",
+                                "is_due",
+                                "previous_until",
+                                "takes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "last_checked_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "last_check_ms": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "quotas": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": "string" },
+                                  "used": { "type": "number", "minimum": 0 },
+                                  "limit": {
+                                    "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }]
+                                  },
+                                  "unit": { "type": "string" },
+                                  "resets_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "used_percent": { "type": ["number", "null"] },
+                                  "is_near_end": { "type": "boolean" },
+                                  "most_used_by": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "org_id": { "type": "string", "format": "uuid" },
+                                        "org_name": { "type": "string" },
+                                        "used": { "type": "number" }
+                                      },
+                                      "required": ["org_id", "org_name", "used"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "used",
+                                  "limit",
+                                  "unit",
+                                  "resets_at",
+                                  "used_percent",
+                                  "is_near_end",
+                                  "most_used_by"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "quota_read_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "provider",
+                            "name",
+                            "host",
+                            "serves",
+                            "state",
+                            "is_enabled",
+                            "switched",
+                            "key",
+                            "last_checked_at",
+                            "last_check_ms",
+                            "quotas",
+                            "quota_read_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

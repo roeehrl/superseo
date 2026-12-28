@@ -1,0 +1,37 @@
+{
+  "name": "@superseo/broker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./test/world.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "runner": "node src/runner/main.ts",
+    "bundle": "rolldown --config",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:images": "vitest run --config vitest.images.config.ts",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@superseo/api": "workspace:*",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/browser-protocol": "workspace:*",
+    "@superseo/connectors": "workspace:*",
+    "@superseo/guardrails": "workspace:*",
+    "ws": "^8.23.4",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/ws": "^8.18.2",
+    "devtools-protocol": "^0.0.1781925",
+    "rolldown": "^1.6.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

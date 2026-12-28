@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Firebase Dynamic Links stop working, on 11 January 2027 by Google's own page",
+  "summary": "Google's page says 11 January 2027. A vendor's article says that it ended on 25 August 2025. Links that still work have to be replaced now in either case.",
+  "statement": "Google's questions and answers say that the service shuts down on 11 January 2027 and that links work until then. After that they answer with an error. A vendor of a rival service gives 25 August 2025 as the date. Google's page mentions no change of the date, so the difference is unexplained.",
+  "works_when": "If Google's page is right, links in old posts, mails and QR codes work until 11 January 2027 and can be replaced before.",
+  "fails_when": "If the vendor is right, they are dead already. The links are tried by hand today, and all that still work are replaced.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "No link of the product rests on the service.",
+  "mechanism_check": "A search for `page.link` in the site, the app, the mails and the printed codes finds nothing.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-11",
+  "sources": [
+    {
+      "url": "https://branch.io/resources/blog/firebase-dynamic-links-shutting-down",
+      "publisher": "Branch",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://firebase.google.com/support/dynamic-links-faq",
+      "publisher": "Firebase",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "On January 11th, 2027, Firebase Dynamic Links will shut down"
+    }
+  ]
+}

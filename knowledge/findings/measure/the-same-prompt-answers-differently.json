@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The same question to an AI almost never gives the same list twice",
+  "summary": "The chance of the same list of brands twice was under 1 in 100. One look at one answer is no measurement.",
+  "statement": "About 600 volunteers ran 12 prompts 2,961 times on ChatGPT, Claude and Google's AI. The same list of brands came back less than once in 100 pairs, and in the same order less than once in 1,000. A second study found another name in first place in 32% of repeats.",
+  "works_when": "Each question is asked several times for each engine, and the share of answers with the product is reported.",
+  "fails_when": "A picture of one answer is sent around as proof of success, or of failure.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2611.30819",
+      "publisher": "arXiv 2611.30819",
+      "source_kind": "measured",
+      "source_date": "2026-11-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2026-01-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

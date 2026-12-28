@@ -1,0 +1,38 @@
+{
+  "network": "github",
+  "community": "hesreallyhim/awesome-claude-code",
+  "name": "Awesome Claude Code",
+  "url": "https://github.com/hesreallyhim/awesome-claude-code",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“resource recommendations must be created by human beings”",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“resource recommendations must be created by human beings”",
+      "source_url": "https://raw.githubusercontent.com/hesreallyhim/awesome-claude-code/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "Only through the form for an issue on the website. No pull request, and not from the command line.",
+      "source_url": "https://raw.githubusercontent.com/hesreallyhim/awesome-claude-code/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "At least 14 days old with active development, or at least 100 stars.",
+      "source_url": "https://raw.githubusercontent.com/hesreallyhim/awesome-claude-code/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "One recommendation at a time, one factual line, no emoji.",
+      "source_url": "https://raw.githubusercontent.com/hesreallyhim/awesome-claude-code/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "The form on the website, filled in by a person.",
+  "gets_removed": "A pull request, and a recommendation that a program sent.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

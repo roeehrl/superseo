@@ -1,0 +1,58 @@
+{
+  "key": "store.test",
+  "kind": "tactic",
+  "title": "Run one listing test at a time, on one large change",
+  "summary": "Test one big element, such as the first screenshot, on the busiest localization, and read it only at its end. A small app rarely reaches confidence, so small changes are not worth a test.",
+  "statement": "Choose the one element that a visitor sees first and test a version that is plainly different. Apple runs one test at a time, with up to three versions, for up to 90 days, and marks a result at 90% confidence. Play runs one test of the default graphics or up to five localized ones. Nothing else on that listing changes while the test runs. It runs for at least 14 days, and nobody reads it before its end.",
+  "works_when": "The listing has enough visitors and the change is large. The end date and the element are written down before the start.",
+  "fails_when": "Two things change at once, or the test is stopped on a good day. In most small apps no version reaches confidence, and the honest reading is \"no difference found\".",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The test runs, and visitors are split between the versions.",
+  "mechanism_check": "The store's console shows the test as running within 3 days of its approval. On its read date the stated result is recorded, \"no result\" included.",
+  "effort_minutes": 10,
+  "lead_time_days": 14,
+  "gates": [
+    "No other change to the same listing in the window.",
+    "A person starts each test with a yes of its own. No standing approval covers it.",
+    "Google Play: set up in the Console by the signed-in user."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/product-page-optimization/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "one test at a time, up to 90 days"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect-analytics/acquisition/product-page-optimization",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "90% confidence triggers \"Performing Better\" or \"Performing Worse\""
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6227309?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "One default graphics experiment or up to five localized experiments at a time."
+    }
+  ]
+}

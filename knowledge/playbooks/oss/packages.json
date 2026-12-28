@@ -1,0 +1,67 @@
+{
+  "key": "oss.packages",
+  "kind": "tactic",
+  "title": "Enter the package managers in the order the project's size allows",
+  "summary": "Start with a Homebrew tap of your own, then Homebrew core at 30 days and 75 stars, Scoop's main bucket at about 500 stars, and winget with no threshold. Asking too early is refused.",
+  "statement": "Take the package managers in order. A tap and a bucket of the project's own come first and need nobody's agreement. Homebrew core asks for an open licence, a repository of at least 30 days and 30 forks, 30 watchers or 75 stars, and three times as much when the owner submits it. Scoop's main bucket gives about 500 stars and 150 forks as its example. winget has no threshold. Since Homebrew 6.0.0 a user must trust a tap from outside before it runs, so the install line says how.",
+  "works_when": "The manifest is made by the release process, so that a package never falls behind.",
+  "fails_when": "The project is submitted under the threshold, or a package is left on an old version.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The package installs from the manager by its name.",
+  "mechanism_check": "The pull request is read back as merged, and the install command succeeds on a clean machine. Downloads are stored as a trend, since they count machines and mirrors too.",
+  "effort_minutes": 15,
+  "lead_time_days": 30,
+  "gates": [
+    "The thresholds of each manager are met.",
+    "Homebrew core: an open licence.",
+    "The person opens the pull request. The platform prepares the manifest."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brew.sh/2026/06/11/homebrew-6.0.0/",
+      "publisher": "Homebrew blog",
+      "source_kind": "documented",
+      "source_date": "2026-06-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"explicitly trusted before their code is evaluated or run\""
+    },
+    {
+      "url": "https://docs.brew.sh/Acceptable-Formulae",
+      "publisher": "Homebrew Documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Core formulae must be open source under a licence compatible with the Debian Free Software Guidelines"
+    },
+    {
+      "url": "https://docs.brew.sh/Package-Acceptance-Policy",
+      "publisher": "Homebrew Documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a standard submission must meet any one of 30 forks, 30 watchers or 75 stars"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/wiki/ScoopInstaller/Scoop/Criteria-for-including-apps-in-the-main-bucket.md",
+      "publisher": "Scoop wiki",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"at least 500 stars and 150 forks\""
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Visits from assistants to comparison pages brought no leads at one agency's 28 clients",
+  "summary": "The home page took 31.9% of such visits and 67 of 82 leads. Rates of 5 to 7.5% for comparison pages come from an agency that shows no data.",
+  "statement": "An agency followed 65,583 visits from AI assistants to 28 of its clients in early 2026. \"Versus\" pages had 1.6% of them and no lead on the first click. Home pages had 31.9% and 67 of 82 leads. Another agency claims that comparison pages convert at 5 to 7.5% and discloses no sample. Such pages can be quoted and found by search, and the home page has to do the convincing.",
+  "works_when": "The home page says what the product is, for whom and at what price.",
+  "fails_when": "The high rate is put into a forecast. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Visitors from an assistant understand the product at once.",
+  "mechanism_check": "Leads by the page on which the visit began.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.growthspreeofficial.com/blogs/bottom-of-funnel-seo-b2b-saas-2026",
+      "publisher": "GrowthSpree",
+      "source_kind": "vendor_published",
+      "source_date": "2026-11-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "comparison and alternatives content converts in the range of 5 to 7.5 percent or more, versus roughly 0.5 to 2 percent for a typical blog-to-trial path"
+    },
+    {
+      "url": "https://www.tripledart.com/research/which-pages-do-llms-cite",
+      "publisher": "TripleDart",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "It receives 31.9% of all LLM citations and produces 81.7% of all measurable leads. … 67 of 82 AI-attributed leads landed on a homepage, the only page type where LLM traffic reliably converts."
+    }
+  ]
+}

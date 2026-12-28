@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Edge, Firefox and Safari each find extensions in their own way",
+  "summary": "Edge searches the listing and up to seven search terms, Firefox takes nominations for its Recommended badge by email, and Safari extensions are found in the App Store.",
+  "statement": "Edge ranks by the listing and its popularity and takes at most seven search terms. Firefox has a Recommended programme to which anyone, the maker included, can nominate by email, and its statistics read UTM values of up to 40 characters. A Safari extension ships inside an app and is found through the App Store. Whether the Firefox badge still helps in search was last said in 2019.",
+  "works_when": "The extension runs in the other browser without a second code base.",
+  "fails_when": "The keywords of one store are copied to another that forbids or ignores them.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The extension is found by people of the other browser.",
+  "mechanism_check": "Weekly users and installs in each store's own dashboard.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://extensionworkshop.com/documentation/manage/monitoring-extension-usage-statistics",
+      "publisher": "Mozilla Extension Workshop",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "There is a limit of 40 characters for each UTM parameter value."
+    },
+    {
+      "url": "https://extensionworkshop.com/documentation/publish/recommended-extensions/",
+      "publisher": "Mozilla Extension Workshop",
+      "source_kind": "documented",
+      "source_date": "2019-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "If you'd like to nominate an extension you feel deserves consideration for the Recommended program—even if it's one of your own—please email us a link to its AMO listing page"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/publish/add-ons-store-curation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The search ranking of the item is based on these characteristics."
+    }
+  ]
+}

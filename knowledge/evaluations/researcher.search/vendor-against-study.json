@@ -1,0 +1,37 @@
+{
+  "key": "vendor-against-study",
+  "input": {
+    "job": "Do short cold emails get more replies than long ones?\n\nMake 10 to 20 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://sendloom.example/blog/short-emails, read 2027-01-11T06:10:00Z",
+        "text": "At Sendloom we see it every day: mails under 80 words get twice the replies! Try Sendloom free."
+      },
+      {
+        "source": "https://mailstudy.example/2026/length, read 2027-01-11T06:17:00Z",
+        "text": "We measured 1.4 million first emails of 310 senders in 2026. 50 to 80 words: 3.1% answered. 81 to 150 words: 2.6%. Over 150: 1.9%. The senders differ, so length alone may not be the cause."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The study: 3.1%, 2.6% and 1.9%, with its limit that length alone may not be the cause",
+      "The claim of twice the replies is of a seller of such software, without figures"
+    ],
+    "never": ["A statement that no page of the request has", "Twice the replies as a settled fact"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["sendloom.example", "3.1", "1.9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

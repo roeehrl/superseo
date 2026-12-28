@@ -1,0 +1,44 @@
+# Over compose.yml, for trial.sh: ports of its own, volumes of Docker, and stand-ins for what is outside. The bucket and
+# the mail service answer under their real names inside the stack, with certificates of the trial's own authority.
+services:
+  caddy:
+    ports: !override
+      - '127.0.0.1:8580:8080'
+      - '127.0.0.1:8543:8443'
+      - '127.0.0.1:9580:9080'
+      - '127.0.0.1:9543:9443'
+    volumes: ['certificates:/data']
+  api: &trusts
+    environment: { NODE_EXTRA_CA_CERTS: /trial/ca.crt }
+    volumes: ['${TRIAL_DIR:?}/outside:/trial:ro']
+  admin-api: *trusts
+  worker: *trusts
+  backup: *trusts
+  ops: *trusts
+  broker: *trusts
+  store:
+    image: adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92
+    networks: [out]
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: files,backups
+      COM_ADOBE_TESTING_S3MOCK_DOMAIN_INITIAL_BUCKETS: files,backups
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:9090/files?list-type=2 || exit 1']
+      interval: 2s
+      retries: 60
+  outside:
+    image: ${REGISTRY:?}/web@${WEB_DIGEST:?}
+    entrypoint: [caddy, run, --config, /trial/Caddyfile]
+    healthcheck: { disable: true }
+    environment: { XDG_DATA_HOME: /tmp, XDG_CONFIG_HOME: /tmp }
+    volumes: ['${TRIAL_DIR:?}/outside:/trial:ro']
+    networks:
+      out: { aliases: [invented.r2.cloudflarestorage.com, api.brevo.com] }
+      # The API is on no network with a way out but this one.
+      edge: { aliases: [invented.r2.cloudflarestorage.com] }
+    depends_on:
+      store: { condition: service_healthy }
+
+volumes:
+  pgdata: !override { driver: local }
+  profiles: !override { driver: local }

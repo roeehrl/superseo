@@ -1,0 +1,27 @@
+# What the images app and web are built from. The browser images have a list of their own, beside their Dockerfile.
+.git
+.turbo
+docs
+mockups
+pitch
+reports
+research_notes
+infra/web/Caddyfile
+infra/runner
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/node_modules
+**/dist
+**/.expo
+**/.turbo
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+**/.DS_Store
+# Tests. What a package exports for the tests of another one is never loaded by a program.
+**/test
+**/e2e
+**/*.test.ts
+**/*.test.tsx

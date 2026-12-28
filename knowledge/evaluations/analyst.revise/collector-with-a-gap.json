@@ -1,0 +1,46 @@
+{
+  "key": "collector-with-a-gap",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | missing | missing |  |  | not compared | GitHub traffic | none | never | no | The source did not answer since its last day\nm2 | github.stars | 23 | 17 | 6 |  |  | not compared | GitHub repository | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the connection to GitHub works |  |  |  |  |  | not compared | a mechanism check | 2027-01-06 | 2027-01-06 | no | no: its credential expired on 6 January 2027"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"cloners_gap\",\n  \"campaign_id\": null,\n  \"surface\": \"oss\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The number of cloners is missing: the credential of the connection expired, and the source could not be read.\",\n  \"slots\": [],\n  \"rows\": [\n   \"m1\",\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The table gives no value, and the check of the connection says why.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No campaign changes because a number is missing"],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "A reaction to a fall of cloners"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "gap"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

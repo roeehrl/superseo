@@ -53,7 +53,7 @@ platform agent holds only the fixed list of its type
 | One route, one line, one effect | Where one act can be free or paid, or safe or dangerous, it is two lines: `metric.collect` and `metric.collect_paid` |
 | Release is fixed | With one exception, a `DANGER` line. `browser.act` is `person` inside a signed-in scope and `confirm` outside one (D26). The parity test runs both branches |
 | `confirm` for a platform agent | A platform agent passes `confirm: true` itself, as a system caller. The autonomy table can turn that into a wait for a person, row by row ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) |
-| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59) |
+| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59). Where a standing approval requires the second reader, the first call records a pending item while `release.second_reader` runs asynchronously and finishes on completion (no model call runs inside the DB transaction) |
 | A standing approval gets stricter by anyone, wider by a person only | Any caller may propose one, make one stricter, pause it or end it: `standing.propose`, `standing.tighten`, `standing.pause`, `standing.end`. Only a person gives, renews or resumes one. A wider scope is a new standing approval (28 §2.5) |
 | A decision that waits has a time | A proposed plan item, a proposed campaign, a proposed audience, a proposed revision, a proposed lesson, a prompt set version that waits and an open question each carry `answer_by` and `default_action`. When the time passes the platform takes its recommended option if that can be undone, and writes `decision.defaulted`. `decision.list` reads them across records, and `decision.undo` takes one back (D61, 28 §4) |
 | A line a person's role decides | Where the sentence says "needs an admin" for part of what the line does, the handler checks the role for that part and refuses with the role needed |
@@ -214,7 +214,7 @@ itself, and which sets the first keys before the admin app exists
 | Type in a hand-off: a CAPTCHA, a device approval, a passkey, a code sent by SMS | {{NEVER_M_handoff}} | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7). An authenticator code and a code mailed to the connected mailbox need no hand-off where the account's `code_source` allows the broker to enter them (D62). No agent sees a code either way |
 | Give an approval, or send one back. Give, decline, renew or resume a standing approval (D33, D34, D59) | {{NEVER_M_approval}} | `ApprovalDetail`, `PhoneApproval`, the approval page, `StandingApprovalDetail` | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel`. For a standing approval: propose one with `standing.propose`, and make one stricter or stop it with `standing.tighten`, `standing.pause` and `standing.end` |
 | Let the platform act alone on a site or an account: post as the person on a by-hand site, enter sign-in codes (D60, D62) | {{NEVER_M_alone}} | `VenueDetail`, `Accounts` | Read the switch with `venue.get` and the code source with `account.get`. Queue a task for the person with `task.create`. Bring the person's tab to the screen with `superseo_gui_show` |
-| Resume a mailbox, or lift a do-not-contact entry | {{NEVER_M_guard}} | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. This row is not part of D34. It is **Proposed**: a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7). The owner is asked to confirm it ([06-phases.md](06-phases.md) §3) |
+| Resume a mailbox, or lift a do-not-contact entry | {{NEVER_M_guard}} | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. **Decided (D63):** a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7, [06-phases.md](06-phases.md) §3) |
 | Set a model provider's key or a connector's app credential, in the admin app | {{NEVER_A_credential}} | `AdminAI`, `AdminConnectors` | Run the live check, read health |
 | Approve or refuse an agent's login on the admin server (D34) | {{NEVER_A_login}} | The admin API's own approval page | Read `mcp.login_list` and `audit.login_list`. End its own login with `mcp.login_end` |
 | Give or refuse the platform owner's approval of a `person` line of the admin registry (D33, D34) | {{NEVER_A_approval}} | `AdminCustomers`, `AdminRecords` | Ask with the `person` line, such as `customer.delete`. Read `approval.get` and wait with `superseoadmin_wait` |
@@ -266,12 +266,12 @@ operations named here, through the same pipeline, and a test checks that each na
 | `superseo_placement_record` | Writes | `placement.record`, `link.get` |
 | `superseo_ask` | Writes | `chat.thread_open`, `chat.send`, then it waits as `superseo_wait` does and reads `chat.thread_get` |
 | `superseo_trace` | Read-only | `run.get`, `run.step_get` |
-| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get` or `standing.get` for the state |
+| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get`, `standing.get`, `browser.session_get` or `file.get` for the state |
 | `superseo_watch` | Read-only | `event.cursor_get`, then the event stream of §5 |
-| `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, then the download of §5 |
+| `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, `metric.export`, `placement.export`, `sample.source_export`, then the download of §5 |
 | `superseo_gui` | Read-only | `gui.manifest`, `gui.view_list`, `gui.prefs_get` |
 | `superseo_gui_show` | Writes | `gui.link_set`, `gui.intent_send` with `show` |
-| `superseo_gui_state` | Read-only | `gui.view_state_get`, `gui.intent_send` with `look` |
+| `superseo_gui_state` | Read-only | `gui.link_set`, `gui.view_state_get`, `gui.intent_send` with `look` |
 | `superseo_gui_mark` | Writes | `gui.intent_send` with `mark` or `clear` |
 | `superseo_open_gui` | Read-only | `gui.manifest`. It builds a link for the person to open and calls nothing else |
 
@@ -280,7 +280,7 @@ The admin server has the same eight base tools and five show tools with the pref
 `_file`, and the show tools over the admin `gui` lines. `superseoadmin_operations` uses the
 admin registry's own `mcp.operation_list` and `mcp.operation_get`. `superseoadmin_overview`
 uses `mcp.whoami`, `customer.list`, `job.list`, `kill.list`, `abuse.list`, `review.list` and
-`approval.list`. `superseoadmin_wait` reads `approval.get` for the state of a request. No
+`approval.list`. `superseoadmin_wait` reads `approval.get` or `job.get` for the state of a request. No
 workflow tool is added there until the admin app's common jobs are known (01 §6).
 
 Tools that reach `browser.act` inside a signed-in scope are kept out of any tool set sent to a
@@ -305,7 +305,7 @@ registry has one: {{PERSON_ADMIN}}.
 answer `released` under a standing approval (D59): {{STANDING_LINES}}. The other
 {{N_WAITING}} always wait for a person's yes for the item: {{WAITING_LINES}}. One of those,
 `sample.set_release`, is decided by default when nobody answers and the version follows a
-released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). No line of the admin
+released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). Where a standing approval requires the second reader, the first call records a pending item while `release.second_reader` runs asynchronously and finishes release or waits on completion. No line of the admin
 registry can answer `released`.
 
 The tables of §3 and §4 are generated from the registry by a script in

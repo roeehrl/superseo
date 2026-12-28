@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "AI Overviews spread from 15% to 43% of searches in about a year",
+  "summary": "So Similarweb counted by mid-2026. Visits to AI Mode more than doubled in the same time. Another vendor had found overviews on 20.5% of result pages in September 2025.",
+  "statement": "By data of Similarweb that TechCrunch reported in July 2026, AI Overviews rose from 15% to 43% of Google searches in about a year. Visits to AI Mode grew from 126 million in June 2025 to 279 million in May 2026. As a point between, Ahrefs found overviews on 20.5% of 146 million result pages on desktops in September 2025.",
+  "works_when": "A year of clicks is judged with the spread in mind: with the same places in the results, fewer clicks can follow.",
+  "fails_when": "The share is taken for one kind of search. Questions, brand names and purchases differ widely. The two vendors count other samples in other ways, so their figures do not make one curve: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/ai-overview-triggers/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2025-11-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://techcrunch.com/2026/07/27/googles-ai-search-is-rapidly-becoming-the-default-new-data-shows/",
+      "publisher": "TechCrunch, reporting Similarweb",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-27",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

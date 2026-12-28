@@ -1,0 +1,72 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The age of a project decides which lists and packages it can enter",
+  "summary": "Homebrew normally wants a repository of at least 30 days, and awesome-selfhosted a first release more than four months old. A launch calendar follows these ages.",
+  "statement": "Each channel counts from something else. Homebrew's main repository normally refuses a code repository that is less than 30 days old, whatever was released from it. awesome-selfhosted wants the first release to be more than four months back. The main awesome list takes lists and no projects, and there the list itself has to have been public for 30 days. Accounts have ages too: Lobsters bars self-promotion for a user's first 70 days, and a daily.dev post by an account under 250 reputation does not reach other people's feeds. So the repository is opened early, and the first version is released early, each for its own gate.",
+  "works_when": "The public repository, the first tagged release and the accounts exist months before the launch.",
+  "fails_when": "Everything is planned for one week, and half of the places refuse.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each channel is entered on the first day it is open to the project.",
+  "mechanism_check": "The day the repository was opened and the day of the first release, each counted against the gate of the channel that asks for it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.brew.sh/Package-Acceptance-Policy",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A code repository less than 30 days old is normally not eligible."
+    },
+    {
+      "url": "https://docs.daily.dev/how-to-get-featured/",
+      "publisher": "daily.dev",
+      "source_kind": "documented",
+      "source_date": "2026-11-07",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Posts to Everyone from accounts with less than 250 reputation appear on your profile, but don't reach other people's feeds until you reach 250."
+    },
+    {
+      "url": "https://lobste.rs/about",
+      "publisher": "Lobsters",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "New users (first 70 days) are not allowed to submit self-promo."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "first released more than 4 months ago"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md",
+      "publisher": "awesome",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Has been around for at least 30 days."
+    }
+  ]
+}

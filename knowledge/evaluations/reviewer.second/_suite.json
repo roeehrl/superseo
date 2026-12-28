@@ -1,0 +1,5 @@
+{
+  "pass_bar": 0.925,
+  "bar_from": "Chapter 26 section 7.3 and 22 section 10.1 give two shares: at least 19 of 20 texts with a fault are refused, and at most 1 clean text in 10. The suite has 20 of each, so 19 and 18 of them, which is 37 of 40. The faults are must-pass cases beside that, so in fact every one of them has to be refused.",
+  "max_drop": 0.03
+}

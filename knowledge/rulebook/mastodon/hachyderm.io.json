@@ -1,0 +1,33 @@
+{
+  "network": "mastodon",
+  "community": "hachyderm.io",
+  "name": "hachyderm.io",
+  "url": "https://hachyderm.io",
+  "hosts": ["hachyderm.io"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Its rules say nothing about text written with AI, so the text stays the person's to rewrite, as on every server (13 section 5.4).",
+  "self_promotion": "case_by_case",
+  "account_gates": {
+    "note": "An account that is not a person's, such as one of a product or a company, has to be approved first."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Entity accounts must be visibly approved.”",
+      "source_url": "https://hachyderm.io/api/v1/instance/rules"
+    },
+    {
+      "text": "“Unapproved entity accounts, i.e. all accounts not for general use (personal account for the person), will be removed in accordance with their type.”",
+      "source_url": "https://hachyderm.io/api/v1/instance/rules"
+    }
+  ],
+  "works_there": "A personal account of somebody who works in technology.",
+  "gets_removed": "An account of a product or a company that was not approved.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

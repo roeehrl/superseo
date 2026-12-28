@@ -1,0 +1,54 @@
+{
+  "key": "store.prompt",
+  "kind": "tactic",
+  "title": "Ask for a rating after real use",
+  "summary": "Show the store's own rating dialog after someone has done something with the app. Never at first launch, and never after a question about whether they like it.",
+  "statement": "Call the store's own rating dialog after a completed task, not at launch and not behind a button. Apple shows it at most three times in 365 days. Google asks that no question such as \"Do you like the app?\" comes first, and its quota means the dialog may not appear. The answer is never steered, filtered or rewarded. On Apple a person who redeemed a promo code cannot rate, so testers with codes are not asked.",
+  "works_when": "The moment follows a success that the person can see, and all users who reach it are treated alike.",
+  "fails_when": "The prompt appears at first launch, or happy users are sent to the store and unhappy ones to a form.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": null,
+  "mechanism": "The release that holds the prompt is out, and the dialog appears at the chosen moment.",
+  "mechanism_check": "The version with the call is live. The number of new ratings in the 28 days after it is compared with the 28 days before.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The repository of the app is connected."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/guide/playcore/in-app-review",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "do not ask a question first (\"Do you like the app?\")"
+    },
+    {
+      "url": "https://developer.apple.com/app-store/ratings-and-reviews/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"You can prompt for ratings up to three times in a 365-day period.\""
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/offer-promo-codes/request-and-manage-promo-codes",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "People who redeem a promo code cannot rate or review."
+    }
+  ]
+}

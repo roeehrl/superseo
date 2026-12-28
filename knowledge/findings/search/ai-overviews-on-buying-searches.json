@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "How often buying searches show an AI Overview is an open conflict",
+  "summary": "One vendor found overviews on 88% of commercial keywords in August 2026, another on 4.3% a year earlier. Samples, dates and methods differ.",
+  "statement": "Semrush followed 400 commercial keywords in the United States and saw AI Overviews on 88% of them in August 2026. In software, every search for \"alternatives\" and \"best X for Y\" had one. Ahrefs had found them on 4.3% of searches with commercial intent in September 2025, in a sample of 146 million result pages.",
+  "works_when": "The high figure fits searches for alternatives, comparisons and \"best\" lists in software, late in 2026.",
+  "fails_when": "It is taken for all searches by buyers. The low figure is a year older and from a far wider sample. Both come from vendors: direction only. The searches that matter are looked at one by one.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/ai-overview-triggers/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2025-11-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://ppc.land/google-ai-overviews-now-hit-88-of-tracked-commercial-keywords-semrush-finds/",
+      "publisher": "PPC Land, on a study by Semrush",
+      "source_kind": "vendor_published",
+      "source_date": "2026-10-21",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Apple's sales reports have no INSTALLS type since 4 November 2026",
+  "summary": "The INSTALLS report of Sales and Trends stopped on 4 November 2026, and Apple names no replacement for it.",
+  "statement": "Apple stopped generating the report type INSTALLS in Sales and Trends on 4 November 2026 and says that there is no replacement. Downloads are read from the App Store Downloads report of the Analytics Reports API, which is complete after two days. A series built on the old type ends on that day.",
+  "works_when": "Install numbers are read through the App Store Connect API or a tool that uses it.",
+  "fails_when": "The last value of the old series is read as a fall in installs.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The series of downloads continues from the other report, with the change marked.",
+  "mechanism_check": "The collector's download series has values after 4 November 2026.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-11-04",
+  "sources": [
+    {
+      "url": "https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "As of November 4, 2026, Apple no longer generates new INSTALLS reports, but you can still download historical reports. There's no replacement report type."
+    }
+  ]
+}

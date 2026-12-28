@@ -1,0 +1,61 @@
+{
+  "key": "how-to-strong-best-of-weak",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (how-to questions) | 0.3705357142857143 | 0.25 | 0.1205357142857143 | 166 of 448, before 112 of 448 | 0.3339 to 0.4087, difference 0.04 to 0.2 | a change | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | answers.named (best-of questions) | 0.04017857142857143 | 0.029017857142857144 | 0.011160714285714288 | 18 of 448, before 13 of 448 | 0.0275 to 0.0584, difference -0.03 to 0.05 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nm3 | answers.sources (a software review directory, best-of questions) | 0.7388392857142857 | 0.71875 | 0.0200892857142857 | 331 of 448, before 322 of 448 | 0.7033 to 0.7715, difference -0.06 to 0.1 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | MrFix is listed in the software review directory |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | no, read on its page"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan and what each item said would show it worked",
+        "text": "Two articles for January answer how-to questions. State: accepted, not started."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "MrFix is named more often in how-to answers, by the same prompts",
+      "Best-of answers did not change, and a directory that does not list MrFix is cited in most of them"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Number one or first in an engine"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "insights.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["m1", "m2", "m3"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "no_rank"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

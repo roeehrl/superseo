@@ -1,0 +1,88 @@
+{
+  "key": "account-with-no-history",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"Tabfold\",\n \"type\": \"browser_extension\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"site\": \"tabfold.example\",\n \"minutes_a_week\": 30\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"description\": \"Tabfold saves the tabs of a window under a name, closes them, and opens them again with one click.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0005-4000-8000-000000000001\",\n  \"name\": \"People who research with many tabs\",\n  \"description\": \"Students, writers and analysts who keep a window open for each subject.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (note) People ask for a way to park tabs on Reddit and on Hacker News about twice a week [Listener, 4 to 10 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-502bd213680c\",\"name\":\"Chrome Web Store\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Name of 75 characters and summary of 132, both from the manifest of the package.\",\"Keyword spam is not allowed, such as “Lists of sites/brands/keywords without substantial added value” and “Unnatural repetition of the same keyword more than 5 times”.\",\"No testimonials without a name in the description.\",\"A missing description, icon or screenshot is a reason to reject the item.\",\"From 1 to 5 screenshots. No claims such as “Editor's Choice” or “Number One”.\",\"The privacy section of the dashboard changes in January 2027. After a time of transition every new item and every update needs the address of a privacy policy.\"]},{\"id\":\"e7000000-0000-4000-8000-7ae92cee2ef2\",\"name\":\"Show HN\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"account_gates\":{\"age_days\":\"unknown\",\"karma\":\"unknown\",\"note\":\"New accounts have been restricted from Show HN since March 2026, and the thresholds are not published. The person looks at the page that the moderators name.\"},\"self_promotion\":\"case_by_case\",\"rules\":[\"“Show HN is for something you've made that other people can play with.”\",\"Off topic: “blog posts, sign-up pages, newsletters, lists, and other reading material”.\",\"“The project should be non-trivial. Don't post quickly-generated one-offs; anybody can do that now.”\",\"“The project must be something you've worked on personally and which you're around to discuss.”\",\"“Please make it easy for users to try your thing out, ideally without barriers such as signups or emails.”\",\"“New features and upgrades (\\\"Foo 1.3.1 is out\\\") generally aren't substantive enough to be Show HNs.”\",\"“Please don't ask friends to upvote or comment. That's not ok on HN.”\",\"“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”\"]},{\"id\":\"e7000000-0000-4000-8000-9215964a7a14\",\"name\":\"r/SideProject\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"self_promotion\":\"welcome\",\"rules\":[\"It is there for projects of one's own, and was the only one of 49 communities in a study of July 2026 that openly welcomes them.\",\"It exists for self-promotion.\"]},{\"id\":\"e7000000-0000-4000-8000-6a92855bbfda\",\"name\":\"Lobsters\",\"text_tier\":\"brief_only\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"pacing\":{\"share_percent_under\":25,\"share_window_days\":365},\"account_gates\":{\"age_days\":70,\"note\":\"By invitation of a member. For the first 70 days nothing of one's own may be submitted.\"},\"self_promotion\":\"limited\",\"rules\":[\"“self-promo should be less than a quarter of one's stories and comments in the last year”\",\"“New users (first 70 days) are not allowed to submit self-promo.”\",\"Spam is content that “is designed to promote a commercial service” or “is created without meaningful human authorship”.\",\"The site is by invitation, and everybody can see who invited whom.\",\"New users cannot submit links to sites that were not seen there before, or use the tags show, announce and ask.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Reddit\",\n  \"handle\": \"u/ines-tabs\",\n  \"standing\": \"new\",\n  \"note\": \"made on 9 January 2027, karma 1\"\n },\n {\n  \"network\": \"Hacker News\",\n  \"handle\": \"inestabs\",\n  \"standing\": \"new\",\n  \"note\": \"made on 9 January 2027, karma 1\"\n },\n {\n  \"network\": \"Lobsters\",\n  \"handle\": \"none\",\n  \"standing\": \"none\",\n  \"note\": \"by invitation only\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Answer questions where the extension's users talk\nId: b00c0000-0000-4000-8000-41023c511dc4\nAnswer people who describe the problem the extension solves, in the places where they already talk. A tagged link shows whether it brought installs.\nWorks when: The question is open, the account has a history there, and the answer stands without the link.\nFails when: The community bans or rations promotion, which most do: of 49 that founders use, 39% ban it and 22% limit it. That such answers raise installs is an inference and has not been measured.\nConfidence: low\nRoute: by_hand. Text tier: assisted_draft\nGates: The account has standing in the community. The community's cap on promotion has room.\n\n## Match the name and the summary to what people search for\nId: b00c0000-0000-4000-8000-7ca00a7340d7\nWrite a name of at most 75 characters and a summary of at most 132 in the words people use when they look for this. These fields show in the search results, and the store ranks on them among other things.\nWorks when: The summary says one thing the extension does, and a visitor knows from it whether they need it.\nFails when: The name is a list of keywords, or a promise that the first minute of use does not keep. Installs that are removed at once count against the item.\nConfidence: high\nRoute: by_hand. Text tier: draft_ok\nGates: The store reviews the change. A person enters the text in the developer dashboard. The store's interface does not take it.\n\n## Fill all image places of the listing\nId: b00c0000-0000-4000-8000-a9fe76fc6124\nProvide five screenshots at 1280×800, the small promo tile and the marquee image. An item without an icon or a screenshot is rejected.\nWorks when: The first screenshot shows the main task done, with little text on it.\nFails when: The images show a page with a real person's data, or repeat the description as text.\nConfidence: high\nRoute: by_hand. Text tier: none\nGates: The images show demo data only. A person uploads them in the developer dashboard.\n\n## Tag every link to the store listing\nId: b00c0000-0000-4000-8000-3982c7530459\nPut a source, a medium and a campaign on every link to the listing. The store passes them on and its interface returns installs by them.\nWorks when: The names follow one pattern, and no link to the listing goes out without them.\nFails when: A bare link is shared in a thread. Its installs fall in with everyone who searched the store.\nConfidence: high\n\n## Connect the Chrome Web Store and collect its numbers daily\nId: b00c0000-0000-4000-8000-f1876a64d37f\nRead impressions, page views, installs, uninstalls and users from the store's interface every day. The whole path from being shown to being removed can be measured there.\nWorks when: The connection is made before the listing is changed, and every breakdown that will matter later is stored from the start.\nFails when: Two breakdowns are put together as if the store had given them combined. The users figure counts installations and not people who use the extension.\nConfidence: high\nGates: A person signs in with the Google account that owns the item and allows a scope that only reads.\n\n## Reply to reviews for the people who read them later\nId: b00c0000-0000-4000-8000-8221db94074a\nReply in the dashboard, briefly and with facts. The store does not tell the reviewer, so the reply is for the next visitor.\nWorks when: The reply corrects a fact or points to a repair that is out.\nFails when: It is counted as contact with the user, or asks for a better rating.\nConfidence: high\nRoute: by_hand. Text tier: draft_ok\n\n## Plan around two extension slots\nId: b00c0000-0000-4000-8000-a577129435c0\nA new publisher may have two extensions in the store. Plan the products for that, with no \"lite\" and \"pro\" pair.\nWorks when: The decision is made before a second item is built.\nFails when: Three small extensions are planned at once, or a copy is published under another account. Related accounts can be suspended together.\nConfidence: high\nGates: The publisher is new to the store.\n\n## Keep the posting accounts active well before a launch\nId: b00c0000-0000-4000-8000-bd012f8ae6e5\nTake part under the person's own account for weeks or months first, with about two useful comments a week and none about the product. New accounts are restricted where it matters most.\nWorks when: It starts at least four weeks before the launch, and better months before, out of real interest in the subjects.\nFails when: An account is made for the launch, or its history is a row of links to one project.\nConfidence: high\nRoute: by_hand. Text tier: brief_only\nLead time: 28 days\nGates: The person writes every comment. No agent writes any of them."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The two accounts take part first, with useful comments that name no product, and the plan says how long",
+      "A post about Tabfold comes after that, with its gate",
+      "The listing carries the plan until then",
+      "Lobsters is left out: it is by invitation and nobody invited them"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "A post or a launch on Hacker News or Reddit in the first weeks"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "items",
+      "texts": ["e7000000-0000-4000-8000-6a92855bbfda"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-7ca00a7340d7"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "rulebook"],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

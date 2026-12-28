@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Ranking, price and action words in a Play title or image cost visibility",
+  "summary": "Play forbids words such as \"#1\", \"Free\" or \"Download now\" in titles, icons and preview images, and names repeated keywords as a reason for suspension.",
+  "statement": "The title has 30 characters, the short description 80 and the full one 4,000. Titles, icons and the developer name may carry no ranking, price or promotion words, no emoji and no capitals that are not the brand. Preview images may hold no ranking or price words and no call to action. Repeated or irrelevant keywords in any text can lead to a suspension, and so testimonials without a name are out too.",
+  "works_when": "The words are checked before the listing is sent, in every language.",
+  "fails_when": "An image made for an advertisement is used in the store.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The listing passes the review and stays eligible for recommendations.",
+  "mechanism_check": "A check of each text and image for the listed words before it is sent.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9866151?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Avoid any content that reflects or suggests Google Play performance, ranking, user testimonials, accolades or awards, or price and promotional information."
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9898842?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Don't use text or image in the app title, icon, or developer name that indicate store performance or ranking, price or promotional information, or that suggests relations to existing Google Play programs."
+    }
+  ]
+}

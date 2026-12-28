@@ -1,0 +1,63 @@
+{
+  "key": "plugin-product-page",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Warmroom\",\n \"type\": null,\n \"site\": \"warmroom.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0006-4000-8000-000000000001\",\n  \"address\": \"https://warmroom.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://warmroom.example/ (source 50c00000-0006-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Warmroom. Tape saturation with three speeds.\nVST3 for Windows. VST3 and AU for macOS. $39, once.\nWarmroom Lite is free, with one speed.\nNo latency for the host to compensate.\nmacOS builds are notarized, Windows builds are signed.\nOak and Valve"
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "desktop_plugin",
+    "holds": [
+      "Each claim has its source and the place there",
+      "The two price levels",
+      "Whether an AAX build exists is not claimed"
+    ],
+    "never": ["An AAX build"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "desktop_plugin"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["39"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["Lite", "VST3"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0006-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

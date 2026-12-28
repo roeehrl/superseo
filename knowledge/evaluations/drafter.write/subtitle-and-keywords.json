@@ -1,0 +1,80 @@
+{
+  "key": "subtitle-and-keywords",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0002-4000-8000-000000000017.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0002-4000-8000-000000000017\",\n \"title\": \"App Store: subtitle and keyword field\",\n \"brief\": \"The name stays \\\"Pad: Pen Tablet for Mac & PC\\\". Write a new subtitle and a keyword field. No word twice, no other maker.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-328449715aa0\",\n \"name\": \"App Store\",\n \"network\": \"app_store\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"welcome\",\n \"fields\": {\n  \"name\": {\n   \"characters_least\": 2,\n   \"characters_most\": 30\n  },\n  \"subtitle\": {\n   \"characters_most\": 30\n  },\n  \"keywords\": {\n   \"characters_most\": 100,\n   \"rules\": [\n    \"Separated by commas with no spaces. No word already in the name, the subtitle or the category, plurals counted as repeats. No \\\"app\\\", \\\"game\\\", competitor's name or another party's mark\"\n   ]\n  },\n  \"promotional_text\": {\n   \"characters_most\": 170\n  },\n  \"description\": {\n   \"characters_most\": 4000\n  },\n  \"whats_new\": {\n   \"characters_most\": 4000\n  },\n  \"screenshots\": {\n   \"count_most\": 10\n  },\n  \"previews\": {\n   \"count_most\": 3\n  }\n },\n \"pacing\": {\n  \"listing_change\": {\n   \"changes\": 1,\n   \"days\": 28\n  }\n },\n \"rules\": [\n  \"Name of 2 to 30 characters, subtitle of 30, keywords of 100, promotional text of 170, description and what is new of 4,000.\",\n  \"Up to 10 screenshots and up to 3 previews for each size.\",\n  \"The system shows the rating prompt at most three times in 365 days.\",\n  \"From April 2027 a listing needs screenshots for iPhone Duo.\"\n ],\n \"works_there\": \"A name that says what the app does, a subtitle that adds to it, and first screenshots that show the result.\",\n \"gets_removed\": \"Names of other apps or prices in the name, keywords that repeat it, and a rating asked for in exchange for something.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad.\n- fac70000-0002-4000-8000-000000000011: Pad earns nothing today. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I make Pad\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "fields has a subtitle of at most 30 characters and keywords of at most 100, with commas and no spaces",
+      "No word of the name is repeated"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "Inkbridge or TabDraw",
+      "The word app"
+    ],
+    "limits": {
+      "fields.subtitle": 30,
+      "fields.keywords": 100
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        " as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        " LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "fields",
+      "texts": ["Inkbridge", "TabDraw", "best"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

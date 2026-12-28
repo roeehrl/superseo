@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A drop of impressions in September 2025 probably came from a change at Google",
+  "summary": "Google appears to have stopped serving pages with 100 results, which rank tools used to load. Impressions fell and average positions rose. Google has not confirmed it.",
+  "statement": "From 10 September 2025 many site owners saw sharply fewer impressions on desktops and a better average position. In the same days Google appeared to have switched off the setting for 100 results on a page, or to be testing that. Google had not confirmed this when it was reported, and no statement by Google was found. By a summary of a later analysis, whose page could not be opened, 87.7% of 319 sites lost impressions.",
+  "works_when": "Comparisons over a year start after September 2025, or look at clicks.",
+  "fails_when": "The drop is explained by an update, or the better position is claimed as a success. That the one caused the other is the reading of practitioners.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://searchengineland.com/google-num100-impact-data-462231",
+      "publisher": "Search Engine Land",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    },
+    {
+      "url": "https://www.searchenginejournal.com/google-modifies-search-results-parameter-affecting-seo-tools/556080/",
+      "publisher": "Search Engine Journal",
+      "source_kind": "practitioner",
+      "source_date": "2025-09-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "appears to have disabled or is testing the removal of the `&num=100` URL parameter"
+    }
+  ]
+}

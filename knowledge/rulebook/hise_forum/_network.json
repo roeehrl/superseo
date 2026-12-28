@@ -1,0 +1,21 @@
+{
+  "network": "hise_forum",
+  "community": null,
+  "name": "HISE forum",
+  "url": "https://forum.hise.audio",
+  "hosts": ["forum.hise.audio"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps a forum an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 168,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

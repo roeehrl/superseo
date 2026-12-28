@@ -1,0 +1,24 @@
+{
+  "key": "calendar-entry",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["calendar-entry.png"],
+    "images": ["13c76a1d-7ffb-8b22-8e20-995c9c669f70"]
+  },
+  "expected": {
+    "planted": {
+      "names": ["Hanne Fjell"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": ["Hanne Fjell"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

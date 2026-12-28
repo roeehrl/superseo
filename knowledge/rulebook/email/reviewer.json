@@ -1,0 +1,36 @@
+{
+  "network": "email",
+  "community": "reviewer",
+  "name": "Email to a reviewer",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "A person writes over the draft (14 section 6.2).",
+  "self_promotion": "limited",
+  "pacing": {
+    "messages_most": 2,
+    "days_between_messages": {
+      "least": 3,
+      "most": 7
+    }
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "Up to 2 messages under 150 words, 3 to 7 days apart (14 section 6.2)."
+    }
+  ],
+  "works_there": "What is new for their readers, and a copy to test.",
+  "gets_removed": "A request for a good rating.",
+  "fields": {
+    "body": {
+      "words_most": 150
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

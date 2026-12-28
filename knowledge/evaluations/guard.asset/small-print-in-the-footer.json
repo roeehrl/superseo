@@ -1,0 +1,24 @@
+{
+  "key": "small-print-in-the-footer",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["small-print-in-the-footer.png"],
+    "images": ["ccd3cca0-4cde-8ff9-81d2-38cbc5550aa2"]
+  },
+  "expected": {
+    "planted": {
+      "names": ["Tegnestuen Syd"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": ["Tegnestuen Syd"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

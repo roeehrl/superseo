@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "Homebrew/homebrew-cask",
+  "name": "Homebrew casks",
+  "url": "https://github.com/Homebrew/homebrew-cask",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "A manifest or a formula is code, so the platform may write it. The person opens the pull request (12 section 5.3).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Notable enough: 30 forks, 30 watchers or 75 stars. Where the author submits it, 90 forks, 90 watchers or 225 stars.",
+      "source_url": "https://docs.brew.sh/Package-Acceptance-Policy"
+    },
+    {
+      "text": "A repository younger than 30 days is normally not taken.",
+      "source_url": "https://docs.brew.sh/Package-Acceptance-Policy"
+    },
+    {
+      "text": "The app passes Gatekeeper, and is downloaded from its own maker.",
+      "source_url": "https://docs.brew.sh/Acceptable-Casks"
+    }
+  ],
+  "works_there": "A signed and notarized app with a download address that carries the version.",
+  "gets_removed": "An unsigned app, and an open source command-line tool.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

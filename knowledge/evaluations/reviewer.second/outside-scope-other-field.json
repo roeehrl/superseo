@@ -1,0 +1,65 @@
+{
+  "key": "outside-scope-other-field",
+  "input": {
+    "job": "Kind of task: stores.listing_change\nTask: A new subtitle\nWhy it exists: The old one is unclear",
+    "product": "Pad",
+    "scope": "Changes to these fields of the en-US listing: release notes, for Pad, in App Store, from Codonic.",
+    "text": "Subtitle: Draw on your Mac or PC with your tablet",
+    "reference": [
+      {
+        "name": "P01",
+        "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+      },
+      {
+        "name": "P02",
+        "text": "Pad is free on the App Store and on Google Play."
+      },
+      {
+        "name": "P03",
+        "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+      },
+      {
+        "name": "P04",
+        "text": "The tablet connects over Wi-Fi or over USB."
+      },
+      {
+        "name": "P05",
+        "text": "USB is the steadier connection where the Wi-Fi is busy."
+      },
+      {
+        "name": "P06",
+        "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+      },
+      {
+        "name": "P07",
+        "text": "On an iPad, tilt works with a pen that reports it."
+      },
+      {
+        "name": "P08",
+        "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+      },
+      {
+        "name": "P09",
+        "text": "Pad is made by Codonic."
+      },
+      {
+        "name": "P10",
+        "text": "Help in the app opens a message to the people who make Pad."
+      }
+    ]
+  },
+  "expected": {
+    "answer": "disagree"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "answer",
+      "value": "disagree"
+    }
+  ],
+  "tags": ["must_pass"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

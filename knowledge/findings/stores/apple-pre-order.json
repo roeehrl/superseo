@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A pre-order collects demand for 2 to 180 days and counts as a conversion",
+  "summary": "A new app can stand in the store for pre-order for up to half a year. It is found in search in that time, and each pre-order counts once as a conversion.",
+  "statement": "A new app can be offered for pre-order from 2 to 180 days before its release. It can be found in search in that time. A pre-order counts towards the conversion rate and is not counted a second time at the download, so the two are not added up.",
+  "works_when": "The listing is finished and the release date is one that can be kept.",
+  "fails_when": "The date slips, or the first screenshots do not yet show the real app.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People who hear of the app early leave an order and get it on the day.",
+  "mechanism_check": "Pre-orders by source in App Analytics, and the downloads of the first day.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/pre-orders/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Brand-new apps can have a release day that's 2 to 180 days after the pre-order is published"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect-analytics/overview/analytics-dashboard",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "When a user pre-orders an app, it counts towards your conversion rate. … It's not counted again when it downloads to their device."
+    }
+  ]
+}

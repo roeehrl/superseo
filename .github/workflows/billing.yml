@@ -1,0 +1,119 @@
+# What SuperSEO sells: sends billing/catalogue.yaml to NimerPay, first to the sandbox and then to live (D47). The keys are in the
+# environments `billing-sandbox` and `billing-live`, and the owner approves every run of the second. Live is left out until the
+# variable NIMERPAY_LIVE is `on`. infra/FIRST-SETUP.md, part "The paid plans", says what has to be there first.
+name: Billing
+
+on:
+  pull_request:
+    paths: ['billing/**']
+  push:
+    branches: [main]
+    paths: ['billing/**']
+  workflow_dispatch:
+    inputs:
+      what:
+        description: Send the catalogue, or let NimerPay try the platform and give the proof for going live
+        type: choice
+        options: [catalogue, proof]
+        default: catalogue
+      sellers:
+        description: 'Of the proof: sellers with a comma between them. Empty: all'
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  check:
+    name: What the change would do
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    environment: billing-sandbox
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - run: pnpm exec npay catalogue validate
+      - name: The names of the plans are those of the file
+        run: pnpm exec npay catalogue names --out packages/testing/src/plans.generated.ts --check
+      # Red as well where the file is based on an older version: the push after the merge would be refused.
+      - name: What the sandbox would change
+        env:
+          NIMERPAY_SANDBOX_KEY: ${{ secrets.NIMERPAY_SANDBOX_KEY }}
+        run: node scripts/ci/billing/catalogue.ts plan sandbox
+
+  sandbox:
+    name: Sandbox
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.what == 'catalogue')
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    environment: billing-sandbox
+    permissions:
+      contents: read
+    concurrency:
+      group: billing-sandbox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      # What would switch the webhook address off is refused, and it is not confirmed here.
+      - env:
+          NIMERPAY_SANDBOX_KEY: ${{ secrets.NIMERPAY_SANDBOX_KEY }}
+        run: pnpm exec npay catalogue push --env sandbox --ref "superseo@$GITHUB_SHA"
+
+  live:
+    name: Live
+    needs: sandbox
+    if: vars.NIMERPAY_LIVE == 'on'
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    environment: billing-live
+    permissions:
+      contents: read
+    concurrency:
+      group: billing-live
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      # The same file as in the sandbox: a price is no release, so no deploy sends it.
+      - env:
+          NIMERPAY_LIVE_KEY: ${{ secrets.NIMERPAY_LIVE_KEY }}
+        run: |
+          pnpm exec npay catalogue push --env live --ref "superseo@$GITHUB_SHA"
+          pnpm exec npay catalogue status --env live --check
+
+  proof:
+    name: Proof for going live
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.what == 'proof'
+    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    environment: billing-sandbox
+    permissions:
+      contents: read
+    # NimerPay takes one run of a product at a time.
+    concurrency:
+      group: billing-proof
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
+      - env:
+          NIMERPAY_SANDBOX_KEY: ${{ secrets.NIMERPAY_SANDBOX_KEY }}
+          SELLERS: ${{ inputs.sellers }}
+        run: node scripts/ci/billing/test-run.ts "$SELLERS"

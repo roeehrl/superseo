@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Promoted in-app purchases can show in Apple's search",
+  "summary": "Up to 20 purchases can be promoted at a time. They stand on the product page, can show in search results and may be featured.",
+  "statement": "Apple lets an app promote up to 20 in-app purchases at a time. They stand on the product page, can appear in search results and may be featured. Offer codes work beside them for subscriptions and, since 29 October 2025, for other purchases, and redeeming one installs the app where it is missing.",
+  "works_when": "The app sells something inside that makes sense by its name alone.",
+  "fails_when": "The purchase is named so that nobody outside the app understands it.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios", "freemium"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A person who searches for the function sees the purchase and the app behind it.",
+  "mechanism_check": "Product page views and downloads whose page type is an in-app purchase, over 28 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/subscriptions/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Promoted Apple In-App Purchases appear on your product page, can display in search results, and may be featured on the Today, Games, or Apps tabs. Choose to promote up to 20 Apple In-App Purchases at a time"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/release-notes/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "October 29, 2025 App Store Connect update You can now create offer codes for consumable and non-consumable in-app purchases, and non-renewing subscriptions."
+    },
+    {
+      "url": "https://developer.apple.com/videos/play/wwdc2025/328/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the person doesn't already have your app installed, it'll be installed automatically"
+    }
+  ]
+}

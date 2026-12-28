@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "IT service providers take products that they can run for many clients at once",
+  "summary": "They want one console for all clients, links to their own tools, wholesale prices and quick help. One such partner serves dozens to hundreds of firms.",
+  "statement": "A practitioner of the trade calls service providers often the most efficient way to small firms, because each looks after dozens to hundreds of them. They expect one console for all clients, an interface for their own systems and a margin. A trade blog adds that quick support and a say in the plans count more than marketing money, and that a weak link to their ticket system sinks a programme. A box that needs a visit at each site fits a local IT consultant better.",
+  "works_when": "The product can be set up and watched from afar for many clients.",
+  "fails_when": "A partner programme is announced before one partner has used the product.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A partner brings several customers without a sale to each.",
+  "mechanism_check": "Clients per active partner after six months.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.mspcentric.io/blog/post/how-to-structure-a-channel-partner-program-that-msps-actually-want-to-join",
+      "publisher": "MSPCentric",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-02",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A partner program built on top of a weak or unreliable PSA integration is not competitive regardless of its incentive structure."
+    },
+    {
+      "url": "https://zeltser.com/smb-security-product-strategy",
+      "publisher": "zeltser.com",
+      "source_kind": "practitioner",
+      "source_date": "2026-03-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The MSP channel is often your most efficient path to market."
+    }
+  ]
+}

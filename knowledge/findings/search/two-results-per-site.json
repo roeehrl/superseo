@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google usually shows no more than two results from one site",
+  "summary": "For most searches a site gets two places among the top results at most, and subdomains usually count as the same site.",
+  "statement": "A system for diversity keeps Google from showing more than two web pages of the same site among the top results in most cases. Subdomains are generally treated as part of the root domain. Writing a third and a fourth page for the same search therefore gains little.",
+  "works_when": "The two best pages for a need are chosen and the others are merged into them.",
+  "fails_when": "Five pages of one site are planned for one search. Google can still show more where it finds them especially relevant.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "We generally won't show more than two web page listings from the same site in our top results"
+    }
+  ]
+}

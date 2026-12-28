@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "About two of three US searches on Google end without a click",
+  "summary": "A panel found that 68% of US searches ended without a click in early 2026. Being seen and being visited are two goals and are planned apart.",
+  "statement": "From January to April 2026, 68.01% of the searches on Google in the United States ended without a click, up from 60.45% in 2024. Searches in the mobile app are not in the panel, so the true share is probably higher. Only 0.34% of searches reached AI Mode in that time.",
+  "works_when": "A page is made for one of the two: to be clicked, because the visitor has to do something there, or to be seen beside an answer.",
+  "fails_when": "All search work is judged by visits alone, or the two years are compared exactly. The author himself calls that comparison one of apples and oranges, because the panels differ.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://sparktoro.com/blog/in-2026-less-than-one-third-of-google-searches-still-send-a-click/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2026-06-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "apples and oranges"
+    }
+  ]
+}

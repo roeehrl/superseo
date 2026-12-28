@@ -1,0 +1,48 @@
+{
+  "name": "@superseo/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts/*": "./fonts/*",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "biome check .",
+    "gallery": "node gallery/serve.ts",
+    "gallery:check": "node gallery/check.ts"
+  },
+  "dependencies": {
+    "@superseo/i18n": "workspace:*",
+    "expo-font": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-web": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
+    "happy-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "imports": {
+    "#platform/*": {
+      "react-native": "./src/platform/native/*",
+      "default": "./src/platform/web/*"
+    }
+  }
+}

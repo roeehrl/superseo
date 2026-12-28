@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Small video creators answer a pitch far more often than large ones, by figures from games",
+  "summary": "Guides for makers of games put creators who still read their own mail first. Researched mails are said to get 15 to 25% replies, and mass mails 2 to 5%. Nothing was found for apps.",
+  "statement": "All the figures come from makers of games and stand in for apps. One guide advises channels of 5,000 to 250,000 subscribers, since larger ones mostly run through agencies. Another gives 15 to 25% replies to researched mails and 2 to 5% to generic ones. A search result, but neither page, had 25% replies from active channels under 20,000 subscribers and 0.5% from those above 50,000. The maker of three phone apps had one reply from 20 to 30 creators and celebrities. None of them shows its data.",
+  "works_when": "The creator is small, covered something alike in the last weeks, and gets access to the product with the first mail.",
+  "fails_when": "The largest channels of a field get one text for all.",
+  "surface": "outreach",
+  "product_types": ["store_app", "browser_extension", "desktop_plugin"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The creator reads the mail in person and tries the product.",
+  "mechanism_check": "Replies and videos for each 20 creators written to, by size of channel.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://gamelaunchguide.com/blog/streamer-outreach-indie-games/",
+      "publisher": "Game Launch Guide",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "Response rate: 15-25% (vs. 2-5% for generic blasts)"
+    },
+    {
+      "url": "https://gameoutreach.co/blog/how-to-find-youtubers-to-play-your-indie-game/",
+      "publisher": "GameOutreach",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "Above 250k: Most channels run through agencies or PR managers. The creator never sees your email. … The sweet spot (5k–250k): Big enough to move wishlists, small enough that the creator reads their own inbox."
+    },
+    {
+      "url": "https://small-start.com/en/cases/case-indie-dev-3-apps-200k-month/",
+      "publisher": "Small Start",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "Collaboration requests to celebrities and YouTubers: \"1 reply out of 20 to 30 people contacted\""
+    }
+  ]
+}

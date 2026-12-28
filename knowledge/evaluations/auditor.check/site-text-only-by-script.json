@@ -1,0 +1,51 @@
+{
+  "key": "site-text-only-by-script",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000004 for the surface search.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000004\",\n \"kind\": \"site\",\n \"url\": \"https://quillmark.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- titles: pass. There is one title and one main heading. (https://quillmark.example/)\n- sitemap: pass. The sitemap is valid and not too long. (https://quillmark.example/sitemap.xml)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The text stands in the first HTML\nKey: base.prerendered\nThe title, the text and the links are in the HTML that is sent first, and not only after scripts have run.\n\n## The title says what the page is\nKey: base.title\nEach page has a title of its own that names the product and what it does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://quillmark.example/",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>Quillmark: notes in the margin of a PDF</title>\n</head>\n<body>\n<h1></h1>\n<div id=\"root\"></div>\n<script src=\"/app.js\"></script>\n<noscript>Please switch on scripts.</noscript>\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.prerendered",
+        "words": ["root"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.prerendered\"", "root"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.prerendered\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

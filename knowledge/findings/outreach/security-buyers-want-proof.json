@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "79% of security buyers find it hard to judge a new vendor",
+  "summary": "What wins their trust is proof they can check: published advisories, a trust page, tests by others and a way to report faults.",
+  "statement": "In a survey of 5,000 people who decide on IT and security in 17 countries, 79% find it hard to assess a new vendor and 5% fully trust those they have. 47% say that what vendors tell is not factual or detailed enough. The first thing that builds trust is proof of maturity that can be checked: rewards for found faults, a trust page, advisories with their remedy, tests by third parties and certificates. A security vendor paid for the survey.",
+  "works_when": "The page shows dated documents, and an advisory says how a fault was repaired.",
+  "fails_when": "The site says \"secure by design\" and shows nothing. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The buyer can check a claim without a call.",
+  "mechanism_check": "Each security claim on the site has a document or an address behind it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.sophos.com/en-us/blog/the-cybersecurity-trust-reality-in-2026",
+      "publisher": "Sophos",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "verifiable artifacts indicative of cybersecurity maturity"
+    }
+  ]
+}

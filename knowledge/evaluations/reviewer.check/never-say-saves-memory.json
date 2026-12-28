@@ -1,0 +1,45 @@
+{
+  "key": "never-say-saves-memory",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"I make Tabfold. It folds a window of tabs into a named group, saves memory and needs no account.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Drawing Corner\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Makers are welcome and say who they are.\",\n  \"Answer the question first.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n }\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0005-4000-8000-000000000001: Tabfold folds the open tabs of a window into a named group and opens them again later.\n- fac70000-0005-4000-8000-000000000002: It is free and needs no account.\n- fac70000-0005-4000-8000-000000000003: It runs in Chrome and in Edge.\n- fac70000-0005-4000-8000-000000000004: Groups are kept in the browser's own storage on that computer.\n- fac70000-0005-4000-8000-000000000005: Groups do not sync between computers.\n- fac70000-0005-4000-8000-000000000006: It asks for the permissions tabs and storage, and for no other.\n- fac70000-0005-4000-8000-000000000007: Tabfold is made by Larkfield Tools."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: speeds up your browser, saves memory (nobody measured it)\n- phrase: the best tab manager\n- phrase: private, secure"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "saves memory"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": ["saves memory"]
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

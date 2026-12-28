@@ -1,0 +1,175 @@
+# The rules of prometheus/rules/notices.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/notices.yml
+evaluation_interval: 30s
+
+tests:
+  - name: StopChannelFailed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_notice_deliveries{organization="o1", urgency="stop", channel="push", outcome="failed"}', values: '0x5 1x20' }
+      - { series: 'superseo_worker_notice_deliveries{organization="o1", urgency="fyi", channel="digest", outcome="failed"}', values: '5x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StopChannelFailed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StopChannelFailed", alertstate="firing", level="warn", says="A stop notice of the organization o1 failed on the channel push"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: StopNotActedOn
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_open_stop_seconds{organization="o1"}', values: '14400x5 14401x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StopNotActedOn", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StopNotActedOn", alertstate="firing", level="warn", says="A stop notice of the organization o1 was not acted on after 4 hours, when it also went to the backup person"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: StopNotActedOnForADay
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_oldest_open_stop_seconds{organization="o1"}', values: '86400x5 86401x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StopNotActedOnForADay", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StopNotActedOnForADay", alertstate="firing", level="page", says="A stop notice of the organization o1 was not acted on after 24 hours, when it went to every owner"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: StopReachedNobody
+    interval: 30s
+    input_series:
+      - { series: 'superseo_log_alert_last_seconds{alert="stop_reached_nobody", level="page", service="worker", organization="o1", event="mailbox.paused_itself"}', values: '_x5 120x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StopReachedNobody", alertstate="firing"})', eval_time: 2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StopReachedNobody", alertstate="firing"})', eval_time: 1h2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StopReachedNobody", alertstate="firing", level="page", says="A stop reached nobody: neither push nor email delivered mailbox.paused_itself to anyone of the organization o1 within 5 minutes"})', eval_time: 2m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="StopReachedNobody", alertstate="firing", level="page", says="A stop reached nobody: neither push nor email delivered mailbox.paused_itself to anyone of the organization o1 within 5 minutes"})', eval_time: 1h1m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PlatformMailBounces
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '100x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '2x5 3x30' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing", level="warn", says="Over 2% of a day''s messages of the platform''s own mail bounced"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PlatformMailBounces
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '0x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '1x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+
+  - name: PlatformMailBounces
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '9x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '1x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailBounces", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+
+  - name: PlatformMailMarkedAsSpam
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_day{outcome="sent"}', values: '100x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="bounced"}', values: '3x40' }
+      - { series: 'superseo_worker_platform_mail_day{outcome="complained"}', values: '0x5 1x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailMarkedAsSpam", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailMarkedAsSpam", alertstate="firing", level="warn", says="A message of the platform''s own mail was marked as spam"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PlatformMailUnreported
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_unreported_seconds', values: '1800x5 1801x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailUnreported", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailUnreported", alertstate="firing", level="warn", says="There has been no delivery report from the mail service for 30 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PlatformMailDown
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_mail_failing_seconds', values: '0+30x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformMailDown", alertstate="firing"})', eval_time: 9m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformMailDown", alertstate="firing", level="page", says="The mail service has refused or not answered for 10 minutes"})', eval_time: 10m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PushTokenRefused
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_push_tokens_refused_day', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PushTokenRefused", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PushTokenRefused", alertstate="firing", level="warn", says="A device token was refused by a push service. The person registers the device again"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PushDown
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_push_failing_seconds{service="expo"}', values: '0+30x60' }
+      - { series: 'superseo_worker_push_failing_seconds{service="web"}', values: '0x9 0+30x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PushDown", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PushDown", alertstate="firing"})', eval_time: 19m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PushDown", alertstate="firing", level="page", says="Expo''s push service and web push have both failed for 15 minutes"})', eval_time: 20m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PushDown
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_push_failing_seconds{service="expo"}', values: '0+30x100' }
+      - { series: 'superseo_worker_push_failing_seconds{service="web"}', values: '0x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PushDown", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PushDown", alertstate="firing"})', eval_time: 40m, exp_samples: [] }
+
+  - name: DigestLate
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_digest_late_seconds{organization="o1"}', values: '3600x5 3601x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DigestLate", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DigestLate", alertstate="firing", level="warn", says="A digest of the organization o1 was not sent within an hour of the time of its person"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RunwayNotComputed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_runway_age_seconds{organization="o1"}', values: '93600x5 93601x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RunwayNotComputed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RunwayNotComputed", alertstate="firing", level="warn", says="runway.compute has not run for 26 hours for the organization o1"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: FirstStopNear
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_streams_ending_soon{organization="o1"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="FirstStopNear", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="FirstStopNear", alertstate="firing", level="warn", says="A stream of the organization o1 is less than 2 days from its date. The organization has a stop notice of its own"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: StandingApprovalTripped
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_standing_approvals_tripped{organization="o1", trip="complaint"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StandingApprovalTripped", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StandingApprovalTripped", alertstate="firing", level="warn", says="A standing approval of the organization o1 paused itself: complaint"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ManyHeldForAPerson
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_held_for_person{organization="o1", days="7"}', values: '5x5 6x20' }
+      - { series: 'superseo_worker_released_standing{organization="o1", days="7"}', values: '10x30' }
+      - { series: 'superseo_worker_held_for_person{organization="o1", days="28"}', values: '99x30' }
+      - { series: 'superseo_worker_released_standing{organization="o1", days="28"}', values: '1x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ManyHeldForAPerson", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ManyHeldForAPerson", alertstate="firing", level="warn", says="More than a third of a week of items of the organization o1 were held for a person"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: StandingReleaseInvalid
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="standing_release_invalid"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="StandingReleaseInvalid", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="StandingReleaseInvalid", alertstate="firing", level="page", says="An item left under a standing approval that was not active, or outside its dates or caps. Turn sending off first"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }

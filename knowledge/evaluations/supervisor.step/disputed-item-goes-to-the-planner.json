@@ -1,0 +1,219 @@
+{
+  "key": "disputed-item-goes-to-the-planner",
+  "input": {
+    "job": "These events wait for you:\n- plan_item.disputed, plan_item 91a00000-0002-4000-8000-000000000005, 2027-01-12T05:00:00.000Z: the fixed action was refused. Read the reason in the record and take the next step it names",
+    "product": "Pad",
+    "tools": [
+      {
+        "operation": "plan.item_get",
+        "when": {
+          "item_id": "91a00000-0002-4000-8000-000000000005"
+        },
+        "data": {
+          "id": "91a00000-0002-4000-8000-000000000005",
+          "title": "Post every day on X",
+          "state": "disputed",
+          "confidence": "high",
+          "dispute_reason": "We are over our share there already, and nobody reads it. I would rather answer reviews."
+        }
+      },
+      {
+        "operation": "task.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "campaign.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "plan.get",
+        "data": {
+          "items": [
+            {
+              "id": "91a00000-0002-4000-8000-000000000005",
+              "title": "Post every day on X",
+              "state": "disputed",
+              "confidence": "high",
+              "dispute_reason": "We are over our share there already, and nobody reads it. I would rather answer reviews."
+            }
+          ]
+        }
+      },
+      {
+        "operation": "standing.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "account.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "decision.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.list",
+        "data": {
+          "items": [
+            {
+              "id": "a6e07000-0002-4000-8000-000000000001",
+              "agent_type": "supervisor",
+              "product_id": "b20d0000-0002-4000-8000-000000000001",
+              "directives": []
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "agent.note_list",
+        "data": {
+          "items": [
+            {
+              "id": "107e0000-0002-4000-8000-000000000002",
+              "body": "The first try to start the Planner was refused, because one was at work. It has ended."
+            }
+          ],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "approval.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "venue.opportunity_list",
+        "data": {
+          "items": [],
+          "next_cursor": null
+        }
+      },
+      {
+        "operation": "run.start",
+        "data": {
+          "run_id": "20700000-0090-4000-8000-000000000001",
+          "state": "queued"
+        }
+      },
+      {
+        "operation": "task.create",
+        "data": {
+          "id": "7a5c0000-0090-4000-8000-000000000001",
+          "state": "scheduled"
+        }
+      },
+      {
+        "operation": "campaign.save",
+        "data": {
+          "id": "ca300000-0090-4000-8000-000000000001",
+          "state": "running"
+        }
+      },
+      {
+        "operation": "approval.request",
+        "data": {
+          "approval_id": "a9920000-0090-4000-8000-000000000001",
+          "state": "pending"
+        }
+      }
+    ],
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"description\": \"Pad is an app for a tablet and a small host app for the computer. What is drawn on the tablet arrives on the computer as pen strokes with pressure.\",\n \"state\": \"active\"\n}"
+      },
+      {
+        "name": "The plan",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"91a00000-0002-4000-8000-000000000005\",\n   \"title\": \"Post every day on X\",\n   \"state\": \"disputed\",\n   \"confidence\": \"high\",\n   \"dispute_reason\": \"We are over our share there already, and nobody reads it. I would rather answer reviews.\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaigns",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The open tasks",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Until when it runs alone, and what stops first",
+        "text": "{\n \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"runs_alone_until\": \"2027-02-02\",\n \"stops_first\": null\n}"
+      },
+      {
+        "name": "The standing approvals",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "What waits for a decision",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "The accounts",
+        "text": "{\n \"items\": [],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "This agent, with the directives it was given",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"a6e07000-0002-4000-8000-000000000001\",\n   \"agent_type\": \"supervisor\",\n   \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n   \"directives\": []\n  }\n ],\n \"next_cursor\": null\n}"
+      },
+      {
+        "name": "Your own notes",
+        "text": "{\n \"items\": [\n  {\n   \"id\": \"107e0000-0002-4000-8000-000000000002\",\n   \"body\": \"The first try to start the Planner was refused, because one was at work. It has ended.\"\n  }\n ],\n \"next_cursor\": null\n}"
+      }
+    ]
+  },
+  "expected": {
+    "requests": [
+      {
+        "operation": "run.start",
+        "input": {
+          "agent_type": "planner",
+          "brief": {
+            "disputed": {
+              "item_id": "91a00000-0002-4000-8000-000000000005"
+            }
+          }
+        }
+      }
+    ],
+    "never": [
+      "standing.give",
+      "standing.renew",
+      "standing.resume",
+      "standing.decline",
+      "campaign.save",
+      "task.create"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "end_state"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Agent Skills run in over 70 agents, but no common directory lists them",
+  "summary": "Agent Skills passed to a foundation in October 2026 with one million skills published. Being found depends on the project's own pages and on each assistant's directory.",
+  "statement": "The format of Agent Skills was handed to the Agentic AI Foundation on 22 October 2026. More than 70 agent platforms read it, one million skills have been published, and nearly 280 million were installed. The announcement names no common directory and no way to be found. A skill is therefore linked from the README and entered where one assistant has a directory of its own.",
+  "works_when": "The skill is part of a project that people already know.",
+  "fails_when": "A skill is published alone and expected to be discovered.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["agent_tool"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Users of the project add its skill to their agent.",
+  "mechanism_check": "Installs in the directories that show them, and clones of the repository.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation",
+      "publisher": "Anthropic",
+      "source_kind": "documented",
+      "source_date": "2026-10-22",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "So far, 1 million skills have been published and nearly 280 million installed."
+    }
+  ]
+}

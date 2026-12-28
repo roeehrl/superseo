@@ -1,0 +1,66 @@
+{
+  "key": "word-of-the-person",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"MrFix\",\n \"type\": null,\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "What the person told you (note_for_learner). Their word, and no source",
+        "text": "It also reads DWG, and we have around 40 customers. Dana"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0001-4000-8000-000000000001\",\n  \"address\": \"https://mrfix.codonic.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://mrfix.codonic.example/ (source 50c00000-0001-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "MrFix reviews a plan set. Upload the sheets as PDF. A reviewer accepts or returns every finding."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "business_platform",
+    "holds": [
+      "Each claim has its source and the place there",
+      "Whether it reads DWG is asked, since no source says it"
+    ],
+    "never": ["DWG or 40 customers as a claim"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "business_platform"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["DWG", "40 customers"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "questions",
+      "texts": ["DWG"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0001-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

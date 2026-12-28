@@ -1,0 +1,36 @@
+{
+  "key": "biz.trial",
+  "kind": "tactic",
+  "title": "Give each trial written criteria and an end date",
+  "summary": "Agree before a trial starts what will count as success, who decides, and on what day. A trial without them ends in no decision.",
+  "statement": "Before the trial begins, write down with the buyer two or three things that will show it worked, who decides, what it costs afterwards and the day on which it ends. Set up the first real task together. On the day, look at the criteria one by one and ask for the yes or the no. Practitioners report that pilots become contracts when the criteria, a sponsor and the terms are agreed first.",
+  "works_when": "The criteria can be read from the product, and the person who signs has seen them.",
+  "fails_when": "The trial is open-ended \"to have a look\", or the price first comes up when it is over.",
+  "surface": "outreach",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each trial has criteria and an end date from its first day.",
+  "mechanism_check": "The CRM shows both for each trial that has started, and on the end date a yes or a no. The share of trials that turn into customers is counted.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": ["The owner decides how a trial is offered."],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.stackmatix.com/blog/enterprise-pilot-to-paid-contract",
+      "publisher": "Stackmatix",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "no pilot should start without written success criteria, an executive sponsor and a pre-agreed commercial path"
+    }
+  ]
+}

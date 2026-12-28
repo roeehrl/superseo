@@ -1,0 +1,155 @@
+# The way out of an alert (25 section 9). The rules are Prometheus's own, in prometheus/rules, where the rule tester
+# tries them. What fires there is a line of the series ALERTS with its level and its sentence, and the two rules here
+# read that series: one hands on the pages, one the summary of the day.
+#
+#   page   a push to the owner's phone at once, and an email
+#   warn   in the summary of the day, at 06:00 UTC, by email
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: pages
+    folder: SuperSEO
+    interval: 30s
+    rules:
+      - uid: superseo-page
+        title: Page
+        condition: over
+        data:
+          - refId: firing
+            datasourceUid: metrics
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: firing
+              instant: true
+              range: false
+              expr: >-
+                max without (alertname, alertstate, instance, level)
+                (label_replace(ALERTS{alertstate="firing", level="page"}, "alert", "$1", "alertname", "(.+)"))
+          - refId: over
+            datasourceUid: __expr__
+            relativeTimeRange: { from: 300, to: 0 }
+            model: { refId: over, type: threshold, expression: firing, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        # Nothing that fires is an empty answer. A store that gives none is a page of its own.
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations: {}
+        labels: { level: page }
+
+  - orgId: 1
+    name: summary
+    folder: SuperSEO
+    interval: 5m
+    rules:
+      - uid: superseo-summary
+        title: Summary
+        condition: over
+        data:
+          # How many minutes each alert of the last day held, pages too. The last line is always there: a day without the
+          # summary means that the watching itself is broken.
+          - refId: minutes
+            datasourceUid: metrics
+            relativeTimeRange: { from: 86400, to: 0 }
+            model:
+              refId: minutes
+              instant: true
+              range: false
+              expr: >-
+                max without (alertname, alertstate, instance)
+                (label_replace(count_over_time(ALERTS{alertstate="firing", level=~"page|warn"}[1d]) / 2, "alert", "$1", "alertname", "(.+)"))
+                or label_replace(vector(1440), "alert", "Watching", "", "")
+          - refId: over
+            datasourceUid: __expr__
+            relativeTimeRange: { from: 86400, to: 0 }
+            model: { refId: over, type: threshold, expression: minutes, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations: {}
+        labels: { goes: summary }
+
+contactPoints:
+  - orgId: 1
+    name: page
+    receivers:
+      # Priority 2 rings through the silence of the phone, every minute until the owner says that it was seen.
+      - uid: superseo-push
+        type: pushover
+        settings:
+          userKey: $__file{/run/secrets/pushover_user}
+          apiToken: $__file{/run/secrets/pushover_token}
+          priority: '2'
+          okPriority: '0'
+          retry: '60'
+          expire: '3000'
+          title: '{{ template "superseo.title" . }}'
+          message: '{{ template "superseo.push" . }}'
+      - uid: superseo-page-mail
+        type: email
+        settings:
+          addresses: $PAGER_MAIL_TO
+          singleEmail: true
+          subject: '{{ template "superseo.title" . }}'
+          message: '{{ template "superseo.page" . }}'
+  - orgId: 1
+    name: summary
+    receivers:
+      - uid: superseo-summary-mail
+        type: email
+        disableResolveMessage: true
+        settings:
+          addresses: $PAGER_MAIL_TO
+          singleEmail: true
+          subject: '{{ template "superseo.summary_title" . }}'
+          message: '{{ template "superseo.summary" . }}'
+
+templates:
+  - orgId: 1
+    name: superseo
+    template: |
+      {{ define "superseo.said" }}{{ if .Labels.says }}{{ .Labels.says }}{{ else }}The metrics store does not answer the rule "{{ .Labels.rulename }}", so nothing is watched{{ end }}{{ end }}
+
+      {{ define "superseo.title" }}{{ if eq .Status "firing" }}SuperSEO: {{ with (index .Alerts.Firing 0) }}{{ if .Labels.alert }}{{ .Labels.alert }}{{ else }}the watching itself{{ end }}{{ end }}{{ else }}SuperSEO: ended, {{ with (index .Alerts.Resolved 0) }}{{ if .Labels.alert }}{{ .Labels.alert }}{{ else }}the watching itself{{ end }}{{ end }}{{ end }}{{ end }}
+
+      {{ define "superseo.push" }}{{ range .Alerts.Firing }}{{ template "superseo.said" . }}.
+      {{ end }}{{ range .Alerts.Resolved }}Ended: {{ template "superseo.said" . }}.
+      {{ end }}{{ end }}
+
+      {{ define "superseo.page" }}{{ range .Alerts.Firing }}{{ template "superseo.said" . }}.
+      Since {{ .StartsAt.UTC.Format "2 January 15:04 UTC" }}.{{ if .Labels.runbook_file }} The runbook: infra/runbooks/{{ .Labels.runbook_file }}{{ if .Labels.runbook }} ({{ .Labels.runbook }}){{ end }}.{{ else if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}".{{ end }}
+
+      {{ end }}{{ range .Alerts.Resolved }}Ended: {{ template "superseo.said" . }}.
+
+      {{ end }}{{ end }}
+
+      {{ define "superseo.summary_title" }}SuperSEO: the last day, {{ if eq (len .Alerts.Firing) 1 }}nothing to report{{ else }}what was not right{{ end }}{{ end }}
+
+      {{ define "superseo.summary" }}{{ if eq (len .Alerts.Firing) 1 }}No alert in the last 24 hours. The watching works.
+      {{ else }}{{ range .Alerts.Firing }}{{ if ne .Labels.alert "Watching" }}{{ if eq .Labels.level "page" }}PAGED. {{ end }}{{ template "superseo.said" . }}. It held for {{ printf "%.0f" .Values.minutes }} minutes.{{ if .Labels.runbook_file }} The runbook: infra/runbooks/{{ .Labels.runbook_file }}.{{ else if .Labels.runbook }} The runbook: "{{ .Labels.runbook }}".{{ end }}
+      {{ end }}{{ end }}{{ end }}
+      The dashboards: {{ .ExternalURL }}{{ end }}
+
+muteTimes:
+  - orgId: 1
+    name: morning
+    time_intervals:
+      - times: [{ start_time: '06:00', end_time: '06:10' }]
+        location: UTC
+
+policies:
+  # Whatever has no other way is a page: an error of Grafana's own rules is one, since then nothing is watched.
+  - orgId: 1
+    receiver: page
+    group_by: [alert]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h
+    routes:
+      - receiver: summary
+        matchers: ['goes = summary', 'alertname != DatasourceError']
+        group_by: [goes]
+        group_wait: 0s
+        group_interval: 10m
+        repeat_interval: 12h
+        active_time_intervals: [morning]

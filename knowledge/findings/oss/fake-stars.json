@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Bought and rewarded stars are forbidden, are found, and hurt after two months",
+  "summary": "GitHub bans stars for gifts, credits or give-aways as well as bought ones. A study found that fake stars help for under two months and are a burden after that.",
+  "statement": "GitHub's rules forbid automated starring and activity that is rewarded with credits, gifts or give-aways, and it may suspend accounts for it. A study found six million suspected fake stars between July 2019 and December 2024, with a steep rise in 2024. Marked repositories and accounts were deleted far more often than others. The effect of such stars lasted under two months.",
+  "works_when": "Nobody is asked for a star in return for anything.",
+  "fails_when": "A give-away among everyone who starred the project counts as rewarded too.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The project keeps its account and its good name.",
+  "mechanism_check": "No task and no text of a campaign offers anything for a star.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2412.13459",
+      "publisher": "ICSE 2026",
+      "source_kind": "measured",
+      "source_date": "2025-09-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "fake stars only have a promotion effect in the short term (i.e., less than two months) and become a liability in the long term"
+    },
+    {
+      "url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "rank abuse, such as automated starring or following"
+    }
+  ]
+}

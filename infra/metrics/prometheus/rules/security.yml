@@ -1,0 +1,36 @@
+# Security events (24 section 13, 25 section 9). The two kinds that the chapter gives no level, a pass that a runner
+# refused and a possible injected instruction, are on the dashboard alone.
+groups:
+  - name: security
+    rules:
+      - alert: SecurityEvent
+        expr: superseo_worker_security_events_last_hour{kind=~"refresh_token_reuse|failed_sign_ins|runner_new_address"} > 0
+        labels:
+          level: warn
+          says: 'A security event: {{ $labels.kind }}'
+      - alert: SecurityBreach
+        expr: superseo_worker_security_events_last_hour{kind=~"approval_hash_mismatch|policy_refusal|admin_name_public|secret_in_log|runner_two_connections|runner_key_changed|runner_release_refused"} > 0
+        labels:
+          level: page
+          says: 'A security event: {{ $labels.kind }}'
+      - alert: SecretInLog
+        expr: max by (service, shape) (superseo_log_secret_last_seconds) > time() - 3600
+        labels:
+          level: page
+          runbook: A secret leaked
+          runbook_file: secret-leaked.md
+          says: 'Something shaped like a secret is in the log of {{ $labels.service }}: {{ $labels.shape }}. Change it at once'
+
+      # Whatever else a program raises in its log, with the field `alert`.
+      - alert: LoggedWarning
+        expr: max by (service, alert) (superseo_log_alert_last_seconds{level="warn", alert!="own_instance_failing"}) > time() - 3600
+        labels:
+          level: warn
+          logged: '{{ $labels.alert }}'
+          says: 'The {{ $labels.service }} raised an alarm in its log: {{ $labels.alert }}'
+      - alert: LoggedAlarm
+        expr: max by (service, alert) (superseo_log_alert_last_seconds{level="page", alert!="stop_reached_nobody"}) > time() - 3600
+        labels:
+          level: page
+          logged: '{{ $labels.alert }}'
+          says: 'The {{ $labels.service }} raised an alarm in its log: {{ $labels.alert }}'

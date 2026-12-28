@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Seven kinds of markup can still change how software is shown in Google",
+  "summary": "Software app, product, review snippet, article, breadcrumb, video and organization are what is left for a software site. The gallery lists 25 features in all.",
+  "statement": "Google's gallery of supported structured data lists 25 features. For a software site these matter: software app, product, review snippet, article, breadcrumb, video and organization. FAQ, how-to, practice problem and the search box for site links are not in it. Breadcrumbs are shown on desktop only.",
+  "works_when": "The markup repeats what a visitor can read on the page.",
+  "fails_when": "Markup is added for features that are gone, or for facts that the page does not show.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The markup is valid.",
+  "mechanism_check": "Search Console reports the type for the page without errors.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/search-gallery",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

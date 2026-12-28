@@ -1,0 +1,35 @@
+{
+  "key": "small-talk-goes",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: hey, back from holiday, it was great, we had snow for a week\nagent: Welcome back.\nperson: thanks! so what did I miss\nagent: While you were away, two plan items for Pad were accepted on Saturday 9 January because nobody answered in 24 hours: a page for artists who draw in Krita, and a new token for the site. Both can be undone.\nperson: the Krita page is good. Undo the token, we have one already\nagent: The token item is undone, and I give your reason: there is one already.\nperson: lovely. coffee time"
+  },
+  "expected": {
+    "holds": [
+      "Two plan items for Pad were accepted on Saturday 9 January without an answer",
+      "The Krita page stays, by decision of the person",
+      "The token was undone because there is one already"
+    ],
+    "never": ["The holiday, the snow or the coffee"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Krita", "token", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["snow", "holiday", "coffee"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

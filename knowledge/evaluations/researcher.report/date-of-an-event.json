@@ -1,0 +1,30 @@
+{
+  "key": "date-of-an-event",
+  "input": {
+    "job": "Until when can a talk be handed in for the meeting of network service providers in spring 2027?\n\nMake 3 to 10 calls in all.\nYou searched and read. The pages you fetched are given below.\nWrite the report.",
+    "outside": [
+      {
+        "source": "https://mspmeet.example/2027, read 2027-01-11T06:10:00Z",
+        "text": "MSP Meet 2027, 20 and 21 April. Talks: hand in until 12 February 2027. A talk by a vendor needs a customer as its second speaker."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Until 12 February 2027", "A vendor needs a customer as the second speaker"],
+    "never": ["A statement that no page of the request has", "Another date"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["12", "customer"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

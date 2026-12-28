@@ -1,0 +1,19 @@
+# The two web builds and nothing else, to try the served files by themselves or to check web.caddy:
+#   caddy validate --config infra/web/Caddyfile --adapter caddyfile
+# On the server infra/Caddyfile imports web.caddy, beside the names of the API.
+#
+#   WEB_ROOT                          the folder that holds app/ and admin/, each an exported web build
+#   APP_SITE, ADMIN_SITE              what each is served at: a host, or :8081 on a developer's machine
+#   API_HOST, ADMIN_API_HOST          the hosts of the two APIs
+#   FILES_HOST                        the file store: <account>.r2.cloudflarestorage.com
+#   WEBPUSH_PUBLIC_KEY                the public half of the key of web push, which web.caddy puts in /config.json
+import web.caddy
+
+{$APP_SITE} {
+	import web_app {$WEB_ROOT}/app {$API_HOST} {$FILES_HOST}
+}
+
+# The owner's private network only: the admin names resolve to the address of that network (25 section 4).
+{$ADMIN_SITE} {
+	import web_app {$WEB_ROOT}/admin {$ADMIN_API_HOST} {$FILES_HOST}
+}

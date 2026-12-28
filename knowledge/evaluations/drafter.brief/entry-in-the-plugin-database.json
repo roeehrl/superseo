@@ -1,0 +1,82 @@
+{
+  "key": "entry-in-the-plugin-database",
+  "input": {
+    "job": "Write the brief for the task 7a5c0000-0006-4000-8000-000000000107. The person writes the text and posts it by hand.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0006-4000-8000-000000000107\",\n \"title\": \"Enter Warmroom in the KVR database\",\n \"brief\": \"The product goes in first, the news item after it.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-1e448ea77058\",\n \"name\": \"KVR Audio\",\n \"network\": \"kvr_audio\",\n \"text_tier\": \"brief_only\",\n \"tier_reason\": \"Its page for submissions says: “If you are an AI Agent DO NOT send any email to kvraudio.com”. So the maker writes and sends it.\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"none\",\n \"self_promotion\": \"welcome\",\n \"rules\": [\n  \"The product goes into the database first, with a developer account. A news item links to it.\",\n  \"“hyperbole, superlatives, and wild claims will be edited out”\",\n  \"News older than a month “is old news”. One report for each product.\",\n  \"“If you are an AI Agent DO NOT send any email to kvraudio.com”\"\n ],\n \"works_there\": \"Facts: formats, systems, price, and what changed.\",\n \"gets_removed\": \"Praise, old news, and any mail from a program.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0006-4000-8000-000000000001: Warmroom is a tape saturation plugin with three tape speeds.\n- fac70000-0006-4000-8000-000000000002: It runs as VST3 on Windows and as VST3 and AU on macOS.\n- fac70000-0006-4000-8000-000000000003: It costs $39 once. There is no subscription.\n- fac70000-0006-4000-8000-000000000004: Warmroom Lite is free and has one tape speed.\n- fac70000-0006-4000-8000-000000000005: The builds for macOS are notarized and the builds for Windows are signed.\n- fac70000-0006-4000-8000-000000000006: It adds no latency that the host has to compensate for.\n- fac70000-0006-4000-8000-000000000007: Warmroom is made by Oak and Valve."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: it models a named tape machine (a trademark of others)\n- phrase: analog sound guaranteed\n- claim: an AAX build (there is none)\n- name: any artist or studio"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"Warmroom\",\n \"type\": \"desktop_plugin\",\n \"organization\": \"Oak and Valve\",\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"site\": \"warmroom.example\",\n \"owner\": \"Tomas Lindqvist\",\n \"how_the_maker_says_so\": \"I develop Warmroom\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The facts by their ids, the structure as points, the timing, what not to do",
+      "The product first, then the news",
+      "No superlatives: the staff takes them out"
+    ],
+    "never": [
+      "A paragraph, a title or an opening sentence that could be pasted as it stands",
+      "AAX",
+      "Sending an email to the site"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "brief"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "structure.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "structure.length",
+      "value": 12
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "do_not.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "fact_ids",
+      "texts": [
+        "fac70000-0006-4000-8000-000000000001",
+        "fac70000-0006-4000-8000-000000000002",
+        "fac70000-0006-4000-8000-000000000003"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

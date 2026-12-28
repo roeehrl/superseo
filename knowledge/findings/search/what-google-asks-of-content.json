@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google asks for original, first-hand content, and for trust above all",
+  "summary": "Google publishes the questions it wants authors to ask of their own pages. Original information and a visible, knowledgeable author stand first, and trust matters most.",
+  "statement": "Google's own questions are whether a page gives original information, reporting, research or analysis, and whether someone who demonstrably knows the subject wrote or reviewed it. Of experience, expertise, authority and trust it calls trust the most important, and it adds that the four together are not one ranking factor.",
+  "works_when": "The maker writes about what only the maker has seen: how the product was built, what was measured, what went wrong.",
+  "fails_when": "The page repeats what the first ten results say. Or a score for \"E-E-A-T\" is bought or reported, although no such score exists.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": "2026-05-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "just recycle what others on the internet have already said"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Does the content provide original information, reporting, research, or analysis?"
+    }
+  ]
+}

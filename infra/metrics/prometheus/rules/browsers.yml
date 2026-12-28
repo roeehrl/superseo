@@ -1,0 +1,39 @@
+# The runner, the cloud broker and their sessions (25 sections 2 and 9).
+groups:
+  - name: browsers
+    rules:
+      - alert: RunnerOffline
+        expr: superseo_worker_runner_offline_seconds > 15 * 60
+        labels:
+          level: warn
+          runbook: The runner goes offline
+          runbook_file: runner-offline.md
+          says: 'A runner of the organization {{ $labels.organization }} has been offline for 15 minutes. Work for accounts with a cloud profile has moved to the cloud'
+      - alert: ScreenOnlyReadingMissed
+        expr: superseo_worker_screen_only_days_missed >= 2
+        labels:
+          level: page
+          runbook: The runner goes offline
+          runbook_file: runner-offline.md
+          says: 'A screen-only reading was missed on two of its days running: {{ $labels.source }} of the organization {{ $labels.organization }}'
+      - alert: CloudSessionsWait
+        expr: superseo_worker_cloud_session_wait_seconds > 30 * 60
+        labels: { level: warn, says: The oldest cloud session has waited over 30 minutes for one of the 2 slots }
+      - alert: CloudSessionsStand
+        expr: superseo_worker_cloud_session_wait_seconds > 2 * 3600
+        labels: { level: page, runbook: A browser session hangs, runbook_file: browser-session-hangs.md, says: The oldest cloud session has waited over 2 hours for one of the 2 slots }
+      - alert: SessionsWithoutProgress
+        expr: superseo_worker_browser_sessions_without_progress_last_hour >= 3
+        labels: { level: warn, runbook: A browser session hangs, runbook_file: browser-session-hangs.md, says: Three browser sessions were closed for no progress in an hour }
+      # Docker counts a restart that it made by its own rule, and none that a person or a release made.
+      - alert: BrokerRestarted
+        expr: increase(superseo_container_restarts_total{service="broker"}[1h]) > 0.5
+        labels: { level: warn, says: The broker restarted by itself }
+      - alert: BrokerRestartsOften
+        expr: increase(superseo_container_restarts_total{service="broker"}[1h]) > 2.5
+        labels: { level: page, says: The broker restarted by itself three times in an hour }
+      - alert: ManyChallenges
+        expr: superseo_worker_browser_sessions_challenged_day / superseo_worker_browser_sessions_day > 0.3
+        labels:
+          level: warn
+          says: 'Over 30% of the sessions on {{ $labels.site }} from the {{ $labels.place }} were challenged in a day'

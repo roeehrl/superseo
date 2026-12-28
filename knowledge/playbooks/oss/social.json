@@ -1,0 +1,54 @@
+{
+  "key": "oss.social",
+  "kind": "tactic",
+  "title": "Post releases where a network offers an official way to do it",
+  "summary": "Post a release on Bluesky and on a Mastodon server chosen for its rules. Servers differ: one large one wants AI use disclosed, another forbids commercial promotion.",
+  "statement": "For a release worth telling, post what changed for a user on the project's own account. On Mastodon the server is chosen first: mastodon.social wants the use of generative AI disclosed, and fosstodon.org forbids commercial promotion. Bluesky forbids commercial content that is not disclosed. On its own channel the project may post a draft that was approved. In someone else's thread the person writes in their own words.",
+  "works_when": "The account answers those who reply, and the post says something a user can use.",
+  "fails_when": "Each small version is announced, or one text goes to all networks on one day. That such posts bring users is common practice only.",
+  "surface": "communities",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The post is live and its link is used.",
+  "mechanism_check": "`placement.live` after 2 days and `placement.visits` on its link within 14 days.",
+  "effort_minutes": 2,
+  "lead_time_days": null,
+  "gates": ["The rules of the chosen server allow the post, with the disclosure it asks for."],
+  "evidence_strength": "documented",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://bsky.social/about/support/community-guidelines",
+      "publisher": "Bluesky",
+      "source_kind": "documented",
+      "source_date": "2025-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Do not post undisclosed commercial content, sponsored material, or advertising\""
+    },
+    {
+      "url": "https://fosstodon.org/api/v1/instance/rules",
+      "publisher": "fosstodon.org",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"DO NOT post commercial promotions, or advertise\""
+    },
+    {
+      "url": "https://mastodon.social/api/v1/instance/rules",
+      "publisher": "mastodon.social",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "use of generative AI must be disclosed"
+    }
+  ]
+}

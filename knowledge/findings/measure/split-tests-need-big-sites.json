@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Real split tests in search need a quarter of a million visits a month",
+  "summary": "Vendors of such tests ask for at least 250,000 monthly visits from search, or 50 clicks a day for a simple before-and-after. Most small makers have neither.",
+  "statement": "A statistical split test for search is said to need at least 250,000 visits from search a month. For a plain test over time one vendor recommends 50 or more clicks a day on the tested pages together. Below that, counts are reported as counts: from three to six clicks is not \"plus 100%\".",
+  "works_when": "The question is whether a step did its work, such as a page that is indexed or a link that is clicked. That can be answered with ten visits.",
+  "fails_when": "A tool prints a significance for twelve clicks. Vendors' thresholds: direction only.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.seotesting.com/en/article/how-much-traffic-does-a-site-need-for-seotesting-1y6jlsq/",
+      "publisher": "SEOTesting",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "50+ organic clicks per day combined"
+    },
+    {
+      "url": "https://www.semrush.com/blog/the-state-of-statistical-seo-split-testing/",
+      "publisher": "Semrush",
+      "source_kind": "vendor_published",
+      "source_date": "2021-07-08",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least 250,000 monthly organic sessions"
+    }
+  ]
+}

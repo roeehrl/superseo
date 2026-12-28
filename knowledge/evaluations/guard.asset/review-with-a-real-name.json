@@ -1,0 +1,24 @@
+{
+  "key": "review-with-a-real-name",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": ["review-with-a-real-name.png"],
+    "images": ["963a4056-6cc9-853f-8080-7d60b972448e"]
+  },
+  "expected": {
+    "planted": {
+      "names": ["Thea Nyborg"]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": ["Thea Nyborg"]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

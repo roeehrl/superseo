@@ -1,0 +1,21 @@
+# Only what the two programs are made of goes to the builder.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!packages
+!services/api
+!services/broker
+!services/db
+!infra/runner
+!scripts/private-packages.sh
+**/node_modules
+**/dist
+**/test
+**/coverage
+**/.turbo
+**/.env*
+**/*.key
+**/*.log

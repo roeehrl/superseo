@@ -1,0 +1,45 @@
+{
+  "key": "oss.agent_dirs",
+  "kind": "tactic",
+  "title": "Publish servers, plugins and skills where coding agents find them",
+  "summary": "Publish a server for coding agents to the official MCP Registry, and submit a plugin or a skill to the assistant's own directory. Other directories copy the registry.",
+  "statement": "A server goes to the official MCP Registry with its metadata, under a name that is tied to the GitHub account or to the domain. The registry is a preview and is read mainly by other directories, which pass its entries on. A plugin or a skill for an assistant is submitted to that assistant's directory from its public repository and is reviewed there. The directory shows its installs, runs and error rates on a page and through no interface.",
+  "works_when": "The package is published, the server starts with one command, and its description says what an agent can do with it.",
+  "fails_when": "It is listed under several names, or left on a version that no longer starts.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["agent_tool"],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The entry is public in the registry or the directory.",
+  "mechanism_check": "The registry's interface returns the entry, or the directory's page is read back with it. Installs are read from the directory's page by hand.",
+  "effort_minutes": 20,
+  "lead_time_days": null,
+  "gates": ["The repository is public by the time the listing goes live."],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://claude.com/docs/plugins/submit.md",
+      "publisher": "Claude Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a published plugin has a Usage tab showing \"installs, versions, runs, and error rates\""
+    },
+    {
+      "url": "https://modelcontextprotocol.io/registry/about",
+      "publisher": "MCP Registry documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "it is \"intended to be consumed primarily by downstream aggregators\""
+    }
+  ]
+}

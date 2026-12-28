@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A weak part of a site can hold back its good pages",
+  "summary": "Google ranks page by page, and it also uses signals about the whole site. Thin sections can pull down product pages that have nothing wrong with them.",
+  "statement": "Google's systems are made to work on the level of the page, and signals and classifiers for the whole site are used as well. The former helpful content system has been part of core ranking since March 2024. So the state of a neglected section counts for the product page beside it.",
+  "works_when": "The weakest sections are improved first, merged where they repeat each other, and kept out of the index where they serve visitors and nobody else.",
+  "fails_when": "Sections are deleted wholesale in the hope of a quick recovery. Google calls deletion a last resort.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Weak pages are improved, merged or taken out of the index.",
+  "mechanism_check": "The list of weak sections is shorter, and the pages that remain are indexed.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Site-wide signals and classifiers are also used"
+    }
+  ]
+}

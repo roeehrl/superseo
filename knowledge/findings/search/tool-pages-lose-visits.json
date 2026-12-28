@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Free tool pages can lose most of their visits over the years",
+  "summary": "Several well-known tool pages fell to a quarter of their peak or less. A tool is looked after like a product, or it fades.",
+  "statement": "By a vendor's estimates one meme maker went from more than 150,000 visits a month to 10,497, and one calculator for margins from more than 20,000 to 4,550. AI answers now do small tasks themselves, and tools have become cheap to build, so others follow quickly.",
+  "works_when": "The tool rests on data or a skill that is hard to copy, and it is looked at again each quarter.",
+  "fails_when": "It is built once and left alone. The figures are estimates by a vendor that sells a tool builder: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/the-free-tools-seo-strategy/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

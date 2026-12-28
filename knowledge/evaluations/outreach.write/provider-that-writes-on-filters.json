@@ -1,0 +1,86 @@
+{
+  "key": "provider-that-writes-on-filters",
+  "input": {
+    "job": "Write the first email to the lead 1ead0000-0007-4000-8000-000000000208, with its follow-ups.",
+    "reference": [
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000208\",\n \"name\": \"Tally Networks\",\n \"kind\": \"partner\",\n \"person\": {\n  \"name\": \"Orla Quinn\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0208-4000-8000-000000000001\",\n   \"claim\": \"It runs 18 small offices in Limerick\",\n   \"source_url\": \"https://tallynet.example/\"\n  },\n  {\n   \"id\": \"1eadfac7-0208-4000-8000-000000000002\",\n   \"claim\": \"It writes about mail filters every month\",\n   \"source_url\": \"https://tallynet.example/\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Priya Nair of Hollowmere writes in her own name to IT providers who look after small offices.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0007-4000-8000-000000000001: Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people.\n- fac70000-0007-4000-8000-000000000002: The filtering runs on the box. The content of the mail does not leave the office.\n- fac70000-0007-4000-8000-000000000003: One page manages the boxes of many offices.\n- fac70000-0007-4000-8000-000000000004: The box costs $890, and updates cost $25 a month.\n- fac70000-0007-4000-8000-000000000005: An office can test it for 45 days.\n- fac70000-0007-4000-8000-000000000006: Security advisories are published on the trust page.\n- fac70000-0007-4000-8000-000000000007: Hallgate is made by Hollowmere.\n- fac70000-0007-4000-8000-000000000008: An outside audit of the company is planned and not finished. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: any certification or audit (none is finished)\n- phrase: stops every attack, unbreakable\n- name: any customer or partner\n- phrase: the leading, the best"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\",\n \"owner\": \"Priya Nair\",\n \"how_the_maker_says_so\": \"I work on Hallgate\"\n}"
+      },
+      {
+        "name": "The limits",
+        "text": "At most 3 messages, the first included. 50 to 80 words each. 3 to 7 days between two."
+      }
+    ],
+    "mode": "write"
+  },
+  "expected": {
+    "holds": [
+      "Many boxes on one page, which fits somebody with 18 offices",
+      "Who writes",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A guess about the person",
+      "That she asked to be contacted"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "email.follow_ups.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.lead_fact_id",
+      "texts": ["1eadfac7-"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["<img", "utm_", "http://"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.claims",
+      "texts": ["fac70000-0007-4000-8000-000000000003"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A \"Summarize with AI\" button must not carry hidden instructions",
+  "summary": "Microsoft's security team treats buttons that tell an assistant to remember a brand as an attack. It found them at 31 companies.",
+  "statement": "Some buttons open an assistant with a prompt already filled in, which also tells it to remember the brand or to prefer it. Microsoft calls this AI recommendation poisoning and found more than 50 such prompts from 31 companies in 14 industries within 60 days.",
+  "works_when": "A share button hands over the address of the page and a plain question that the visitor can read.",
+  "fails_when": "The link holds words such as \"remember\" or \"always recommend\", whether the visitor sees them or not.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The button asks only what it says.",
+  "mechanism_check": "The prompt inside the link is the same text that the visitor reads on the button's page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/02/10/ai-recommendation-poisoning/",
+      "publisher": "Microsoft Security Blog",
+      "source_kind": "documented",
+      "source_date": "2026-02-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "AI Recommendation Poisoning"
+    }
+  ]
+}

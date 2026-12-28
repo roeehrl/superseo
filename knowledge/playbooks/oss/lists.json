@@ -1,0 +1,69 @@
+{
+  "key": "oss.lists",
+  "kind": "tactic",
+  "title": "Submit to curated lists in the order the project's age allows",
+  "summary": "A project goes to the topic list that fits it, by that list's rules: awesome-selfhosted asks for 4 months, r/opensource for a year. The main awesome list takes lists and no single project. The person writes, since these places refuse text written by a machine.",
+  "statement": "Put each place on the calendar by its own gate. The main awesome list is a list of lists: it takes a list that has been there for 30 days, and no single project. A project goes to the topic list that fits it, by the rules on that list's own page. awesome-selfhosted asks for a first release more than 4 months ago. r/opensource asks for a project that is a year old, with about three contributors or more, and for a poster whose own account is a year old. The person reads the rules and writes the pull request or the post in their own words. The main list does not take pull requests that are fully made by AI, and awesome-selfhosted bans whoever sends generated text.",
+  "works_when": "The project is maintained, documented and older than the gate, and it fits the list and the section it is put into.",
+  "fails_when": "A project is sent to the main list, or anything is sent before its gate or with a generated text. The rules of r/opensource are known from the press: it shuts out a project that uses AI, is made by AI or is meant for AI, and one with a single maintainer. Whoever asks there for an exception after a refusal is banned for good.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "brief_only",
+  "mechanism": "The entry is merged into the list.",
+  "mechanism_check": "The pull request is read back as merged within the list's own waiting time. `github.referrers` shows the list in the 14 days after.",
+  "effort_minutes": 15,
+  "lead_time_days": null,
+  "gates": [
+    "The project's age is over the gate of the list: 4 months since the first release for awesome-selfhosted, a year for r/opensource, and for a topic list what its own page says.",
+    "The licence is open where the list asks for one.",
+    "For r/opensource, the poster's Reddit account is at least a year old and has contributed much there.",
+    "For r/opensource, the project neither uses AI, nor is made by AI, nor is meant for AI.",
+    "The person opens the pull request in their own words."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban",
+      "publisher": "Help Net Security",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-26",
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "The poster needs a Reddit account at least a year old with “significant Reddit contributions.”"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Machine/LLM-generated contributions are not allowed and will result in a ban\""
+    },
+    {
+      "url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md",
+      "publisher": "The awesome list",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Requirements for your Awesome list: \"Has been around for at least 30 days.\" And of the request: \"Fully AI-generated pull requests are not accepted.\""
+    },
+    {
+      "url": "https://www.linux-magazine.com/Online/News/r-opensource-Bans-AI-Assisted-and-AI-Related-Projects",
+      "publisher": "Linux Magazine",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "projects must be at least one year old, actively maintained"
+    }
+  ]
+}

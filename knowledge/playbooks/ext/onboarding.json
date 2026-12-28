@@ -1,0 +1,45 @@
+{
+  "key": "ext.onboarding",
+  "kind": "tactic",
+  "title": "Lead new users to one success, and ask those who leave why",
+  "summary": "Open a short page after the first install that ends in one successful action, and a page with one question after an uninstall. The store ranks on installs against uninstalls.",
+  "statement": "After the first install the extension opens a short page that leads to one action that works, such as the first note saved. When it is removed, the browser opens an address with one question: why. The store names installs against uninstalls, setup, onboarding and ease of use among what it ranks on, so the first minute counts twice. The browser has a hook for each of the two moments.",
+  "works_when": "The page asks for one action and no account, and the question on leaving has four or five answers and a free line.",
+  "fails_when": "The page is a tour of every feature, or it opens again after each update.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "New users see the page and finish its action. People who remove the extension see the question.",
+  "mechanism_check": "The version is live. The share of new users who finish the action is counted, and uninstalls against installs over 28 days are compared with the 28 days before.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The repository of the extension is connected."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/extensions/reference/api/runtime",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"may be used to clean up server-side data, do analytics, and implement surveys\""
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/discovery",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"such as the number of downloads vs. uninstalls over time\""
+    }
+  ]
+}

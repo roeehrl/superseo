@@ -1,0 +1,46 @@
+{
+  "network": "stack_exchange",
+  "community": "stackoverflow",
+  "name": "Stack Overflow",
+  "url": "https://stackoverflow.com",
+  "hosts": [],
+  "listen_route": "api",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“Generative artificial intelligence (a.k.a. GPT, LLM, generative AI, genAI) tools may not be used to generate content for Stack Overflow.”",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say in the answer that the product is yours, every time."
+  },
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: generated content is not allowed."
+  },
+  "stale_after_hours": 720,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Generative artificial intelligence (a.k.a. GPT, LLM, generative AI, genAI) tools may not be used to generate content for Stack Overflow.”",
+      "source_url": "https://stackoverflow.com/help/gen-ai-policy"
+    },
+    {
+      "text": "It counts as generated when it is “crafted, in part or in whole, using a tool that writes a response automatically based on a prompt it is provided”.",
+      "source_url": "https://stackoverflow.com/help/gen-ai-policy"
+    },
+    {
+      "text": "Generated content “will likely be deleted, along with any reputation earned from it”, and may lead to a warning or a suspension.",
+      "source_url": "https://stackoverflow.com/help/gen-ai-policy"
+    },
+    {
+      "text": "“if you mention your product, website, etc. in your question or answer (or any other contribution to the site), you must disclose your affiliation in your post”",
+      "source_url": "https://stackoverflow.com/help/promotion"
+    }
+  ],
+  "works_there": "A full answer to the question that was asked, with your affiliation stated where you name your product.",
+  "gets_removed": "Generated text, in part or in whole, and a link to a product with no answer around it.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

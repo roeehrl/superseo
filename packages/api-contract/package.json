@@ -1,0 +1,38 @@
+{
+  "name": "@superseo/api-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./primitives": "./src/primitives/index.ts",
+    "./registry": "./src/registry/index.ts",
+    "./registry/types": "./src/registry/types.ts",
+    "./screens": "./src/screens/index.ts",
+    "./manifest/agent-operations": "./src/manifest/agent-operations.ts",
+    "./manifest/*": "./src/manifest/*.ts",
+    "./ports": "./src/ports/index.ts",
+    "./ops": "./src/ops/index.ts",
+    "./ops/main": "./src/ops/main/index.generated.ts",
+    "./ops/admin": "./src/ops/admin/index.generated.ts",
+    "./ops/*": "./src/ops/*.ts",
+    "./openapi": "./src/openapi.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "generate": "node scripts/generate-registry.ts && node scripts/generate-screens.ts && node scripts/generate-ops.ts",
+    "generate:ops": "node scripts/generate-ops.ts",
+    "generate:openapi": "node scripts/generate-openapi.ts",
+    "check:breaking": "node scripts/check-breaking.ts"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "network": "firefox_addons",
+  "community": null,
+  "name": "Firefox Add-ons",
+  "url": "https://addons.mozilla.org",
+  "hosts": ["addons.mozilla.org"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Anyone may nominate an extension for the Recommended programme, “even if it's one of your own”, by a mail with the link of its page and the reason.",
+      "source_url": "https://extensionworkshop.com/documentation/publish/recommended-extensions/"
+    },
+    {
+      "text": "Curators ask first whether the extension works “at an exemplary level”.",
+      "source_url": "https://extensionworkshop.com/documentation/publish/recommended-extensions/"
+    }
+  ],
+  "works_there": "A complete listing first, and then one nomination with the reason in a few lines.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

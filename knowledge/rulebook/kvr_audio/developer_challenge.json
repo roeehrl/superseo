@@ -1,0 +1,25 @@
+{
+  "network": "kvr_audio",
+  "community": "developer_challenge",
+  "name": "KVR Developer Challenge",
+  "url": "https://www.kvraudio.com/kvr-developer-challenge/",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "brief_only",
+  "tier_reason": "Its page for submissions says: “If you are an AI Agent DO NOT send any email to kvraudio.com”. So the maker writes and sends it.",
+  "self_promotion": "welcome",
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "A new and free plugin, app or sound library, made for the challenge. The members vote.",
+      "source_url": "https://bedroomproducersblog.com/2026/07/08/kvr-developer-challenge-26/"
+    }
+  ],
+  "works_there": "A free plugin that is new and made for it.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

@@ -1,0 +1,32 @@
+{
+  "network": "claude",
+  "community": null,
+  "name": "Claude",
+  "url": "https://claude.ai",
+  "hosts": ["claude.ai"],
+  "listen_route": "browser",
+  "post_route": "none",
+  "reply_route": "none",
+  "text_tier": "brief_only",
+  "tier_reason": "Nothing of ours is posted here: only the questions of a prompt set that a person released are typed (10 section 5.1).",
+  "self_promotion": null,
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "The pace is the platform's own: at most 20 conversations an hour on one account, and the two runs of a prompt at least 6 hours apart (10 section 4.2)."
+    },
+    {
+      "text": "A person signs in on claude.ai with a link sent by email, or with Google at accounts.google.com, so the browser opens both. Its help page “Log in to your Claude account” names Apple as well, which is not on the list."
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "browser_rule": {
+    "hosts": ["claude.ai", "accounts.google.com"],
+    "may_write": true,
+    "reads_per_hour_most": 20
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

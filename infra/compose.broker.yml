@@ -1,0 +1,53 @@
+# Standalone cloud browser broker stack (chapter 25 section 14).
+#
+# Use this file on a dedicated broker host when moving the cloud browser off the main platform server. On that host:
+#   - Set RUNNER_ORIGIN to the public HTTPS runner origin (for example https://runner.example.com).
+#   - Copy only broker_identity_key and broker_sealing_key into SECRETS_DIR (never database, Redis, or R2 secrets).
+#   - Allow outbound TCP 443 and block private, link-local, and cloud-metadata CIDRs with DOCKER-USER rules.
+#
+#   docker compose --file compose.broker.yml up --detach --wait
+name: superseo-broker
+
+services:
+  broker:
+    image: ${REGISTRY:?}/broker@${BROKER_DIGEST:?}
+    read_only: true
+    cap_drop: [ALL]
+    init: true
+    restart: unless-stopped
+    logging:
+      driver: ${LOG_DRIVER:-journald}
+      options: { tag: '{{.Name}}' }
+    networks: [out]
+    environment:
+      RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+      BROKER_IDENTITY_KEY_FILE: /run/secrets/broker_identity_key
+      BROKER_SEALING_KEY_FILE: /run/secrets/broker_sealing_key
+      BROKER_PASS_KEYS: ${BROKER_PASS_KEYS:?}
+      BROKER_MAX_SESSIONS: ${BROKER_MAX_SESSIONS:-2}
+      BROKER_FILES_HOST: ${R2_ACCOUNT:?}.r2.cloudflarestorage.com
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets: [broker_identity_key, broker_sealing_key]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./runner/seccomp.json
+      - systempaths=unconfined
+      - apparmor=unconfined
+    volumes: ['profiles:/profiles']
+    tmpfs: ['/tmp:mode=1777,size=128m', '/work:mode=0700,uid=10001,gid=10001,size=1024m']
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 2000
+    stop_grace_period: 6m
+
+networks:
+  out: {}
+
+volumes:
+  profiles:
+    driver: local
+    driver_opts: { type: none, o: bind, device: '${VOLUME_DIR:?}/profiles' }
+
+secrets:
+  broker_identity_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_identity_key' }
+  broker_sealing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_sealing_key' }

@@ -1,0 +1,55 @@
+{
+  "key": "site-price-differs-from-the-sheet",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000007 for the surface search.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000007\",\n \"kind\": \"site\",\n \"url\": \"https://corvid-notes.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- titles: pass. There is one title and one main heading. (https://corvid-notes.example/)\n- sitemap: pass. The sitemap is valid and not too long. (https://corvid-notes.example/sitemap.xml)"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- Corvid Notes costs $8 once.\n- It runs on iPhone."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The page agrees with the fact sheet\nKey: base.facts\nPrices, platforms and versions on the page are those of the fact sheet.\n\n## The page has a description\nKey: base.description\nEach page has a meta description that says in one or two sentences what it offers.\n\n## The title says what the page is\nKey: base.title\nEach page has a title of its own that names the product and what it does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://corvid-notes.example/",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>Corvid Notes: bird lists for a walk</title>\n<meta name=\"description\" content=\"Keep a list of the birds you met on a walk.\">\n</head>\n<body>\n<h1>Bird lists for a walk</h1>\n<p>Keep a list of the birds you met. $12 once, for iPhone.</p>\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.facts",
+        "words": ["$12"]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.facts\"", "$12"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": ["\"check\":\"base.facts\",\"result\":\"pass\""]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

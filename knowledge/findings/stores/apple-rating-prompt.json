@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple allows three rating prompts in 365 days, and a reply reaches the reviewer",
+  "summary": "The system shows a rating prompt at most three times a year to one person. A developer's reply notifies the reviewer, who may change the review.",
+  "statement": "An app can ask for a rating up to three times in 365 days. The summary rating is counted per territory and can be reset with a new version. When a developer answers a review, the reviewer is told and may update it, which makes an answer after a fix the one documented way to a changed rating. A tool seller reports that apps which ask at the first launch are being rejected. Apple has not said so on the pages read.",
+  "works_when": "The prompt comes after a moment of success, and the answer comes once the fix is out.",
+  "fails_when": "The three prompts are spent in the first days, or anything is offered for a rating.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A person who got something done is asked, and an unhappy one hears that the fault is gone.",
+  "mechanism_check": "New ratings per week, and reviews that changed after a reply.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/ratings-and-reviews/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "You can prompt for ratings up to three times in a 365-day period."
+    },
+    {
+      "url": "https://www.apptweak.com/en/aso-blog/app-store-optimization-news-app-store-updates",
+      "publisher": "AppTweak",
+      "source_kind": "vendor_published",
+      "source_date": "2026-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "has reportedly started rejecting apps that prompt users for a rating on first launch or during onboarding"
+    }
+  ]
+}

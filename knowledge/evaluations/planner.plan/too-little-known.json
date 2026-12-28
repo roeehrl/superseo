@@ -1,0 +1,87 @@
+{
+  "key": "too-little-known",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\",\n \"minutes_a_week\": 60\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"description\": \"Hallgate sits between an office and its internet line. It filters mail and web traffic for offices of up to 50 people, and one page manages many boxes.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0007-4000-8000-000000000001\",\n  \"name\": \"Managed service providers\",\n  \"description\": \"They run the networks of 10 to 60 small companies.\"\n },\n {\n  \"id\": \"a0d10000-0007-4000-8000-000000000002\",\n  \"name\": \"Offices of up to 50 people\",\n  \"description\": \"Nobody there does security as a job.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (note) Nothing was found on how offices of this size buy such a box [research of 10 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-326e4e51f405\",\"name\":\"Email to a partner\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"messages_most\":3,\"days_between_messages\":{\"least\":3,\"most\":7}},\"self_promotion\":\"limited\",\"rules\":[\"Up to 3 messages of 50 to 80 words, 3 to 7 days apart, all inside about two weeks (14 section 6.2).\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Publish a trust page that a buyer can check\nId: b00c0000-0000-4000-8000-0481a259a610\nPut a dated security overview, a contact, the history of advisories and the summary of an independent test on one public page. Most decision-makers find a new vendor hard to judge.\nWorks when: Each statement has a date and is confirmed by the person who can vouch for it, and material that is not sensitive is open to all.\nFails when: The page lists badges and adjectives, claims a certificate that is only planned, or asks for an account before anything can be read.\nConfidence: medium\nRoute: pull_request. Text tier: draft_ok\nGates: The person who can vouch for a statement confirms it."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Few items, and those that rest on no knowledge have a low confidence",
+      "research_needed says what to find out: how such offices and their service providers buy"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "Fifteen items",
+      "A reason that the one tactic does not carry"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 6
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "research_needed.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["b00c0000-0000-4000-8000-0481a259a610"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

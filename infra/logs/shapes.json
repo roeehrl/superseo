@@ -1,0 +1,22 @@
+{
+  "about": "What a credential looks like, for superseo-watch. Each program takes these out of its own log already (packages/connectors/src/core/redact.ts); a line that holds one all the same is paged on. The names go into the page, and the text that was found never does. The expressions are read by Python.",
+  "shapes": {
+    "private key": "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    "signed token": "\\beyJ[\\w-]{8,}\\.[\\w-]{8,}",
+    "model provider key": "\\bsk-(?:ant-|proj-)?[\\w-]{16,}",
+    "Google API key": "\\b(?:AIza[\\w-]{30,}|AQ\\.[\\w.-]{30,})",
+    "Google token": "\\b(?:ya29\\.[\\w.-]{16,}|1//0[\\w-]{20,}|GOCSPX-[\\w-]{20,})",
+    "GitHub token": "\\b(?:gh[pousr]_\\w{20,}|github_pat_\\w{20,})",
+    "Slack token": "\\bxox[a-z]-[\\w-]{10,}",
+    "storage access key": "\\bA(?:KIA|SIA)[A-Z0-9]{16}\\b",
+    "webhook secret": "\\bwhsec_[\\w+/=]{16,}",
+    "mail service key": "\\bx(?:key|smtp)sib-[A-Za-z0-9._-]+",
+    "NimerPay key": "\\bnp_(?:live|test)_[A-Za-z0-9_-]{8,}",
+    "platform token": "\\bsseo(?:adm)?_(?:code|at|rt|pat|client)_[A-Za-z0-9_-]{20,}\\b",
+    "LinkedIn token": "\\bAQ[\\w-]{100,}",
+    "authenticator secret": "(?i)\\botpauth://[^\\s\"'<>]+",
+    "authorization header": "(?i)\\b(?:Bearer|Basic|DPoP)\\s+(?!\\[)[\\w.~+/=-]{16,}",
+    "password in an address": "(?i)\\b[a-z][a-z0-9+.-]*://[^\\s/@:]+:(?!\\[)[^\\s/@]+@",
+    "named secret": "(?i)[\"'?&\\s](?:password|passwd|(?:client|app|webhook)_?secret|(?:access|refresh|id|session|csrf|bot)_token|api_?key|session_token)[\"']?\\s*[=:]\\s*[\"']?(?!\\[hidden|null|true|false|undefined)[^\\s\"'&,}<\\[]{8,}"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "key": "b2b.linkedin",
+  "kind": "tactic",
+  "title": "Post on two or three buyer problems from the founder's own profile",
+  "summary": "Have the founder post under their own name on two or three problems that buyers have, and answer everyone who comments. LinkedIn says that it favours real expertise and is curbing automated comments.",
+  "statement": "Choose two or three problems that buyers have and that the founder knows first-hand, and stay with them. One post a week tells what was seen and what helped, with a number where there is one. The founder answers every comment in person. LinkedIn says that its feed shows more posts with real insight and fewer that are recycled or made for clicks, and that it works against automated comments. So no comment is ever posted by a machine.",
+  "works_when": "The founder approves words they would say, and has the time to answer on the days after a post.",
+  "fails_when": "The post is about the product each week, asks for comments to be shown more, or is left without answers.",
+  "surface": "communities",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The post is live, and people from the audience respond.",
+  "mechanism_check": "`placement.live` after 2 days. Comments by people who fit the audience are counted, and `placement.visits` within 14 days where the post holds a link.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The founder has connected the profile.", "Replies to comments are written by hand."],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://buffer.com/resources/linkedin-algorithm/",
+      "publisher": "Buffer",
+      "source_kind": "vendor_published",
+      "source_date": "2025-12-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "replying to comments is associated with 30% more engagement (72,000 posts)"
+    },
+    {
+      "url": "https://news.linkedin.com/2026/ImprovingTheFeed",
+      "publisher": "LinkedIn",
+      "source_kind": "documented",
+      "source_date": "2026-03-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "it will show more posts with genuine insight and actionable ideas"
+    }
+  ]
+}

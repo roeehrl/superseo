@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "G2 agreed in January 2026 to buy Capterra, Software Advice and GetApp",
+  "summary": "Four of the large review sites for business software come under one owner. The seller is Gartner.",
+  "statement": "G2 announced on 29 January 2026 that it had agreed to buy Capterra, Software Advice and GetApp from Gartner. It speaks of more than 200 million buyers a year and nearly 6 million reviews for the four together, and of one common set of categories for vendors. So the four profiles of a product are kept alike, and a change of their rules or forms is to be expected.",
+  "works_when": "The profiles on the four sites say the same and stand in matching categories.",
+  "fails_when": "The four sites are planned as four separate sources of opinion.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A buyer who moves between the four sites meets one description of the product.",
+  "mechanism_check": "The name, the category and the description on the four profiles, compared once a quarter.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://company.g2.com/news/g2-acquires-capterra-software-advice-getapp",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": "2026-01-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "I'm thrilled to share that G2 has formally agreed to acquire the software discovery and recommendation platforms Capterra, Software Advice, and GetApp from Gartner."
+    }
+  ]
+}

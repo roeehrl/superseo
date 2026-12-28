@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple hides values from fewer than five people and adds noise",
+  "summary": "Reports leave out anything from fewer than five users or devices, and every value carries a little random noise. Small splits by country or source stay empty.",
+  "statement": "Apple's reports omit values with data from fewer than five users or five devices and add noise to the rest. Files for a date are complete after two to three days, and a later file for the same date replaces the earlier one. For a small app the sum is the reading, and a split by country and source is asked for only where it clears five.",
+  "works_when": "Totals over weeks are compared, and the last three days are left out.",
+  "fails_when": "A missing row is read as zero, or two files for one date are added up.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Decisions rest on numbers that are large enough to be shown.",
+  "mechanism_check": "Each number is stored with its date of completeness, and a hidden one is stored as missing.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/documentation/analytics-reports/data-completeness-corrections",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Instances from a more recent processingDate overwrite instances with an earlier processingDate."
+    },
+    {
+      "url": "https://developer.apple.com/documentation/analytics-reports/privacy",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Omits values with data from fewer than 5 users or 5 unique devices"
+    }
+  ]
+}

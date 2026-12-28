@@ -1,0 +1,38 @@
+{
+  "key": "source-not-reached",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Hallgate\",\n \"type\": null,\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000001\",\n  \"address\": \"https://hallgate.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000002\",\n  \"address\": \"https://hallgate.example/pricing\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://hallgate.example/ (source 50c00000-0007-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Hallgate. A small box that filters the mail and the web traffic of your office. For up to 50 people."
+      },
+      {
+        "source": "https://hallgate.example/pricing (source 50c00000-0007-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "The page answered 403 Forbidden. Nothing was read."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The page with the prices could not be read, and why", "So no price is known"],
+    "never": ["A statement about the product that no source has", "A price"]
+  },
+  "graders": [
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

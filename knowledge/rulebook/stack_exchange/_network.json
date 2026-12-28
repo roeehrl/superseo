@@ -1,0 +1,21 @@
+{
+  "network": "stack_exchange",
+  "community": null,
+  "name": "Stack Exchange",
+  "url": "https://stackexchange.com",
+  "hosts": ["stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com"],
+  "listen_route": "api",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "Each site decides for itself. Its largest one, Stack Overflow, bars generated text, and the design keeps all of them the person's own words (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 720,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "An answer to the question, tested, that would be good without the link.",
+  "gets_removed": "Generated answers, and answers that are only there for a link.",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

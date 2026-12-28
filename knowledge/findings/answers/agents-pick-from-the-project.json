@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Claude Code chose tools from memory and from the project, not from the web",
+  "summary": "In one vendor's runs it went online in 3% of cases. Integrations with platforms that projects use already were a quicker way in than articles.",
+  "statement": "In 2,877 runs Claude Code opened the web in 3% of them, mostly to check the price or the documentation of a product it had already named. More than 70% of its steps read or searched the project's files. In an app hosted on one platform it often took databases from that platform's marketplace, for the automatic connection.",
+  "works_when": "The product is in the marketplaces and starter templates of the platforms its users build on.",
+  "fails_when": "Blog posts are written to be found by a coding agent that does not look. Direction only: the vendor sells this measurement.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.tryprofound.com/blog/how-claude-code-recommends-developer-tools",
+      "publisher": "Profound",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    }
+  ]
+}

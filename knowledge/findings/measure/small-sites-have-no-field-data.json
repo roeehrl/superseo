@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A small site has no speed data from real visitors at Google",
+  "summary": "Google's report on real visits needs enough traffic. Where it is empty, a test in the lab is all there is, and an empty report is no fault.",
+  "statement": "Field data from Chrome covers the last 28 days and exists only for pages and sites with enough visits. If a page has none, Google's test falls back to the whole site. A repair of the speed takes up to 28 days to show in full. Google plans to take the field data out of the PageSpeed interface and gives no date.",
+  "works_when": "The lab test is run before and after a change, on the same page.",
+  "fails_when": "A missing record is treated as a failed test, or the effect is judged after three days.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/crux/api",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/speed/docs/insights/v5/about",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
+      "url": "https://developers.google.com/speed/docs/insights/v5/get-started",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "discontinue including real-world data"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Plugin resellers trade a share and deep discounts for their mailing list",
+  "summary": "Resellers reach buyers that a small maker does not have, take a share of each sale and sell mostly at large discounts. Rates are not published.",
+  "statement": "A vendor of shop software describes the trade: a reseller brings its audience, its reviews and its trust, and in return takes a cut of each sale. Sales gather in deep discounts, and a plugin that sells poorly is soon out of sight. A voucher that is redeemed on the maker's own site lets the maker know the buyer. One developer writes that commissions are usually significant.",
+  "works_when": "The maker has no audience, and the voucher brings the buyer to the maker's own account.",
+  "fails_when": "The discount teaches the maker's own buyers to wait for the next one. Published by a vendor: direction only.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin", "paid"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Buyers who came through a reseller become known to the maker.",
+  "mechanism_check": "Sales per reseller after its share, and accounts made with its vouchers.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://forum.hise.audio/post/102164",
+      "publisher": "HISE forum",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "usually significant"
+    },
+    {
+      "url": "https://moonbase.sh/articles/resellers-are-they-right-for-you/",
+      "publisher": "Moonbase",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "many developers find that their reseller sales are heavily biased towards times when the plugin is on sale or at a heavy discount"
+    }
+  ]
+}

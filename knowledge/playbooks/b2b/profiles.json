@@ -1,0 +1,45 @@
+{
+  "key": "b2b.profiles",
+  "kind": "tactic",
+  "title": "Claim the free profiles on the review sites",
+  "summary": "Claim the free profiles on G2 and Capterra, then on TrustRadius. Their worth is evidence and citation: the free profile on G2 carries no link to the site.",
+  "statement": "Claim the profile on G2 and Capterra first, then on TrustRadius, and fill in the category, the description, the price and the images from the confirmed facts. One company, G2, now holds four of these sites, a purchase it announced in January 2026, and together they supply most of the review pages that assistants cite. The free profile on G2 has no website link and no button, so it brings trust and citations and not visits. A paid plan is a decision of its own.",
+  "works_when": "The category is the one buyers search for, and the profile is complete before the first review is asked for.",
+  "fails_when": "The profile is claimed and left empty, or a paid plan is bought before there are reviews.",
+  "surface": "communities",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The profile is public, claimed and in the right category.",
+  "mechanism_check": "Each profile is read back with the approved text and the right category within its site's review time.",
+  "effort_minutes": 30,
+  "lead_time_days": null,
+  "gates": ["A person claims the profile with an address of the company."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://company.g2.com/news/g2-acquires-capterra-software-advice-getapp",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": "2026-01-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "would acquire Capterra, Software Advice and GetApp from Gartner"
+    },
+    {
+      "url": "https://www.g2.com/pricing/plans",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Free includes a basic profile, review collection and a non-incentivized review page, but no website link or call-to-action button."
+    }
+  ]
+}

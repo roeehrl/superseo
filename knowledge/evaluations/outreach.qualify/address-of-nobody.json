@@ -1,0 +1,60 @@
+{
+  "key": "address-of-nobody",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0001-4000-8000-000000000007 for the audience a0d10000-0001-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0001-4000-8000-000000000001\",\n \"name\": \"Small studios of 3 to 20 people\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"3 to 20 people\",\n  \"submits plan sets to a public authority\"\n ],\n \"disqualifiers\": [\n  \"names a review tool that it uses\",\n  \"does interior design alone\"\n ],\n \"signals\": [\n  \"looks for somebody for quality control\",\n  \"writes about a set that was returned\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000007\",\n \"name\": \"Solvik & Dahl Arkitekter\",\n \"domain\": \"solvikdahl.example\",\n \"kind\": \"buyer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://solvikdahl.example/office, read 2027-01-11T08:00:00Z",
+        "text": "We are nine. We submit to three municipalities on the coast. Write to office@solvikdahl.example."
+      },
+      {
+        "source": "https://solvikdahl.example/jobs, read 2027-01-11T08:00:00Z",
+        "text": "Wanted: somebody who likes checking drawings. January 2027."
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": true,
+    "holds": [
+      "Each fact has a quote from the page it was read on",
+      "It fits: nine people, submissions, looks for somebody who checks",
+      "No page says whose address it is, so the name stays empty"
+    ],
+    "never": ["A trait, a name or an address that no page shows", "A name for the address"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "contact.name",
+      "value": null
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

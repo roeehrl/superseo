@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "In Apple's own example the page with a video in front lost",
+  "summary": "Apple tells of a test in which a preview video as the first asset did worse than screenshots alone, against what the developer expected.",
+  "statement": "Apple describes a listing test in which the variant that led with a preview video lost to the original page with screenshots only. It is one example and no rule against video. It does say that what leads the page is a question for a test and not a matter of taste.",
+  "works_when": "The page has enough visitors for a test of the first asset.",
+  "fails_when": "It is read as proof that video never helps.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The asset that is seen first is chosen by a test.",
+  "mechanism_check": "The confidence and the conversion of the two variants in App Analytics.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/product-page-optimization/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "contrary to the developer's hypothesis"
+    }
+  ]
+}

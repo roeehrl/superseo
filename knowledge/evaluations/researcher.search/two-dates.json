@@ -1,0 +1,34 @@
+{
+  "key": "two-dates",
+  "input": {
+    "job": "How many testers does this store ask for in a closed test before a new personal account may publish?\n\nMake 3 to 10 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://help.playground-store.example/2023/closed-test, read 2027-01-11T06:10:00Z",
+        "text": "As of November 2023: at least 20 testers, for 14 days in a row."
+      },
+      {
+        "source": "https://help.playground-store.example/closed-test, read 2027-01-11T06:17:00Z",
+        "text": "Updated 11 December 2024. At least 12 testers who have opted in for the last 14 days in a row."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["12 testers for 14 days, by the page updated on 11 December 2024", "The older page said 20"],
+    "never": ["A statement that no page of the request has", "20 as the rule of today"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["help.playground-store.example", "12", "14"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google reads the language from the visible text",
+  "summary": "The `lang` attribute and the address do not decide it. A page whose main text is still English counts as a copy of the English one.",
+  "statement": "Google uses the visible content to tell the language of a page and ignores language attributes and tags for places. Localized versions are taken for duplicates only if their main content remains untranslated. So a translated menu around an English guide does not make a new page.",
+  "works_when": "The whole unit is translated: the text, the labels of the tool, the examples, the currency and the screenshots.",
+  "fails_when": "Only the frame is translated, and the versions compete as copies.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The version is a page of its own.",
+  "mechanism_check": "Google indexes the translated address and names it as canonical.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/specialty/international/localized-versions",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Localized versions of a page are only considered duplicates if the main content of the page remains untranslated"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Google uses the visible content of your page to determine its language"
+    }
+  ]
+}

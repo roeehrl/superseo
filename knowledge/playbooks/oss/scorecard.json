@@ -1,0 +1,36 @@
+{
+  "key": "oss.scorecard",
+  "kind": "tactic",
+  "title": "Repair the cheap checks of the OpenSSF Scorecard",
+  "summary": "Add a security policy and a licence file, narrow the permissions of build tokens and pin the dependencies. Anyone can read the score of a public repository.",
+  "statement": "Read the project's score and repair what costs little: a security policy, a licence that is recognised, tokens of the build with the least rights, dependencies pinned to a version. The score is made from a weekly scan of public repositories and can be read by anyone, so a careful user or a company may look at it before adopting. No study shows that a higher score brings users.",
+  "works_when": "The repairs are right for the project in any case, and the score is a side effect.",
+  "fails_when": "Work goes into the number itself, or a badge is shown while high-risk checks fail.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": null,
+  "mechanism": "The repaired checks pass.",
+  "mechanism_check": "The score is read again after the next weekly scan, and the named checks pass.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/ossf/scorecard/main/README.md",
+      "publisher": "OpenSSF Scorecard",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "`api.scorecard.dev` serves pre-computed scores from a weekly scan of more than 1.3 million repositories"
+    }
+  ]
+}

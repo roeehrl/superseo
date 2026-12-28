@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search Console has a switch that takes a site out of Google's AI answers",
+  "summary": "It covers AI Overviews and AI Mode, links included, and leaves ordinary results alone. For a site that wants to be found it stays on.",
+  "statement": "The \"Search generative AI control\" decides whether content of a site is used or shown in AI Overviews and AI Mode. It does not affect training and is no signal for the rest of Search. For single pages, `nosnippet` and `max-snippet` keep text from being used as direct input.",
+  "works_when": "A site that is missing from AI features without a reason looks here first.",
+  "fails_when": "`nosnippet` came with a template or a plugin, and nobody knows that it also shuts the page out of the AI answers.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Nothing keeps the page out by accident.",
+  "mechanism_check": "The control allows use, and the important pages carry neither `nosnippet` nor `max-snippet:0`.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/gen-ai-controls",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "manages whether content from your site is used for grounding or displayed (including links)"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Most communities do not publish how old an account must be",
+  "summary": "In a reading of 95 subreddits only 7 named a number for age or karma. A removed first post is often a gate and no judgement of the text.",
+  "statement": "A tool seller read the rules of 95 subreddits. Seven name a number for karma or the age of the account. The others may keep such limits in the settings of their moderation bot. So a post that disappears at once is read as an unknown gate: the moderators are asked once, politely, and nothing is sent again by a second account.",
+  "works_when": "The account takes part for weeks before it has something to announce.",
+  "fails_when": "The post is sent again and again, or from another account. Published by a vendor: direction only.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The account passes gates that nobody told us about.",
+  "mechanism_check": "The share of our posts and comments that is still live after two days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://citenzo.com/tools/reddit-self-promotion-rules/",
+      "publisher": "Citenzo",
+      "source_kind": "vendor_published",
+      "source_date": "2026-11-08",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Only 7 of the 95 communities publish a karma or account age threshold, for example 300 combined karma and a 30 day old account in r/marketing."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": "desk.free_plugin_press",
+  "kind": "tactic",
+  "title": "Tell the free-plugin press about anything free",
+  "summary": "Write directly to Bedroom Producers Blog about a free plugin or a free edition, and think about KVR's yearly challenge. Both reach people who look for free plugins.",
+  "statement": "When a plugin or an edition of it is free, a person writes a short email to Bedroom Producers Blog, which says that it has more than 300,000 visitors a month and over 40,000 newsletter readers. For a new free plugin the yearly KVR Developer Challenge is another way in: 56 entries took part in 2026 and got coverage together. The person writes the email in their own words.",
+  "works_when": "It is really free, without a trial clock, and the way from the free edition to the paid one is ready.",
+  "fails_when": "A discount is sent as if it were free. The figures are the outlet's own, and readers of free lists mostly do not buy.",
+  "surface": "outreach",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin"],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "The outlet writes about it, or the entry is accepted.",
+  "mechanism_check": "A reply or a published item within 14 days of the email. `placement.visits` on its link within 14 days of publication.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The plugin is free or has a free edition."],
+  "evidence_strength": "vendor_published",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://bedroomproducersblog.com/2026/07/08/kvr-developer-challenge-26/",
+      "publisher": "Bedroom Producers Blog",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-08",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "developers create a new free plugin, app or sound library; 56 entrants"
+    },
+    {
+      "url": "https://bedroomproducersblog.com/about/",
+      "publisher": "Bedroom Producers Blog",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "over 1,000,000 page views and 300,000+ visitors per month; 40,000+ email subscribers"
+    }
+  ]
+}
