@@ -16,12 +16,15 @@ export const sessionCookie = (server: Server): string =>
 export const appHeader = 'x-superseo-app';
 /** The id of the "View as" session of the admin app. */
 export const supportHeader = 'x-superseo-support-session';
+/** The organization that a page believes its session is in; refused with `needs: 'organization'` on mismatch. */
+export const organizationHeader = 'x-superseo-organization';
 
 const allowedHeaders = [
   'content-type',
   'authorization',
   appHeader,
   supportHeader,
+  organizationHeader,
   backgroundHeader,
   partHeader,
   charactersHeader,

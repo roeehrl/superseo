@@ -7,8 +7,7 @@
 #                                   level "operate". They make it on Agent logins, for 90 days at most. Without it the
 #                                   read, the write and the browser session are not tried
 #   SMOKE_AS=<email>                the owner whom `ops` works as, where the platform has more than one
-#   SMOKE_CACERT=<path>             optional CA certificate for public HTTPS checks (auto-read from Caddy when
-#                                   PUBLIC_CERTIFICATES=internal)
+#   SMOKE_CACERT=<path>             optional CA certificate for public HTTPS checks (falls back to CURL_CA_BUNDLE)
 set -euo pipefail
 infra="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=../backup/on-server.sh
@@ -21,20 +20,13 @@ yes() { echo "  yes   $*"; }
 no() { echo "  NO    $*"; failed=1; }
 note() { echo "  note  $*"; }
 
-cacert_tmp=''
-trap '[ -z "$cacert_tmp" ] || rm -f "$cacert_tmp"' EXIT
 curl_ca=()
 if [ -n "${SMOKE_CACERT:-}" ]; then
   [ -r "$SMOKE_CACERT" ] || fail "SMOKE_CACERT is not readable: $SMOKE_CACERT"
   curl_ca=(--cacert "$SMOKE_CACERT")
-elif [ "$(setting PUBLIC_CERTIFICATES .env)" = internal ]; then
-  cacert_tmp="$(mktemp "${TMPDIR:-/tmp}/superseo-smoke-ca.XXXXXX")"
-  if docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt >"$cacert_tmp" 2>/dev/null && [ -s "$cacert_tmp" ]; then
-    curl_ca=(--cacert "$cacert_tmp")
-  else
-    rm -f "$cacert_tmp"
-    cacert_tmp=''
-  fi
+elif [ -n "${CURL_CA_BUNDLE:-}" ]; then
+  [ -r "$CURL_CA_BUNDLE" ] || fail "CURL_CA_BUNDLE is not readable: $CURL_CA_BUNDLE"
+  curl_ca=(--cacert "$CURL_CA_BUNDLE")
 fi
 
 # As anyone on the internet sees it. The names are looked up in the DNS, as theirs are.
@@ -89,6 +81,26 @@ if [ -n "$expected_release" ] && [ "$web_release" = "$expected_release" ]; then
   yes "caddy: release ${web_release:0:12}"
 else
   no "caddy: runs release ${web_release:-unknown}, and not ${expected_release:-unknown}"
+fi
+
+# The worker serves /version and /readyz on its loopback-only health listener (127.0.0.1:8080).
+worker_check="$(docker compose exec -T worker node -e '
+  (async () => {
+    const v = await (await fetch("http://127.0.0.1:8080/version", { signal: AbortSignal.timeout(10000) })).json();
+    if (v.release !== process.env.RELEASE) throw new Error("runs release " + v.release + ", and not " + process.env.RELEASE);
+    let status = 0;
+    for (let i = 0; i < 40; i += 1) {
+      status = (await fetch("http://127.0.0.1:8080/readyz", { signal: AbortSignal.timeout(10000) })).status;
+      if (status === 200) { console.log("ok " + String(v.release).slice(0, 12)); return; }
+      await new Promise((d) => setTimeout(d, 500));
+    }
+    throw new Error("/readyz answers " + status);
+  })().catch((e) => { console.log("err " + (e && e.message ? e.message : String(e))); process.exit(1); });
+' </dev/null 2>/dev/null | tr -d '\r' || true)"
+if [[ "$worker_check" == ok\ * ]]; then
+  yes "worker: release ${worker_check#ok }"
+else
+  no "worker: ${worker_check#err }"
 fi
 
 # From inside the stack. The token goes in on standard input.

@@ -542,6 +542,7 @@ describe('the other frames', () => {
 
   it('reads again whether the weekly review waits when a day begins where the person is', async () => {
     const drawn = await main.renderScreen('Main', framed);
+    expect(drawn.api.callsOf('weekly.get')[0]?.input).toEqual({ opens: false });
     const reads = () => drawn.api.callsOf('weekly.get').length;
     const before = reads();
     // It is 10:00 in Berlin.

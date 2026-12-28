@@ -30,7 +30,7 @@ Nothing. No program can know it. Every use of an operation is in the audit log, 
 | A password of the database or of Redis | | `infra/secrets/secrets.sh change <postgres_password, database_url_api, database_url_admin, database_url_worker, database_url_backup or redis_url>` |
 | The secret of the web search | | `infra/secrets/secrets.sh change searxng_secret`. Only the search starts again |
 | A key of the cloud broker | | `infra/secrets/secrets.sh change broker_identity_key --yes`, and `broker_sealing_key` the same way. Site passwords for the cloud are then typed in again |
-| The private key of the backups | A new R2 key: who has the old one still has to be kept from the files | A new one with `age-keygen`, its public half as `BACKUP_PUBLIC_KEY` in `/opt/superseo/infra/.env`, and a backup now. Keep the old one for the backups that are there |
+| The private key of the backups | A new R2 key: who has the old one still has to be kept from the files | A new one with `age-keygen -pq=false -o backup.key` (on `age` 1.4+, `-pq=false` keeps the classic `age1...` X25519 recipient accepted by the server), its public half as `BACKUP_PUBLIC_KEY` in `/opt/superseo/infra/.env`, and a backup now. Keep the old one for the backups that are there |
 | The key of the runner's releases | | Step 2 below |
 | The file of `secrets.sh save` with its passphrase, or the server itself | All of the above | Part 8 of [rebuild.md](../rebuild.md), "If someone was in the old server" |
 

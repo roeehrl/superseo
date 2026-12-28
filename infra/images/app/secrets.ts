@@ -61,7 +61,14 @@ const brought = {
 mkdirSync(folder, { recursive: true, mode: 0o700 });
 chmodSync(folder, 0o700);
 const at = (name: string) => join(folder, name);
-const has = (name: string) => existsSync(at(name)) && readFileSync(at(name), 'utf8').trim() !== '';
+const has = (name: string): boolean => {
+  try {
+    return readFileSync(at(name), 'utf8').trim() !== '';
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+};
 const read = (name: string) => readFileSync(at(name), 'utf8').trim();
 const made: string[] = [];
 function keep(name: string, make: () => string): void {

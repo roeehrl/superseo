@@ -16,6 +16,7 @@ import {
   traceIdOf,
 } from './metrics.ts';
 import { registerFaults, registerOperations } from './operations.ts';
+import { createTrustedProxy } from './proxy.ts';
 import { guardResponses } from './security.ts';
 
 /** 2 MB: the longest text that an operation takes. Files go to the file store by their own link. */
@@ -35,13 +36,19 @@ export async function createServer(
   const metrics =
     options.metrics ?? apiMetricsOf(api) ?? createApiMetrics({ release: api.config.values.RELEASE });
   const service = api.server === 'main' ? 'api' : 'admin-api';
+  const proxy = createTrustedProxy({ clock: api.clock });
+  await proxy.refresh();
+  // Test apps share a controllable TestClock; avoid registering background waiters that pause unawaited advance().
+  if (api.config.values.RELEASE !== 'test') proxy.startBackgroundRefresh();
   const app = fastify({
     logger: false,
     bodyLimit,
     requestTimeout,
-    // Caddy stands in front, on the same machine or the same private network.
-    trustProxy: ['loopback', 'uniquelocal'],
+    trustProxy: proxy.trustProxy,
     genReqId: () => api.ids.next(),
+  });
+  app.addHook('onClose', async () => {
+    proxy.stop();
   });
   guardResponses(app, api.config.appOrigin);
   registerFaults(app, api);

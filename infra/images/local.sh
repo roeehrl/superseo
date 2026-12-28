@@ -11,7 +11,18 @@
 # from an authority of this stack, whose root `up` puts into the folder of its secrets.
 set -euo pipefail
 infra="$(cd "$(dirname "$0")/.." && pwd)"
-dir="${SUPERSEO_LOCAL_DIR:-${TMPDIR:-/tmp}/superseo-local}"
+if [ -n "${SUPERSEO_LOCAL_DIR:-}" ]; then
+  dir="$SUPERSEO_LOCAL_DIR"
+else
+  tmp_base="${TMPDIR:-/tmp}"
+  case "$tmp_base" in
+    /var/folders/* | /private/var/folders/*)
+      tmp_base="$HOME/.cache/superseo"
+      mkdir -p "$tmp_base"
+      ;;
+  esac
+  dir="${tmp_base%/}/superseo-local"
+fi
 env="$dir/env"
 cancel_url=https://billing.invalid/cancel/superseo
 
@@ -158,6 +169,41 @@ check() {
   expect 'plain HTTP leads to HTTPS' 301 "$(status http://superseo.localhost:8480/)"
   expect 'plain HTTP leads to HTTPS on the private side' 301 "$(status http://admin.superseo.localhost:9480/)"
 
+  # Customer custom short-link domain end-to-end: on-demand TLS ask, /<tag> rewrite to /l/<tag>, click recording, and reserved root abort.
+  expect 'an unregistered customer host gets no certificate' 000 "$(status https://unapproved.short-test.localhost:8443/pad-23456)"
+  local short_dest='https://short-test.localhost/pad?utm_source=x&utm_medium=social&utm_content=pad-23456'
+  compose exec -T postgres psql -U postgres -d superseo -v ON_ERROR_STOP=1 -q <<'SQL'
+DELETE FROM organizations WHERE name = 'local-check-short-link';
+WITH o AS (
+  INSERT INTO organizations (name) VALUES ('local-check-short-link') RETURNING id
+), p AS (
+  INSERT INTO products (org_id, key, name) SELECT id, 'pad', 'Pad' FROM o RETURNING org_id, id
+)
+INSERT INTO links (org_id, product_id, form, tag, destination, parameters, url, short_host)
+SELECT
+  p.org_id,
+  p.id,
+  'short',
+  'pad-23456',
+  'https://short-test.localhost/pad?utm_source=x&utm_medium=social&utm_content=pad-23456',
+  '{"utm_source":"x","utm_medium":"social","utm_content":"pad-23456"}'::jsonb,
+  'https://go.short-test.localhost/pad-23456',
+  'go.short-test.localhost'
+FROM p;
+SQL
+  local short_res short_clicks
+  short_res="$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' --max-time 10 \
+    --cacert "$dir/root.crt" --resolve go.short-test.localhost:8443:127.0.0.1 https://go.short-test.localhost:8443/pad-23456 || true)"
+  expect 'a customer short-link host redirects to its destination' "302 $short_dest" "$short_res"
+  short_clicks="$(compose exec -T postgres psql -U postgres -d superseo -t -A -c \
+    "SELECT coalesce(sum(c.clicks), 0) FROM link_clicks c JOIN organizations o ON o.id = c.org_id WHERE o.name = 'local-check-short-link'")"
+  expect 'a customer short-link redirect records one click' 1 "$short_clicks"
+  for blocked in /v1/openapi.json /healthz /mcp; do
+    expect "a customer short-link host aborts $blocked" 000 "$(status "https://go.short-test.localhost:8443$blocked")"
+  done
+  compose exec -T postgres psql -U postgres -d superseo -v ON_ERROR_STOP=1 -q \
+    -c "DELETE FROM organizations WHERE name = 'local-check-short-link'"
+
   echo 'To a caller outside the private network'
   PRIVATE_NETWORK=100.64.0.0/10 compose up --detach --wait --no-deps caddy 2>/dev/null
   expect 'the main app answers' 200 "$(status "$app/healthz")"
@@ -182,6 +228,22 @@ check() {
   expect 'redis does not reach the internet' closed "$(compose exec -T redis timeout 6 nc -w 5 1.1.1.1 443 </dev/null >/dev/null 2>&1 && echo open || echo closed)"
   expect 'postgres does not reach the internet' closed "$(reaches_from_shell postgres 1.1.1.1 443)"
   expect 'postgres does not reach the network of the broker' closed "$(reaches_from_shell postgres "$(address_of broker browse)" 8080)"
+  expect 'broker cannot spoof X-Forwarded-For on /edge/host' 404 "$(compose exec -T broker node -e '
+    fetch("http://api:8080/edge/host?domain=test.example", { headers: { "x-forwarded-for": "127.0.0.1" } })
+      .then((r) => console.log(r.status), () => console.log("none"))')"
+  expect 'broker cannot bypass /oauth/token rate limit with forged X-Forwarded-For' 'yes' "$(compose exec -T broker node -e '
+    (async () => {
+      let limited = 0;
+      for (let i = 1; i <= 35; i += 1) {
+        const res = await fetch("http://api:8080/oauth/token", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": "198.51.100." + i },
+          body: "grant_type=authorization_code",
+        });
+        if (res.status === 429) limited += 1;
+      }
+      console.log(limited > 0 ? "yes" : "no");
+    })();')"
 
   echo 'The search of the open web'
   local searxng

@@ -6,7 +6,7 @@ import type { FakeMailReport } from '@superseo/testing/fakes/platform-mail';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { busOf, channels } from '../../hub/bus.ts';
-import { createBrevoMailer } from '../mail/brevo.ts';
+import { createBrevoMailer, idempotencyKeyOf } from '../mail/brevo.ts';
 import { isWorthRetry, type Mail } from '../mail/mailer.ts';
 import { invitationMail } from '../mail/messages.ts';
 import { endsMailTo, isSigned } from '../mail/report.ts';
@@ -53,8 +53,15 @@ describe('the adapter of Brevo', () => {
       textContent: 'It waits.',
       htmlContent: '<p>It waits.</p>',
       tags: ['kind:notice'],
-      headers: { ...mail.headers, 'Idempotency-Key': 'delivery-1' },
+      headers: { ...mail.headers, 'Idempotency-Key': idempotencyKeyOf('delivery-1') },
     });
+    expect(idempotencyKeyOf('delivery-1')).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(idempotencyKeyOf('delivery-1')).toBe(idempotencyKeyOf('delivery-1'));
+    expect(idempotencyKeyOf('550E8400-E29B-41D4-A716-446655440000')).toBe(
+      '550e8400-e29b-41d4-a716-446655440000',
+    );
 
     const bare = answering(
       201,
@@ -89,6 +96,13 @@ describe('the adapter of Brevo', () => {
       fetch: () => Promise.reject(new TypeError('no network')),
     });
     await expect(unreachable.send(mail)).rejects.toMatchObject({ retry: true });
+  });
+
+  test('treats duplicate_parameter within the idempotency window as already accepted', async () => {
+    const { mailer } = answering(400, { code: 'duplicate_parameter', message: 'duplicate key' });
+    await expect(mailer.send(mail)).resolves.toEqual({
+      message_id: `duplicate:${idempotencyKeyOf(mail.key)}`,
+    });
   });
 });
 

@@ -330,7 +330,8 @@ const smokeIdentity = async () => {
 };
 
 await Promise.all([
-  ...['api', 'admin-api', 'worker', 'broker'].map((name) => step(name, () => health(name))),
+  // `smoke.sh` checks `worker`'s loopback-only 127.0.0.1:8080 listener via `docker compose exec -T worker`.
+  ...['api', 'admin-api', 'broker'].map((name) => step(name, () => health(name))),
   step('postgres', postgresHealth),
   step('redis', redisHealth),
   step('The worker', () => job('event.dispatch', {})),

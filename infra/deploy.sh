@@ -266,8 +266,10 @@ begin() {
   mkdir -p "$root/log"
   id="$root/log/$(date -u +%Y%m%dT%H%M%SZ)-$$"
   : >"$id.log"
+  local detach
+  if command -v setsid >/dev/null 2>&1; then detach='setsid'; else detach='nohup'; fi
   # shellcheck disable=SC2016  # The inner shell reads these.
-  setsid bash -c 'log="$1"; shift; bash "$@" >"$log.log" 2>&1; echo $? >"$log.status"' - "$id" "$self" --on-server "$@" \
+  "$detach" bash -c 'log="$1"; shift; bash "$@" >"$log.log" 2>&1; echo $? >"$log.status"' - "$id" "$self" --on-server "$@" \
     </dev/null >/dev/null 2>&1 9>&- &
   follow "$id"
 }

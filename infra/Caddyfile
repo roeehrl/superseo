@@ -60,6 +60,21 @@ import web/web.caddy
 		resolvers 1.1.1.1 1.0.0.1
 	}
 }
+(on_demand_acme) {
+	tls {
+		on_demand
+	}
+}
+(on_demand_internal) {
+	tls internal {
+		on_demand
+	}
+}
+(on_demand_cloudflare) {
+	tls {
+		on_demand
+	}
+}
 
 # For the answers that Caddy gives itself. The API sets its own, and web.caddy those of the apps.
 (plain_headers) {
@@ -149,16 +164,26 @@ import web/web.caddy
 # Caddy asks api:8080/edge/host before taking a certificate for any name not listed above;
 # admin names are dropped by entry.sh's TLS policy before the handshake completes.
 :8443 {
-	tls {
-		on_demand
-	}
+	import on_demand_{$PUBLIC_CERTIFICATES:acme}
 	import faults
 	request_body {
 		max_size 64KiB
 	}
-	@not_customer not path /u/* /l/*
+	@not_customer {
+		not path /u/* /l/*
+		not path_regexp ^/[A-Za-z0-9][A-Za-z0-9_-]{1,63}$
+	}
 	abort @not_customer
-	import to api
+	@reserved_root path /mcp /broker /runner /healthz /readyz /version
+	abort @reserved_root
+	@short_link path_regexp short ^/([A-Za-z0-9][A-Za-z0-9_-]{1,63})$
+	handle @short_link {
+		rewrite * /l/{re.short.1}
+		import to api
+	}
+	handle {
+		import to api
+	}
 }
 
 http://{$APP_NAME}:8080, http://{$API_NAME}:8080, http://{$RUNNER_NAME}:8080 {

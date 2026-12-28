@@ -14,7 +14,18 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source="${TRIAL_SOURCE:-$(cd "$here/../.." && pwd)}"
-dir="${TRIAL_DIR:-${TMPDIR:-/tmp}/superseo-trial}"
+if [ -n "${TRIAL_DIR:-}" ]; then
+  dir="$TRIAL_DIR"
+else
+  tmp_base="${TMPDIR:-/tmp}"
+  case "$tmp_base" in
+    /var/folders/* | /private/var/folders/*)
+      tmp_base="$HOME/.cache/superseo"
+      mkdir -p "$tmp_base"
+      ;;
+  esac
+  dir="${tmp_base%/}/superseo-trial"
+fi
 project=superseo-trial
 registry=127.0.0.1:5055/superseo
 repo="$dir/repo"
@@ -69,7 +80,8 @@ images() {
   docker run --detach --name "$project-registry" --publish 127.0.0.1:5055:5000 registry:2 >/dev/null
   mkdir -p "$repo"
   git -C "$source" ls-files --cached --others --exclude-standard -z 2>/dev/null |
-    rsync --archive --from0 --files-from=- --ignore-missing-args "$source/" "$repo/"
+    while IFS= read -r -d '' file; do [ ! -e "$source/$file" ] || printf '%s\0' "$file"; done |
+    rsync --archive --from0 --files-from=- "$source/" "$repo/"
   git -C "$repo" init --quiet --initial-branch=main
   git -C "$repo" add --all
   git -C "$repo" -c user.name=trial -c user.email=trial@superseo.localhost commit --quiet --message first
@@ -102,17 +114,44 @@ TEXT
   )
 }
 
+# Ubuntu 24.04 and Colima restrict unprivileged user namespaces under AppArmor unconfined; use the chrome profile when present.
+apparmor_overlay="$dir/compose.apparmor.yml"
+detect_apparmor() {
+  local restricted
+  restricted="$(docker run --rm --network none --security-opt apparmor=unconfined alpine:latest \
+    cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)"
+  if [ "$restricted" = 1 ] && docker run --rm --network none --security-opt apparmor=chrome alpine:latest true >/dev/null 2>&1; then
+    cat >"$apparmor_overlay" <<'YAML'
+services:
+  broker:
+    security_opt: !override
+      - no-new-privileges:true
+      - seccomp=./runner/seccomp.json
+      - systempaths=unconfined
+      - apparmor=chrome
+YAML
+  else
+    rm -f "$apparmor_overlay"
+  fi
+}
+
 first() {
   title 'A new server: the files, the settings, the secrets, the first deploy'
-  local env="$SUPERSEO_ROOT/infra/.env" line
+  local env="$SUPERSEO_ROOT/infra/.env" line compose_file="compose.yml:$here/trial.compose.yml"
+  detect_apparmor
+  [ ! -f "$apparmor_overlay" ] || compose_file="$compose_file:$apparmor_overlay"
   same 'a commit that is not on origin/main is refused' 1 "$(bash "$repo/infra/deploy.sh" first >/dev/null 2>&1 && echo 0 || echo $?)"
   git -C "$repo" update-ref refs/remotes/origin/main first
   gives 0 bash "$repo/infra/deploy.sh" --prepare first
-  age-keygen --output "$dir/backup.key" 2>/dev/null
+  if grep -q -- '-pq=false' <<<"$(age-keygen --help 2>&1 || true)"; then
+    age-keygen -pq=false --output "$dir/backup.key" 2>/dev/null
+  else
+    age-keygen --output "$dir/backup.key" 2>/dev/null
+  fi
   # shellcheck source=../backup/on-server.sh
   . "$here/../backup/on-server.sh"
   while read -r line; do set_setting "${line%%=*}" "${line#*=}" "$env"; done <<TEXT
-COMPOSE_FILE=compose.yml:$here/trial.compose.yml
+COMPOSE_FILE=$compose_file
 COMPOSE_PROJECT_NAME=$project
 TRIAL_DIR=$dir
 REGISTRY=$registry
@@ -154,10 +193,21 @@ people() {
   title 'The authority of the names, the sample people, and the token of the smoke test'
   compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$dir/root.crt" 2>/dev/null
   export CURL_CA_BUNDLE="$dir/root.crt"
-  local address
+  local address password
   address="$(docker inspect --format "{{(index .NetworkSettings.Networks \"${project}_data\").IPAddress}}" "$(compose ps --quiet postgres)")"
-  DATABASE_URL="postgres://postgres:$(cat "$dir/secrets/postgres_password")@$address:5432/superseo" node "$here/world.ts" |
-    bash "$repo/infra/secrets/secrets.sh" put smoke_token
+  password="$(cat "$dir/secrets/postgres_password")"
+  if node -e '
+    const s = require("node:net").connect({ host: process.argv[1], port: 5432, timeout: 1500 });
+    s.on("connect", () => { s.destroy(); process.exit(0); });
+    s.on("error", () => process.exit(1));
+    s.on("timeout", () => { s.destroy(); process.exit(1); });
+  ' "$address" 2>/dev/null; then
+    DATABASE_URL="postgres://postgres:$password@$address:5432/superseo" node "$here/world.ts"
+  else
+    docker run --rm --network "${project}_data" --volume "$source:/workspace:ro" --workdir /workspace \
+      --env "DATABASE_URL=postgres://postgres:$password@postgres:5432/superseo" \
+      --entrypoint node "$registry/app:$(commit_of first)" /workspace/infra/test/world.ts
+  fi | bash "$repo/infra/secrets/secrets.sh" put smoke_token
 }
 
 again() {
@@ -323,7 +373,7 @@ restore() {
   gives 0 bash "$repo/infra/backup/restore.sh" --sending-on
   same 'sending is on' on "$(compose exec -T worker printenv OUTBOUND | tr -d '\r')"
   cp "$SUPERSEO_ROOT/releases/$(cat "$SUPERSEO_ROOT/live")/infra/searxng/start.sh" "$SUPERSEO_ROOT/infra/searxng/start.sh"
-  compose up --detach --wait searxng
+  compose up --detach --wait --force-recreate searxng
   gives 1 bash "$repo/infra/backup/restore.sh" --sending-on
 }
 

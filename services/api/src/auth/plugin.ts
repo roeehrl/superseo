@@ -20,12 +20,14 @@
  * a page of the browser has a cookie that no script can read.
  */
 import { createHash, createHmac, randomBytes } from 'node:crypto';
+import type { MainRole } from '@superseo/api-contract/manifest/access';
 import { RefusedError, refuse } from '@superseo/api-contract/ops';
 import type { PersonCaller, PortCall, RateLimit, SupportCaller } from '@superseo/api-contract/ports';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { isAdminScreen, isMainScreen } from '@superseo/api-contract/screens';
 import { type JsonObject, json, type Trx } from '@superseo/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { databaseCaller, namedBy } from '../pipeline/who.ts';
 import { callerOf, refused, sendAnswer } from '../server/operations.ts';
@@ -98,6 +100,7 @@ const bodies = {
     device_name: deviceNameField,
   }),
   organization: z.strictObject({ org_id: idSchema }),
+  organizationOf: z.strictObject({ id: idSchema }),
   signOut: z.strictObject({ everywhere: z.boolean().default(false) }),
   invitation: z.strictObject({ token: tokenField }),
   screen: z.strictObject({ screen: z.string() }),
@@ -190,7 +193,7 @@ function registerRoutes(app: FastifyInstance, api: Api, mailer: Mailer): void {
     request: FastifyRequest,
     changes: boolean,
   ): Promise<(PersonCaller | SupportCaller) & { sessionId: string }> {
-    const caller = await callerOf(request, api, changes);
+    const caller = await callerOf(request, api, changes, true, false);
     if ((caller.kind !== 'person' && caller.kind !== 'support') || caller.sessionId === null) {
       throw refuse.never({ text: 'A person does this in the page.', screen: 'SignIn' });
     }
@@ -479,6 +482,7 @@ function registerRoutes(app: FastifyInstance, api: Api, mailer: Mailer): void {
         fresh_until: new Date(until).toISOString(),
         view_as:
           caller.kind === 'support' ? { id: caller.supportSessionId, may_write: caller.mayWrite } : null,
+        ...(server === 'main' ? { checks_organization: true as const } : {}),
       });
     }),
   );
@@ -524,6 +528,30 @@ function registerRoutes(app: FastifyInstance, api: Api, mailer: Mailer): void {
       const caller = await person(request, true);
       const { org_id } = read(bodies.organization, request.body);
       return ok(reply, { organization: await sessions.switchTo(ownerOf(caller), org_id) });
+    }),
+  );
+
+  app.post(
+    '/auth/organization/of',
+    answers(async (request, reply) => {
+      const caller = await person(request, true);
+      const { id } = read(bodies.organizationOf, request.body);
+      const organizations = await sessions.organizations(caller.identityId);
+      for (const org of organizations) {
+        const scoped: PersonCaller = {
+          ...caller,
+          orgId: org.org_id,
+          membershipId: org.membership_id,
+          role: org.role as MainRole,
+        };
+        const found = await database.transaction(
+          databaseCaller(scoped, org.org_id),
+          (trx) => hasPathRecord(trx, org.org_id, id),
+          { readOnly: true },
+        );
+        if (found) return ok(reply, { org_id: org.org_id });
+      }
+      return ok(reply, { org_id: null });
     }),
   );
 
@@ -610,4 +638,29 @@ function registerRoutes(app: FastifyInstance, api: Api, mailer: Mailer): void {
       })
       .execute();
   }
+}
+
+/** Whether `id` exists in any organization-scoped table reachable by a main-screen path parameter. */
+async function hasPathRecord(trx: Trx, orgId: string, id: string): Promise<boolean> {
+  const { rows } = await sql<{ found: boolean }>`
+    select exists (
+      select 1 from approvals where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from drafts where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from mail_threads where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from chat_threads where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from standing_approvals where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from plan_items where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from campaigns where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from prompts where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from opportunities where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from placements where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from leads where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from sequences where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from insights where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from revisions where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from org_lessons where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from runs where org_id = ${orgId}::uuid and id = ${id}::uuid
+      union all select 1 from browser_sessions where org_id = ${orgId}::uuid and id = ${id}::uuid
+    ) as found`.execute(trx);
+  return rows[0]?.found === true;
 }

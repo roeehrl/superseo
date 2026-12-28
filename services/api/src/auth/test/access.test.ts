@@ -3,14 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { codonic, people, staff, tidewater } from '@superseo/api/testing';
 import { days, minutes } from '@superseo/testing';
 import { buildApiToken, buildLogin, buildMcpClient } from '@superseo/testing/builders/access';
+import { buildLead } from '@superseo/testing/builders/outreach';
+import { buildProduct } from '@superseo/testing/builders/product';
 import {
   buildIdentity,
   buildInvitation,
   buildMembership,
+  buildOrganization,
   buildPlatformStaff,
 } from '@superseo/testing/builders/tenancy';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import hubPlugin from '../../hub/plugin.ts';
 import { sendInvitation, sendStaffInvitation } from '../invitations.ts';
 import type { Browser } from './browser.ts';
 import { authLoaders } from './lines.ts';
@@ -438,5 +442,100 @@ describe('"View as"', () => {
     await world.withGoogle(other, { sub: 'padmin', email: staff.admin.email, hd: 'superseo.example' });
     expect((await other.get('/auth/session', inside)).status).toBe(410);
     await call(browser, 'support.view_as_end', { org_id: codonic.id, session_id: id });
+  });
+});
+
+describe('multi-tab organization guard and cross-org record lookup', () => {
+  let guarded: AuthWorld;
+  beforeAll(async () => {
+    guarded = await createAuthWorld({ loaders: authLoaders }, [hubPlugin]);
+  });
+  afterAll(() => guarded.app.close());
+
+  test('advertises checks_organization on main only and allows x-superseo-organization in CORS preflight', async () => {
+    const main = guarded.main();
+    await guarded.withLink(main, people.dana.email);
+    expect((await main.get('/auth/session')).body.data.checks_organization).toBe(true);
+
+    const admin = guarded.admin();
+    await guarded.withGoogle(admin, { sub: 'owner', email: staff.owner.email, hd: 'superseo.example' });
+    expect((await admin.get('/auth/session')).body.data.checks_organization).toBeUndefined();
+
+    const preflight = await guarded.app.main.http.inject({
+      method: 'OPTIONS',
+      url: '/v1/member/list',
+      headers: {
+        origin: 'https://app.superseo.example',
+        'access-control-request-method': 'GET',
+        'access-control-request-headers': 'x-superseo-organization',
+      },
+    });
+    expect(preflight.statusCode).toBe(204);
+    expect(String(preflight.headers['access-control-allow-headers'])).toContain('x-superseo-organization');
+  });
+
+  test('refuses mismatched x-superseo-organization on GET, POST, and /v1/stream without running the write', async () => {
+    const browser = guarded.main();
+    await guarded.withLink(browser, people.dana.email);
+    const mismatch = { 'x-superseo-organization': tidewater.id };
+    const matched = { 'x-superseo-organization': codonic.id };
+
+    const readBad = await browser.get('/v1/member/list', mismatch);
+    expect(readBad.status).toBe(409);
+    expect(readBad.body).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'state', needs: 'organization' },
+    });
+    expect((await browser.get('/v1/member/list', matched)).status).toBe(200);
+
+    const invitedEmail = `${randomUUID()}@people.example`;
+    const writeBad = await browser.post(
+      '/v1/member/invite',
+      { input: { email: invitedEmail, role: 'member' }, idempotency_key: 'org-guard-write-key' },
+      mismatch,
+    );
+    expect(writeBad.status).toBe(409);
+    expect(writeBad.body).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'state', needs: 'organization' },
+    });
+    expect((await browser.get('/v1/member/list')).body.data.open).not.toContain(invitedEmail);
+
+    const streamBad = await browser.get('/v1/stream', mismatch);
+    expect(streamBad.status).toBe(409);
+    expect(streamBad.body).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'state', needs: 'organization' },
+    });
+  });
+
+  test('POST /auth/organization/of finds records in another org of the person and hides all others', async () => {
+    const { build } = guarded.app;
+    const person = await buildIdentity(build, { email: `${randomUUID()}@people.example` });
+    await buildMembership(build, { org_id: codonic.id, identity_id: person.id, role: 'member' });
+    await buildMembership(build, { org_id: tidewater.id, identity_id: person.id, role: 'viewer' });
+    const third = await buildOrganization(build, { name: 'Third Org' });
+
+    const tidewaterProduct = await buildProduct(build, { org_id: tidewater.id });
+    const thirdProduct = await buildProduct(build, { org_id: third.id });
+    const inTidewater = await buildLead(build, { org_id: tidewater.id, product_id: tidewaterProduct.id });
+    const inThird = await buildLead(build, { org_id: third.id, product_id: thirdProduct.id });
+
+    const browser = guarded.main();
+    await guarded.withLink(browser, person.email);
+    expect((await browser.get('/auth/session')).body.data.org_id).toBe(codonic.id);
+
+    expect((await browser.post('/auth/organization/of', { id: inTidewater.id })).body).toEqual({
+      status: 'ok',
+      data: { org_id: tidewater.id },
+    });
+    expect((await browser.post('/auth/organization/of', { id: inThird.id })).body).toEqual({
+      status: 'ok',
+      data: { org_id: null },
+    });
+    expect((await browser.post('/auth/organization/of', { id: randomUUID() })).body).toEqual({
+      status: 'ok',
+      data: { org_id: null },
+    });
   });
 });

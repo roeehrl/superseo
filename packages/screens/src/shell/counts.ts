@@ -58,7 +58,7 @@ export function useMainCounts(): MenuCounts {
   const insights = countOf(
     useMainRead('insight.list', { limit, states: ['new'] }, { events: ['insight.*'] }),
   );
-  const week = useMainRead('weekly.get', {}, { events: [] });
+  const week = useMainRead('weekly.get', { opens: false }, { events: [] });
   useNextDay(week.state === 'ready' ? week.data.time_zone : null, 'weekly.get');
   const review = week.state === 'ready' ? (week.data as Week) : null;
   return {

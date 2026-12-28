@@ -19,7 +19,14 @@ import type { AnswerSize } from '../pipeline/size.ts';
 import type { Api } from '../wiring/define.ts';
 import { UnbuiltPartError } from '../wiring/unbuilt.ts';
 import { setRequestMeta } from './metrics.ts';
-import { bearerOf, checkSameApp, cookieOf, sessionCookie, supportHeader } from './security.ts';
+import {
+  bearerOf,
+  checkSameApp,
+  cookieOf,
+  organizationHeader,
+  sessionCookie,
+  supportHeader,
+} from './security.ts';
 
 /** The body of every answer is the envelope. The code only says the same to whatever stands between. */
 const refusedCodes: Readonly<Record<RefusalReason, number>> = {
@@ -51,6 +58,31 @@ export const refused = (error: RefusedError): Answer<never> => ({
   refusal: error.refusal,
 });
 
+function checkSessionOrganization(
+  request: FastifyRequest,
+  api: Api,
+  caller: ApiCaller,
+  checksOrganization: boolean,
+): ApiCaller {
+  if (
+    !checksOrganization ||
+    api.server !== 'main' ||
+    (caller.kind !== 'person' && caller.kind !== 'support')
+  ) {
+    return caller;
+  }
+  const expected = request.headers[organizationHeader];
+  if (expected === undefined) return caller;
+  if (typeof expected !== 'string' || expected !== caller.orgId) {
+    throw new RefusedError({
+      reason: 'state',
+      needs: 'organization',
+      next: { text: 'This session is now in another organization.' },
+    });
+  }
+  return caller;
+}
+
 /**
  * The caller of a request to an operation: the page by its cookie, the phone by its session as a bearer, or
  * a script by its token. A connector's own token is good at /mcp alone, which is what it was issued for.
@@ -64,6 +96,7 @@ export async function callerOf(
   api: Api,
   changes: boolean,
   byPerson = true,
+  checksOrganization = true,
 ): Promise<ApiCaller> {
   const counts = byPerson && request.headers[backgroundHeader] !== '1';
   const support = request.headers[supportHeader];
@@ -74,7 +107,9 @@ export async function callerOf(
       if (!(error instanceof RefusedError)) throw error;
       return api.identify({ kind: 'session', value: bearer }, { counts });
     });
-    if (caller.kind === 'person' && caller.channel === 'phone') return caller;
+    if (caller.kind === 'person' && caller.channel === 'phone') {
+      return checkSessionOrganization(request, api, caller, checksOrganization);
+    }
     if (caller.kind === 'person_agent' && caller.loginId === null) {
       await touch(api, caller);
       return caller;
@@ -84,7 +119,8 @@ export async function callerOf(
   const cookie = cookieOf(request, sessionCookie(api.server));
   if (cookie === undefined) throw refuse.expired('Sign in first.', { screen: 'SignIn' });
   checkSameApp(request, api.config.appOrigin, changes);
-  return api.identify({ kind: 'session', value: cookie }, { supportSessionId, counts });
+  const caller = await api.identify({ kind: 'session', value: cookie }, { supportSessionId, counts });
+  return checkSessionOrganization(request, api, caller, checksOrganization);
 }
 
 const bodySchema = z.strictObject({

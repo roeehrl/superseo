@@ -46,12 +46,15 @@ put_file() { # <name>: from standard input, whole or not at all
 # Compose wants each file that it names, also one that is not used yet.
 empty_file() { [ -e "$(folder)/$1" ] || install -m 444 /dev/null "$(folder)/$1"; }
 # The program of the image makes what is missing, and prints the public halves for .env.
-make_missing() {
-  local image lines line name status=0
-  open_folder
-  for name in backup_heartbeat_url pushover_user pushover_token pager_mail_key; do empty_file "$name"; done
+make_missing() { # [<target_dir>]
+  local target="${1:-$(folder)}" image lines line name status=0
+  mkdir -p "$target"
+  chmod 700 "$target"
+  for name in backup_heartbeat_url pushover_user pushover_token pager_mail_key; do
+    [ -e "$target/$name" ] || install -m 444 /dev/null "$target/$name"
+  done
   image="$(setting REGISTRY "$env")/app@$(setting APP_DIGEST "$env")"
-  lines="$(docker run --rm --network none --user 0:0 --cap-drop ALL --volume "$(folder):/out" "$image" secrets /out)" ||
+  lines="$(docker run --rm --network none --user 0:0 --cap-drop ALL --volume "$target:/out" "$image" secrets /out)" ||
     status=$?
   # 3: some are still to be brought, and it has said which.
   [ "$status" = 0 ] || [ "$status" = 3 ] || exit "$status"
@@ -86,11 +89,28 @@ only_first_line() { # <name>
   head -n 1 "$file" | put_file "$1"
 }
 # Takes made secrets away, so that they are made anew.
+# Replaces made secrets atomically via a sibling staging folder so live single-file bind mounts never hit unlink/create EACCES.
 make_anew() { # <name> ...
-  local dir name
+  local dir file base name
+  open_folder
   dir="$(folder)"
-  for name in "$@"; do rm -f "${dir:?}/${name:?}"; done
-  make_missing
+  stage=''
+  trap 'rm -rf "${stage:-}"' EXIT
+  stage="$(mktemp -d "$(dirname "$dir")/.secrets-anew.XXXXXX")"
+  chmod 700 "$stage"
+  for file in "$dir"/*; do
+    [ -f "$file" ] || continue
+    base="$(basename "$file")"
+    case " $* " in *" $base "*) continue ;; esac
+    cp -p "$file" "$stage/$base"
+  done
+  make_missing "$stage"
+  for name in "$@"; do
+    [ ! -e "$stage/$name" ] || mv -f "$stage/$name" "$dir/$name"
+  done
+  rm -rf "${stage:?}"
+  stage=''
+  trap - EXIT
 }
 one_at_a_time() {
   # A new server that loads its secrets first has nothing there yet.
@@ -207,8 +227,10 @@ case "${1:-}" in
   --on-server-finish) finish "$2"; exit ;;
   --on-server-save)
     dir="$(folder)"
-    tar --create --directory "$(dirname "$dir")" --transform "s,^$(basename "$dir"),secrets," "$(basename "$dir")" \
-      --directory "$root/infra" .env
+    stage="$(mktemp -d "${TMPDIR:-/tmp}/superseo-save.XXXXXX")"
+    trap 'rm -rf "${stage:?}"' EXIT
+    ln -s "$dir" "$stage/secrets"
+    tar -ch -C "$stage" secrets -C "$root/infra" .env
     exit
     ;;
   --on-server-load) load; exit ;;
