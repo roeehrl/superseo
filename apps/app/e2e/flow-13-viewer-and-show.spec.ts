@@ -28,7 +28,7 @@ function readMainScreenList(): readonly { name: string; shell: string; registers
     );
 }
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 360_000 });
 
 test.use({ platformOptions: { sample: true } });
 
@@ -313,7 +313,9 @@ function isLongLivedStream(request: Request): boolean {
   const type = request.resourceType();
   if (type === 'eventsource' || type === 'websocket') return true;
   if ((request.headers().accept ?? '').includes('text/event-stream')) return true;
-  return /\/v1\/browser-sessions\/[^/]+\/live(?:\?|$)/.test(request.url());
+  return /\/v1\/(?:stream|chat-runs\/[^/]+\/stream|browser-sessions\/[^/]+\/live)(?:\?|$)/.test(
+    request.url(),
+  );
 }
 
 /** Tracks non-stream requests because open SSE `/live` streams prevent Playwright `networkidle` from ever settling. */

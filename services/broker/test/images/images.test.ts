@@ -39,14 +39,26 @@ interface Ran {
   readonly code: number;
   readonly said: string;
 }
-function tryRun(program: string, args: readonly string[], options: { env?: object; input?: string } = {}) {
+function tryRun(
+  program: string,
+  args: readonly string[],
+  options: { env?: object; input?: string; timeoutMs?: number } = {},
+) {
   return new Promise<Ran>((done) => {
     const env = { ...process.env, ...options.env };
-    const child = execFile(program, args, { env, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) =>
-      done({
-        code: error === null ? 0 : typeof error.code === 'number' ? error.code : 1,
-        said: stdout + stderr,
-      }),
+    const child = execFile(
+      program,
+      args,
+      {
+        env,
+        maxBuffer: 64 * 1024 * 1024,
+        ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
+      },
+      (error, stdout, stderr) =>
+        done({
+          code: error === null ? 0 : typeof error.code === 'number' ? error.code : 1,
+          said: stdout + stderr,
+        }),
     );
     // Most of them read nothing, and are over before this is written.
     child.stdin?.on('error', () => {}).end(options.input ?? '');
@@ -59,6 +71,11 @@ async function run(...given: Parameters<typeof tryRun>): Promise<string> {
   return said.trim();
 }
 const docker = (...args: string[]) => run('docker', args);
+async function dockerWithRetry(args: string[], timeoutMs = 300_000): Promise<string> {
+  const first = await tryRun('docker', args, { timeoutMs });
+  if (first.code === 0) return first.said.trim();
+  return run('docker', args, { timeoutMs });
+}
 
 let live: LiveApp;
 let site: Site;
@@ -112,12 +129,12 @@ beforeAll(async () => {
       ? ['--secret', `id=nimerpay,src=${process.env.NIMERPAY_REPOSITORY_KEY_FILE}`]
       : [];
   for (const target of ['broker', 'runner'] as const) {
-    await docker(
+    await dockerWithRetry([
       ...['build', '--file', join(root, 'services/broker/Dockerfile'), '--target', target],
       ...(behindProxy === undefined ? [] : ['--network', 'host', '--secret', `id=ca,src=${behindProxy}`]),
       ...nimerpaySecret,
       ...['--tag', images[target], root],
-    );
+    ]);
   }
   await docker(
     'network',
@@ -127,6 +144,7 @@ beforeAll(async () => {
     `--gateway=${net.gateway}`,
     net.name,
   );
+  await dockerWithRetry(['pull', '--quiet', 'registry:2'], 120_000);
   await docker(
     'run',
     '--detach',
