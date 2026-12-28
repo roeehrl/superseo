@@ -93,6 +93,7 @@ export default screenWords('ProductProfile', {
   'lists.about':
     'You can read and change the fact sheet and the never-say list. No setting, role or agent can skip them. Every version of every draft passes these checks, in this order.',
   'lists.stopped': { one: 'stopped {count}', other: 'stopped {count}' },
+  'lists.not_counted': '—',
   'lists.window': 'Drafts of the last 28 days that a list stopped.',
   'lists.now': { one: '{count} draft is stopped now.', other: '{count} drafts are stopped now.' },
   'lists.back': 'A stopped draft goes back to the Drafter with the reason.',
@@ -163,6 +164,13 @@ export default screenWords('ProductProfile', {
   'fact.standing_state.paused': 'Paused',
   'fact.standing_until': '{sentence} (until {day})',
   'fact.by_hand': 'Entered by hand',
+  'fact.no': 'No.',
+  'fact.drafts': 'Drafts that use it',
+  'fact.drafts_none': 'None',
+  'fact.drafts_standing': {
+    one: '{count} standing approval',
+    other: '{count} standing approvals',
+  },
   'fact.claim': 'Claim',
   'fact.from': 'Where it comes from',
   'fact.by': 'Confirmed by',

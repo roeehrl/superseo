@@ -40,13 +40,16 @@ function ChatsPage() {
     { opened_by: 'agent', whose: 'mine', limit: 50 },
     { events: runEvents },
   );
-  const thread = useThread(params.thread);
+  const recent = useReadPages('chat.thread_list', { limit: 20 }, { events: runEvents });
+  const defaultThreadId =
+    params.thread ?? (width === 'wide' ? (recent.items[0]?.id ?? asked.items[0]?.id ?? null) : null);
+  const thread = useThread(defaultThreadId);
   const open = useOpen();
   const waiting = !useEveryPage(asked)
     ? 0
     : asked.items.filter(({ answered_at }) => answered_at === null).length;
   const everyAgent = agents.state === 'ready' ? agents.data.items : [];
-  const isOpen = params.thread != null;
+  const isOpen = defaultThreadId != null;
   const threads = <Threads agents={everyAgent} />;
   return (
     <Stack gap={24}>
@@ -84,6 +87,7 @@ function ChatsPage() {
                 <OpenThread key={data.id} thread={data} agents={agents} />
                 {width === 'phone' ? null : (
                   <Cols min={280}>
+                    <ForTheOrchestrator agents={agents} />
                     <StartWith agents={agents} />
                     <WhatTheyAsked asked={asked} />
                   </Cols>

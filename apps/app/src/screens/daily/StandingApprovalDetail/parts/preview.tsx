@@ -79,14 +79,14 @@ function Past({ past }: { past: Preview['past'] }) {
               label: t('standingApprovalDetail.preview.left'),
               kind: 'bar',
               tone: 'agent',
-              values: past.days.map(({ date, left }) => ({ x: at(date), y: isEmpty ? null : left })),
+              values: past.days.map(({ date, left }) => ({ x: at(date), y: left })),
             },
             {
               id: 'waited',
               label: t('standingApprovalDetail.preview.waited'),
               kind: 'bar',
               tone: 'ours',
-              values: past.days.map(({ date, waited }) => ({ x: at(date), y: isEmpty ? null : waited })),
+              values: past.days.map(({ date, waited }) => ({ x: at(date), y: waited })),
             },
           ]}
         />
@@ -124,7 +124,6 @@ function Next({ next }: { next: Preview['next'] }) {
   const { t, format } = useWords();
   const { width } = useTheme();
   const { shown, more } = useSome(next.items, 4);
-  const isEmpty = next.items.length === 0 && next.would_leave === 0;
   const says = t('standingApprovalDetail.preview.next_says', {
     count: next.would_leave,
     from: format.day(next.from),
@@ -147,7 +146,7 @@ function Next({ next }: { next: Preview['next'] }) {
               label: t('standingApprovalDetail.preview.leave'),
               kind: 'bar',
               tone: 'agent',
-              values: next.days.map(({ date, leave }) => ({ x: at(date), y: isEmpty ? null : leave })),
+              values: next.days.map(({ date, leave }) => ({ x: at(date), y: leave })),
             },
           ]}
         />

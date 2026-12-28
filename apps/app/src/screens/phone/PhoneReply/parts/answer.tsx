@@ -1,5 +1,5 @@
 /** Suggested answer card with checks, standing approval state, and edit/write form. Chapter 18b section 6.6. */
-import { checkWord } from '@superseo/i18n';
+import { checkWord, stateWord } from '@superseo/i18n';
 import { ActButton } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
@@ -131,18 +131,27 @@ export function AnswerCard({
       }
       footer={
         !isEditing && isDue ? (
-          <Row wrap justify="spread" gap={8}>
-            <Button
-              label={t(answer_text === null ? 'phoneReply.answer.write_myself' : 'phoneReply.answer.edit')}
-              icon="edit"
-              size="small"
-              disabled={whyNotDraft !== null}
-              reason={whyNotDraft ?? undefined}
-              onPress={onStartEdit}
-              anchor="edit-reply"
-            />
+          <Stack gap={6}>
+            <Row wrap justify="spread" gap={8} align="center">
+              <Button
+                label={t(answer_text === null ? 'phoneReply.answer.write_myself' : 'phoneReply.answer.edit')}
+                icon="edit"
+                size="small"
+                disabled={whyNotDraft !== null}
+                reason={whyNotDraft ?? undefined}
+                onPress={onStartEdit}
+                anchor="edit-reply"
+              />
+              {thread.proposed_stage === null || thread.proposed_stage === thread.lead.stage ? null : (
+                <Text size="tiny" tone="dim">
+                  {t('phoneReply.stage.proposed', {
+                    stage: stateWord(locale, 'leads', thread.proposed_stage),
+                  })}
+                </Text>
+              )}
+            </Row>
             {approval === null ? null : (
-              <Stack gap={2} align="end">
+              <Row wrap justify="spread" gap={8}>
                 <Mono size="tiny" tone="faint" anchor="answer-fingerprint">
                   {`${t('phoneReply.answer.approval_fingerprint')} ${approval.fingerprint}`}
                 </Mono>
@@ -151,9 +160,9 @@ export function AnswerCard({
                     {t('phoneReply.answer.approval_expires', { at: format.dateTime(approval.expires_at) })}
                   </Text>
                 ) : null}
-              </Stack>
+              </Row>
             )}
-          </Row>
+          </Stack>
         ) : undefined
       }
     >

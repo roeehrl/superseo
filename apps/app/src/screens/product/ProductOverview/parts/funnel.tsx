@@ -5,7 +5,6 @@
 import { gapWord, stateWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -22,10 +21,63 @@ import {
   useTheme,
   Way,
 } from '@superseo/ui';
-import { Spark } from '@superseo/ui/charts';
+import { Drawing, linearScale, type Shape, Spark, SurveyMark, tones } from '@superseo/ui/charts';
 import { askedWindow, useNumbers, type Window } from './overview.ts';
 
 const { useRead, useGo } = screenHooks('ProductOverview');
+
+const keepDayTogether = (day: string) => day.replaceAll(' ', '\u00a0');
+
+function isSparseIntegerSeries(values: readonly (number | null)[]): boolean {
+  const known = values.filter((value): value is number => value !== null);
+  if (known.length < 2) return false;
+  const max = Math.max(...known);
+  const allIntegers = known.every((value) => Number.isInteger(value) && value >= 0);
+  if (!allIntegers) return false;
+  const zeroCount = known.filter((value) => value === 0).length;
+  return max <= 10 || (max <= 20 && zeroCount / known.length >= 0.35);
+}
+
+function MetricSpark({ values, label }: { values: readonly (number | null)[]; label: string }) {
+  if (!isSparseIntegerSeries(values)) {
+    return <Spark values={values} width={76} height={22} label={label} />;
+  }
+  const width = 76;
+  const height = 22;
+  const known = values.filter((value): value is number => value !== null);
+  const max = Math.max(1, ...known);
+  const step = (width - 2) / Math.max(values.length, 1);
+  const barWidth = Math.max(1.6, Math.min(4, step - 1));
+  const y = linearScale([0, max], [height - 3, 3]);
+  const shapes: Shape[] = [
+    {
+      kind: 'path',
+      steps: [
+        ['M', 1, height - 2.5],
+        ['L', width - 1, height - 2.5],
+      ],
+      stroke: 'line2',
+      width: 1,
+    },
+    ...values.flatMap((value, index): Shape[] => {
+      if (value === null || value <= 0) return [];
+      const barTop = y.at(value);
+      const barHeight = Math.max(2, height - 2.5 - barTop);
+      return [
+        {
+          kind: 'rect',
+          x: 1 + index * step + (step - barWidth) / 2,
+          y: barTop,
+          w: barWidth,
+          h: barHeight,
+          r: 1,
+          fill: tones.ours.mark,
+        },
+      ];
+    }),
+  ];
+  return <Drawing shapes={shapes} width={width} height={height} label={label} />;
+}
 
 type Queried = DataOf<'main', 'metric.query'>['items'][number];
 type ProductType = NonNullable<Product['type']>;
@@ -169,8 +221,10 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
       drawing: (
         <Stack gap={4}>
           {moved === null && series.length < 2 ? null : (
-            <Row gap={8}>
-              {series.length < 2 ? null : <Spark values={series.map(({ value }) => value)} />}
+            <Row wrap align="center" gap={12}>
+              {series.length < 2 ? null : (
+                <MetricSpark values={series.map(({ value }) => value)} label={t(words.name)} />
+              )}
               {moved?.says == null ? null : <Delta good={moved.isUp}>{moved.says}</Delta>}
             </Row>
           )}
@@ -214,10 +268,22 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
             </Link>
           ) : null}
           {known.map((one) => (
-            <SourceMark
+            <SurveyMark
               key={one.lineage}
-              from={[{ source: one.source, through: one.last_day }]}
-              lineage={{ metric: one.metric, product: product.key, window }}
+              from={[
+                {
+                  source: one.source,
+                  ...(one.last_day === null
+                    ? {}
+                    : {
+                        date: t('productOverview.to_day', {
+                          day: keepDayTogether(format.day(one.last_day)),
+                        }),
+                      }),
+                },
+              ]}
+              href={go.to('NumberLineage', { metric: one.metric, product: product.key, window })}
+              opens={t('productOverview.funnel.open_lineage')}
             />
           ))}
         </Stack>

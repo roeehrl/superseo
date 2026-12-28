@@ -1,7 +1,7 @@
 /** Exports and the ones that repeat. Chapter 19 section 24, chapter 18b section 3.5. */
 import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/org';
-import type { ExportFormat } from '@superseo/api-contract/ops/main/org';
+import type { ExportFormat, ExportWindowDays } from '@superseo/api-contract/ops/main/org';
 import { orgFileKey } from '@superseo/api-contract/ports';
 import { json } from '@superseo/db';
 import { sql } from 'kysely';
@@ -17,15 +17,26 @@ type Schedule = NonNullable<Wire<z.output<Operations['org.export_schedule_set'][
 export type ExportRecord = Schedule['holds']['records'][number];
 export type Every = Schedule['every'];
 
-const contentTypes: Readonly<Record<ExportFormat, string>> = { csv: 'text/csv', json: 'application/json' };
+const contentTypes: Readonly<Record<ExportFormat, string>> = {
+  csv: 'text/csv',
+  json: 'application/json',
+  jsonl: 'application/x-ndjson',
+};
 const formatOf = (contentType: string | null): ExportFormat | null =>
-  contentType === 'text/csv' ? 'csv' : contentType === 'application/json' ? 'json' : null;
+  contentType === 'text/csv'
+    ? 'csv'
+    : contentType === 'application/json'
+      ? 'json'
+      : contentType === 'application/x-ndjson'
+        ? 'jsonl'
+        : null;
 
 /** What the job `data.export` reads in `files.holds`. */
 export interface Holds {
   readonly records: readonly ExportRecord[];
   readonly from?: string | undefined;
   readonly to?: string | undefined;
+  readonly window_days?: ExportWindowDays | undefined;
   readonly product_id?: string | undefined;
 }
 
@@ -185,12 +196,17 @@ export async function shownSchedules(ctx: ReadContext, rows: readonly ScheduleRo
           .orderBy('id', 'desc')
           .execute();
   return rows.map((row) => {
-    const { records, from, product_id } = holdsOf(row);
+    const { records, from, window_days, product_id } = holdsOf(row);
     const made = last.find((file) => file.export_schedule_id === row.id);
     return {
       schedule_id: row.id,
       name: row.name,
-      holds: { records: [...records], from: from ?? null, product_id: product_id ?? null },
+      holds: {
+        records: [...records],
+        from: from ?? null,
+        window_days: window_days ?? null,
+        product_id: product_id ?? null,
+      },
       format: row.format as ExportFormat,
       every: row.every as Every,
       last_run_at: row.last_run_at,

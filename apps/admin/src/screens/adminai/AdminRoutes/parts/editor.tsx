@@ -11,6 +11,7 @@ import {
   type Column,
   Facts,
   Field,
+  IconButton,
   Input,
   Link,
   Note,
@@ -464,6 +465,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'order',
       head: t('adminRoutes.pairs.col_order'),
+      share: 0.45,
       cell: ({ index }) => (
         <Text face="mono" weight={600}>
           {String(index + 1)}
@@ -473,6 +475,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'pair',
       head: t('adminRoutes.pairs.col_pair'),
+      share: 1.7,
       cell: ({ draft, live }) => {
         const providerLabel = live?.provider_name ?? draft.providerName;
         const modelLabel =
@@ -493,6 +496,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'effort',
       head: t('adminRoutes.pairs.col_effort'),
+      share: 1.25,
       cell: ({ draft, index }) => (
         <Select
           label={t('adminRoutes.pairs.effort_aria', { n: index + 1 })}
@@ -516,6 +520,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'max_out',
       head: t('adminRoutes.pairs.col_max_out'),
+      share: 1.1,
       cell: ({ draft, index }) => {
         const raw = draft.max_output_tokens.trim();
         const isBad = raw !== '' && !isPositiveInt(raw);
@@ -541,6 +546,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'share',
       head: t('adminRoutes.pairs.col_share'),
+      share: 0.7,
       numeric: true,
       cell: ({ num }) => (
         <Text face="mono" size="small">
@@ -551,6 +557,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'cost',
       head: t('adminRoutes.pairs.col_cost'),
+      share: 0.7,
       numeric: true,
       cell: ({ num }) => (
         <Text face="mono" size="small">
@@ -563,6 +570,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'median',
       head: t('adminRoutes.pairs.col_median'),
+      share: 0.8,
       numeric: true,
       cell: ({ num }) => (
         <Text face="mono" size="small">
@@ -575,6 +583,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'signals',
       head: t('adminRoutes.pairs.col_quality'),
+      share: 1.05,
       cell: ({ num }) =>
         num === undefined || (num.signals.length === 0 && num.fallbacks === 0) ? (
           <Text size="small" tone="faint">
@@ -599,25 +608,29 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
       key: 'actions',
       head: t('adminRoutes.pairs.col_actions'),
       quiet: true,
+      share: 1.05,
       cell: ({ index }) => (
         <Row gap={4}>
-          <Button
+          <IconButton
             size="small"
             kind="ghost"
+            icon="arrowup"
             label={t('adminRoutes.pairs.move_up', { n: index + 1 })}
             disabled={index === 0}
             onPress={() => swapPair(index, index - 1)}
           />
-          <Button
+          <IconButton
             size="small"
             kind="ghost"
+            icon="arrowdown"
             label={t('adminRoutes.pairs.move_down', { n: index + 1 })}
             disabled={index === pairs.length - 1}
             onPress={() => swapPair(index, index + 1)}
           />
-          <Button
+          <IconButton
             size="small"
             kind="ghost"
+            icon="trash"
             label={t('adminRoutes.pairs.remove', { n: index + 1 })}
             disabled={pairs.length <= 1}
             onPress={() => removePairAt(index)}
@@ -818,6 +831,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           rows={pairRows}
           keyOf={({ draft }) => draft.key}
           anchorOf={({ index }) => `pair-${index}`}
+          minWidth={1040}
         />
 
         <Row wrap gap={8} align="end">

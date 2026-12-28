@@ -3,7 +3,21 @@ import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
-import { Button, Card, Chip, Empty, Grow, Note, PageHead, Row, Segments, Stack, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Display,
+  Empty,
+  Grow,
+  Note,
+  PageHead,
+  Progress,
+  Row,
+  Segments,
+  Stack,
+  Text,
+} from '@superseo/ui';
 import { Chart, type Mark, Sounding } from '@superseo/ui/charts';
 import { AnswersLists } from './parts/lists.tsx';
 import { ScheduleAndRounds } from './parts/schedule.tsx';
@@ -198,21 +212,66 @@ function AnswersView({ product }: { product: Product }) {
 
       <Card level={2} title={t('productAIAnswers.share.title')}>
         <Reading read={shares}>
-          {(data) =>
-            data.items.length === 0 ? (
-              <Empty icon="sounding">
-                {isFirstReading && nextRoundAt !== null
-                  ? t('productAIAnswers.share.first_reading', { date: format.day(nextRoundAt) })
-                  : t('productAIAnswers.share.empty')}
-              </Empty>
-            ) : (
+          {(data) => {
+            if (data.items.length === 0) {
+              return (
+                <Empty icon="sounding">
+                  {isFirstReading && nextRoundAt !== null
+                    ? t('productAIAnswers.share.first_reading', { date: format.day(nextRoundAt) })
+                    : t('productAIAnswers.share.empty')}
+                </Empty>
+              );
+            }
+            const pooled = data.items.find((item) => item.engine === null) ?? data.items[0];
+            const pooledShare =
+              pooled === undefined
+                ? null
+                : pooled.value !== null
+                  ? pooled.value
+                  : pooled.base > 0
+                    ? pooled.count / pooled.base
+                    : null;
+            const hasAiOverviews =
+              allShares.state === 'ready' &&
+              allShares.data.items.some(
+                (item) =>
+                  item.engine === 'ai_overviews' ||
+                  item.engine === 'google_ai_overviews' ||
+                  (item.engine_name ?? '').toLowerCase().includes('overview'),
+              );
+            const rawSource = data.items[0]?.source;
+            const sourceLabel =
+              rawSource === undefined || rawSource === 'sampled_answers'
+                ? t('productAIAnswers.source_sampled')
+                : rawSource;
+            return (
               <Stack gap={16}>
+                {pooled === undefined || pooledShare === null ? null : (
+                  <Row wrap gap={16} align="end">
+                    <Display>{format.percent(pooledShare)}</Display>
+                    <Stack gap={4}>
+                      <Text size="small" tone="dim">
+                        {t('productAIAnswers.share.headline_sub', {
+                          count: pooled.count,
+                          base: format.number(pooled.base),
+                        })}
+                      </Text>
+                      <Progress
+                        label={t('productAIAnswers.share.title')}
+                        share={Math.max(0, Math.min(1, pooledShare))}
+                        value={format.percent(pooledShare)}
+                        state={pooled.value === null ? 'plain' : 'sea'}
+                      />
+                    </Stack>
+                  </Row>
+                )}
                 {data.items.map((item) => {
                   const key = item.engine ?? 'pooled';
                   const isThin = item.state === 'thin' || item.value === null;
+                  const ratio = item.base > 0 ? Math.max(0, Math.min(1, item.count / item.base)) : 0;
                   return (
-                    <Stack key={key} gap={4}>
-                      <Row wrap gap={8}>
+                    <Stack key={key} gap={6}>
+                      <Row wrap gap={8} align="center">
                         <Text weight={600}>{item.engine_name ?? item.name}</Text>
                         {item.interface === 'api' ? (
                           <Chip state="plain">{t('productAIAnswers.share.api_note')}</Chip>
@@ -221,12 +280,24 @@ function AnswersView({ product }: { product: Product }) {
                         ) : null}
                       </Row>
                       {isThin ? (
-                        <Text size="small" tone="dim">
-                          {t('productAIAnswers.share.thin', {
-                            count: item.count,
-                            base: format.number(item.base),
-                          })}
-                        </Text>
+                        <Stack gap={4}>
+                          <Progress
+                            label={t('productAIAnswers.share.label', {
+                              engine: item.engine_name ?? item.name,
+                              count: item.count,
+                              base: format.number(item.base),
+                            })}
+                            share={ratio}
+                            value={item.base > 0 ? format.percent(ratio) : '—'}
+                            state="plain"
+                          />
+                          <Text size="small" tone="dim">
+                            {t('productAIAnswers.share.thin_detail', {
+                              count: item.count,
+                              base: format.number(item.base),
+                            })}
+                          </Text>
+                        </Stack>
                       ) : (
                         <Sounding
                           value={item.value ?? 0}
@@ -249,18 +320,26 @@ function AnswersView({ product }: { product: Product }) {
                     </Stack>
                   );
                 })}
+                {hasAiOverviews || engine !== null ? null : (
+                  <Stack gap={4}>
+                    <Row wrap gap={8} align="center">
+                      <Text weight={600}>{t('productAIAnswers.share.ai_overviews')}</Text>
+                      <Chip state="plain">{t('productAIAnswers.share.ai_overviews_note')}</Chip>
+                    </Row>
+                  </Stack>
+                )}
                 <SourceMark
                   from={[
                     {
-                      source: data.items[0]?.source ?? 'sampled_answers',
+                      source: sourceLabel,
                       through: data.items[0]?.last_day ?? null,
                     },
                   ]}
                   lineage={{ product: product.key, window }}
                 />
               </Stack>
-            )
-          }
+            );
+          }}
         </Reading>
       </Card>
 
@@ -314,7 +393,7 @@ function AnswersView({ product }: { product: Product }) {
                   why: t('productAIAnswers.windows.none_why'),
                 }}
                 survey={{
-                  from: [{ source: 'sampled_answers' }],
+                  from: [{ source: t('productAIAnswers.source_sampled') }],
                   href: go.to('NumberLineage', { product: product.key, window }),
                 }}
               />

@@ -103,6 +103,26 @@ export const freshnessDot = {
   stale: 'plain',
 } as const satisfies Record<Freshness, 'fair' | 'watch' | 'plain'>;
 
+const rawUuid = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const alreadyQueuedRe = /^It is queued\.\s*The task\s+[0-9a-f-]{36}\s+answers this conversation\.?$/i;
+
+/** Removes internal task UUIDs from `cannot_queue` messages shown to people. */
+export function cleanCannotQueueReason(raw: string): {
+  readonly alreadyQueued: boolean;
+  readonly text: string;
+} {
+  const trimmed = raw.trim();
+  if (alreadyQueuedRe.test(trimmed)) return { alreadyQueued: true, text: '' };
+  return {
+    alreadyQueued: false,
+    text: trimmed
+      .replace(/The task\s+[0-9a-f-]{36}\s+/gi, 'A task on Today ')
+      .replace(rawUuid, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim(),
+  };
+}
+
 export const stateTone = {
   new: 'plain',
   queued: 'sea',

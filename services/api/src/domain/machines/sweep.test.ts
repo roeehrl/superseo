@@ -1162,6 +1162,33 @@ const cases: readonly Case[] = [
     },
   },
   {
+    timer: 'export_next_run',
+    name: 'a repeating jsonl export with a moving window computes from and to in org time',
+    table: 'export_schedules',
+    make: record('export_schedules', {
+      format: 'jsonl',
+      every: 'day',
+      next_run_at: due,
+      holds: { records: ['drafts', 'leads'], window_days: 7 },
+    }),
+    expected: () => ({
+      row: { last_run_at: due, next_run_at: new Date(due.getTime() + day) },
+    }),
+    async and(id) {
+      const [file] = await world.query<{ id: string; content_type: string; holds: Record<string, unknown> }>(
+        'select id, content_type, holds from files where export_schedule_id = $1',
+        [id],
+      );
+      const to = due.toISOString().slice(0, 10);
+      const from = new Date(due.getTime() - 6 * day).toISOString().slice(0, 10);
+      expect(file?.content_type).toBe('application/x-ndjson');
+      expect(file?.holds).toEqual({ records: ['drafts', 'leads'], window_days: 7, from, to });
+      expect(added).toContainEqual(
+        expect.objectContaining({ kind: 'data.export', payload: { org_id: orgId, file_id: file?.id } }),
+      );
+    },
+  },
+  {
     timer: 'export_expiry',
     table: 'files',
     make: record('files', { state: 'ready', size_bytes: 1, ready_at: start, expires_at: due }),

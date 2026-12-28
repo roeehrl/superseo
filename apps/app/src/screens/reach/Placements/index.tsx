@@ -17,7 +17,7 @@ import {
   useAnchorRegistry,
 } from '@superseo/ui';
 import { PlacementDrawer } from './parts/detail.tsx';
-import { HowWeKnowCard, RecordByHandCard } from './parts/hand.tsx';
+import { HowWeKnowCard, RecordByHandCard, RemovedPlacementsCard } from './parts/hand.tsx';
 import { RouteKpis } from './parts/kpis.tsx';
 import {
   askedWindow,
@@ -84,6 +84,16 @@ function Placements() {
           ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
         },
     { events: ['placement.*'], idOf: (row) => row.link.id, hold },
+  );
+  const links = useReadPages(
+    'link.list',
+    blockReads
+      ? null
+      : {
+          limit: 50,
+          ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
+        },
+    { events: ['placement.*'], hold },
   );
 
   const exportCsv = useAct('placement.export', {
@@ -152,6 +162,21 @@ function Placements() {
               kind="ghost"
               anchor="export-json"
               elsewhere
+            />
+            <Button
+              label={t('placements.action.record_hand')}
+              kind="ink"
+              icon="plus"
+              anchor="jump-record-by-hand"
+              onPress={() => {
+                const target = anchors?.byTestId('hand-url') ?? anchors?.byTestId('record-by-hand');
+                if (target !== null && target !== undefined) {
+                  if ('scrollIntoView' in target && typeof target.scrollIntoView === 'function') {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }
+                  target.focus();
+                }
+              }}
             />
           </Row>
         }
@@ -247,9 +272,24 @@ function Placements() {
       </Card>
 
       <StandingPlacementsCard list={standingList} onSelect={(id) => setParams({ placement: id })} />
-      <LinksOverviewCard stats={linkStats} />
+      <LinksOverviewCard
+        stats={linkStats}
+        links={links}
+        onSelectPlacement={(id) => setParams({ placement: id })}
+      />
 
-      <MainAside width="wide" aside={<HowWeKnowCard />}>
+      <MainAside
+        width="wide"
+        aside={
+          <Stack gap={16}>
+            <HowWeKnowCard />
+            <RemovedPlacementsCard
+              removed={list.items.filter((row) => row.state === 'removed')}
+              onSelect={(id) => setParams({ placement: id })}
+            />
+          </Stack>
+        }
+      >
         <RecordByHandCard />
       </MainAside>
 

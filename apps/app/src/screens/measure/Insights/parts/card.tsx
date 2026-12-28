@@ -9,6 +9,7 @@ import {
   Chip,
   Cols,
   Grow,
+  Link,
   Note,
   Panel,
   ProductDot,
@@ -117,7 +118,7 @@ export function InsightCard({
         </Row>
       }
     >
-      <Stack gap={16}>
+      <Stack gap={12}>
         <Text size="large" weight={600}>
           {insight.sentence}
         </Text>
@@ -142,8 +143,8 @@ export function InsightCard({
           />
         ) : null}
 
-        <Cols min={240} gap={16}>
-          <Stack gap={8}>
+        {insight.mechanism === '' && insight.evidence.length === 0 ? (
+          <Stack gap={6}>
             <Text size="label" face="mono" tone="faint">
               {t('insights.card.how_sure')}
             </Text>
@@ -156,123 +157,155 @@ export function InsightCard({
               {insight.confidence_reason}
             </Text>
           </Stack>
-          {insight.mechanism === '' ? null : (
-            <Stack gap={8}>
+        ) : (
+          <Cols min={240} gap={16}>
+            <Stack gap={6}>
               <Text size="label" face="mono" tone="faint">
-                {t('insights.card.why_happens')}
+                {t('insights.card.how_sure')}
               </Text>
-              <Text size="small">{insight.mechanism}</Text>
+              <ConfidenceLadder
+                rung={insight.rung}
+                confidence={insight.confidence}
+                anchor={`confidence-${insight.id}`}
+              />
+              <Text size="small" tone="dim">
+                {insight.confidence_reason}
+              </Text>
             </Stack>
-          )}
-        </Cols>
-
-        <Panel>
-          <Row wrap gap={12}>
-            <Stack gap={2} grow>
-              {revision !== undefined ? (
-                <>
-                  <Text size="label" face="mono" tone="magenta">
-                    {`${t('insights.card.leads_revision')} · ${t(revisionStateWordKey(revision.state))}`}
-                  </Text>
-                  <Text weight={600}>{revision.subject}</Text>
-                  {revision.state === 'proposed' &&
-                  !revision.discards_campaign &&
-                  revision.answer_by !== null &&
-                  revision.default_action !== 'wait' ? (
-                    <Text size="small" tone="dim">
-                      {t('insights.card.default_accept', { at: format.dateTime(revision.answer_by) })}
-                    </Text>
-                  ) : revision.state === 'proposed' ? (
-                    <Text size="small" tone="dim">
-                      {t('insights.card.waits_for_you')}
-                    </Text>
-                  ) : null}
-                </>
-              ) : (
-                <>
+            <Stack gap={8}>
+              {insight.mechanism === '' ? null : (
+                <Stack gap={4}>
                   <Text size="label" face="mono" tone="faint">
-                    {t('insights.card.no_revision')}
+                    {t('insights.card.why_happens')}
                   </Text>
-                  {insight.evidence.length > 0 ? (
-                    <Text size="small" tone="dim">
-                      {insight.evidence
-                        .slice(0, 2)
-                        .map((ref) =>
-                          ref.startsWith('check:')
-                            ? t('insights.detail.evidence_check')
-                            : ref.startsWith('experiment:')
-                              ? t('insights.detail.evidence_experiment')
-                              : (ref.split('?')[0] ?? ref),
-                        )
-                        .join(' · ')}
-                    </Text>
-                  ) : null}
-                </>
+                  <Text size="small">{insight.mechanism}</Text>
+                </Stack>
+              )}
+              {insight.evidence.length === 0 ? null : (
+                <Stack gap={4}>
+                  <Text size="label" face="mono" tone="faint">
+                    {t('insights.card.evidence')}
+                  </Text>
+                  <Row wrap gap={8}>
+                    {insight.evidence.slice(0, 4).map((ref) => {
+                      const metricKey = ref.split('?')[0] ?? ref;
+                      if (ref.startsWith('check:')) {
+                        return (
+                          <Text key={ref} size="tiny" tone="dim">
+                            {t('insights.detail.evidence_check')}
+                          </Text>
+                        );
+                      }
+                      if (ref.startsWith('experiment:')) {
+                        return (
+                          <Text key={ref} size="tiny" tone="dim">
+                            {t('insights.detail.evidence_experiment')}
+                          </Text>
+                        );
+                      }
+                      return (
+                        <Link
+                          key={ref}
+                          size="small"
+                          href={go.to('NumberLineage', {
+                            metric: metricKey,
+                            ...(product === undefined ? {} : { product: product.key }),
+                          })}
+                        >
+                          {metricKey}
+                        </Link>
+                      );
+                    })}
+                  </Row>
+                </Stack>
               )}
             </Stack>
-            <Row wrap gap={8}>
-              <ActButton
-                act={discuss}
-                input={{
-                  anchor: { kind: 'insight', id: insight.id },
-                  product_id: insight.product_id,
-                  title: insight.sentence.slice(0, 120),
-                }}
-                label={t('insights.discuss')}
-                icon="chat"
-                size="small"
-                anchor={`discuss-${insight.id}`}
-                elsewhere
-              />
-              {isActionable ? (
-                <>
-                  <Button
-                    label={t('insights.dispute')}
-                    size="small"
-                    onPress={onDispute}
-                    anchor={`dispute-${insight.id}`}
-                  />
-                  <ActButton
-                    act={dismiss}
-                    input={{ insight_id: insight.id }}
-                    label={t('insights.dismiss')}
-                    size="small"
-                    kind="ghost"
-                    anchor={`dismiss-${insight.id}`}
-                    elsewhere
-                  />
-                </>
-              ) : null}
+          </Cols>
+        )}
+
+        {revision !== undefined || insight.revision_id !== null ? (
+          <Panel>
+            <Row wrap gap={12}>
+              <Stack gap={2} grow>
+                {revision !== undefined ? (
+                  <>
+                    <Text size="label" face="mono" tone="magenta">
+                      {`${t('insights.card.leads_revision')} · ${t(revisionStateWordKey(revision.state))}`}
+                    </Text>
+                    <Text weight={600}>{revision.subject}</Text>
+                    {revision.state === 'proposed' &&
+                    !revision.discards_campaign &&
+                    revision.answer_by !== null &&
+                    revision.default_action !== 'wait' ? (
+                      <Text size="small" tone="dim">
+                        {t('insights.card.default_accept', { at: format.dateTime(revision.answer_by) })}
+                      </Text>
+                    ) : revision.state === 'proposed' ? (
+                      <Text size="small" tone="dim">
+                        {t('insights.card.waits_for_you')}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text size="label" face="mono" tone="magenta">
+                    {t('insights.card.leads_revision')}
+                  </Text>
+                )}
+              </Stack>
               <Button
-                label={t('insights.remind')}
+                label={t('insights.card.open_revision')}
+                kind="ink"
+                size="small"
+                iconEnd="arrow"
+                href={go.to('Revision', { revision: revision?.id ?? insight.revision_id ?? '' })}
+                anchor={`open-revision-${insight.id}`}
+              />
+            </Row>
+          </Panel>
+        ) : null}
+
+        <Row wrap gap={8}>
+          <ActButton
+            act={discuss}
+            input={{
+              anchor: { kind: 'insight', id: insight.id },
+              product_id: insight.product_id,
+              title: insight.sentence.slice(0, 120),
+            }}
+            label={t('insights.discuss')}
+            icon="chat"
+            size="small"
+            anchor={`discuss-${insight.id}`}
+            elsewhere
+          />
+          {isActionable ? (
+            <>
+              <Button
+                label={t('insights.dispute')}
+                size="small"
+                onPress={onDispute}
+                anchor={`dispute-${insight.id}`}
+              />
+              <ActButton
+                act={dismiss}
+                input={{ insight_id: insight.id }}
+                label={t('insights.dismiss')}
                 size="small"
                 kind="ghost"
-                icon="bell"
-                onPress={onRemind}
-                anchor={`remind-${insight.id}`}
+                anchor={`dismiss-${insight.id}`}
+                elsewhere
               />
-              {revision !== undefined ? (
-                <Button
-                  label={t('insights.card.open_revision')}
-                  kind="ink"
-                  size="small"
-                  iconEnd="arrow"
-                  href={go.to('Revision', { revision: revision.id })}
-                  anchor={`open-revision-${insight.id}`}
-                />
-              ) : insight.revision_id !== null ? (
-                <Button
-                  label={t('insights.card.open_revision')}
-                  kind="ink"
-                  size="small"
-                  iconEnd="arrow"
-                  href={go.to('Revision', { revision: insight.revision_id })}
-                  anchor={`open-revision-${insight.id}`}
-                />
-              ) : null}
-            </Row>
-          </Row>
-        </Panel>
+            </>
+          ) : null}
+          <Button
+            label={t('insights.remind')}
+            size="small"
+            kind="ghost"
+            icon="bell"
+            onPress={onRemind}
+            anchor={`remind-${insight.id}`}
+          />
+        </Row>
         <ActAnswer act={dismiss} label={t('insights.dismiss')} />
         <ActAnswer act={discuss} label={t('insights.discuss')} />
       </Stack>

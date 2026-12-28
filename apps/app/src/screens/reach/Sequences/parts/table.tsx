@@ -71,7 +71,7 @@ export function SequencesTable({
               row.mailbox?.address ?? t('sequences.table.no_mailbox'),
             ].join(' · ')}
           </Text>
-          {row.release ? (
+          {row.state !== 'draft' && row.release ? (
             <Row wrap gap={4}>
               {row.release.kind === 'standing' && row.release.standing_approval ? (
                 <Link
@@ -174,7 +174,7 @@ export function SequencesTable({
       key: 'unsubscribed',
       head: t('sequences.table.col.unsubscribed'),
       numeric: true,
-      share: 0.9,
+      share: 1.0,
       cell: (row) => (row.unsubscribed > 0 ? format.number(row.unsubscribed) : '—'),
     },
     {
@@ -298,7 +298,7 @@ export function SequencesTable({
               keyOf={(row) => row.id}
               anchorOf={(row) => `sequence-${row.id}`}
               totals={totals}
-              minWidth={960}
+              minWidth={1020}
             />
             {!allLoaded && items.length > 0 ? (
               <Text size="tiny" tone="faint">

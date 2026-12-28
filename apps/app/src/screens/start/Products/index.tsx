@@ -4,7 +4,8 @@ import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Col, Cols, Empty, PageHead, Row, Stack, Text, Way } from '@superseo/ui';
-import { ProductCard } from './parts/card.tsx';
+import { useCallback, useState } from 'react';
+import { ProductCard, type ProductCardSummary } from './parts/card.tsx';
 import { OrganizationsCard } from './parts/orgs.tsx';
 import { PlaybooksTable, ProductsSummaryTable } from './parts/tables.tsx';
 
@@ -58,6 +59,23 @@ function Products() {
       : showingArchived
         ? t('products.title_archived', { count: items.length })
         : t('products.title', { count: items.length });
+
+  const [summaries, setSummaries] = useState<Readonly<Record<string, ProductCardSummary>>>({});
+  const handleSummary = useCallback((productId: string, next: ProductCardSummary) => {
+    setSummaries((prev) => {
+      const curr = prev[productId];
+      if (
+        curr !== undefined &&
+        curr.primaryName === next.primaryName &&
+        curr.primaryValue === next.primaryValue &&
+        curr.clicks === next.clicks &&
+        curr.surfaces.join(',') === next.surfaces.join(',')
+      ) {
+        return prev;
+      }
+      return { ...prev, [productId]: next };
+    });
+  }, []);
 
   const agents = agentsRead.state === 'ready' ? agentsRead.data.items : [];
 
@@ -123,6 +141,7 @@ function Products() {
                     archive={archive}
                     restore={restore}
                     remove={remove}
+                    onSummary={handleSummary}
                   />
                 ))}
               </Cols>
@@ -166,7 +185,7 @@ function Products() {
                 </Card>
               )}
 
-              <ProductsSummaryTable products={items} agentsRead={agentsRead} />
+              <ProductsSummaryTable products={items} agentsRead={agentsRead} summaries={summaries} />
               <PlaybooksTable products={items} />
             </Stack>
           )

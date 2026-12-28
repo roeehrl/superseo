@@ -320,9 +320,11 @@ export const exportRecords = [
 ] as const;
 export const exportRecordSchema = z.enum(exportRecords);
 
-/** `csv` holds one kind of record, for a spreadsheet. `json` holds any number of them. */
-export const exportFormatSchema = z.enum(['csv', 'json']);
+/** `csv` holds one kind of record, for a spreadsheet. `json` and `jsonl` hold any number of them. */
+export const exportFormatSchema = z.enum(['csv', 'json', 'jsonl']);
 export type ExportFormat = z.infer<typeof exportFormatSchema>;
+export const exportWindowDaysSchema = z.union([z.literal(7), z.literal(28), z.literal(90), z.literal(365)]);
+export type ExportWindowDays = z.infer<typeof exportWindowDaysSchema>;
 export const exportEverySchema = z.enum(['day', 'week', 'month']);
 
 const exportNameSchema = z.string().trim().min(1).max(120);
@@ -338,8 +340,10 @@ const exportSchema = z.strictObject({
 /** What each run of a repeating export holds: the records as they are then. */
 const scheduleHoldsSchema = z.strictObject({
   records: recordsSchema,
-  /** The first day, in UTC. Null: everything that is kept. */
+  /** The first day, in UTC. Null: everything that is kept, or a moving window when `window_days` is set. */
   from: dateSchema.nullable(),
+  /** Moving window ending today in the organization's time zone (filtered by UTC day boundaries). Null: fixed `from` or everything kept. */
+  window_days: exportWindowDaysSchema.nullable(),
   product_id: idSchema.nullable(),
 });
 
@@ -632,6 +636,8 @@ export default mainContracts('org', {
         every: exportEverySchema.optional(),
         /** The first day of what each run holds, in UTC. Null: everything that is kept. */
         from: dateSchema.nullable().optional(),
+        /** Moving window in days ending today in the organization's time zone (filtered by UTC day boundaries). Null: no moving window. */
+        window_days: exportWindowDaysSchema.nullable().optional(),
         /** Null: every product. */
         product_id: idSchema.nullable().optional(),
         /**

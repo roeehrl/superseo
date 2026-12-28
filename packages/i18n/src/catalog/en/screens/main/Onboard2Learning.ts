@@ -47,6 +47,8 @@ export default screenWords('Onboard2Learning', {
   'run.state.stopped_person': 'Stopped by person',
   'run.reading': 'Now reading: {name}',
   'run.working': 'The Learner is reading the linked sources.',
+  'run.done': 'The Learner finished reading the linked sources.',
+  'run.stopped': 'The Learner stopped before finishing the linked sources.',
   'run.no_run': 'No learning run has started yet.',
   'run.time': 'Time so far',
   'run.cost': 'Cost so far',

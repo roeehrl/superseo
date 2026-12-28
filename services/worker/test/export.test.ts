@@ -89,6 +89,42 @@ describe('an export', () => {
     expect(facts.map(({ statement }: { statement: string }) => statement)).toEqual(['It runs on Linux']);
   });
 
+  it('writes multi-table jsonl exports as one JSON object per line with org and date filtering', async () => {
+    const mine = await buildProduct(app.build, {
+      org_id: codonic.id,
+      name: 'JsonlMine',
+      created_at: app.clock.now(),
+    });
+    const theirs = await buildProduct(app.build, {
+      org_id: tidewater.id,
+      name: 'JsonlTheirs',
+      created_at: app.clock.now(),
+    });
+    const today = app.clock.now().toISOString().slice(0, 10);
+    await factOf(codonic.id, mine.id, 'Fresh jsonl fact');
+    await factOf(codonic.id, mine.id, 'Stale jsonl fact', new Date(app.clock.now().getTime() - 10 * day));
+    await factOf(tidewater.id, theirs.id, 'Foreign jsonl fact');
+
+    const { outcome, row, text } = await exported(
+      { records: ['products', 'facts'], from: today, to: today, product_id: mine.id },
+      'application/x-ndjson',
+    );
+    expect(outcome).toBe('done');
+    expect(row).toMatchObject({ state: 'ready', content_type: 'application/x-ndjson' });
+    expect(row?.size_bytes).toBe(Buffer.byteLength(text ?? ''));
+    const rawLines = (text ?? '').trimEnd().split('\n');
+    const parsed = rawLines.map(
+      (line) => JSON.parse(line) as { table: string; row: Record<string, unknown> },
+    );
+    const productRows = parsed.filter((entry) => entry.table === 'products');
+    const factRows = parsed.filter((entry) => entry.table === 'facts');
+    expect(productRows).toHaveLength(1);
+    expect(productRows[0]?.row.name).toBe('JsonlMine');
+    expect(factRows.map((entry) => entry.row.statement)).toEqual(['Fresh jsonl fact']);
+    expect(text).not.toContain('Foreign jsonl fact');
+    expect(text).not.toContain('Stale jsonl fact');
+  });
+
   it('is a table for one kind of record, with every row of more than one page', async () => {
     const product = await buildProduct(app.build, { org_id: codonic.id, name: 'Many' });
     await worker.pool.query(

@@ -115,6 +115,8 @@ interface Collecting {
   readonly isReview: boolean;
 }
 
+export { collect as collectDigest };
+
 async function collect(
   trx: Trx,
   collecting: Collecting,

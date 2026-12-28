@@ -19,6 +19,7 @@ import {
 } from '@superseo/ui';
 import { useState } from 'react';
 import {
+  cleanCannotQueueReason,
   type DismissalReason,
   dismissalReasons,
   freshnessDot,
@@ -226,6 +227,9 @@ export function OpportunityDetail({
                   ) : null}
                   {data.reasons.length > 0 ? (
                     <Stack gap={6}>
+                      <Text size="label" face="mono" tone="faint">
+                        {t('opportunities.detail.reasons_title')}
+                      </Text>
                       {data.reasons.map((one, idx) => {
                         const matched =
                           one.evidence === null
@@ -233,7 +237,12 @@ export function OpportunityDetail({
                             : otherOutside.find((entry) => entry.source === one.evidence?.source);
                         return (
                           <Stack key={`${one.reason}-${idx}`} gap={4}>
-                            <Text size="small">{one.reason}</Text>
+                            <Row wrap gap={6}>
+                              <Dot state="fair" />
+                              <Text size="small" grow>
+                                {one.reason}
+                              </Text>
+                            </Row>
                             {matched !== undefined ? (
                               <Outside text={matched} language={data.language ?? undefined} short />
                             ) : null}
@@ -242,8 +251,45 @@ export function OpportunityDetail({
                       })}
                     </Stack>
                   ) : null}
+                  <Row wrap gap={8}>
+                    <Text size="tiny" tone="dim">
+                      {`${t('opportunities.detail.found_by')}: `}
+                      {run.state === 'ready'
+                        ? t('opportunities.detail.found_by_run', {
+                            at: format.dateTime(data.seen_at),
+                            cost: format.money(run.data.cost_micros),
+                          })
+                        : data.found_by.added_by !== null
+                          ? t('opportunities.detail.found_by_added', { name: data.found_by.added_by.name })
+                          : t('opportunities.detail.found_by_unknown', { at: format.dateTime(data.seen_at) })}
+                    </Text>
+                    <Grow />
+                    {data.found_by.run_id !== null ? (
+                      <Button
+                        label={t('opportunities.action.show_work')}
+                        size="small"
+                        kind="ghost"
+                        href={go.to('RunDetail', { run: data.found_by.run_id })}
+                      />
+                    ) : null}
+                  </Row>
                   <Text size="small" tone="dim">
                     {t('opportunities.detail.fit_rule')}
+                  </Text>
+                </Stack>
+              </Card>
+
+              <Card title={t('opportunities.detail.fit_how_title')} level={3} anchor="fit-how">
+                <Stack gap={6}>
+                  <Text size="small">{t('opportunities.detail.fit_how_body')}</Text>
+                  <Text size="small" tone="dim">
+                    {t('opportunities.detail.fit_how_fresh')}
+                  </Text>
+                  <Text size="small" tone="dim">
+                    {t('opportunities.detail.fit_how_risks')}
+                  </Text>
+                  <Text size="small" tone="dim">
+                    {t('opportunities.detail.fit_how_threshold')}
                   </Text>
                 </Stack>
               </Card>
@@ -430,13 +476,32 @@ export function OpportunityDetail({
                   <Text size="small" tone="dim">
                     {t('opportunities.detail.queue_note')}
                   </Text>
-                  {data.cannot_queue !== null ? (
-                    <Note
-                      state="watch"
-                      icon="info"
-                      title={t('opportunities.detail.cannot_queue', { reason: data.cannot_queue })}
-                    />
-                  ) : null}
+                  {data.cannot_queue !== null
+                    ? (() => {
+                        const cleaned = cleanCannotQueueReason(data.cannot_queue);
+                        return (
+                          <Note
+                            state="watch"
+                            icon="info"
+                            title={
+                              cleaned.alreadyQueued
+                                ? t('opportunities.detail.cannot_queue_already_queued')
+                                : t('opportunities.detail.cannot_queue', { reason: cleaned.text })
+                            }
+                            actions={
+                              cleaned.alreadyQueued && data.task_id !== null ? (
+                                <Button
+                                  label={t('opportunities.action.today')}
+                                  size="small"
+                                  kind="ghost"
+                                  href={go.to('Main', {})}
+                                />
+                              ) : undefined
+                            }
+                          />
+                        );
+                      })()
+                    : null}
                   <Field label={t('opportunities.detail.queue_why')}>
                     <Input
                       value={queueWhy}

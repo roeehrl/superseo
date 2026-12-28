@@ -1,8 +1,8 @@
 /** Sending plan chart and release card for SequenceDetail. */
 import { FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
-import { ActorName, useStandingName } from '@superseo/screens/records';
+import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ActorName, dayIn, useStandingName } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -37,6 +37,7 @@ export function SendingPlanCard({
   onEdit: () => void;
 }) {
   const { t, format } = useWords();
+  const { clock, platform } = useEngine();
   const { width } = useTheme();
   const preview = previewRead.state === 'ready' ? previewRead.data : null;
 
@@ -50,6 +51,30 @@ export function SendingPlanCard({
     sent: d.sent,
     planned: d.planned,
   }));
+  const todayStr = dayIn(clock.now().getTime(), platform.device.timeZone);
+  const todayMs = new Date(`${todayStr}T00:00:00.000Z`).getTime();
+  const firstDayMs = points[0]?.x ?? null;
+  const lastDayMs = points.at(-1)?.x ?? null;
+  const todayMarks =
+    firstDayMs !== null && lastDayMs !== null && todayMs >= firstDayMs && todayMs <= lastDayMs
+      ? [{ id: 'today', at: todayMs, label: t('sequenceDetail.plan.today'), tone: 'agent' as const }]
+      : [];
+  const weekendSpans: { from: number; to: number; kind: 'aside'; label?: string }[] = [];
+  if (firstDayMs !== null && lastDayMs !== null) {
+    for (let ms = firstDayMs; ms <= lastDayMs; ms += 86_400_000) {
+      if (new Date(ms).getUTCDay() === 6) {
+        const endMs = Math.min(lastDayMs, ms + 86_400_000);
+        if (endMs > ms) {
+          weekendSpans.push({
+            from: ms,
+            to: endMs,
+            kind: 'aside',
+            label: t('sequenceDetail.plan.weekend'),
+          });
+        }
+      }
+    }
+  }
 
   const mailboxCap = preview?.plan.mailbox_cap ?? null;
   const rules = [
@@ -148,6 +173,8 @@ export function SendingPlanCard({
             },
           ]}
           rules={rules}
+          marks={todayMarks}
+          spans={weekendSpans}
           x={{ format: (val) => format.day(new Date(val).toISOString().slice(0, 10)) }}
           y={{ format: (val) => format.number(val), whole: true }}
           words={{

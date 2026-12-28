@@ -1,11 +1,25 @@
 /** The open "view as" session, its non-dismissible banner preview, and write-enable/end controls. */
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Card, Chip, Col, Facts, Field, List, ListRow, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Col,
+  Facts,
+  Field,
+  List,
+  ListRow,
+  Note,
+  Row,
+  Stack,
+  Text,
+  Textarea,
+} from '@superseo/ui';
 import { useEffect, useState } from 'react';
 import { mainRoleWords, refresh, type ViewAsSession } from './support.ts';
 
-const { useAct, useForm } = screenHooks('AdminSupport');
+const { useAct, useForm, useGo } = screenHooks('AdminSupport');
 
 function WriteEnableForm({ session }: { session: ViewAsSession }) {
   const { t } = useWords();
@@ -175,6 +189,7 @@ function useRemainingMs(endsAt: string): number {
 
 export function OpenSessionCard({ session }: { session: ViewAsSession }) {
   const { t, format } = useWords();
+  const go = useGo();
   const end = useAct('support.view_as_end', { refresh });
   const roleLabel = t(mainRoleWords[session.reads_as.role]);
   const remainingMs = useRemainingMs(session.ends_at);
@@ -221,14 +236,23 @@ export function OpenSessionCard({ session }: { session: ViewAsSession }) {
         anchor={`open-session-${session.id}`}
         actions={
           session.organization.id === null || isExpired ? null : (
-            <ActButton
-              act={end}
-              input={{ org_id: session.organization.id, session_id: session.id }}
-              label={t('adminSupport.open.end')}
-              done={t('adminSupport.open.ended')}
-              kind="danger"
-              anchor="end-session"
-            />
+            <Row wrap gap={8}>
+              <Button
+                label={t('adminSupport.open.go_view')}
+                kind="ink"
+                iconEnd="right"
+                anchor="go-open-view"
+                href={go.to('AdminCustomers', { org: session.organization.id })}
+              />
+              <ActButton
+                act={end}
+                input={{ org_id: session.organization.id, session_id: session.id }}
+                label={t('adminSupport.open.end')}
+                done={t('adminSupport.open.ended')}
+                kind="danger"
+                anchor="end-session"
+              />
+            </Row>
           )
         }
       >

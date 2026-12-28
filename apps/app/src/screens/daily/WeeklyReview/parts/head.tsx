@@ -127,7 +127,11 @@ function Steps({ week }: { week: Week }) {
         ahead: t('weeklyReview.steps.ahead'),
         failed: t('weeklyReview.steps.failed'),
       }}
-      steps={steps.map((step) => ({ ...step, state: isClosed ? ('done' as const) : ('ahead' as const) }))}
+      steps={steps.map((step, index) => ({
+        ...step,
+        label: `${index + 1} · ${step.label}`,
+        state: isClosed ? ('done' as const) : index === 0 ? ('now' as const) : ('ahead' as const),
+      }))}
     />
   );
 }

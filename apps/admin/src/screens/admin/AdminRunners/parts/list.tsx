@@ -37,17 +37,19 @@ export function RunnersCard({
             keyOf={({ id }) => id}
             anchorOf={({ id }) => `runner-${id}`}
             selected={selected ?? undefined}
-            minWidth={760}
+            minWidth={940}
             columns={[
               {
                 key: 'label',
                 head: t('adminRunners.list.label'),
+                share: 1.15,
                 text: ({ label }) => label,
                 cell: ({ label }) => <Text weight={600}>{label}</Text>,
               },
               {
                 key: 'org',
                 head: t('adminRunners.list.org'),
+                share: 1.25,
                 cell: ({ org_id, org_name }) => (
                   <Link href={go.to('AdminCustomers', { org: org_id })}>{org_name}</Link>
                 ),
@@ -55,6 +57,7 @@ export function RunnersCard({
               {
                 key: 'version',
                 head: t('adminRunners.list.version'),
+                share: 1.0,
                 cell: ({ version, is_current }) => (
                   <Row wrap gap={6}>
                     <Text size="small" face="mono">
@@ -69,20 +72,22 @@ export function RunnersCard({
               {
                 key: 'channel',
                 head: t('adminRunners.list.channel'),
+                share: 0.85,
                 cell: ({ update_channel }) => <Chip>{t(channelWords[update_channel])}</Chip>,
               },
               {
                 key: 'health',
                 head: t('adminRunners.list.health'),
+                share: 1.9,
                 cell: ({ health, gets_work, no_work }) => (
                   <Col gap={4}>
                     <Chip state={healthState[health]}>{t(healthWords[health])}</Chip>
                     {!gets_work ? (
-                      <Chip state="watch">
+                      <Text size="small" tone="watch">
                         {no_work
                           ? `${t('adminRunners.list.no_work')}: ${no_work.text}`
                           : t('adminRunners.list.no_work')}
-                      </Chip>
+                      </Text>
                     ) : null}
                   </Col>
                 ),
@@ -90,6 +95,7 @@ export function RunnersCard({
               {
                 key: 'last_seen',
                 head: t('adminRunners.list.last_seen'),
+                share: 1.05,
                 cell: ({ last_seen_at }) => (
                   <Text size="small" tone="dim">
                     {last_seen_at === null ? t('adminRunners.list.never') : format.dateTime(last_seen_at)}
@@ -99,6 +105,7 @@ export function RunnersCard({
               {
                 key: 'sessions',
                 head: t('adminRunners.list.sessions'),
+                share: 1.0,
                 cell: ({ sessions_today }) => (
                   <Text size="small" face="mono">
                     {t('adminRunners.list.sessions_counts', {
@@ -112,6 +119,7 @@ export function RunnersCard({
                 key: 'open',
                 head: t('adminRunners.list.open'),
                 quiet: true,
+                share: 0.85,
                 cell: (one) => (
                   <Button
                     label={t('adminRunners.list.manage')}

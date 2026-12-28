@@ -20,6 +20,7 @@ import {
 } from '@superseo/ui';
 import { Contours } from '@superseo/ui/charts';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 const { useAct, useGo } = screenHooks('Onboard4Plan');
 
@@ -147,11 +148,14 @@ export function PlanHero({
               </Text>
               <Cols min={160} gap={12}>
                 <Col gap={2}>
+                  <Text size="tiny" tone="faint">
+                    {t('onboard4Plan.effort.weekly_label')}
+                  </Text>
                   <Text size="figure" face="title" weight={600}>
                     {format.number(plan.totals.weekly_minutes)}
                   </Text>
                   <Text size="small" tone="dim">
-                    {t('onboard4Plan.effort.weekly', { minutes: plan.totals.weekly_minutes })}
+                    {t('onboard4Plan.effort.weekly_unit')}
                   </Text>
                 </Col>
                 <Col gap={2}>
@@ -208,7 +212,7 @@ export function PlanHero({
                 <Link href={fullPlanWay.href}>{t('onboard4Plan.effort.open_full_plan')}</Link>
               ) : null}
               <Row gap={8} align="end" wrap>
-                <Col grow>
+                <View style={{ width: 220, maxWidth: '100%' }}>
                   <Field label={t('onboard4Plan.effort.edit_label')}>
                     <Input
                       anchor="weekly-minutes-input"
@@ -217,7 +221,7 @@ export function PlanHero({
                       onChange={setMinutesInput}
                     />
                   </Field>
-                </Col>
+                </View>
                 <ActButton
                   act={update}
                   input={{ product_id: productId, weekly_minutes: validMinutes ? parsedMinutes : 0 }}

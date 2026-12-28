@@ -62,6 +62,7 @@ export default screenWords('Numbers', {
   'matrix.title': 'Products against surfaces',
   'matrix.surface_col': 'Surface, and what is counted',
   'matrix.legend_gap': 'Not connected: nothing is collected',
+  'matrix.under_needs': 'Fewer than {count} prompts sampled — counts only',
   'matrix.footer':
     'Each change here is a count beside what it was. A percentage change is shown only when both windows hold 30 or more, and a count under 30 never gets one.',
   'surface.search': 'Search',
@@ -90,6 +91,7 @@ export default screenWords('Numbers', {
   'chart.none_says': 'No daily clicks yet',
   'chart.none_why': 'Search Console has not brought daily rows for this window.',
   'chart.footer': 'Collectors report a day after the source publishes it, and recent days may be revised.',
+  'chart.annotations_title': 'Notes on this timeline',
 
   // Collectors
   'collectors.title': 'Collectors',
@@ -112,6 +114,10 @@ export default screenWords('Numbers', {
   'collectors.turned_on': 'Collector turned on.',
   'collectors.turned_off': 'Collector turned off.',
   'collectors.collect_one': 'Collect {source}',
+  'collectors.collect_short': 'Collect',
+  'collectors.turn_on_short': 'Turn on',
+  'collectors.turn_off_short': 'Turn off',
+  'collectors.products_count': { one: '1 product', other: '{count} products' },
   'collectors.lost_from': 'Days lost from {day}',
   'collectors.keeps_forever': 'Kept by the source',
   'collectors.state.healthy': 'Healthy',
@@ -152,6 +158,7 @@ export default screenWords('Numbers', {
   'forget.title': 'What the sources forget',
   'forget.none': 'No connected source has a fixed expiry window.',
   'forget.days': { one: '{count} day', other: '{count} days' },
+  'forget.source_part': '{source} · {part}',
   'forget.body':
     'A week not collected before a source deletes it is gone for good. These sources are read daily and kept here.',
 

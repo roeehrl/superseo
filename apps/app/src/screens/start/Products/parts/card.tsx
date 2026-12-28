@@ -1,8 +1,18 @@
 /** One product card for Products (18a §7.7). */
+import { designPhrases } from '@superseo/i18n';
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { type Act, type Read, useEveryPage } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { MissingNumber, RouteMark, RunsAloneUntil, SourceMark } from '@superseo/screens/records';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import {
+  dayIn,
+  MissingNumber,
+  midnightOf,
+  plusDays,
+  RouteMark,
+  SourceMark,
+  startOfDay,
+  useRecordAddress,
+} from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   AgentBadge,
@@ -11,16 +21,20 @@ import {
   Chip,
   Col,
   Dot,
+  HBar,
   Link,
   List,
   ListRow,
+  Note,
   ProductMark,
   Row,
   Stack,
   Tag,
   Text,
 } from '@superseo/ui';
+import { dayMs, Horizon, isNear, Spark } from '@superseo/ui/charts';
 import { productColor } from '@superseo/ui/tokens';
+import { useEffect } from 'react';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('Products');
 
@@ -59,6 +73,156 @@ function taskTarget(go: ReturnType<typeof useGo>, productKey: string, task: Queu
   return go.way('Main', { product: productKey, ...(group === undefined ? {} : { group }) });
 }
 
+export interface ProductCardSummary {
+  readonly surfaces: readonly string[];
+  readonly primaryName: string | null;
+  readonly primaryValue: number | null;
+  readonly clicks: number | null;
+}
+
+const stopWhyKey = {
+  standing_approval_ends: 'products.runway.why.standing_approval_ends',
+  approvals_run_out: 'products.runway.why.approvals_run_out',
+  budget_runs_out: 'products.runway.why.budget_runs_out',
+  sign_in_lapses: 'products.runway.why.sign_in_lapses',
+  decision_waits: 'products.runway.why.decision_waits',
+  standing_approval_paused: 'products.runway.why.standing_approval_paused',
+  mailbox_paused: 'products.runway.why.mailbox_paused',
+  outbound_paused: 'products.runway.why.outbound_paused',
+  product_paused: 'products.runway.why.product_paused',
+  sequence_paused: 'products.runway.why.sequence_paused',
+  waits_for_yes: 'products.runway.why.waits_for_yes',
+  handoff_waits: 'products.runway.why.handoff_waits',
+  connection_lost: 'products.runway.why.connection_lost',
+  connection_paused: 'products.runway.why.connection_paused',
+  sign_in_lost: 'products.runway.why.sign_in_lost',
+  account_paused: 'products.runway.why.account_paused',
+  place_paused: 'products.runway.why.place_paused',
+  place_unverified: 'products.runway.why.place_unverified',
+  budget_spent: 'products.runway.why.budget_spent',
+} as const;
+
+function ProductHorizon({ data, productId }: { data: RunwayData; productId: string }) {
+  const { clock } = useEngine();
+  const { t, format, locale } = useWords();
+  const addressOf = useRecordAddress();
+  const one = data.products.find((row) => row.product_id === productId) ?? null;
+  if (one === null) return null;
+  const { runsAloneUntil, firstStop } = designPhrases(locale);
+  const now = clock.now().getTime();
+  const today = startOfDay(now, data.time_zone);
+  const stopped = one.streams.filter((stream) => stream.stopped);
+  const end =
+    Math.max(
+      today + 7 * dayMs,
+      ...(one.runs_alone_until === null ? [] : [new Date(one.runs_alone_until).getTime()]),
+    ) + dayMs;
+  const totalDays = Math.max(7, Math.round((end - today) / dayMs));
+  const stepDays = totalDays <= 14 ? 7 : Math.max(14, Math.ceil(totalDays / 2 / 7) * 7);
+  const startDay = dayIn(now, data.time_zone);
+  const captions = [0, stepDays, totalDays]
+    .filter((offset, idx, arr) => offset <= totalDays && arr.indexOf(offset) === idx)
+    .map((offset) => {
+      const day = plusDays(startDay, offset);
+      return { at: midnightOf(day, data.time_zone), label: format.day(day) };
+    });
+
+  const moveHref = (move: NonNullable<typeof one.first_stop>['move']) =>
+    move.record === null ? null : addressOf(move.record.kind, move.record.id);
+
+  return (
+    <Stack gap={12}>
+      {one.runs_alone_until === null ? (
+        <Note
+          title={t(stopped.length > 0 ? 'products.runway.nothing' : 'products.runway.no_end')}
+          anchor={`runs-alone-${one.product_id}`}
+        />
+      ) : (
+        <Horizon
+          title={t('products.runway.title')}
+          date={format.day(one.runs_alone_until)}
+          line={{
+            id: one.product_id,
+            label: [
+              runsAloneUntil(format.day(one.runs_alone_until)),
+              ...(one.first_stop === null ? [] : [firstStop(format.day(one.first_stop.at))]),
+            ].join('. '),
+            until: { at: new Date(one.runs_alone_until).getTime() },
+          }}
+          now={today}
+          end={end}
+          captions={captions}
+          anchor={`runs-alone-${one.product_id}`}
+          stop={
+            one.first_stop === null
+              ? undefined
+              : `${firstStop(format.day(one.first_stop.at))} · ${one.first_stop.name}`
+          }
+        >
+          {one.first_stop === null ? null : (
+            <Col gap={4}>
+              <Text
+                size="small"
+                tone={isNear(new Date(one.first_stop.at).getTime(), today) ? 'magenta' : 'dim'}
+              >
+                {t(stopWhyKey[one.first_stop.why])}
+              </Text>
+              {(() => {
+                const href = moveHref(one.first_stop.move);
+                return href !== null ? (
+                  <Link size="small" href={href}>
+                    {one.first_stop.move.words}
+                  </Link>
+                ) : (
+                  <Text size="small">{one.first_stop.move.words}</Text>
+                );
+              })()}
+            </Col>
+          )}
+        </Horizon>
+      )}
+      {stopped.length === 0 ? null : (
+        <Stack gap={6}>
+          <Text size="tiny" face="mono" tone="foul">
+            {t('products.runway.stopped')}
+          </Text>
+          {stopped.map((stream) => {
+            const href = stream.move === null ? null : moveHref(stream.move);
+            return (
+              <Note
+                key={`${one.product_id}-${stream.key}`}
+                state="foul"
+                title={stream.name}
+                anchor={`stream-${stream.key}`}
+              >
+                <Stack gap={4}>
+                  {stream.why === null && stream.waits_for === null ? null : (
+                    <Text size="small" tone="dim">
+                      {[
+                        ...(stream.why === null ? [] : [t(stopWhyKey[stream.why])]),
+                        ...(stream.waits_for === null
+                          ? []
+                          : [t('products.runway.waits_for', { who: stream.waits_for })]),
+                      ].join(' ')}
+                    </Text>
+                  )}
+                  {stream.move === null ? null : href !== null ? (
+                    <Link size="small" href={href}>
+                      {stream.move.words}
+                    </Link>
+                  ) : (
+                    <Text size="small">{stream.move.words}</Text>
+                  )}
+                </Stack>
+              </Note>
+            );
+          })}
+        </Stack>
+      )}
+    </Stack>
+  );
+}
+
 export function ProductCard({
   product,
   runwayRead,
@@ -66,6 +230,7 @@ export function ProductCard({
   archive,
   restore,
   remove,
+  onSummary,
 }: {
   product: Product;
   runwayRead: Read<RunwayData>;
@@ -73,6 +238,7 @@ export function ProductCard({
   archive: Act<DataOf<'main', 'product.archive'>, { product_id: string }>;
   restore: Act<DataOf<'main', 'product.restore'>, { product_id: string }>;
   remove: Act<DataOf<'main', 'product.delete'>, { product_id: string }>;
+  onSummary?: (productId: string, summary: ProductCardSummary) => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -84,7 +250,7 @@ export function ProductCard({
   );
   const clicksRead = useRead(
     'metric.query',
-    { metrics: ['search.clicks'], product_id: product.id, window: '28d' },
+    { metrics: ['search.clicks'], product_id: product.id, window: '28d', series: 'day' },
     { events: ['metric_source.*'] },
   );
   const shareRead = useRead(
@@ -104,6 +270,27 @@ export function ProductCard({
   const ask = useAct('chat.thread_open', {
     onDone: (data) => go('Chats', { thread: data.thread_id }),
   });
+
+  const detailData = detailRead.state === 'ready' ? detailRead.data : null;
+  const clicksItem = clicksRead.state === 'ready' ? (clicksRead.data.items[0] ?? null) : null;
+  const primaryReading =
+    detailData !== null
+      ? (detailData.readings.find((r) => r.value !== null) ?? detailData.readings[0] ?? null)
+      : null;
+  const surfacesKey = detailData !== null ? detailData.surfaces.join(',') : '';
+  const primaryName = primaryReading?.name ?? null;
+  const primaryValue = primaryReading?.value ?? null;
+  const clicksValue = clicksItem?.value ?? null;
+
+  useEffect(() => {
+    if (onSummary === undefined || (detailData === null && clicksItem === null)) return;
+    onSummary(product.id, {
+      surfaces: surfacesKey === '' ? [] : surfacesKey.split(','),
+      primaryName,
+      primaryValue,
+      clicks: clicksValue,
+    });
+  }, [onSummary, product.id, surfacesKey, primaryName, primaryValue, clicksValue, detailData, clicksItem]);
 
   const targetWay =
     product.onboarding === 'learning'
@@ -238,21 +425,44 @@ export function ProductCard({
           </Text>
           <Reading read={detailRead}>
             {(detail) => {
-              const primaryReading =
-                detail.readings.find((r) => r.value !== null) ?? detail.readings[0] ?? null;
-              return primaryReading !== null && primaryReading.value !== null ? (
-                <Col gap={2}>
-                  <Text size="figure" face="title" weight={600}>
-                    {format.number(primaryReading.value)}
-                  </Text>
+              const reading = detail.readings.find((r) => r.value !== null) ?? detail.readings[0] ?? null;
+              const clickSeries = clicksItem?.series ?? null;
+              const besideMax = Math.max(
+                reading?.value ?? 0,
+                ...(reading?.beside ?? []).map((b) => b.value ?? 0),
+                1,
+              );
+              return reading !== null && reading.value !== null ? (
+                <Col gap={6}>
+                  <Row gap={12} align="end" justify="spread" wrap>
+                    <Text size="figure" face="title" weight={600}>
+                      {format.number(reading.value)}
+                    </Text>
+                    {clickSeries !== null && clickSeries.length > 1 ? (
+                      <Spark values={clickSeries.map((pt) => pt.value)} tone="ours" width={96} height={24} />
+                    ) : null}
+                  </Row>
+                  {reading.beside.length > 0 ? (
+                    <Stack gap={4}>
+                      {reading.beside.slice(0, 2).map((item) => (
+                        <HBar
+                          key={item.metric}
+                          label={item.name}
+                          share={(item.value ?? 0) / besideMax}
+                          value={item.value !== null ? format.number(item.value) : '—'}
+                          state="sea"
+                        />
+                      ))}
+                    </Stack>
+                  ) : null}
                   <SourceMark
-                    from={primaryReading.readings.map((r) => ({ source: r.source, through: r.last_day }))}
-                    note={primaryReading.name}
+                    from={reading.readings.map((r) => ({ source: r.source, through: r.last_day }))}
+                    note={reading.name}
                   />
                 </Col>
               ) : (
                 <MissingNumber
-                  gone={{ gap: 'not_connected', why: primaryReading?.why ?? undefined, connection: true }}
+                  gone={{ gap: 'not_connected', why: reading?.why ?? undefined, connection: true }}
                 />
               );
             }}
@@ -266,10 +476,22 @@ export function ProductCard({
             </Text>
             <Reading read={shareRead}>
               {(data) => {
-                const value = data.items[0]?.value ?? null;
+                const row =
+                  data.items.find((i) => i.engine === null && i.metric === 'answers.named') ??
+                  data.items.find((i) => i.metric === 'answers.named') ??
+                  data.items[0] ??
+                  null;
+                const value = row?.value ?? null;
                 return (
                   <Text weight={600}>
-                    {value !== null ? format.percent(value) : t('products.card.not_connected')}
+                    {value !== null
+                      ? format.percent(value)
+                      : row !== null && row.base > 0
+                        ? t('products.card.ai_ratio', {
+                            count: row.count,
+                            base: format.number(row.base),
+                          })
+                        : t('products.card.not_connected')}
                   </Text>
                 );
               }}
@@ -281,11 +503,17 @@ export function ProductCard({
             </Text>
             <Reading read={clicksRead}>
               {(data) => {
-                const value = data.items[0]?.value ?? null;
+                const item = data.items[0] ?? null;
+                const value = item?.value ?? null;
                 return (
-                  <Text weight={600}>
-                    {value !== null ? format.number(value) : t('products.card.not_connected')}
-                  </Text>
+                  <Row gap={8} align="center" wrap>
+                    <Text weight={600}>
+                      {value !== null ? format.number(value) : t('products.card.not_connected')}
+                    </Text>
+                    {item?.series !== null && item?.series !== undefined && item.series.length > 1 ? (
+                      <Spark values={item.series.map((pt) => pt.value)} tone="ours" width={56} height={18} />
+                    ) : null}
+                  </Row>
                 );
               }}
             </Reading>
@@ -314,7 +542,7 @@ export function ProductCard({
         </Col>
 
         <Reading read={runwayRead}>
-          {(runway) => <RunsAloneUntil data={runway} product={product.id} />}
+          {(runway) => <ProductHorizon data={runway} productId={product.id} />}
         </Reading>
 
         <Col gap={4} anchor={`product-${product.key}-tasks`} label={weekLabel}>

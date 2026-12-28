@@ -7,6 +7,14 @@ import { type DiagramLink, type DiagramNode, LinkMap } from '@superseo/ui/diagra
 
 const { useGo } = screenHooks('Diagrams');
 
+function shortDetail(text: string): string {
+  const clean = text.trim();
+  if (clean.length <= 24) return clean;
+  const cut = clean.slice(0, 24);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 8 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
 export function AgentsMapCard({ mapRead }: { mapRead: Read<DataOf<'main', 'agent.map'>> }) {
   const { t, format } = useWords();
   const { width } = useTheme();
@@ -34,7 +42,7 @@ export function AgentsMapCard({ mapRead }: { mapRead: Read<DataOf<'main', 'agent
           const nodes: DiagramNode[] = data.nodes.map((node) => ({
             id: node.id,
             title: node.title,
-            detail: node.detail,
+            detail: shortDetail(node.detail),
             kind: node.kind === 'person' ? 'person' : 'agent',
             column: node.level,
             ...(node.state === 'waiting'

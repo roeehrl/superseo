@@ -223,6 +223,7 @@ const sampleDraft: DataOf<'main', 'draft.get'> = {
       run_id: runId,
       cost_micros: 24_000,
       language: 'en',
+      knowledge_item_id: null,
       body: 'Hello world',
       fields: null,
       change_set: null,

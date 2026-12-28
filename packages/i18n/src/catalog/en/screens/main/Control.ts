@@ -169,6 +169,9 @@ export default screenWords('Control', {
   'ledger.cut':
     'More rows exist than shown. Narrow the date range to see them all. Totals include every call.',
   'ledger.tier_none': 'Default tier',
+  'ledger.tier.most_capable': 'Most capable',
+  'ledger.tier.balanced': 'Balanced',
+  'ledger.tier.fast': 'Fast',
   'ledger.col.name': 'Group',
   'ledger.col.provider': 'Provider',
   'ledger.col.tier': 'Tier',

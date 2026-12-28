@@ -9,6 +9,7 @@ import { CopyButton } from '@superseo/screens/records';
 import {
   Button,
   Card,
+  Chip,
   Field,
   Input,
   List,
@@ -153,10 +154,21 @@ export function YourWords({
           <Text size="small" tone="dim">
             {t('brief.words.check_about')}
           </Text>
+          <Row wrap gap={6}>
+            <Chip state="plain">{t('brief.words.pill.fact_sheet')}</Chip>
+            <Chip state="plain">{t('brief.words.pill.never_say')}</Chip>
+            <Chip state="plain">{t('brief.words.pill.mechanical')}</Chip>
+            <Chip state="plain">{t('brief.words.pill.rulebook')}</Chip>
+          </Row>
         </Stack>
       }
     >
       <Stack gap={16}>
+        {venue?.url != null ? (
+          <Field label={t('brief.words.link')}>
+            <Input value={venue.url} onChange={() => {}} disabled mono />
+          </Field>
+        ) : null}
         <Field
           label={t('brief.words.heading')}
           note={t('brief.words.optional')}

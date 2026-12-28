@@ -134,6 +134,9 @@ export default screenWords('Revision', {
   'queue.empty': 'No tasks are added, removed, or moved.',
   'queue.moved_from': 'was {from}',
   'queue.minutes': '{minutes} min',
+  'queue.compare_title': 'Time in your queue',
+  'queue.compare_now': 'Current queue tasks',
+  'queue.compare_after': 'If accepted',
 
   // Propose alternative modal (revision.propose)
   'propose.title': 'Propose an alternative revision',

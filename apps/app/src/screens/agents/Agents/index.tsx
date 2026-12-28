@@ -54,6 +54,8 @@ function Agents() {
   const platformStops = orgRead.state === 'ready' ? orgRead.data.platform_stops : [];
 
   const agents = agentsRead.state === 'ready' ? agentsRead.data.items : [];
+  const defaultAgentId =
+    params.agent ?? agents.find((a) => a.kind === 'orchestrator')?.id ?? agents[0]?.id ?? null;
   const workingCount = agents.filter((a) => a.state === 'working').length;
   const activeSubagentCount = agents.reduce((sum, a) => sum + a.subagents.length, 0);
   const waitingCount = waitingRead.state === 'ready' ? waitingRead.items.length : 0;
@@ -118,7 +120,7 @@ function Agents() {
       : agents.reduce((sum, a) => sum + a.today.model_calls, 0);
 
   return (
-    <Stack gap={24}>
+    <Stack gap={16}>
       <PageHead
         eyebrow={eyebrow}
         title={title}
@@ -270,7 +272,7 @@ function Agents() {
         width="wide"
         aside={
           <Stack gap={16}>
-            <AgentDetailPanel agentId={params.agent} />
+            <AgentDetailPanel agentId={defaultAgentId} />
             <PauseCard orgRead={orgRead} agentsRead={agentsRead} />
           </Stack>
         }
@@ -278,7 +280,7 @@ function Agents() {
         <Stack gap={16}>
           <AgentHierarchyCard
             agentsRead={agentsRead}
-            selectedId={params.agent}
+            selectedId={defaultAgentId}
             onSelect={(id) => setParams({ agent: id })}
           />
           <AgentLanesCard

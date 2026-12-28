@@ -224,6 +224,11 @@ export function Notes({ thread }: { thread: Thread }) {
   );
 }
 
+const rawBacktickIdent = /\s*\(`[^`]+`\)/g;
+const backtickWrap = /`([^`]+)`/g;
+const plainSettingText = (text: string) =>
+  text.replace(rawBacktickIdent, '').replace(backtickWrap, '$1').replace(/\s+/g, ' ').trim();
+
 /** The autonomy in force and the standing approvals: the same release rule as everywhere (chapter 28 section 2). */
 export function MayDo({ productId }: { productId: string | undefined }) {
   const { t } = useWords();
@@ -245,11 +250,11 @@ export function MayDo({ productId }: { productId: string | undefined }) {
         <Reading read={settings}>
           {({ autonomy }) =>
             autonomy.map(({ row, what, value, by_default }) => (
-              <Stack key={row} gap={0} anchor={`may-${row}`} label={what}>
-                <Text size="control">{what}</Text>
+              <Stack key={row} gap={0} anchor={`may-${row}`} label={plainSettingText(what)}>
+                <Text size="control">{plainSettingText(what)}</Text>
                 <Text size="small" tone="faint">
                   {value === 'default'
-                    ? t('chats.may.default', { what: by_default })
+                    ? t('chats.may.default', { what: plainSettingText(by_default) })
                     : t(value === 'wait' ? 'chats.may.wait' : 'chats.may.auto')}
                 </Text>
               </Stack>

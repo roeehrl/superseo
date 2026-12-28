@@ -1,0 +1,789 @@
+{
+  "entries": [
+    {
+      "file": "admin/AdminAbuse.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminAI.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminConnectors.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminCustomers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminEvaluations.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminInstructions.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminKnowledge.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminOperations.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminRecords.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminRoutes.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminRulebook.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminRunners.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminSignIn.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/AdminSupport.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "admin/OAuthApprove.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "emails/EmailDigest.png",
+      "width": 340,
+      "height": 450
+    },
+    {
+      "file": "emails/EmailNeedsYou.png",
+      "width": 340,
+      "height": 450
+    },
+    {
+      "file": "emails/EmailStop.png",
+      "width": 340,
+      "height": 450
+    },
+    {
+      "file": "main-power/AccessLog.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Accounts.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/AgentLogins.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/AgentReadiness.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Agents.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/AnswerPrompt.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/AnswerSources.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ApprovalDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Approvals.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Brief.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/BrowserSession.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Calendar.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Campaign.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Chats.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Connections.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Control.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Data.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Diagrams.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Draft.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Inbox.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Insights.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Instructions.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Knowledge.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/LeadDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Leads.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Lessons.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Mailboxes.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Main.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Notifications.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/NumberLineage.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Numbers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Onboard1Register.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Onboard2Learning.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Onboard3Profile.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Onboard4Plan.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Onboard5Connect.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Operations.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Opportunities.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/PhoneApproval.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneHandoff.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneInbox.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneNotifications.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhonePostByHand.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneReply.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneStatus.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/PhoneToday.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-power/Placements.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductAIAnswers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductAssets.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductCommunities.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductNumbers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductOpenSource.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductOverview.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductPlan.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductProfile.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Products.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductSearch.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/ProductStores.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Revision.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Rulebook.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/RunDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Runs.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/SequenceDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Sequences.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/Settings.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/StandingApprovalDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/StandingApprovals.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/VenueDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-power/WeeklyReview.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/AccessLog.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Accounts.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/AgentLogins.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/AgentReadiness.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Agents.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/AnswerPrompt.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/AnswerSources.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ApprovalDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Approvals.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Brief.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/BrowserSession.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Calendar.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Campaign.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Chats.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Connections.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Control.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Data.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Diagrams.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Draft.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Inbox.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Insights.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Instructions.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Knowledge.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/LeadDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Leads.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Lessons.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Mailboxes.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Main.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Notifications.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/NumberLineage.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Numbers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Onboard1Register.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Onboard2Learning.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Onboard3Profile.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Onboard4Plan.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Onboard5Connect.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Operations.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Opportunities.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/PhoneApproval.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneHandoff.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneInbox.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneNotifications.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhonePostByHand.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneReply.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneStatus.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/PhoneToday.png",
+      "width": 97,
+      "height": 211
+    },
+    {
+      "file": "main-simple/Placements.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductAIAnswers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductAssets.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductCommunities.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductNumbers.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductOpenSource.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductOverview.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductPlan.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductProfile.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Products.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductSearch.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/ProductStores.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Revision.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Rulebook.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/RunDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Runs.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/SequenceDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Sequences.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/Settings.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/SignIn.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/StandingApprovalDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/StandingApprovals.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/VenueDetail.png",
+      "width": 360,
+      "height": 225
+    },
+    {
+      "file": "main-simple/WeeklyReview.png",
+      "width": 360,
+      "height": 225
+    }
+  ]
+}

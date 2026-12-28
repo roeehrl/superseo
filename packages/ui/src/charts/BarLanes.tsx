@@ -86,6 +86,8 @@ function layout({ lanes, x, rules = [] }: Pick<BarLanesProps, 'lanes' | 'x' | 'r
   const written = spacedOut(
     ticks.map(({ at }) => whole.x.at(at)),
     ticks.map(({ label: text }) => labelWidth(text)),
+    14,
+    [0, whole.right + 4],
   ).flatMap((index) => ticks[index] ?? []);
 
   const shapes: Shapes = [

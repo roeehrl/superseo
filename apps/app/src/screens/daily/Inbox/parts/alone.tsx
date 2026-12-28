@@ -30,6 +30,11 @@ interface OfProduct {
 }
 type Reply = DataOf<'main', 'placement.reply_list'>['items'][number];
 
+const inlineCode = /`([^`]+)`/g;
+const rawToken = /\b(released_under|email_answer|pending_approval)\b/g;
+const plainProse = (value: string): string =>
+  value.replace(inlineCode, '$1').replace(rawToken, (tok) => tok.replaceAll('_', ' '));
+
 /** One answer that left: how it begins, and all of it on request. */
 function LeftItem({ item }: { item: DataOf<'main', 'standing.release_list'>['items'][number] }) {
   const { t, format } = useWords();
@@ -40,9 +45,11 @@ function LeftItem({ item }: { item: DataOf<'main', 'standing.release_list'>['ite
     <Stack gap={4} anchor={`left-${id}`} label={title}>
       <Strong>{title}</Strong>
       {isShown && body !== null ? (
-        <Prose>{body}</Prose>
+        <Prose>{plainProse(body)}</Prose>
       ) : text === null ? null : (
-        <Text size="control">{isCut ? t('inbox.alone.length', { start: text.start }) : text.start}</Text>
+        <Text size="control">
+          {isCut ? t('inbox.alone.length', { start: plainProse(text.start) }) : plainProse(text.start)}
+        </Text>
       )}
       <Row wrap gap={8}>
         {left_at === null ? null : (

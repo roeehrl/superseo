@@ -86,7 +86,12 @@ async function draftedAnswer(trx: Trx, threadId: string): Promise<readonly Part[
 
 /** Keys of a payload that only bind the yes: ids, hashes and times that the page shows in its own way. */
 const isPlumbing = (key: string): boolean =>
-  key === 'org_id' || key.endsWith('_id') || key.endsWith('_ids') || key.includes('hash') || key === 'route';
+  key === 'id' ||
+  key === 'org_id' ||
+  key.endsWith('_id') ||
+  key.endsWith('_ids') ||
+  key.includes('hash') ||
+  key === 'route';
 /** The words that go out, and not a detail of how: they are shown as they are, with their line breaks. */
 const isWritten = (key: string, value: string): boolean =>
   /(^|_)(text|body|reply|comment)$/.test(key) || value.includes('\n') || value.length > 200;

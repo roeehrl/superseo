@@ -29,8 +29,10 @@ import {
   Strong,
   Tag,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Asking, LinesInput, separator, useTold, WordsInput } from '../../ProductOverview/parts/shared.tsx';
 import type { Fact } from './facts.tsx';
 import type { NeverSay } from './never-say.tsx';
@@ -367,8 +369,15 @@ function Body({
   onType: (() => void) | null;
 }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const priced = profile.pricing !== '';
   const places = profile.description_from.flatMap(({ place }) => place ?? []);
+  const claimRows =
+    width === 'phone'
+      ? profile.claims.map((claim) => [claim])
+      : Array.from({ length: Math.ceil(profile.claims.length / 3) }, (_, rowIndex) =>
+          profile.claims.slice(rowIndex * 3, rowIndex * 3 + 3),
+        );
   return (
     <Stack gap={16}>
       <Text size="large">{profile.description === '' ? profile.one_line : profile.description}</Text>
@@ -495,24 +504,38 @@ function Body({
         <>
           <Rule />
           <Eyebrow>{t('productProfile.profile.claims')}</Eyebrow>
-          <Cols min={240} gap={12}>
-            {profile.claims.map(({ n, claim, place, has_quote }) => {
-              const quote = has_quote
-                ? outside.find(({ source }) => source.startsWith(`claim ${n}, `))
-                : undefined;
-              return (
-                <Panel key={n} look="well" anchor={`claim-${n}`} label={claim}>
-                  <Strong>{claim}</Strong>
-                  {quote === undefined ? null : <Outside text={quote} short />}
-                  {place === null ? null : (
-                    <Mono size="tiny" tone="faint">
-                      {place}
-                    </Mono>
-                  )}
-                </Panel>
-              );
-            })}
-          </Cols>
+          <Stack gap={12}>
+            {claimRows.map((rowClaims, rowIndex) => (
+              <View
+                key={`claims-row-${rowIndex}`}
+                style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}
+              >
+                {rowClaims.map(({ n, claim, place, has_quote }) => {
+                  const quote = has_quote
+                    ? outside.find(({ source }) => source.startsWith(`claim ${n}, `))
+                    : undefined;
+                  return (
+                    <View key={n} style={{ flex: 1, minWidth: 0 }}>
+                      <Panel look="well" anchor={`claim-${n}`} label={claim}>
+                        <Strong>{claim}</Strong>
+                        {quote === undefined ? null : <Outside text={quote} short />}
+                        {place === null ? null : (
+                          <Mono size="tiny" tone="faint">
+                            {place}
+                          </Mono>
+                        )}
+                      </Panel>
+                    </View>
+                  );
+                })}
+                {width === 'phone'
+                  ? null
+                  : Array.from({ length: 3 - rowClaims.length }, (_, emptyIndex) => (
+                      <View key={`empty-${emptyIndex}`} style={{ flex: 1, minWidth: 0 }} />
+                    ))}
+              </View>
+            ))}
+          </Stack>
         </>
       )}
       {profile.gaps.length === 0 ? null : (

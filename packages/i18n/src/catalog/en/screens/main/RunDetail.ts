@@ -144,7 +144,6 @@ export default screenWords('RunDetail', {
   'step.used.route_kind_word.fixed': 'Fixed order',
   'step.used.route_kind_word.rule': 'By rule',
   'step.used.route_kind_word.decision': 'Decision model',
-  'step.text_json_note': 'Structured value shown as JSON.',
   'fact_state.proposed': 'Proposed',
   'fact_state.confirmed': 'Confirmed',
   'fact_state.rejected': 'Rejected',

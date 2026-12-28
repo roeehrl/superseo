@@ -1,9 +1,23 @@
 /** 6. Who is asking, and why. 7. The fingerprint. */
-import { stateWord } from '@superseo/i18n';
+import { standingKindWord, stateWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, CopyButton } from '@superseo/screens/records';
-import { Button, Card, Col, Cols, List, ListRow, Mono, SectionHead, Stack, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Col,
+  Cols,
+  Facts,
+  List,
+  ListRow,
+  Mono,
+  Row,
+  SectionHead,
+  Stack,
+  Tag,
+  Text,
+} from '@superseo/ui';
 import type { Detail } from './detail.ts';
 import { useSome } from './some.tsx';
 
@@ -103,21 +117,52 @@ export function Asked({ detail }: { detail: Detail }) {
 }
 
 export function Fingerprint({ detail }: { detail: Detail }) {
-  const { t } = useWords();
+  const { t, locale } = useWords();
   return (
     <Stack gap={12}>
       <SectionHead title={t('standingApprovalDetail.fingerprint.title')} index="07" />
       <Card anchor="fingerprint" label={t('standingApprovalDetail.fingerprint.title')}>
-        <Stack gap={8}>
-          <Mono size="heading" selectable>
-            {detail.fingerprint}
-          </Mono>
+        <Stack gap={12}>
+          <Row gap={8} align="center" wrap>
+            <Mono size="heading" selectable>
+              {detail.fingerprint}
+            </Mono>
+            <Tag>{t('standingApprovalDetail.fingerprint.algorithm')}</Tag>
+          </Row>
           <Text tone="dim">{t('standingApprovalDetail.fingerprint.about')}</Text>
-          <CopyButton
-            text={detail.scope_hash}
-            label={t('standingApprovalDetail.fingerprint.copy')}
-            anchor="copy-hash"
+          <Facts
+            termWidth={112}
+            items={[
+              {
+                key: 'kind',
+                term: t('standingApprovalDetail.fingerprint.kind'),
+                value: standingKindWord(locale, detail.kind),
+              },
+              {
+                key: 'state',
+                term: t('standingApprovalDetail.fingerprint.state'),
+                value: stateWord(locale, 'standing_approvals', detail.state),
+              },
+              {
+                key: 'record',
+                term: t('standingApprovalDetail.fingerprint.record'),
+                value:
+                  detail.product?.name ?? detail.place?.name ?? t('standingApprovalDetail.title.no_product'),
+              },
+              {
+                key: 'decide',
+                term: t('standingApprovalDetail.fingerprint.decide'),
+                value: t('standingApprovalDetail.fingerprint.decide_value'),
+              },
+            ]}
           />
+          <Row>
+            <CopyButton
+              text={detail.scope_hash}
+              label={t('standingApprovalDetail.fingerprint.copy')}
+              anchor="copy-hash"
+            />
+          </Row>
         </Stack>
       </Card>
     </Stack>

@@ -130,6 +130,22 @@ export function SequencesAside({
                               })}
                         </Text>
                       </Row>
+                      <Progress
+                        label={t('sequences.mailbox.bounces_limit_label')}
+                        share={Math.min(1, (box.last_28_days.hard_bounce_percent ?? 0) / 2)}
+                        state={
+                          (box.last_28_days.hard_bounce_percent ?? 0) >= 2
+                            ? 'foul'
+                            : (box.last_28_days.hard_bounce_percent ?? 0) >= 1
+                              ? 'watch'
+                              : 'fair'
+                        }
+                        value={
+                          box.last_28_days.hard_bounce_percent === null
+                            ? `${format.number(box.last_28_days.hard_bounces)} / 2`
+                            : `${format.percent(box.last_28_days.hard_bounce_percent / 100)} / 2%`
+                        }
+                      />
                       <Row wrap gap={8}>
                         <Text size="tiny" tone="dim">
                           {t('sequences.mailbox.complaints')}
@@ -139,6 +155,18 @@ export function SequencesAside({
                           {format.number(box.last_28_days.complaints)}
                         </Text>
                       </Row>
+                      <Progress
+                        label={t('sequences.mailbox.complaints_limit_label')}
+                        share={Math.min(1, box.last_28_days.complaints / 2)}
+                        state={
+                          box.last_28_days.complaints >= 2
+                            ? 'foul'
+                            : box.last_28_days.complaints === 1
+                              ? 'watch'
+                              : 'fair'
+                        }
+                        value={`${format.number(box.last_28_days.complaints)} / 2`}
+                      />
                       <Row wrap gap={6}>
                         <Tag look={spfFail ? 'ink' : 'plain'}>{t('sequences.mailbox.spf')}</Tag>
                         <Tag look={dkimFail ? 'ink' : 'plain'}>{t('sequences.mailbox.dkim')}</Tag>

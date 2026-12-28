@@ -22,6 +22,7 @@ import {
   TierTag,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import {
   DatedChangesCard,
   OverridesCard,
@@ -132,7 +133,12 @@ function Rulebook() {
     {
       key: 'tier',
       head: t('rulebook.table.col.tier'),
-      cell: (row) => <TierTag tier={row.text_tier}>{t(tierWords[row.text_tier])}</TierTag>,
+      share: 1.5,
+      cell: (row) => (
+        <View style={{ flexShrink: 0, alignSelf: 'flex-start' }}>
+          <TierTag tier={row.text_tier}>{t(tierWords[row.text_tier])}</TierTag>
+        </View>
+      ),
       text: (row) => t(tierWords[row.text_tier]),
     },
     {
@@ -226,7 +232,33 @@ function Rulebook() {
 
       <Card level={2} title={t('rulebook.table.title')} body="flush">
         <Stack gap={12}>
-          <Row wrap gap={12}>
+          {fullItems.length > 0 ? (
+            <Row wrap gap={8} align="center">
+              {routeFilterValues.map((routeKey) => {
+                const routeCount = fullItems.filter((v) => v.post_route === routeKey).length;
+                return routeCount > 0 ? (
+                  <Row key={routeKey} gap={4} align="center">
+                    <RouteChip route={routeKey}>{t(routeWords[routeKey])}</RouteChip>
+                    <Text size="tiny" face="mono" tone="faint">
+                      {format.number(routeCount)}
+                    </Text>
+                  </Row>
+                ) : null;
+              })}
+              {(['brief_only', 'assisted_draft', 'draft_ok'] as const).map((tierKey) => {
+                const tierCount = fullItems.filter((v) => v.text_tier === tierKey).length;
+                return tierCount > 0 ? (
+                  <Row key={tierKey} gap={4} align="center">
+                    <TierTag tier={tierKey}>{t(tierWords[tierKey])}</TierTag>
+                    <Text size="tiny" face="mono" tone="faint">
+                      {format.number(tierCount)}
+                    </Text>
+                  </Row>
+                ) : null;
+              })}
+            </Row>
+          ) : null}
+          <Row wrap gap={12} align="center">
             <Segments<RouteFilter | 'all'>
               label={t('rulebook.filter.route')}
               value={params.route ?? 'all'}
@@ -237,13 +269,15 @@ function Rulebook() {
                 ...routeFilterValues.map((value) => ({ value, label: t(routeWords[value]) })),
               ]}
             />
-            <Input
-              value={params.q ?? ''}
-              onChange={(next) => setParams({ q: next === '' ? null : next })}
-              placeholder={t('rulebook.filter.q.placeholder')}
-              label={t('rulebook.filter.q')}
-              anchor="filter-q"
-            />
+            <View style={{ minWidth: 260, flexGrow: 1, maxWidth: 360 }}>
+              <Input
+                value={params.q ?? ''}
+                onChange={(next) => setParams({ q: next === '' ? null : next })}
+                placeholder={t('rulebook.filter.q.placeholder')}
+                label={t('rulebook.filter.q')}
+                anchor="filter-q"
+              />
+            </View>
             <Checkbox
               checked={params.changed === true}
               onChange={(checked) => setParams({ changed: checked ? true : null })}
@@ -300,7 +334,7 @@ function Rulebook() {
                 keyOf={(row) => row.id}
                 anchorOf={(row) => `venue-${row.id}`}
                 hrefOf={(row) => go.to('VenueDetail', { venue: row.id })}
-                minWidth={900}
+                minWidth={1080}
               />
             )}
           </ListReading>

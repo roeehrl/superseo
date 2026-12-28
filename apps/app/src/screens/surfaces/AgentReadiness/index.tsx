@@ -13,6 +13,7 @@ import {
   Link,
   Note,
   PageHead,
+  Progress,
   Row,
   Stack,
   Table,
@@ -166,6 +167,11 @@ function ReadinessView({ product }: { product: Product }) {
     { product_id: product.id, window: '28d', by: 'engine' },
     { events: ['round.*'] },
   );
+  const promptShares = useRead(
+    'sample.share',
+    { product_id: product.id, window: '28d', by: 'prompt' },
+    { events: ['round.*'] },
+  );
 
   const finished = trials.items.filter((tr) => tr.state === 'finished');
   const succeeded = finished.filter((tr) => tr.result === 'succeeded').length;
@@ -202,6 +208,33 @@ function ReadinessView({ product }: { product: Product }) {
         }
       />
       {told}
+
+      <Row wrap gap={8} anchor="answers-subtabs">
+        <Button
+          label={t('agentReadiness.tabs.visibility')}
+          size="small"
+          kind="ghost"
+          href={go.to('ProductAIAnswers', { product: product.key })}
+        />
+        <Button
+          label={t('agentReadiness.tabs.prompts')}
+          size="small"
+          kind="ghost"
+          href={go.to('AnswerPrompt', { product: product.key })}
+        />
+        <Button
+          label={t('agentReadiness.tabs.sources')}
+          size="small"
+          kind="ghost"
+          href={go.to('AnswerSources', { product: product.key })}
+        />
+        <Button
+          label={t('agentReadiness.tabs.readiness')}
+          size="small"
+          kind="ink"
+          href={go.to('AgentReadiness', { product: product.key })}
+        />
+      </Row>
 
       <Card
         level={2}
@@ -387,26 +420,60 @@ function ReadinessView({ product }: { product: Product }) {
 
       <Card level={2} title={t('agentReadiness.fetches.title')}>
         <Reading read={fetches}>
-          {(data) =>
-            data.items.length === 0 ? (
+          {(data) => {
+            const seen = new Set<string>();
+            const rows = data.items
+              .map((row) => {
+                const dimParts = Object.entries(row.dimensions)
+                  .filter(([, val]) => val !== null && val !== '')
+                  .map(([, val]) => String(val));
+                const baseLabel = dimParts.length > 0 ? `${row.name} — ${dimParts.join(' · ')}` : row.name;
+                return { row, baseLabel };
+              })
+              .filter(({ row, baseLabel }) => {
+                const dedupeKey = `${row.metric}|${baseLabel}|${row.value ?? row.state}`;
+                if (seen.has(dedupeKey)) return false;
+                seen.add(dedupeKey);
+                return true;
+              });
+            return rows.length === 0 ? (
               <Empty icon="search">{t('agentReadiness.fetches.empty')}</Empty>
             ) : (
               <Table
                 label={t('agentReadiness.fetches.title')}
-                rows={data.items}
-                keyOf={(row) => row.lineage}
+                rows={rows}
+                keyOf={({ row }) => row.lineage}
                 columns={[
-                  { key: 'name', head: t('agentReadiness.fetches.metric'), cell: (row) => row.name },
+                  {
+                    key: 'name',
+                    head: t('agentReadiness.fetches.metric'),
+                    share: 2.5,
+                    cell: ({ baseLabel }) => <Text size="small">{baseLabel}</Text>,
+                  },
                   {
                     key: 'value',
                     head: t('agentReadiness.fetches.value'),
                     numeric: true,
-                    cell: (row) => (row.value === null ? '—' : format.number(row.value)),
+                    share: 1,
+                    cell: ({ row }) =>
+                      row.value !== null ? (
+                        <Text size="small" face="mono">
+                          {format.number(row.value)}
+                        </Text>
+                      ) : row.state === 'not_connected' ? (
+                        <Text size="small" tone="faint">
+                          {t('agentReadiness.fetches.not_connected')}
+                        </Text>
+                      ) : (
+                        <Text size="small" tone="faint">
+                          {t('agentReadiness.fetches.not_in_yet')}
+                        </Text>
+                      ),
                   },
                 ]}
               />
-            )
-          }
+            );
+          }}
         </Reading>
       </Card>
 
@@ -422,41 +489,131 @@ function ReadinessView({ product }: { product: Product }) {
           />
         }
       >
-        <Reading read={share}>
-          {(data) =>
-            data.items.length === 0 ? (
-              <Empty icon="sounding">{t('agentReadiness.share.empty')}</Empty>
-            ) : (
-              <Stack gap={12}>
-                {data.items.map((item) => (
-                  <Stack key={item.engine ?? 'pooled'} gap={4}>
-                    <Text weight={600}>{item.engine_name ?? item.name}</Text>
-                    {item.value === null ? (
-                      <Text size="small" tone="dim">
-                        {t('agentReadiness.share.thin', {
-                          count: item.count,
-                          base: format.number(item.base),
-                        })}
-                      </Text>
-                    ) : (
-                      <Sounding
-                        value={item.value}
-                        low={item.low ?? undefined}
-                        high={item.high ?? undefined}
-                        says={format.percent(item.value)}
-                        label={t('agentReadiness.share.label', {
-                          engine: item.engine_name ?? item.name,
-                          count: item.count,
-                          base: format.number(item.base),
-                        })}
-                      />
-                    )}
-                  </Stack>
-                ))}
+        <Stack gap={16}>
+          <Reading read={share}>
+            {(data) =>
+              data.items.length === 0 ? (
+                <Empty icon="sounding">{t('agentReadiness.share.empty')}</Empty>
+              ) : (
+                <Stack gap={12}>
+                  {data.items.map((item) => {
+                    const ratio = item.base > 0 ? Math.max(0, Math.min(1, item.count / item.base)) : 0;
+                    return (
+                      <Stack key={item.engine ?? 'pooled'} gap={4}>
+                        <Text weight={600}>{item.engine_name ?? item.name}</Text>
+                        {item.value === null ? (
+                          <Stack gap={4}>
+                            <Progress
+                              label={t('agentReadiness.share.label', {
+                                engine: item.engine_name ?? item.name,
+                                count: item.count,
+                                base: format.number(item.base),
+                              })}
+                              share={ratio}
+                              value={item.base > 0 ? format.percent(ratio) : '—'}
+                              state="plain"
+                            />
+                            <Text size="small" tone="dim">
+                              {item.thin_cells > 0
+                                ? t('agentReadiness.share.thin_cells', {
+                                    count: item.count,
+                                    base: format.number(item.base),
+                                    cells: format.number(item.thin_cells),
+                                  })
+                                : t('agentReadiness.share.thin', {
+                                    count: item.count,
+                                    base: format.number(item.base),
+                                  })}
+                            </Text>
+                          </Stack>
+                        ) : (
+                          <Sounding
+                            value={item.value}
+                            low={item.low ?? undefined}
+                            high={item.high ?? undefined}
+                            says={format.percent(item.value)}
+                            label={t('agentReadiness.share.label', {
+                              engine: item.engine_name ?? item.name,
+                              count: item.count,
+                              base: format.number(item.base),
+                            })}
+                          />
+                        )}
+                      </Stack>
+                    );
+                  })}
+                </Stack>
+              )
+            }
+          </Reading>
+          {(() => {
+            const promptRows =
+              promptShares.state === 'ready'
+                ? promptShares.data.items.filter(
+                    (item): item is typeof item & { prompt_id: string } => item.prompt_id !== null,
+                  )
+                : [];
+            if (promptRows.length === 0) return null;
+            return (
+              <Stack gap={8}>
+                <Text size="small" weight={600}>
+                  {t('agentReadiness.share.matrix_title')}
+                </Text>
+                <Table
+                  label={t('agentReadiness.share.matrix_title')}
+                  rows={promptRows}
+                  keyOf={(row) => `${row.prompt_id}-${row.engine ?? 'pooled'}`}
+                  columns={[
+                    {
+                      key: 'prompt',
+                      head: t('agentReadiness.share.col_prompt'),
+                      share: 2.4,
+                      cell: (row) => (
+                        <Link href={go.to('AnswerPrompt', { product: product.key, prompt: row.prompt_id })}>
+                          {row.name}
+                        </Link>
+                      ),
+                    },
+                    {
+                      key: 'share',
+                      head: t('agentReadiness.share.col_share'),
+                      share: 1.4,
+                      cell: (row) => {
+                        const ratio =
+                          row.value !== null ? row.value : row.base > 0 ? row.count / row.base : 0;
+                        const label =
+                          row.value !== null
+                            ? format.percent(row.value)
+                            : `${format.number(row.count)} / ${format.number(row.base)}`;
+                        return row.value !== null && row.low !== null && row.high !== null ? (
+                          <Sounding
+                            value={row.value}
+                            low={row.low}
+                            high={row.high}
+                            says={label}
+                            label={`${row.name}: ${label}`}
+                          />
+                        ) : (
+                          <Stack gap={4}>
+                            <Text size="small" face="mono">
+                              {label}
+                            </Text>
+                            <Progress
+                              label={row.name}
+                              share={Math.max(0, Math.min(1, ratio))}
+                              value={label}
+                              state="plain"
+                            />
+                          </Stack>
+                        );
+                      },
+                    },
+                  ]}
+                />
               </Stack>
-            )
-          }
-        </Reading>
+            );
+          })()}
+        </Stack>
       </Card>
 
       <Card level={2} title={t('agentReadiness.prs.title')}>

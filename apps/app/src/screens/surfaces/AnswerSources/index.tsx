@@ -7,19 +7,24 @@ import {
   Button,
   Card,
   Chip,
+  Display,
   Drawer,
   Empty,
   Facts,
   Grow,
   Note,
   PageHead,
+  Progress,
   Row,
   Segments,
   Stack,
   Table,
   Text,
+  useTheme,
 } from '@superseo/ui';
+import { Sounding } from '@superseo/ui/charts';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { SourcesExtras } from './parts/extras.tsx';
 import {
   type ListingState,
@@ -180,6 +185,7 @@ function SourceDrawer({
 function SourcesView({ product }: { product: Product }) {
   const { t, format } = useWords();
   const { platform } = useEngine();
+  const { width, colors } = useTheme();
   const [params, setParams] = useParams();
   const go = useGo();
   const [told, tell] = useTold();
@@ -242,6 +248,34 @@ function SourcesView({ product }: { product: Product }) {
         })
       : t('answerSources.title.default', { product: product.name });
 
+  const engineBreakdown = (() => {
+    const counts = new Map<
+      string,
+      { engine: string; name: string; named: number; gap: number; unknown: number }
+    >();
+    for (const row of sources.items) {
+      for (const eng of row.engines) {
+        if (eng.count <= 0) continue;
+        const current = counts.get(eng.engine) ?? {
+          engine: eng.engine,
+          name: eng.name,
+          named: 0,
+          gap: 0,
+          unknown: 0,
+        };
+        if (row.names_us === 'yes') current.named += eng.count;
+        else if (row.names_us === 'no') current.gap += eng.count;
+        else current.unknown += eng.count;
+        counts.set(eng.engine, current);
+      }
+    }
+    return [...counts.values()];
+  })();
+  const maxEngineTotal = Math.max(
+    1,
+    ...engineBreakdown.map((entry) => entry.named + entry.gap + entry.unknown),
+  );
+
   return (
     <Stack gap={24}>
       <PageHead
@@ -274,6 +308,33 @@ function SourcesView({ product }: { product: Product }) {
       <ActAnswer act={exporter} label={t('answerSources.export_csv')} />
       {told}
 
+      <Row wrap gap={8} anchor="answers-subtabs">
+        <Button
+          label={t('answerSources.tabs.visibility')}
+          size="small"
+          kind="ghost"
+          href={go.to('ProductAIAnswers', { product: product.key })}
+        />
+        <Button
+          label={t('answerSources.tabs.prompts')}
+          size="small"
+          kind="ghost"
+          href={go.to('AnswerPrompt', { product: product.key })}
+        />
+        <Button
+          label={t('answerSources.tabs.sources')}
+          size="small"
+          kind="ink"
+          href={go.to('AnswerSources', { product: product.key })}
+        />
+        <Button
+          label={t('answerSources.tabs.readiness')}
+          size="small"
+          kind="ghost"
+          href={go.to('AgentReadiness', { product: product.key })}
+        />
+      </Row>
+
       <Row wrap gap={12}>
         <Segments
           label={t('answerSources.window')}
@@ -301,6 +362,102 @@ function SourcesView({ product }: { product: Product }) {
         <Button label={t('answerSources.open_chats')} size="small" kind="ghost" href={go.to('Chats', {})} />
       </Row>
 
+      {summary === undefined && engineBreakdown.length === 0 ? null : (
+        <Card level={2} anchor="sources-hero" label={t('answerSources.hero.engines_title')}>
+          <View
+            style={{
+              flexDirection: width === 'phone' ? 'column' : 'row',
+              gap: 24,
+              alignItems: width === 'phone' ? 'stretch' : 'center',
+            }}
+          >
+            {summary === undefined ? null : (
+              <View style={{ minWidth: 200 }}>
+                <Stack gap={4}>
+                  <Display>
+                    {t('answerSources.hero.ratio', {
+                      namingUs: format.number(summary.naming_us),
+                      sources: format.number(summary.sources),
+                    })}
+                  </Display>
+                  <Text size="small" tone="dim">
+                    {t('answerSources.hero.ratio_note', { product: product.name })}
+                  </Text>
+                </Stack>
+              </View>
+            )}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Stack gap={8}>
+                <Text size="small" weight={600}>
+                  {t('answerSources.hero.engines_title')}
+                </Text>
+                {engineBreakdown.length === 0 ? (
+                  <Text size="small" tone="faint">
+                    {t('answerSources.hero.engines_empty')}
+                  </Text>
+                ) : (
+                  <Stack gap={8}>
+                    {engineBreakdown.map((entry) => {
+                      const total = entry.named + entry.gap + entry.unknown;
+                      return (
+                        <Row key={entry.engine} gap={12} align="center">
+                          <View style={{ width: 96, flexShrink: 0 }}>
+                            <Text size="small">{entry.name}</Text>
+                          </View>
+                          <View
+                            style={{
+                              flex: 1,
+                              height: 12,
+                              borderRadius: 4,
+                              backgroundColor: colors.chart,
+                              flexDirection: 'row',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {entry.named > 0 ? (
+                              <View
+                                style={{
+                                  flex: entry.named,
+                                  backgroundColor: colors.sea,
+                                }}
+                              />
+                            ) : null}
+                            {entry.gap > 0 ? (
+                              <View
+                                style={{
+                                  flex: entry.gap,
+                                  backgroundColor: colors.magenta,
+                                }}
+                              />
+                            ) : null}
+                            {entry.unknown > 0 ? (
+                              <View
+                                style={{
+                                  flex: entry.unknown,
+                                  backgroundColor: colors.line2,
+                                }}
+                              />
+                            ) : null}
+                            {maxEngineTotal > total ? (
+                              <View style={{ flex: maxEngineTotal - total }} />
+                            ) : null}
+                          </View>
+                          <View style={{ width: 40, alignItems: 'flex-end', flexShrink: 0 }}>
+                            <Text size="tiny" face="mono" tone="dim">
+                              {format.number(total)}
+                            </Text>
+                          </View>
+                        </Row>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </Stack>
+            </View>
+          </View>
+        </Card>
+      )}
+
       <Card level={2} title={t('answerSources.sources.title')}>
         <ActAnswer act={checkSource} label={t('answerSources.sources.check')} />
         {summary !== undefined && summary.answers > 0 && summary.searched === 0 ? (
@@ -314,10 +471,12 @@ function SourcesView({ product }: { product: Product }) {
                 rows={items}
                 keyOf={(row) => row.id}
                 anchorOf={(row) => `source-${row.id}`}
+                minWidth={940}
                 columns={[
                   {
                     key: 'url',
                     head: t('answerSources.sources.url'),
+                    share: 2.2,
                     cell: (row) => {
                       const titleOut = sources.outside.find((o) => o.source === `cited_source:${row.id}`);
                       return (
@@ -333,11 +492,34 @@ function SourcesView({ product }: { product: Product }) {
                   {
                     key: 'kind',
                     head: t('answerSources.sources.kind'),
+                    share: 1.0,
                     cell: (row) => t(sourceKindWords[row.kind]),
+                  },
+                  {
+                    key: 'engines',
+                    head: t('answerSources.sources.engines'),
+                    share: 1.4,
+                    cell: (row) =>
+                      row.engines.filter((e) => e.count > 0).length === 0 ? (
+                        <Text size="small" tone="faint">
+                          {t('answerSources.sources.no_engines')}
+                        </Text>
+                      ) : (
+                        <Row wrap gap={4}>
+                          {row.engines
+                            .filter((e) => e.count > 0)
+                            .map((eng) => (
+                              <Chip key={eng.engine} state="plain">
+                                {`${eng.name} (${format.number(eng.count)})`}
+                              </Chip>
+                            ))}
+                        </Row>
+                      ),
                   },
                   {
                     key: 'us',
                     head: t('answerSources.sources.us'),
+                    share: 0.9,
                     cell: (row) => (
                       <Row wrap gap={4}>
                         <Chip
@@ -356,15 +538,50 @@ function SourcesView({ product }: { product: Product }) {
                   {
                     key: 'share',
                     head: t('answerSources.sources.share'),
-                    numeric: true,
-                    cell: (row) =>
-                      row.value !== null
-                        ? format.percent(row.value)
-                        : `${format.number(row.count)} / ${format.number(row.base)}`,
+                    share: 1.3,
+                    cell: (row) => {
+                      const ratio = row.value !== null ? row.value : row.base > 0 ? row.count / row.base : 0;
+                      const label =
+                        row.value !== null
+                          ? format.percent(row.value)
+                          : `${format.number(row.count)} / ${format.number(row.base)}`;
+                      return row.value !== null && row.low !== null && row.high !== null ? (
+                        <Sounding
+                          value={row.value}
+                          low={row.low}
+                          high={row.high}
+                          says={label}
+                          label={`${row.host}: ${label}`}
+                        />
+                      ) : (
+                        <Stack gap={4}>
+                          <Text size="small" face="mono">
+                            {label}
+                          </Text>
+                          <Progress
+                            label={row.host}
+                            share={Math.max(0, Math.min(1, ratio))}
+                            value={label}
+                            state={row.is_gap ? 'watch' : 'plain'}
+                          />
+                        </Stack>
+                      );
+                    },
+                  },
+                  {
+                    key: 'what_puts',
+                    head: t('answerSources.sources.what_puts'),
+                    share: 1.7,
+                    cell: (row) => (
+                      <Text size="small" tone="dim">
+                        {t(wayInWords[row.way_in])}
+                      </Text>
+                    ),
                   },
                   {
                     key: 'actions',
                     head: t('answerSources.actions'),
+                    share: 1.2,
                     quiet: true,
                     cell: (row) => (
                       <Row wrap gap={6}>

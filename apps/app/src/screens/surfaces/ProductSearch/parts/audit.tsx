@@ -328,16 +328,18 @@ export function AuditSection({
                   rows={items}
                   keyOf={(row) => row.id}
                   anchorOf={(row) => `finding-${row.id}`}
+                  minWidth={860}
                   columns={[
                     {
                       key: 'check',
                       head: t('productSearch.findings.check'),
+                      share: 1.9,
                       cell: (row) => (
                         <Stack gap={2}>
                           <Text weight={600}>{row.check}</Text>
                           {row.address === null ? null : (
-                            <Text size="small" face="mono" tone="dim">
-                              {row.address}
+                            <Text size="small" face="mono" tone="dim" lines={2}>
+                              {row.address.replaceAll('/', '/\u200b')}
                             </Text>
                           )}
                         </Stack>
@@ -346,6 +348,7 @@ export function AuditSection({
                     {
                       key: 'what',
                       head: t('productSearch.findings.what'),
+                      share: 2.3,
                       cell: (row) => {
                         const passages = findings.outside.filter((o) =>
                           o.source.startsWith(`finding ${row.id},`),

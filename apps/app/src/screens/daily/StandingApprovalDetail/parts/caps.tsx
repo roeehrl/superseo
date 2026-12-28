@@ -11,7 +11,7 @@ const { useForm } = screenHooks('StandingApprovalDetail');
 
 const micros = 10_000;
 
-function Used({ detail }: { detail: Detail }) {
+function Used({ detail, compact = false }: { detail: Detail; compact?: boolean }) {
   const { t, format } = useWords();
   const { caps, used } = detail;
   const isWorking = detail.state === 'active' || detail.state === 'paused';
@@ -50,29 +50,44 @@ function Used({ detail }: { detail: Detail }) {
   );
   const share = (count: number, cap: number | null) =>
     cap === null ? null : cap === 0 ? 1 : Math.min(1, count / cap);
+  if (compact && !isWorking) {
+    return (
+      <Text size="small" tone="dim">
+        {t('standingApprovalDetail.caps.counts', { what: detail.caps_count })}
+      </Text>
+    );
+  }
   return (
     <Stack gap={12}>
       <Facts
         termWidth={160}
         items={[
-          {
-            key: 'day',
-            term: t('standingApprovalDetail.caps.per_day'),
-            value: bar(
-              t('standingApprovalDetail.caps.per_day'),
-              share(used.today, caps.per_day),
-              line('day', caps.per_day, used.today),
-            ),
-          },
-          {
-            key: 'week',
-            term: t('standingApprovalDetail.caps.per_week'),
-            value: bar(
-              t('standingApprovalDetail.caps.per_week'),
-              share(used.this_week, caps.per_week),
-              line('week', caps.per_week, used.this_week),
-            ),
-          },
+          ...(compact && caps.per_day === null
+            ? []
+            : [
+                {
+                  key: 'day',
+                  term: t('standingApprovalDetail.caps.per_day'),
+                  value: bar(
+                    t('standingApprovalDetail.caps.per_day'),
+                    share(used.today, caps.per_day),
+                    line('day', caps.per_day, used.today),
+                  ),
+                },
+              ]),
+          ...(compact && caps.per_week === null
+            ? []
+            : [
+                {
+                  key: 'week',
+                  term: t('standingApprovalDetail.caps.per_week'),
+                  value: bar(
+                    t('standingApprovalDetail.caps.per_week'),
+                    share(used.this_week, caps.per_week),
+                    line('week', caps.per_week, used.this_week),
+                  ),
+                },
+              ]),
           {
             key: 'budget',
             term: t('standingApprovalDetail.caps.budget'),
@@ -82,15 +97,23 @@ function Used({ detail }: { detail: Detail }) {
               isWorking ? spent : format.money(detail.budget_cents * micros),
             ),
           },
-          { key: 'ends', term: t('standingApprovalDetail.caps.ends'), value: format.day(detail.ends_at) },
-          {
-            key: 'hold',
-            term: t('standingApprovalDetail.caps.hold'),
-            value:
-              detail.hold_minutes === 0
-                ? t('standingApprovalDetail.caps.hold_none')
-                : hold(detail.hold_minutes),
-          },
+          ...(compact
+            ? []
+            : [
+                {
+                  key: 'ends',
+                  term: t('standingApprovalDetail.caps.ends'),
+                  value: format.day(detail.ends_at),
+                },
+                {
+                  key: 'hold',
+                  term: t('standingApprovalDetail.caps.hold'),
+                  value:
+                    detail.hold_minutes === 0
+                      ? t('standingApprovalDetail.caps.hold_none')
+                      : hold(detail.hold_minutes),
+                },
+              ]),
         ]}
       />
       <Text size="small" tone="dim">
@@ -170,7 +193,7 @@ export function CapsAndEnd({ detail }: { detail: Detail }) {
       <SectionHead title={t('standingApprovalDetail.caps.title')} index="04" />
       <Card anchor="caps" label={t('standingApprovalDetail.caps.title')}>
         <Stack gap={24}>
-          <Used detail={detail} />
+          <Used detail={detail} compact={!isOver(detail)} />
           {isOver(detail) ? null : <Stricter detail={detail} />}
         </Stack>
       </Card>

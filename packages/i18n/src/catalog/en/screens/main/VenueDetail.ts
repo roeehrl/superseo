@@ -57,6 +57,7 @@ export default screenWords('VenueDetail', {
   'accounts.empty': 'No account is connected for this place yet.',
   'accounts.manage': 'Manage accounts',
   'accounts.gate_age': 'Account age: {value} days',
+  'accounts.gate_age_unknown': 'Account age: Not stated',
   'accounts.gate_karma': 'Karma: {value}',
   'accounts.gate_community_karma': 'Community karma: {value}',
   'accounts.gate_unknown': 'Not stated',
@@ -184,7 +185,7 @@ export default screenWords('VenueDetail', {
   'autopost.propose_reason_placeholder': 'For example, weekly updates from our signed-in maker account',
   'autopost.propose_day': 'Max per day',
   'autopost.propose_week': 'Max per week',
-  'autopost.propose_budget': 'Budget (cents)',
+  'autopost.propose_budget': 'Budget (USD)',
   'autopost.propose_submit': 'Propose standing approval',
   'autopost.propose_done': 'Proposed standing approval.',
 

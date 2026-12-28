@@ -3,7 +3,7 @@ import { stateWord } from '@superseo/i18n';
 import { useWords } from '@superseo/screens/define';
 import { DecidedWithoutYou, DecisionWaits } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
-import { Card, Chip, Dot, Row, Stack, Table, Text } from '@superseo/ui';
+import { Card, Chip, Dot, Mono, Row, Stack, Table, Text } from '@superseo/ui';
 import {
   type Decision,
   gateStates,
@@ -58,12 +58,14 @@ export function Waits({ item, decisions }: { item: Item; decisions: readonly Dec
 function ItemTable({
   label,
   items,
+  numberById,
   product,
   open,
   decisions,
 }: {
   label: string;
   items: readonly Item[];
+  numberById: ReadonlyMap<string, string>;
   product: Product;
   open: string | null;
   decisions: readonly Decision[];
@@ -79,12 +81,23 @@ function ItemTable({
       anchorOf={({ id }) => `plan-item-${id}`}
       hrefOf={({ id }) => pageOf(id)}
       selected={open ?? undefined}
-      minWidth={600}
+      minWidth={680}
       columns={[
+        {
+          key: 'no',
+          head: t('productPlan.no'),
+          share: 0.45,
+          text: ({ id }) => numberById.get(id) ?? '',
+          cell: ({ id }) => (
+            <Mono size="small" tone="faint">
+              {numberById.get(id) ?? ''}
+            </Mono>
+          ),
+        },
         {
           key: 'item',
           head: t('productPlan.item'),
-          share: 3,
+          share: 2.8,
           text: ({ title }) => title,
           cell: (item) => (
             <Stack gap={2}>
@@ -155,6 +168,7 @@ export function Items({
   decisions: readonly Decision[];
 }) {
   const { t, format, locale } = useWords();
+  const numberById = new Map(items.map((item, index) => [item.id, `P${format.number(index + 1)}`]));
   const groups: readonly { key: string; name: string; items: readonly Item[] }[] =
     grouping === 'surface'
       ? surfaces.map((key) => ({
@@ -195,6 +209,7 @@ export function Items({
               <ItemTable
                 label={group.name}
                 items={group.items}
+                numberById={numberById}
                 product={product}
                 open={open}
                 decisions={decisions}

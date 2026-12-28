@@ -88,11 +88,12 @@ export function HistoryCard({
             keyOf={({ id }) => id}
             anchorOf={({ id }) => `session-${id}`}
             selected={selected ?? undefined}
-            minWidth={780}
+            minWidth={860}
             columns={[
               {
                 key: 'started',
                 head: t('adminSupport.history.started'),
+                share: 1.05,
                 cell: ({ started_at }) => (
                   <Text size="small" face="mono">
                     {format.dateTime(started_at)}
@@ -102,6 +103,7 @@ export function HistoryCard({
               {
                 key: 'org',
                 head: t('adminSupport.history.organization'),
+                share: 1.35,
                 text: ({ organization }) => organization.name,
                 cell: (one) => (
                   <Col gap={2}>

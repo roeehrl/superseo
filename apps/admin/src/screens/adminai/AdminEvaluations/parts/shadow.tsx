@@ -434,7 +434,10 @@ export function ShadowCard({ shadowId, task }: { shadowId: string | null; task: 
 
   const read = useRead('model.shadow_get', input, { events: [] });
 
-  if (input === null) {
+  if (
+    input === null ||
+    (shadowId === null && read.state === 'refused' && read.refusal.reason === 'not_found')
+  ) {
     return (
       <Card level={2} title={t('adminEvaluations.shadow.eyebrow')} anchor="shadow">
         <Empty icon="fork">{t('adminEvaluations.shadow.none_about')}</Empty>

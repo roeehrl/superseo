@@ -9,6 +9,7 @@
  *   await page.press('Retire the lesson');
  *   expect(page.api.callsOf('lesson.retire')).toMatchObject([{ input: { lesson_id }, confirm: false }]);
  */
+import type { Locale } from '@superseo/i18n';
 import { createTestClock, type TestClock } from '@superseo/testing/clock';
 import { createTestIds } from '@superseo/testing/ids';
 import { type AnchorRegistry, createAnchorRegistry } from '@superseo/ui';
@@ -52,6 +53,10 @@ export interface RenderOptions<Of extends Server, Name extends PageName = PageNa
   readonly framed?: boolean | undefined;
   /** The payment provider's public cancel address, as `/config.json` gives it. */
   readonly cancelUrl?: string | null | undefined;
+  /** The locale of the rendered screen. Defaults to English. */
+  readonly locale?: 'en' | 'pseudo' | undefined;
+  /** Skip failing on unanswered fake API operations (for render-only sweep tests such as pseudo-locale). */
+  readonly allowUnanswered?: boolean | undefined;
 }
 
 export interface Rendered<Of extends Server> extends RenderResult {
@@ -91,7 +96,7 @@ export async function renderPage<Of extends Server>(
 ): Promise<Rendered<Of>> {
   const screen = screenOf(app, name);
   if (screen === undefined) throw new Error(`There is no screen ${name}`);
-  const { person = 'owner', onPhone = false } = options;
+  const { person = 'owner', onPhone = false, locale = 'en' } = options;
   const address =
     options.address ?? addressOf(screen, options.params as Readonly<Record<string, ParamValue | undefined>>);
   const width = createStore(options.width ?? (screen.shell === 'phone' || onPhone ? 'phone' : 'wide'));
@@ -118,7 +123,7 @@ export async function renderPage<Of extends Server>(
     platform,
     router,
     clock,
-    locale: 'en',
+    locale: locale as Locale,
     newKey: ids.next,
     random: () => 0.5,
   });
@@ -151,12 +156,12 @@ export async function renderPage<Of extends Server>(
   }
 
   // The first test of a file reads the code of the screen, which takes longer than a call to the fake API.
-  await Promise.all([app.registry[name]?.(), app.words.load('en', name)]);
+  await Promise.all([app.registry[name]?.(), app.words.load(locale, name)]);
   const drawn = render(<Drawn />);
   onTestFinished(() => {
     drawn.unmount();
     engine.stop();
-    if (api.problems.length > 0) throw new Error(api.problems.join('\n'));
+    if (!options.allowUnanswered && api.problems.length > 0) throw new Error(api.problems.join('\n'));
   });
   await act(() => engine.start());
   await settle();

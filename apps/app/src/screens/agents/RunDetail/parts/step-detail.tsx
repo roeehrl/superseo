@@ -59,13 +59,11 @@ function ValueView({
   value,
   formatMode,
   emptyLabel,
-  jsonNote,
 }: {
   label: string;
   value: unknown;
   formatMode: FormatMode;
   emptyLabel: string;
-  jsonNote: string;
 }) {
   if (isHidden(value)) {
     return <LevelPlaceholder hidden={value} />;
@@ -92,14 +90,9 @@ function ValueView({
     );
   }
   return (
-    <Stack gap={4}>
-      <Text size="small" tone="faint">
-        {jsonNote}
-      </Text>
-      <Code label={label} maxHeight={320}>
-        {formatReadableValue(value)}
-      </Code>
-    </Stack>
+    <Code label={label} maxHeight={320}>
+      {formatReadableValue(value)}
+    </Code>
   );
 }
 
@@ -172,7 +165,6 @@ export function StepDetailCard({
                   value={step.input}
                   formatMode={formatMode}
                   emptyLabel={t('runDetail.step.empty_value')}
-                  jsonNote={t('runDetail.step.text_json_note')}
                 />
               </Stack>
 
@@ -185,7 +177,6 @@ export function StepDetailCard({
                   value={step.output}
                   formatMode={formatMode}
                   emptyLabel={t('runDetail.step.empty_value')}
-                  jsonNote={t('runDetail.step.text_json_note')}
                 />
               </Stack>
 
@@ -199,7 +190,6 @@ export function StepDetailCard({
                     value={step.knowledge}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
-                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}
@@ -214,7 +204,6 @@ export function StepDetailCard({
                     value={step.withheld.content}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
-                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}
@@ -243,7 +232,6 @@ export function StepDetailCard({
                     value={step.handed_back.result}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
-                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}

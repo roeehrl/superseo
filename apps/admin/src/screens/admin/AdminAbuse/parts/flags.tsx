@@ -165,7 +165,7 @@ function OpenFlag({
           </Text>
         ) : null}
         <CloseForm flag={flag} onDone={onClosed} />
-        <Row wrap gap={8}>
+        <Row wrap gap={12}>
           {mailbox === null ? null : (
             <Button
               label={t(isStopped ? 'adminAbuse.mailbox.lift' : 'adminAbuse.mailbox.stop')}

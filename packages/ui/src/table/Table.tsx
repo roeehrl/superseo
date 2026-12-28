@@ -194,6 +194,7 @@ function Head<Row>({ column, sort }: { column: Column<Row>; sort: Sort | undefin
       tone={sorted ? 'ink' : 'faint'}
       lines={2}
       style={{ letterSpacing: 0.8 }}
+      more={{ dataSet: { tableHead: '' } }}
     >
       {column.head}
     </BareText>

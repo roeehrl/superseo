@@ -134,7 +134,7 @@ function StatusNote({ session, handoff }: { session: Session; handoff: Handoff |
 
 function Steps({ session, handoff }: { session: Session; handoff: Handoff | null }) {
   const { t, format } = useWords();
-  const recent = session.actions.slice(-5);
+  const recent = session.actions.slice(-2);
   const items: TimelineItem[] = recent.map((step) => {
     const label = t(actionLabels[step.what], {
       target: step.address ?? placeOf(session, t('phoneHandoff.place.default')),
@@ -261,7 +261,9 @@ function PhoneHandoff() {
   return (
     <PhonePage
       title={session === null ? t('screen.PhoneHandoff') : titleOf(session, t)}
-      sub={product === undefined ? sub : `${t('phoneHandoff.eyebrow', { product: product.name })} · ${sub}`}
+      sub={
+        product === undefined ? sub : `${t('phoneHandoff.eyebrow', { product: product.name })} · ${shortId}`
+      }
       trail={
         isHeld ? (
           <Chip state="magenta" anchor="held-chip">
@@ -275,6 +277,7 @@ function PhoneHandoff() {
         {(data) => (
           <Stack gap={12}>
             <StatusNote session={data} handoff={data.handoff} />
+            {isSessionOver(data) ? null : <LiveView session={data} handoff={data.handoff} />}
             {data.task !== null || data.goal.trim() !== '' ? (
               <Card level={2} body="tight" anchor="session-task">
                 <Text size="small" tone="dim">
@@ -285,7 +288,6 @@ function PhoneHandoff() {
               </Card>
             ) : null}
             <Steps session={data} handoff={data.handoff} />
-            {isSessionOver(data) ? null : <LiveView session={data} handoff={data.handoff} />}
           </Stack>
         )}
       </Reading>

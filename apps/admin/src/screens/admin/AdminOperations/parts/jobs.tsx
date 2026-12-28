@@ -224,18 +224,19 @@ export function Jobs({
               rows={jobs}
               keyOf={({ id }) => id}
               anchorOf={({ id }) => `job-${id}`}
-              minWidth={760}
+              minWidth={900}
               columns={[
                 {
                   key: 'job',
                   head: t('adminOperations.jobs.job'),
-                  share: 1.7,
+                  share: 2.4,
                   text: ({ kind, id }) => `${kind} ${id}`,
                   cell: (job) => <About job={job} />,
                 },
                 {
                   key: 'for',
                   head: t('adminOperations.jobs.for'),
+                  share: 0.9,
                   text: ({ org_name }) => org_name ?? t('adminOperations.job.platform'),
                   cell: ({ org_id, org_name }) =>
                     org_id === null ? (
@@ -251,7 +252,7 @@ export function Jobs({
                 {
                   key: 'error',
                   head: t('adminOperations.jobs.error'),
-                  share: 2,
+                  share: 1.8,
                   text: ({ error }) => error ?? '',
                   cell: ({ error }) => (
                     <Text size="small" tone="dim">

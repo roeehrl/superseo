@@ -476,10 +476,10 @@ describe('the runs of a thread', () => {
 });
 
 describe('the list', () => {
-  it('leads with what an agent asked', async () => {
+  it('leads with what an agent asked and opens the most recent thread by default', async () => {
     await open({}, list);
     expect(title()).toBe('An agent asked you something.');
-    expect(page.queryByTestId('open-thread')).toBeNull();
+    expect(page.getByTestId('open-thread')).not.toBeNull();
   });
 
   it('shows each thread with its agent, its record and who reads it', async () => {

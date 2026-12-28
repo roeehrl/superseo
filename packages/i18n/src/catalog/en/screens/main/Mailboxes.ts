@@ -91,6 +91,9 @@ export default screenWords('Mailboxes', {
   'box.reconnect_note': 'Google ended the grant. Reconnect this mailbox in Connections.',
   'box.free_address': 'Free email address — consider a custom outreach subdomain.',
   'box.platform_hold': 'Held by the platform since {at}.',
+  'box.consent_expires': 'Access consent expires on {date} ({remaining}).',
+  'box.consent_expired': 'Access consent expired on {date}. Reconnect this mailbox in Connections.',
+  'box.consent_days_left': { one: '1 day left', other: '{count} days left' },
 
   // Chart
   'chart.cap': 'Daily cap',
@@ -102,6 +105,13 @@ export default screenWords('Mailboxes', {
   'chart.empty_why': 'Daily counts appear once this mailbox starts sending.',
   'chart.empty_close': 'Run checks',
   'chart.survey_source': 'Gmail API · delivery notices and replies',
+  'chart.paused_mark': 'Paused',
+  'chart.bounce_trend': 'Hard bounce rate (7-day rolling %)',
+  'chart.bounce_limit': '2% limit',
+  'chart.bounce_empty': 'Not enough sends yet to plot bounce rate.',
+  'chart.complaints_trend': 'Complaints (30-day rolling count)',
+  'chart.complaints_limit': '2 complaint limit',
+  'chart.complaints_empty': 'No daily complaint records yet.',
 
   // Levels card
   'limits.title': 'Bounces and complaints, against their limits',
@@ -114,6 +124,7 @@ export default screenWords('Mailboxes', {
   'limits.warns': 'warns at {value}',
   'limits.pauses': 'pauses at {value}',
   'limits.none_reported': 'Not reported',
+  'limits.below_volume_floor': 'Below minimum send volume for a 7-day rate.',
   'limits.state.under': 'Under limit',
   'limits.state.warning': 'Warning',
   'limits.state.passed': 'Passed limit',
@@ -121,6 +132,7 @@ export default screenWords('Mailboxes', {
 
   // Pauses table
   'pauses.title': 'Pause history',
+  'pauses.title_for': 'Pause history · {address}',
   'pauses.label': 'Mailbox pause history',
   'pauses.empty': 'No pauses recorded for this mailbox.',
   'pauses.col.when': 'When',

@@ -9,8 +9,25 @@ import {
 } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Outside, RouteMark, TierMark } from '@superseo/screens/records';
-import { Button, Card, Chip, Drawer, Empty, Link, Note, Row, Stack, Table, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Display,
+  Drawer,
+  Empty,
+  Link,
+  Note,
+  Progress,
+  Row,
+  Stack,
+  Table,
+  Text,
+  useTheme,
+} from '@superseo/ui';
+import { Sounding } from '@superseo/ui/charts';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { findingResultWords, listingKindWords, listingStateWords } from './shared.tsx';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('AnswerSources');
@@ -21,6 +38,45 @@ const mechanismWords = {
   from_memory: 'answerSources.mechanisms.from_memory',
   not_known: 'answerSources.mechanisms.not_known',
 } as const;
+
+const mechanismNeedsWords = {
+  searched_and_cites_us: 'answerSources.mechanisms.needs_searched',
+  searched_without_us: 'answerSources.mechanisms.needs_searched',
+  from_memory: 'answerSources.mechanisms.needs_memory',
+  not_known: 'answerSources.mechanisms.needs_unknown',
+} as const;
+
+const crawlerCheckWords = {
+  plain_answer: 'answerSources.crawlers.check_plain_answer',
+  answer_crawlers: 'answerSources.crawlers.check_answer_crawlers',
+  markdown_pages: 'answerSources.crawlers.check_markdown_pages',
+  llms_txt: 'answerSources.crawlers.check_llms_txt',
+  help_on_every_command: 'answerSources.crawlers.check_help_on_every_command',
+  no_terminal: 'answerSources.crawlers.check_no_terminal',
+  structured_data: 'answerSources.crawlers.check_structured_data',
+  robots: 'answerSources.crawlers.check_robots',
+  page_size: 'answerSources.crawlers.check_page_size',
+} as const;
+
+type CrawlerCheckKey = keyof typeof crawlerCheckWords;
+
+const humanizeCheck = (raw: string): string => {
+  const words = raw.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const knownCrawlers = [
+  { id: 'googlebot', name: 'Googlebot', operatorKey: 'answerSources.crawlers.operator_google' },
+  { id: 'bingbot', name: 'Bingbot', operatorKey: 'answerSources.crawlers.operator_microsoft' },
+  { id: 'oai_searchbot', name: 'OAI-SearchBot', operatorKey: 'answerSources.crawlers.operator_openai' },
+  { id: 'perplexitybot', name: 'PerplexityBot', operatorKey: 'answerSources.crawlers.operator_perplexity' },
+  {
+    id: 'claude_searchbot',
+    name: 'Claude-SearchBot',
+    operatorKey: 'answerSources.crawlers.operator_anthropic',
+  },
+  { id: 'chatgpt_user', name: 'ChatGPT-User', operatorKey: 'answerSources.crawlers.operator_openai' },
+] as const;
 
 function KnowledgeDrawer({ itemId, onClose }: { itemId: string; onClose: () => void }) {
   const { t } = useWords();
@@ -93,6 +149,7 @@ export function SourcesExtras({
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const go = useGo();
   const [knowledgeId, setKnowledgeId] = useState<string | null>(null);
 
@@ -239,13 +296,57 @@ export function SourcesExtras({
             if (headline === undefined || headline.mechanisms.length === 0) {
               return <Empty icon="sounding">{t('answerSources.mechanisms.empty')}</Empty>;
             }
+            const perRow = width === 'phone' ? 1 : headline.mechanisms.length >= 2 ? 2 : 1;
+            const rows = Array.from({ length: Math.ceil(headline.mechanisms.length / perRow) }, (_, idx) =>
+              headline.mechanisms.slice(idx * perRow, idx * perRow + perRow),
+            );
             return (
-              <Stack gap={8}>
-                {headline.mechanisms.map((m) => (
-                  <Row key={m.key} justify="spread" gap={12}>
-                    <Text>{t(mechanismWords[m.key])}</Text>
-                    <Text face="mono">{format.percent(m.of_answers)}</Text>
-                  </Row>
+              <Stack gap={12}>
+                {rows.map((rowItems, rowIndex) => (
+                  <View
+                    key={`mech-row-${rowIndex}`}
+                    style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}
+                  >
+                    {rowItems.map((m) => (
+                      <View key={m.key} style={{ flex: 1, minWidth: 0 }}>
+                        <Card level={3} body="tight">
+                          <Stack gap={8}>
+                            <Row justify="spread" wrap gap={8} align="center">
+                              <Text weight={600}>{t(mechanismWords[m.key])}</Text>
+                              <Display>{format.percent(m.of_answers)}</Display>
+                            </Row>
+                            {m.value !== null && m.low !== null && m.high !== null ? (
+                              <Sounding
+                                value={m.value}
+                                low={m.low}
+                                high={m.high}
+                                says={format.percent(m.value)}
+                                range={`${format.percent(m.low)}–${format.percent(m.high)}`}
+                                label={t(mechanismWords[m.key])}
+                              />
+                            ) : (
+                              <Progress
+                                label={t(mechanismWords[m.key])}
+                                share={Math.max(0, Math.min(1, m.of_answers))}
+                                value={format.percent(m.of_answers)}
+                                state={m.key === 'searched_and_cites_us' ? 'fair' : 'plain'}
+                              />
+                            )}
+                            <Text size="small" face="mono" tone="dim">
+                              {t('answerSources.mechanisms.count', {
+                                count: m.count,
+                                base: format.number(m.base),
+                              })}
+                            </Text>
+                            <Text size="small" tone="dim">
+                              {`${t('answerSources.mechanisms.needs_label')}: ${t(mechanismNeedsWords[m.key])}`}
+                            </Text>
+                          </Stack>
+                        </Card>
+                      </View>
+                    ))}
+                    {perRow === 2 && rowItems.length === 1 ? <View style={{ flex: 1, minWidth: 0 }} /> : null}
+                  </View>
                 ))}
               </Stack>
             );
@@ -254,7 +355,7 @@ export function SourcesExtras({
       </Card>
 
       <Card level={2} title={t('answerSources.crawlers.title')}>
-        <Stack gap={12}>
+        <Stack gap={16}>
           <Reading read={audit}>
             {(data) =>
               data.audit !== null && data.audit.run_id !== null ? (
@@ -270,38 +371,134 @@ export function SourcesExtras({
             read={findings}
             empty={<Empty icon="check">{t('answerSources.crawlers.empty')}</Empty>}
           >
-            {(items) => (
-              <Stack gap={8}>
-                <Table
-                  label={t('answerSources.crawlers.title')}
-                  rows={items}
-                  keyOf={(row) => row.id}
-                  anchorOf={(row) => `crawler-${row.id}`}
-                  columns={[
-                    { key: 'check', head: t('answerSources.crawlers.check'), cell: (row) => row.check },
-                    {
-                      key: 'result',
-                      head: t('answerSources.crawlers.result'),
-                      cell: (row) => (
-                        <Chip
-                          state={row.result === 'fail' ? 'foul' : row.result === 'pass' ? 'fair' : 'watch'}
-                        >
-                          {t(findingResultWords[row.result])}
-                        </Chip>
-                      ),
-                    },
-                    { key: 'what', head: t('answerSources.crawlers.what'), cell: (row) => row.what },
-                  ]}
-                />
-                {findings.hasMore ? (
-                  <Button
-                    label={t('answerSources.show_more')}
-                    onPress={findings.more}
-                    anchor="crawlers-more"
+            {(items) => {
+              const crawlerFinding = items.find((f) => f.check === 'answer_crawlers');
+              const robotsFinding = items.find((f) => f.check === 'robots');
+              const crawlerRows = knownCrawlers.map((crawler) => {
+                const isSearchBot = crawler.id === 'googlebot' || crawler.id === 'bingbot';
+                const sourceFinding = isSearchBot ? (robotsFinding ?? crawlerFinding) : crawlerFinding;
+                return {
+                  ...crawler,
+                  robotsState: sourceFinding?.result ?? null,
+                };
+              });
+              return (
+                <Stack gap={16}>
+                  <Stack gap={8}>
+                    <Text size="small" weight={600}>
+                      {t('answerSources.crawlers.table_title')}
+                    </Text>
+                    <Table
+                      label={t('answerSources.crawlers.table_title')}
+                      rows={crawlerRows}
+                      keyOf={(row) => row.id}
+                      minWidth={620}
+                      columns={[
+                        {
+                          key: 'crawler',
+                          head: t('answerSources.crawlers.col_crawler'),
+                          share: 1.4,
+                          cell: (row) => (
+                            <Text size="small" face="mono" weight={600}>
+                              {row.name}
+                            </Text>
+                          ),
+                        },
+                        {
+                          key: 'operator',
+                          head: t('answerSources.crawlers.col_operator'),
+                          share: 1.1,
+                          cell: (row) => t(row.operatorKey),
+                        },
+                        {
+                          key: 'robots',
+                          head: t('answerSources.crawlers.col_robots'),
+                          share: 1.0,
+                          cell: (row) =>
+                            row.robotsState === 'pass' ? (
+                              <Chip state="fair">{t('answerSources.crawlers.allowed')}</Chip>
+                            ) : row.robotsState === 'fail' ? (
+                              <Chip state="foul">{t('answerSources.crawlers.blocked')}</Chip>
+                            ) : (
+                              <Chip state="plain">{t('answerSources.crawlers.not_checked')}</Chip>
+                            ),
+                        },
+                        {
+                          key: 'filter',
+                          head: t('answerSources.crawlers.col_filter'),
+                          share: 1.1,
+                          cell: () => (
+                            <Text size="small" tone="faint">
+                              {t('answerSources.crawlers.not_checked')}
+                            </Text>
+                          ),
+                        },
+                        {
+                          key: 'visits',
+                          head: t('answerSources.crawlers.col_visits'),
+                          numeric: true,
+                          share: 0.9,
+                          cell: () => (
+                            <Text size="small" tone="faint">
+                              —
+                            </Text>
+                          ),
+                        },
+                      ]}
+                    />
+                  </Stack>
+                  <Table
+                    label={t('answerSources.crawlers.title')}
+                    rows={items}
+                    keyOf={(row) => row.id}
+                    anchorOf={(row) => `crawler-${row.id}`}
+                    columns={[
+                      {
+                        key: 'check',
+                        head: t('answerSources.crawlers.check'),
+                        share: 1.4,
+                        cell: (row) => {
+                          const key =
+                            row.check in crawlerCheckWords
+                              ? crawlerCheckWords[row.check as CrawlerCheckKey]
+                              : undefined;
+                          return (
+                            <Text size="small" weight={600}>
+                              {key !== undefined ? t(key) : humanizeCheck(row.check)}
+                            </Text>
+                          );
+                        },
+                      },
+                      {
+                        key: 'result',
+                        head: t('answerSources.crawlers.result'),
+                        share: 0.9,
+                        cell: (row) => (
+                          <Chip
+                            state={row.result === 'fail' ? 'foul' : row.result === 'pass' ? 'fair' : 'watch'}
+                          >
+                            {t(findingResultWords[row.result])}
+                          </Chip>
+                        ),
+                      },
+                      {
+                        key: 'what',
+                        head: t('answerSources.crawlers.what'),
+                        share: 2.2,
+                        cell: (row) => row.what,
+                      },
+                    ]}
                   />
-                ) : null}
-              </Stack>
-            )}
+                  {findings.hasMore ? (
+                    <Button
+                      label={t('answerSources.show_more')}
+                      onPress={findings.more}
+                      anchor="crawlers-more"
+                    />
+                  ) : null}
+                </Stack>
+              );
+            }}
           </ListReading>
         </Stack>
       </Card>

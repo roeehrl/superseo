@@ -31,6 +31,7 @@ import { actOf, deskFor, follow } from '../release/desk.ts';
 import { payloadHash } from '../release/payload.ts';
 import { type ApprovalRow, insertRequest, recordsReturn, recordsWait, storedItem } from '../release/rows.ts';
 import { giveUpReading, readingKey } from '../release/step.ts';
+import { addDays } from '../release/zone.ts';
 import { countNeverChecked } from '../releases/misses.ts';
 import { pathsAtOtherBar } from '../sources/entry-bars.ts';
 import { holdFollowers } from '../tasks_drafts/let-go.ts';
@@ -344,7 +345,11 @@ const isStop = sql`n.urgency = 'stop'`;
 /** The times of a hand-off's notice are its own: 5 and 20 minutes after it opened. */
 const isHandoff = sql`n.event = 'handoff.opened'`;
 
-const exportTypes: Readonly<Record<string, string>> = { csv: 'text/csv', json: 'application/json' };
+const exportTypes: Readonly<Record<string, string>> = {
+  csv: 'text/csv',
+  json: 'application/json',
+  jsonl: 'application/x-ndjson',
+};
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const days = sql`array[${sql.join(weekdays)}]::text[]`;
@@ -1498,6 +1503,21 @@ export const finders: readonly Finder[] = [
       sql`select x.id, x.name, x.holds, x.format, x.every, x.next_run_at as due_at from export_schedules x where x.org_id = ${orgId}`,
     async change(row, { call, when }) {
       const id = call.ids.next();
+      const storedHolds = row.holds as {
+        readonly records: readonly string[];
+        readonly from?: string | null;
+        readonly to?: string | null;
+        readonly window_days?: number | null;
+        readonly product_id?: string | null;
+      };
+      const fileHolds =
+        storedHolds.from == null && typeof storedHolds.window_days === 'number'
+          ? {
+              ...storedHolds,
+              from: addDays(when.today, -(storedHolds.window_days - 1)),
+              to: when.today,
+            }
+          : storedHolds;
       await call.trx
         .insertInto('files')
         .values({
@@ -1506,8 +1526,8 @@ export const finders: readonly Finder[] = [
           kind: 'export',
           r2_key: orgFileKey(when.orgId, 'export', id),
           name: text(row.name),
-          holds: json(row.holds) as never,
-          product_id: (row.holds as { readonly product_id?: string | null }).product_id ?? null,
+          holds: json(fileHolds) as never,
+          product_id: storedHolds.product_id ?? null,
           content_type: exportTypes[text(row.format)] ?? 'application/octet-stream',
           export_schedule_id: row.id,
         })

@@ -1,7 +1,7 @@
 /** Beside the requests: who may approve, what would go out on which day, and what a yes is bound to. */
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Avatar, Card, Icon, Link, List, ListRow, Row, Stack, Text, Timeline } from '@superseo/ui';
+import { Avatar, Card, Chip, Icon, Link, List, ListRow, Row, Stack, Text, Timeline } from '@superseo/ui';
 import { noonOf } from '../../ApprovalDetail/parts/request.ts';
 import type { Listed } from './request.ts';
 
@@ -37,14 +37,19 @@ export function WhoMayApprove({ approver }: { approver: Approver | null }) {
                     key={id ?? name}
                     lead={<Avatar name={name} size="small" beside />}
                     title={name}
+                    meta={t(rules[rule].title)}
+                    trail={<Chip state="fair">{t('approvals.rule.can_approve')}</Chip>}
                     last={index === approver.members.length - 1}
                   />
                 ))}
               </List>
             )}
-            <Text size="small" tone="dim">
-              {t('approvals.rule.agents')}
-            </Text>
+            <Row gap={8} justify="spread" wrap>
+              <Text size="small" tone="dim">
+                {t('approvals.rule.agents')}
+              </Text>
+              <Chip>{t('approvals.rule.asks_never')}</Chip>
+            </Row>
             <Row>
               <Link size="small" href={go.to('Settings', {})}>
                 {t('screen.Settings')}

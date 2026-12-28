@@ -3,6 +3,7 @@ import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@supers
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
+import { sample } from '../ApprovalDetail/sample.ts';
 import { type Draft, type Gate, pointsOf, type Task, type Version } from './parts/brief.ts';
 
 const draft = fixedId('draft', 'show');
@@ -11,6 +12,7 @@ const hopsesh = fixedId('product', 'hopsesh');
 const hackerNews = fixedId('venue', 'hacker-news');
 const run = fixedId('run', 'drafter');
 const version = fixedId('version', 'one');
+const knowledgeItem = fixedId('knowledge', 'show-hn');
 const placement = fixedId('placement', 'show');
 const thread = fixedId('chat', 'show');
 const [demo, release, mayPost] = ['demo', 'release', 'may'].map((name) => fixedId('gate', name)) as [
@@ -48,6 +50,7 @@ const written: Version = {
     gates: ['The Windows install was tried'],
     why: 'Show HN takes no prepared text.',
   },
+  knowledge_item_id: null,
   note: null,
   facts_used: [{ claim: null, fact_id: moves, lead_fact_id: null }],
   open_slots: [],
@@ -460,9 +463,11 @@ describe('the page', () => {
   });
 
   it('shows the structure, the time, the rules and why there is no draft', async () => {
-    await open();
+    const drawn = await open();
     expect(page.getByTestId('structure').textContent).toContain('Who you are, and that you made it');
     expect(page.getByTestId('structure').textContent).toContain('Begins with Show HN:');
+    expect(page.queryByTestId('structure-knowledge')).toBeNull();
+    expect(drawn.api.callsOf('knowledge.get')).toHaveLength(0);
     const when = page.getByTestId('window');
     expect(when.textContent).toContain('Thursday afternoon, when you can stay two hours.');
     expect(when.textContent).toContain('Thu 14 Jan, 15:00');
@@ -478,6 +483,69 @@ describe('the page', () => {
     expect(page.getByText('Show HN takes no prepared text.')).toBeTruthy();
     expect(page.getByRole('link', { name: 'Show work' }).getAttribute('href')).toBe(`/runs/${run}`);
     expect(page.getByTestId('after').textContent).toContain('The Listener looks at the post');
+  });
+
+  it('shows the backing knowledge source inside Structure when knowledge_item_id is set', async () => {
+    const drawn = await open({
+      'draft.get': ok(draftOf({ versions: [{ ...written, knowledge_item_id: knowledgeItem }] })),
+      'knowledge.get': ok(
+        sample('knowledge.get', {
+          id: knowledgeItem,
+          title: 'Show HN structure guidance',
+          summary: 'Lead with what the tool does and stay available to answer comments.',
+          sources: [
+            {
+              url: 'https://news.example/guidelines',
+              publisher: 'HN Guidelines',
+              source_kind: 'documented',
+              source_date: '2026-11-01',
+              read_on: '2027-01-04',
+              opened: true,
+              quoted_as: null,
+            },
+          ],
+          last_verified_at: '2027-01-04T09:00:00.000Z',
+        }),
+      ),
+    });
+    expect(drawn.api.callsOf('knowledge.get')).toMatchObject([
+      { input: { knowledge_item_id: knowledgeItem } },
+    ]);
+    const structure = page.getByTestId('structure');
+    const source = within(structure).getByTestId('structure-knowledge');
+    expect(source.textContent).toContain('Source guidance');
+    expect(source.textContent).toContain('Show HN structure guidance');
+    expect(source.textContent).toContain(
+      'Lead with what the tool does and stay available to answer comments.',
+    );
+    expect(source.textContent).toContain('From HN Guidelines');
+    expect(source.textContent).toContain('Verified 4 Jan 2027');
+    expect(within(source).getByRole('link', { name: 'See in Knowledge' }).getAttribute('href')).toBe(
+      `/knowledge/${knowledgeItem}`,
+    );
+    const before = drawn.api.callsOf('knowledge.get').length;
+    await drawn.event('knowledge.changed', { kind: 'knowledge_items', id: knowledgeItem });
+    expect(drawn.api.callsOf('knowledge.get').length).toBe(before + 1);
+  });
+
+  it('shows level placeholders for withheld knowledge fields inside Structure', async () => {
+    await open({
+      'draft.get': ok(draftOf({ versions: [{ ...written, knowledge_item_id: knowledgeItem }] })),
+      'knowledge.get': ok(
+        sample('knowledge.get', {
+          id: knowledgeItem,
+          title: { subject: 'shared_knowledge', level_needed: 'read' },
+          summary: { subject: 'shared_knowledge', level_needed: 'read' },
+          sources: { subject: 'shared_knowledge', level_needed: 'read' },
+          last_verified_at: { subject: 'shared_knowledge', level_needed: 'read' },
+        }),
+      ),
+    });
+    const source = within(page.getByTestId('structure')).getByTestId('structure-knowledge');
+    expect(within(source).getAllByTestId('hidden-shared_knowledge')).toHaveLength(4);
+    expect(within(source).getByRole('link', { name: 'See in Knowledge' }).getAttribute('href')).toBe(
+      `/knowledge/${knowledgeItem}`,
+    );
   });
 
   it('shows the public facts, those of the brief first, each with its day', async () => {

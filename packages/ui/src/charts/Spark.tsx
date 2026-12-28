@@ -23,19 +23,20 @@ export function sparkShapes(
 ): Shapes {
   const known = values.filter((value) => value !== null);
   if (known.length === 0) return [];
-  const x = linearScale([0, Math.max(values.length - 1, 1)], [2, width - 3]);
+  const x = linearScale([0, Math.max(values.length - 1, 1)], [2, width - 4]);
   const y = linearScale([Math.min(...known), Math.max(...known)], [height - 4, 4]);
   const points = values.map((value, index): Point | null =>
     value === null ? null : [x.at(index), y.at(value)],
   );
   const last = points.findLast((point) => point !== null);
+  const strokeWidth = values.length > 16 ? 1.1 : 1.35;
   return [
-    brokenLine(points, { stroke: 'ink2', width: 1.5, round: true }),
-    ...(last ? [{ kind: 'circle', x: last[0], y: last[1], r: 2.2, fill: tones[tone].mark } as const] : []),
+    brokenLine(points, { stroke: 'ink2', width: strokeWidth, round: true }),
+    ...(last ? [{ kind: 'circle', x: last[0], y: last[1], r: 2, fill: tones[tone].mark } as const] : []),
   ];
 }
 
-export function Spark({ values, tone = 'ours', label, width = 72, height = 22 }: SparkProps) {
+export function Spark({ values, tone = 'ours', label, width = 80, height = 22 }: SparkProps) {
   return (
     <Drawing shapes={sparkShapes(values, tone, width, height)} width={width} height={height} label={label} />
   );

@@ -9,6 +9,7 @@ import { useActOperation } from '../src/data/use-act.ts';
 import { contractOf } from '../src/define/app.ts';
 import {
   ActorName,
+  cleanOutsideLabel,
   DecidedWithoutYou,
   DecisionWaits,
   dayIn,
@@ -218,6 +219,40 @@ describe('text from outside', () => {
     expect(drawn.platform.seen.opened).toEqual([]);
     await drawn.press(/bad\.example/);
     expect(drawn.platform.seen.opened).toEqual(['https://bad.example/x?y=1']);
+  });
+
+  it('strips internal UUIDs from untrusted captions while preserving readable labels', async () => {
+    expect(cleanOutsideLabel('PLACEMENT:8E700A37-1234-5678-9ABC-DEF012345678')).toBe('placement');
+    expect(cleanOutsideLabel('OPPORTUNITY:D4B3DAE2-1234-5678-9ABC-DEF012345678')).toBe('opportunity');
+    expect(cleanOutsideLabel('MAIL 41FACF4D-1234-5678-9ABC-DEF012345678')).toBe('mail');
+    expect(cleanOutsideLabel('CONNECTION:8E700A37-1234-5678-9ABC-DEF012345678')).toBe('connection');
+    expect(cleanOutsideLabel('store_review:8e700a37-1234-5678-9abc-def012345678')).toBe('store review');
+    expect(cleanOutsideLabel('venue_listing:8e700a37-1234-5678-9abc-def012345678#body')).toBe(
+      'venue listing',
+    );
+    expect(cleanOutsideLabel('finding 8e700a37-1234-5678-9abc-def012345678, https://example.com')).toBe(
+      'https://example.com',
+    );
+    expect(cleanOutsideLabel('u/asks-a-lot')).toBe('u/asks-a-lot');
+    expect(cleanOutsideLabel('Bing Webmaster Tools')).toBe('Bing Webmaster Tools');
+    expect(cleanOutsideLabel('https://mrfix.codonic.dev/changelog')).toBe(
+      'https://mrfix.codonic.dev/changelog',
+    );
+    const t0 = performance.now();
+    expect(cleanOutsideLabel(' '.repeat(20_000))).toBe('');
+    expect(performance.now() - t0).toBeLessThan(50);
+    const drawn = await show(
+      <Outside
+        text={{
+          from: 'Reply',
+          source: 'MAIL 41FACF4D-1234-5678-9ABC-DEF012345678',
+          read_at: at,
+          text: 'Hello',
+        }}
+      />,
+    );
+    expect(drawn.container.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/i);
+    expect(drawn.container.textContent).toContain('mail');
   });
 
   it('isolates untrusted text on non-web platforms while keeping raw text readable', async () => {

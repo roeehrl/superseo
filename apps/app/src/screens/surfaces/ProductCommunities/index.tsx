@@ -20,9 +20,23 @@ import {
   Stack,
   Table,
   Text,
+  useTheme,
 } from '@superseo/ui';
-import { CommunityMap } from '@superseo/ui/diagrams';
-import { useState } from 'react';
+import {
+  clamp,
+  DataTable,
+  Drawing,
+  label as drawLabel,
+  Legend,
+  line,
+  linearScale,
+  type Shape,
+  SurveyMark,
+  tones,
+  useWidth,
+} from '@superseo/ui/charts';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import {
   type AccountRow,
   ListenDialog,
@@ -67,6 +81,147 @@ function VerifyBadge({ state, lastVerifiedAt }: { state: string; lastVerifiedAt:
   const label = useVerificationLabel(state, lastVerifiedAt);
   const chipState = state === 'verified' ? 'fair' : 'watch';
   return <Chip state={chipState}>{label}</Chip>;
+}
+
+interface MapSpot {
+  readonly id: string;
+  readonly name: string;
+  readonly fit: number | null;
+  readonly openness: number | null;
+  readonly kind: 'part' | 'none' | 'ours';
+  readonly detail: string;
+}
+
+function CommunityScatter({
+  label,
+  places,
+  corners,
+  axes,
+  legend,
+  heads,
+}: {
+  label: string;
+  places: readonly MapSpot[];
+  corners: { topStart: string; topEnd: string; bottomStart: string; bottomEnd: string };
+  axes: { fit: string; openness: string };
+  legend: readonly { mark: 'dot' | 'ring'; tone: 'ink' | 'ours'; label: string }[];
+  heads: { place: string; what: string };
+}) {
+  const { width: screenWidth } = useTheme();
+  const [width, onLayout] = useWidth(720);
+  const drawn = useMemo(() => {
+    const height = 400;
+    const left = 44;
+    const top = 12;
+    const right = width - 20;
+    const bottom = height - 42;
+    const cx = (left + right) / 2;
+    const cy = (top + bottom) / 2;
+    const x = linearScale([0, 1], [left + 26, right - 26]);
+    const y = linearScale([0, 1], [bottom - 26, top + 26]);
+    const ticks = [0, 0.25, 0.5, 0.75, 1];
+    const plotted = places
+      .filter((p): p is MapSpot & { fit: number; openness: number } => p.fit !== null && p.openness !== null)
+      .map((place, index, all) => {
+        const dupIndex = all
+          .slice(0, index)
+          .filter(
+            (other) =>
+              Math.abs(other.openness - place.openness) < 0.04 && Math.abs(other.fit - place.fit) < 0.04,
+          ).length;
+        const offsetX = dupIndex > 0 ? (dupIndex % 2 === 0 ? 1 : -1) * 14 : 0;
+        const offsetY = dupIndex > 0 ? -Math.ceil(dupIndex / 2) * 12 : 0;
+        const px = clamp(x.at(place.openness) + offsetX, left + 18, right - 24);
+        const py = clamp(y.at(place.fit) + offsetY, top + 22, bottom - 22);
+        return { ...place, px, py };
+      });
+
+    const shapes: Shape[] = [
+      { kind: 'rect', x: cx, y: top, w: right - cx, h: cy - top, fill: 'land' },
+      { kind: 'rect', x: left, y: top, w: right - left, h: bottom - top, stroke: 'line2', width: 1 },
+      line(
+        [
+          [cx, top],
+          [cx, bottom],
+        ],
+        { stroke: 'line2', width: 1 },
+      ),
+      line(
+        [
+          [left, cy],
+          [right, cy],
+        ],
+        { stroke: 'line2', width: 1 },
+      ),
+      ...ticks.flatMap((tick): Shape[] => [
+        drawLabel(String(Math.round(tick * 100)), x.at(tick), bottom + 14, {
+          anchor: 'middle',
+          fill: 'ink3',
+        }),
+        drawLabel(String(Math.round(tick * 100)), left - 8, y.at(tick) + 3, {
+          anchor: 'end',
+          fill: 'ink3',
+        }),
+      ]),
+      drawLabel(corners.topStart, left + 10, top + 18, { anchor: 'start', fill: 'ink3' }),
+      drawLabel(corners.topEnd, right - 10, top + 18, { anchor: 'end', fill: 'ink3' }),
+      drawLabel(corners.bottomStart, left + 10, bottom - 10, { anchor: 'start', fill: 'ink3' }),
+      drawLabel(corners.bottomEnd, right - 10, bottom - 10, { anchor: 'end', fill: 'ink3' }),
+      drawLabel(axes.openness, right, height - 8, { anchor: 'end', fill: 'ink2' }),
+      drawLabel(axes.fit, left, height - 8, { anchor: 'start', fill: 'ink2' }),
+      ...plotted.flatMap((spot): Shape[] => {
+        const labelOnLeft = spot.px > right - 150;
+        const markShapes: Shape[] =
+          spot.kind === 'ours'
+            ? [
+                { kind: 'circle', x: spot.px, y: spot.py, r: 9, fill: tones.ours.wash },
+                { kind: 'circle', x: spot.px, y: spot.py, r: 5, fill: tones.ours.mark },
+              ]
+            : [
+                {
+                  kind: 'circle',
+                  x: spot.px,
+                  y: spot.py,
+                  r: 5.5,
+                  fill: spot.kind === 'part' ? 'ink' : 'card',
+                  stroke: 'ink',
+                  width: 1.5,
+                },
+              ];
+        return [
+          ...markShapes,
+          drawLabel(spot.name, labelOnLeft ? spot.px - 10 : spot.px + 10, spot.py + 4, {
+            anchor: labelOnLeft ? 'end' : 'start',
+            fill: 'ink',
+            halo: 'card',
+          }),
+        ];
+      }),
+    ];
+    return { height, shapes };
+  }, [places, corners, axes, width]);
+
+  return (
+    <Stack gap={8} label={label}>
+      {screenWidth === 'phone' ? (
+        <Text tone="dim">{label}</Text>
+      ) : (
+        <>
+          <Legend entries={legend} />
+          <View onLayout={onLayout} style={{ minHeight: drawn.height, overflow: 'hidden' }}>
+            <Drawing shapes={drawn.shapes} width={width} height={drawn.height} label={label} />
+          </View>
+        </>
+      )}
+      <DataTable
+        caption={label}
+        shown={false}
+        columns={[{ head: heads.place }, { head: heads.what }]}
+        rows={places.map((p) => ({ id: p.id, cells: [p.name, p.detail] }))}
+      />
+      <SurveyMark from={[{ source: label }]} />
+    </Stack>
+  );
 }
 
 function OneProduct({ product }: { product: Product }) {
@@ -122,15 +277,22 @@ function OneProduct({ product }: { product: Product }) {
     refresh: ['account.list'],
   });
 
-  const allVenues = venues.items;
-  const activeVenues = allVenues.filter((venue) => {
-    const tie = venue.ties.find((one) => one.product_id === product.id);
-    return tie !== undefined && (tie.state === 'active' || tie.state === 'watching');
-  });
-  const closedVenues = allVenues.filter((venue) => {
-    const tie = venue.ties.find((one) => one.product_id === product.id);
-    return tie === undefined || tie.state === 'closed' || tie.state === 'paused';
-  });
+  const emailVenueIds = new Set(venues.items.filter((v) => v.network === 'email').map((v) => v.id));
+  const allVenues = venues.items.filter((v) => v.network !== 'email');
+  const fitOf = (venue: VenueRow): number =>
+    venue.ties.find((one) => one.product_id === product.id)?.fit ?? -1;
+  const activeVenues = allVenues
+    .filter((venue) => {
+      const tie = venue.ties.find((one) => one.product_id === product.id);
+      return tie !== undefined && (tie.state === 'active' || tie.state === 'watching');
+    })
+    .toSorted((a, b) => fitOf(b) - fitOf(a));
+  const closedVenues = allVenues
+    .filter((venue) => {
+      const tie = venue.ties.find((one) => one.product_id === product.id);
+      return tie === undefined || tie.state === 'closed' || tie.state === 'paused';
+    })
+    .toSorted((a, b) => fitOf(b) - fitOf(a));
 
   const standingFor = (venueId: string) =>
     standings.state === 'ready'
@@ -144,16 +306,23 @@ function OneProduct({ product }: { product: Product }) {
       ? (placements.data.items.find((item) => item.venue_id === venueId) ?? null)
       : null;
 
-  const mapSpots =
+  const mapSpots: MapSpot[] =
     diagram.state === 'ready'
-      ? diagram.data.nodes.map((node) => ({
-          id: node.id,
-          name: node.title ?? node.id,
-          fit: node.community?.fit ?? null,
-          openness: node.community?.openness ?? null,
-          kind: node.community?.taking ?? ('none' as const),
-          detail: node.detail ?? '',
-        }))
+      ? diagram.data.nodes
+          .filter(
+            (node) =>
+              !emailVenueIds.has(node.id) &&
+              !(node.title ?? '').toLowerCase().includes('email to a buyer') &&
+              !(node.title ?? '').toLowerCase().includes('email to an editor'),
+          )
+          .map((node) => ({
+            id: node.id,
+            name: node.title ?? node.id,
+            fit: node.community?.fit ?? null,
+            openness: node.community?.openness ?? null,
+            kind: node.community?.taking ?? ('none' as const),
+            detail: node.detail ?? '',
+          }))
       : [];
 
   return (
@@ -326,14 +495,18 @@ function OneProduct({ product }: { product: Product }) {
                               {acc.place.name}
                             </Text>
                             <Grow />
-                            <Chip state={acc.standing === 'good' ? 'fair' : 'watch'}>
-                              {t('productCommunities.accounts.standing', {
-                                standing: (() => {
-                                  const w = lookupOf(standingStateWords, acc.standing);
-                                  return w !== undefined ? t(w) : acc.standing;
-                                })(),
-                              })}
-                            </Chip>
+                            {isOver ? (
+                              <Chip state="foul">{t('productCommunities.accounts.over_limit')}</Chip>
+                            ) : (
+                              <Chip state={acc.standing === 'good' ? 'fair' : 'watch'}>
+                                {t('productCommunities.accounts.standing', {
+                                  standing: (() => {
+                                    const w = lookupOf(standingStateWords, acc.standing);
+                                    return w !== undefined ? t(w) : acc.standing;
+                                  })(),
+                                })}
+                              </Chip>
+                            )}
                           </Row>
                           {usedPct === null ? (
                             <Text size="small" tone="dim">
@@ -401,7 +574,7 @@ function OneProduct({ product }: { product: Product }) {
               mapSpots.length === 0 ? (
                 <Empty icon="compass">{t('productCommunities.map.empty')}</Empty>
               ) : (
-                <CommunityMap
+                <CommunityScatter
                   label={t('productCommunities.map.title')}
                   places={mapSpots}
                   corners={{
@@ -423,10 +596,6 @@ function OneProduct({ product }: { product: Product }) {
                     place: t('productCommunities.map.head_place'),
                     what: t('productCommunities.map.head_what'),
                   }}
-                  survey={{
-                    from: [{ source: t('productCommunities.map.title') }],
-                  }}
-                  form="drawing"
                 />
               )
             }
@@ -458,10 +627,12 @@ function OneProduct({ product }: { product: Product }) {
                 rows={activeVenues}
                 keyOf={(row) => row.id}
                 anchorOf={(row) => `venue-${row.id}`}
+                minWidth={1020}
                 columns={[
                   {
                     key: 'community',
                     head: t('productCommunities.col.community'),
+                    share: 1.8,
                     text: (row) => row.name,
                     cell: (row) => (
                       <Stack gap={4}>
@@ -481,6 +652,7 @@ function OneProduct({ product }: { product: Product }) {
                   {
                     key: 'fit',
                     head: t('productCommunities.col.fit'),
+                    share: 0.55,
                     numeric: true,
                     text: (row) => {
                       const tie = row.ties.find((one) => one.product_id === product.id);
@@ -491,7 +663,7 @@ function OneProduct({ product }: { product: Product }) {
                     cell: (row) => {
                       const tie = row.ties.find((one) => one.product_id === product.id);
                       return (
-                        <Text size="small" face="mono">
+                        <Text size="small" face="mono" weight={600}>
                           {tie?.fit === null || tie?.fit === undefined
                             ? '–'
                             : format.number(Math.round(tie.fit * 100))}
@@ -500,26 +672,42 @@ function OneProduct({ product }: { product: Product }) {
                     },
                   },
                   {
+                    key: 'rule',
+                    head: t('productCommunities.col.rule'),
+                    share: 1.3,
+                    cell: (row) => {
+                      const promoWords = {
+                        welcome: 'productCommunities.self_promo.welcome',
+                        case_by_case: 'productCommunities.self_promo.case_by_case',
+                        limited: 'productCommunities.self_promo.limited',
+                        banned: 'productCommunities.self_promo.banned',
+                      } as const;
+                      const summary =
+                        row.rules[0]?.text ??
+                        (row.self_promotion !== null ? t(promoWords[row.self_promotion]) : null);
+                      return (
+                        <Text size="small" tone={summary === null ? 'faint' : 'dim'} lines={2}>
+                          {summary ?? '–'}
+                        </Text>
+                      );
+                    },
+                  },
+                  {
                     key: 'route',
                     head: t('productCommunities.col.route'),
+                    share: 1.2,
                     text: (row) => `${row.post_route} ${row.text_tier}`,
                     cell: (row) => (
                       <Stack gap={4}>
                         <RouteMark route={row.post_route} />
                         <TierMark tier={row.text_tier} />
-                        {row.posts_as_you !== null ? (
-                          <Text size="small" tone="dim">
-                            {row.posts_as_you
-                              ? t('productCommunities.posts_as_on')
-                              : t('productCommunities.posts_as_off')}
-                          </Text>
-                        ) : null}
                       </Stack>
                     ),
                   },
                   {
                     key: 'account',
                     head: t('productCommunities.col.account'),
+                    share: 1.0,
                     text: (row) =>
                       row.ties.find((one) => one.product_id === product.id)?.account?.handle ?? '',
                     cell: (row) => {
@@ -539,16 +727,42 @@ function OneProduct({ product }: { product: Product }) {
                     },
                   },
                   {
+                    key: 'this_week',
+                    head: t('productCommunities.col.this_week'),
+                    share: 0.7,
+                    numeric: true,
+                    cell: (row) => {
+                      const tie = row.ties.find((one) => one.product_id === product.id);
+                      return (
+                        <Text size="small" face="mono">
+                          {format.number(tie?.posts_this_week ?? 0)}
+                        </Text>
+                      );
+                    },
+                  },
+                  {
+                    key: 'last_there',
+                    head: t('productCommunities.col.last_there'),
+                    share: 0.85,
+                    cell: (row) => {
+                      const last = lastPlacementFor(row.id);
+                      return (
+                        <Text size="small" tone={last === null ? 'faint' : 'dim'}>
+                          {last === null ? '–' : format.day(last.posted_at)}
+                        </Text>
+                      );
+                    },
+                  },
+                  {
                     key: 'standing',
                     head: t('productCommunities.col.standing'),
+                    share: 1.35,
                     text: (row) => {
                       const standing = standingFor(row.id);
                       return standing ? standingName(standing) : row.post_route;
                     },
                     cell: (row) => {
                       const standing = standingFor(row.id);
-                      const tie = row.ties.find((one) => one.product_id === product.id);
-                      const last = lastPlacementFor(row.id);
                       return (
                         <Stack gap={4}>
                           {standing !== null ? (
@@ -588,14 +802,6 @@ function OneProduct({ product }: { product: Product }) {
                               {t('productCommunities.yes_each_item')}
                             </Text>
                           )}
-                          <Text size="small" tone="dim">
-                            {t('productCommunities.posts_count', { count: tie?.posts_this_week ?? 0 })}
-                          </Text>
-                          {last !== null ? (
-                            <Text size="small" tone="dim">
-                              {format.day(last.posted_at)}
-                            </Text>
-                          ) : null}
                         </Stack>
                       );
                     },
@@ -603,11 +809,13 @@ function OneProduct({ product }: { product: Product }) {
                   {
                     key: 'actions',
                     head: t('productCommunities.col.actions'),
+                    share: 1.6,
                     quiet: true,
                     cell: (row) => (
                       <Row wrap gap={4}>
                         <Button
-                          label={t('productCommunities.action.manage', { name: row.name })}
+                          label={t('productCommunities.action.manage_short')}
+                          name={t('productCommunities.action.manage', { name: row.name })}
                           size="small"
                           disabled={whyNotTie !== null}
                           reason={whyNotTie ?? undefined}
@@ -615,16 +823,8 @@ function OneProduct({ product }: { product: Product }) {
                           anchor={`manage-${row.id}`}
                         />
                         <Button
-                          label={t('productCommunities.action.listen')}
-                          size="small"
-                          kind="ghost"
-                          disabled={whyNotListen !== null}
-                          reason={whyNotListen ?? undefined}
-                          onPress={() => setListenVenue(row)}
-                          anchor={`listen-${row.id}`}
-                        />
-                        <Button
-                          label={t('productCommunities.action.tighten')}
+                          label={t('productCommunities.action.tighten_short')}
+                          name={t('productCommunities.action.tighten')}
                           size="small"
                           kind="ghost"
                           disabled={whyNotOverride !== null}
@@ -633,7 +833,8 @@ function OneProduct({ product }: { product: Product }) {
                           anchor={`override-${row.id}`}
                         />
                         <Button
-                          label={t('productCommunities.action.propose_standing')}
+                          label={t('productCommunities.action.propose_short')}
+                          name={t('productCommunities.action.propose_standing')}
                           size="small"
                           kind="ghost"
                           disabled={whyNotPropose !== null}
@@ -642,7 +843,18 @@ function OneProduct({ product }: { product: Product }) {
                           anchor={`propose-${row.id}`}
                         />
                         <Button
-                          label={t('productCommunities.action.report')}
+                          label={t('productCommunities.action.listen_short')}
+                          name={t('productCommunities.action.listen')}
+                          size="small"
+                          kind="ghost"
+                          disabled={whyNotListen !== null}
+                          reason={whyNotListen ?? undefined}
+                          onPress={() => setListenVenue(row)}
+                          anchor={`listen-${row.id}`}
+                        />
+                        <Button
+                          label={t('productCommunities.action.report_short')}
+                          name={t('productCommunities.action.report')}
                           size="small"
                           kind="ghost"
                           disabled={whyNotReport !== null}
@@ -651,7 +863,8 @@ function OneProduct({ product }: { product: Product }) {
                           anchor={`report-${row.id}`}
                         />
                         <Button
-                          label={t('productCommunities.action.venue_detail')}
+                          label={t('productCommunities.action.venue_detail_short')}
+                          name={t('productCommunities.action.venue_detail')}
                           size="small"
                           kind="ghost"
                           href={go.to('VenueDetail', { venue: row.id })}
@@ -731,10 +944,12 @@ function OneProduct({ product }: { product: Product }) {
               rows={closedVenues}
               keyOf={(row) => row.id}
               anchorOf={(row) => `venue-${row.id}`}
+              minWidth={620}
               columns={[
                 {
                   key: 'community',
                   head: t('productCommunities.col.community'),
+                  share: 1.4,
                   text: (row) => row.name,
                   cell: (row) => (
                     <Text size="small" weight={600}>
@@ -743,8 +958,25 @@ function OneProduct({ product }: { product: Product }) {
                   ),
                 },
                 {
+                  key: 'fit',
+                  head: t('productCommunities.closed.col_fit'),
+                  share: 0.6,
+                  numeric: true,
+                  cell: (row) => {
+                    const tie = row.ties.find((one) => one.product_id === product.id);
+                    return (
+                      <Text size="small" face="mono">
+                        {tie?.fit === null || tie?.fit === undefined
+                          ? '–'
+                          : format.number(Math.round(tie.fit * 100))}
+                      </Text>
+                    );
+                  },
+                },
+                {
                   key: 'reason',
                   head: t('productCommunities.closed.col_reason'),
+                  share: 1.6,
                   text: (row) => row.ties.find((one) => one.product_id === product.id)?.state_reason ?? '',
                   cell: (row) => (
                     <Text size="small" tone="dim">
@@ -753,12 +985,27 @@ function OneProduct({ product }: { product: Product }) {
                   ),
                 },
                 {
+                  key: 'open',
+                  head: t('productCommunities.closed.col_open'),
+                  share: 1.4,
+                  cell: (row) => {
+                    const ruleHint = row.rules[0]?.text ?? null;
+                    return (
+                      <Text size="small" tone="dim">
+                        {ruleHint ?? t('productCommunities.closed.open_unknown')}
+                      </Text>
+                    );
+                  },
+                },
+                {
                   key: 'actions',
                   head: t('productCommunities.col.actions'),
+                  share: 0.9,
                   quiet: true,
                   cell: (row) => (
                     <Button
-                      label={t('productCommunities.action.manage', { name: row.name })}
+                      label={t('productCommunities.action.manage_short')}
+                      name={t('productCommunities.action.manage', { name: row.name })}
                       size="small"
                       kind="ghost"
                       disabled={whyNotTie !== null}

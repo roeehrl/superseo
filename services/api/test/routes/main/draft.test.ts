@@ -7,7 +7,7 @@ import {
   buildLink,
   buildStandingApproval,
 } from '@superseo/testing/builders/draft';
-import { buildRun, buildRunStep } from '@superseo/testing/builders/knowledge_agents';
+import { buildKnowledgeItem, buildRun, buildRunStep } from '@superseo/testing/builders/knowledge_agents';
 import {
   buildLead,
   buildLeadFact,
@@ -15,7 +15,7 @@ import {
   buildMailbox,
   buildMailThread,
 } from '@superseo/testing/builders/outreach';
-import { buildTask } from '@superseo/testing/builders/plans';
+import { buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/plans';
 import {
   buildFact,
   buildNeverSay,
@@ -275,6 +275,7 @@ describe('draft.get', () => {
       requests: [{ state: 'sent_back', decided: { by: { name: 'Omar Haddad' }, note: 'Name the price.' } }],
     });
     expect(back.versions[1]?.brief).toEqual({ structure: ['Say what it does.'] });
+    expect(back.versions[1]?.knowledge_item_id).toBeNull();
     await buildApproval(app.build, {
       org_id,
       product_id: pad,
@@ -733,8 +734,47 @@ describe('draft.save, the first version', () => {
       why: 'The place asks for your own words.',
     };
     expect(await app.as.member.ok('draft.save', { ...save, brief: whole })).toMatchObject({
-      versions: [{ brief: whole }],
+      versions: [{ brief: whole, knowledge_item_id: null }],
     });
+    const knowledge = await buildKnowledgeItem(app.build, {});
+    const withKnowledge = await app.as.member.ok('draft.save', {
+      ...save,
+      brief: { ...whole, knowledge_item_id: knowledge.id },
+    });
+    expect(withKnowledge.versions[0]?.knowledge_item_id).toBe(knowledge.id);
+    expect(
+      await app.as.member.refused('draft.save', {
+        ...save,
+        brief: { ...whole, knowledge_item_id: missing },
+      }),
+    ).toMatchObject({ reason: 'not_found' });
+    const plan = await buildPlan(app.build, { org_id, product_id: pad });
+    const item = await buildPlanItem(app.build, {
+      org_id,
+      product_id: pad,
+      plan_id: plan.id,
+      knowledge_item_ids: [knowledge.id],
+    });
+    const linkedTask = await buildTask(app.build, {
+      org_id,
+      product_id: pad,
+      plan_item_id: item.id,
+      venue_id,
+      route: 'by_hand',
+      text_tier: 'brief_only',
+    });
+    const inherited = await app.as.member.ok('draft.save', {
+      ...save,
+      task_id: linkedTask.id,
+      brief: whole,
+    });
+    expect(inherited.versions[0]?.knowledge_item_id).toBe(knowledge.id);
+    expect(
+      await app.as.member.refused('draft.save', {
+        ...save,
+        brief: { knowledge_item_id: knowledge.id },
+      }),
+    ).toMatchObject({ reason: 'invalid' });
     for (const brief of [
       { ...whole, body: text.body },
       { text: text.body },

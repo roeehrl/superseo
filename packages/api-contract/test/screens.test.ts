@@ -47,11 +47,11 @@ describe('the screen lists', () => {
     }
   });
 
-  it('an agent can show no phone screen (D36), except the list of notices, which is also a page at wide width', () => {
+  it('an agent can show no phone screen (D36)', () => {
     const shown = mainScreenManifest.screens.filter(
       ({ shell, can_be_shown }) => shell === 'phone' && can_be_shown,
     );
-    expect(shown.map(({ name }) => name)).toEqual(['PhoneNotifications']);
+    expect(shown.map(({ name }) => name)).toEqual([]);
   });
 
   it('a page outside the list is not a screen', () => {

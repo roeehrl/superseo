@@ -122,12 +122,14 @@ type AggregatedMetric =
   | { readonly kind: 'none' };
 
 function sumMetric(items: readonly MetricQueried[], metrics: readonly string[]): AggregatedMetric {
-  const matched = items.filter(
+  const allMatched = items.filter(
     (one) => metrics.includes(one.metric) && Object.keys(one.dimensions).length === 0,
   );
-  if (matched.length === 0) return { kind: 'none' };
-  const orgLevel = matched.find((one) => one.product_id === null);
+  if (allMatched.length === 0) return { kind: 'none' };
+  const orgLevel = allMatched.find((one) => one.product_id === null);
   if (orgLevel !== undefined) return { kind: 'ok', item: orgLevel };
+  const connected = allMatched.filter((one) => one.state !== 'not_connected');
+  const matched = connected.length > 0 ? connected : allMatched;
   if (matched.length === 1) {
     const only = matched[0];
     return only === undefined ? { kind: 'none' } : { kind: 'ok', item: only };
@@ -208,6 +210,15 @@ function sumMetric(items: readonly MetricQueried[], metrics: readonly string[]):
   };
 }
 
+function cleanStateText(raw: string | null, t: ReturnType<typeof useWords>['t']): string | undefined {
+  if (raw === null) return undefined;
+  const needsMatch = /^Fewer than (\d+) needs, so counts only$/i.exec(raw.trim());
+  if (needsMatch !== null) {
+    return t('numbers.matrix.under_needs', { count: Number.parseInt(needsMatch[1] ?? '10', 10) });
+  }
+  return raw;
+}
+
 export function HeadlineKpis({
   items,
   products,
@@ -230,7 +241,15 @@ export function HeadlineKpis({
   ];
 
   const kpis: Kpi[] = defs.map(({ key, label, metrics }) => {
-    const agg = sumMetric(items, metrics);
+    const scopedItems =
+      key === 'stores'
+        ? items.filter((one) => {
+            if (one.product_id === null) return true;
+            const prod = products.find((p) => p.id === one.product_id);
+            return prod === undefined || hasSurface(prod, 'stores');
+          })
+        : items;
+    const agg = sumMetric(scopedItems, metrics);
     if (agg.kind === 'not_summed') {
       return {
         key,
@@ -394,7 +413,7 @@ export function MatrixCard({
           <MissingNumber
             gone={{
               gap: 'not_connected',
-              why: cell?.state_text ?? undefined,
+              why: cleanStateText(cell?.state_text ?? null, t),
               connection: true,
             }}
           />
@@ -414,7 +433,7 @@ export function MatrixCard({
           <MissingNumber
             gone={{
               gap: cell.state === 'turned_off' ? 'not_connected' : 'not_in_yet',
-              why: cell.state_text ?? undefined,
+              why: cleanStateText(cell.state_text, t),
             }}
           />
         </Stack>

@@ -131,6 +131,23 @@ export function PeopleSection({
     current.push(person);
     groups.set(key, current);
   }
+  const groupEntries = Array.from(groups.entries());
+  const isRedundantFact = (personalLine: string | null, claim: string): boolean => {
+    if (personalLine === null) return false;
+    const normLine = personalLine.toLowerCase();
+    const normClaim = claim.toLowerCase().trim();
+    return normClaim !== '' && normLine.includes(normClaim);
+  };
+  const isRedundantCriterion = (criterion: string | null, claim: string): boolean => {
+    if (criterion === null) return true;
+    const cNums = criterion.match(/\d+/g)?.join(',') ?? '';
+    const vNums = claim.match(/\d+/g)?.join(',') ?? '';
+    return (
+      criterion.toLowerCase().trim() === claim.toLowerCase().trim() ||
+      claim.toLowerCase().includes(criterion.toLowerCase().trim()) ||
+      (cNums !== '' && cNums === vNums)
+    );
+  };
 
   const columns: readonly Column<SequencePerson>[] = [
     {
@@ -216,15 +233,19 @@ export function PeopleSection({
           ) : null}
           {row.lead_fact ? (
             <Text size="tiny" tone="faint">
-              {t('sequenceDetail.people.lead_fact', {
-                day: format.day(row.lead_fact.read_at),
-                claim: row.lead_fact.claim,
-              })}
+              {isRedundantFact(row.personal_line, row.lead_fact.claim)
+                ? t('sequenceDetail.people.source_read', { day: format.day(row.lead_fact.read_at) })
+                : t('sequenceDetail.people.lead_fact', {
+                    day: format.day(row.lead_fact.read_at),
+                    claim: row.lead_fact.claim,
+                  })}
             </Text>
           ) : null}
           {row.qualified_by.map((fact) => (
             <Text key={fact.id} size="tiny" tone="faint">
-              {fact.criterion ? `${fact.criterion}: ${fact.claim}` : fact.claim}
+              {isRedundantCriterion(fact.criterion, fact.claim)
+                ? fact.claim
+                : `${fact.criterion}: ${fact.claim}`}
             </Text>
           ))}
         </Stack>
@@ -296,7 +317,20 @@ export function PeopleSection({
         </Empty>
       ) : (
         <Stack gap={16}>
-          {Array.from(groups.entries()).map(([dayKey, people]) => (
+          {groupEntries.length > 1 ? (
+            <Row wrap gap={6}>
+              {groupEntries.map(([dayKey, people]) => (
+                <Tag key={`cohort-${dayKey}`}>
+                  {`${
+                    dayKey === 'waiting'
+                      ? t('sequenceDetail.people.group_waiting')
+                      : t('sequenceDetail.people.group_day', { day: format.day(dayKey) })
+                  } · ${t('sequenceDetail.people.group_count', { count: people.length })}`}
+                </Tag>
+              ))}
+            </Row>
+          ) : null}
+          {groupEntries.map(([dayKey, people]) => (
             <Card
               key={dayKey}
               title={
@@ -317,6 +351,7 @@ export function PeopleSection({
                 rows={people}
                 keyOf={(row) => row.enrollment_id}
                 anchorOf={(row) => `person-${row.person_id}`}
+                dense
                 minWidth={760}
               />
             </Card>

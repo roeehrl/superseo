@@ -241,7 +241,7 @@ function PhoneReply() {
       </Announce>
       <Reading read={threadRead}>
         {(data) => (
-          <Stack gap={12}>
+          <Stack gap={8}>
             <Row justify="spread" wrap gap={8}>
               <Row gap={6} wrap>
                 <Text size="small" tone="dim">

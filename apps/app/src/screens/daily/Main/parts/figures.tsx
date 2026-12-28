@@ -5,7 +5,7 @@ import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Card, Cols, Link, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
-import { Sounding } from '@superseo/ui/charts';
+import { Sounding, Spark } from '@superseo/ui/charts';
 
 const { useRead, useReadPages, useGo } = screenHooks('Main');
 
@@ -60,9 +60,25 @@ function OneValue({ value, product }: { value: Value; product: Product | undefin
           }}
         />
       ) : (
-        <Row wrap gap={8} align="end">
-          <Text size="figure">{format.number(value.value)}</Text>
-          {change === null ? null : <Text size="small">{change}</Text>}
+        <Row wrap gap={8} align="end" justify="spread">
+          <Row wrap gap={8} align="end">
+            <Text size="figure">{format.number(value.value)}</Text>
+            {change === null ? null : <Text size="small">{change}</Text>}
+          </Row>
+          {value.series !== null && value.series.length > 1 ? (
+            <Spark
+              values={value.series.map((point) => point.value)}
+              tone={
+                value.percent_change !== null && value.percent_change < 0
+                  ? 'foul'
+                  : value.percent_change !== null && value.percent_change > 0
+                    ? 'fair'
+                    : 'ours'
+              }
+              width={72}
+              height={22}
+            />
+          ) : null}
         </Row>
       )}
       {value.value !== null && value.state_text !== null ? (
@@ -145,7 +161,7 @@ export function Figures({
   const of = product_id === undefined ? {} : { product_id };
   const values = useReadPages(
     'metric.query',
-    { ...of, metrics: [...metrics], window: '28d', limit: 200 },
+    { ...of, metrics: [...metrics], window: '28d', series: 'day', limit: 200 },
     {
       events: ['placement.*', 'thread.*', 'connection.*'],
       idOf: (row: Value) => `${row.metric}\n${row.product_id ?? ''}\n${JSON.stringify(row.dimensions)}`,

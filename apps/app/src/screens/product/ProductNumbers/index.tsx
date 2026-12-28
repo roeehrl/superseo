@@ -23,7 +23,7 @@ import {
   Text,
   useTheme,
 } from '@superseo/ui';
-import { Chart, Spark } from '@superseo/ui/charts';
+import { Chart, Drawing, linearScale, type Shape, Spark, tones } from '@superseo/ui/charts';
 import { useState } from 'react';
 import { OfProduct } from '../ProductOverview/parts/shared.tsx';
 import { AddMarkModal, CollectorsCard, GapsCard, PaidCollectModal } from './parts/aside.tsx';
@@ -33,6 +33,57 @@ import { askedWindow, funnels, stepLabelKeys } from './parts/helpers.ts';
 const { useRead, useReadPages, useParams, useGo, useAct } = screenHooks('ProductNumbers');
 
 const windows = ['28d', 'prev', '6w'] as const;
+
+function isSparseIntegerSeries(values: readonly (number | null)[]): boolean {
+  const known = values.filter((value): value is number => value !== null);
+  if (known.length < 2) return false;
+  const max = Math.max(...known);
+  const allIntegers = known.every((value) => Number.isInteger(value) && value >= 0);
+  if (!allIntegers) return false;
+  const zeroCount = known.filter((value) => value === 0).length;
+  return max <= 10 || (max <= 20 && zeroCount / known.length >= 0.35);
+}
+
+function MetricSpark({ values, label }: { values: readonly (number | null)[]; label: string }) {
+  if (!isSparseIntegerSeries(values)) {
+    return <Spark values={values} width={76} height={22} label={label} />;
+  }
+  const width = 76;
+  const height = 22;
+  const known = values.filter((value): value is number => value !== null);
+  const max = Math.max(1, ...known);
+  const step = (width - 2) / Math.max(values.length, 1);
+  const barWidth = Math.max(1.6, Math.min(4, step - 1));
+  const y = linearScale([0, max], [height - 3, 3]);
+  const shapes: Shape[] = [
+    {
+      kind: 'path',
+      steps: [
+        ['M', 1, height - 2.5],
+        ['L', width - 1, height - 2.5],
+      ],
+      stroke: 'line2',
+      width: 1,
+    },
+    ...values.flatMap((value, index): Shape[] => {
+      if (value === null || value <= 0) return [];
+      const barTop = y.at(value);
+      const barHeight = Math.max(2, height - 2.5 - barTop);
+      return [
+        {
+          kind: 'rect',
+          x: 1 + index * step + (step - barWidth) / 2,
+          y: barTop,
+          w: barWidth,
+          h: barHeight,
+          r: 1,
+          fill: tones.ours.mark,
+        },
+      ];
+    }),
+  ];
+  return <Drawing shapes={shapes} width={width} height={height} label={label} />;
+}
 
 function OneProductNumbers({ product }: { product: Product }) {
   const { t, format, locale } = useWords();
@@ -220,8 +271,10 @@ function OneProductNumbers({ product }: { product: Product }) {
             label,
             value: shownValue,
             drawing: (
-              <Row wrap gap={8}>
-                {series.length < 2 ? null : <Spark values={series.map(({ value }) => value)} />}
+              <Row wrap align="center" gap={12}>
+                {series.length < 2 ? null : (
+                  <MetricSpark values={series.map(({ value }) => value)} label={t(stepLabelKeys[step.key])} />
+                )}
                 {deltaText === null ? null : (
                   <Delta good={only?.change === 'up' ? true : only?.change === 'down' ? false : null}>
                     {deltaText}
@@ -250,14 +303,12 @@ function OneProductNumbers({ product }: { product: Product }) {
     hollow: pt.is_provisional,
   }));
 
-  const marks =
-    annotations.state === 'ready'
-      ? annotations.data.items.map((mark) => ({
-          id: mark.id,
-          at: Date.parse(`${mark.starts_on}T00:00:00.000Z`),
-          label: mark.note || mark.kind,
-        }))
-      : [];
+  const rawMarks = annotations.state === 'ready' ? annotations.data.items : [];
+  const marks = rawMarks.map((mark, index) => ({
+    id: mark.id,
+    at: Date.parse(`${mark.starts_on}T00:00:00.000Z`),
+    label: format.number(index + 1),
+  }));
 
   const title =
     query.state === 'loading'
@@ -426,6 +477,25 @@ function OneProductNumbers({ product }: { product: Product }) {
                       ],
                     }}
                   />
+                  {rawMarks.length === 0 ? null : (
+                    <Stack gap={6}>
+                      <Text size="tiny" face="mono" tone="faint">
+                        {t('productNumbers.chart.marks_title')}
+                      </Text>
+                      <Row wrap gap={12}>
+                        {rawMarks.map((mark, index) => (
+                          <Row key={mark.id} gap={6} align="center">
+                            <Text size="tiny" face="mono" weight={600} tone="magenta">
+                              {format.number(index + 1)}
+                            </Text>
+                            <Text size="small" tone="dim">
+                              {`${format.day(mark.starts_on)} · ${mark.note || mark.kind.replaceAll('_', ' ')}`}
+                            </Text>
+                          </Row>
+                        ))}
+                      </Row>
+                    </Stack>
+                  )}
                 </Card>
 
                 {type === 'store_app' ? <StoresCard items={loaded.items} /> : null}

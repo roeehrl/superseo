@@ -323,7 +323,7 @@ export function AccountsCard({
         <Row wrap gap={12}>
           <Text size="small" tone="dim">
             {gates.age_days === undefined || gates.age_days === 'unknown'
-              ? `${t('venueDetail.accounts.gate_age', { value: t('venueDetail.accounts.gate_unknown') })}`
+              ? t('venueDetail.accounts.gate_age_unknown')
               : t('venueDetail.accounts.gate_age', { value: gates.age_days })}
           </Text>
           <Text size="small" tone="dim">

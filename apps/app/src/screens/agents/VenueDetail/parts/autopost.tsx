@@ -46,7 +46,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
   const [reason, setReason] = useState('');
   const [perDay, setPerDay] = useState('1');
   const [perWeek, setPerWeek] = useState('2');
-  const [budgetCents, setBudgetCents] = useState('500');
+  const [budgetUsd, setBudgetUsd] = useState('5.00');
 
   if (venue.autopost === null) return null;
   const autopost = venue.autopost;
@@ -278,23 +278,27 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
               <Text size="small" weight={600}>
                 {t('venueDetail.autopost.propose_title')}
               </Text>
-              <Row wrap gap={12}>
-                <Select
-                  label={t('venueDetail.autopost.propose_product')}
-                  value={chosenProductId}
-                  onChange={setProductId}
-                  options={products.map((p) => ({ value: p.id, label: p.name }))}
-                  closeLabel={t('venueDetail.override.close')}
-                  anchor="propose-product"
-                />
-                <Select
-                  label={t('venueDetail.autopost.propose_account')}
-                  value={chosenAccountId}
-                  onChange={setAccountId}
-                  options={autopost.accounts.map((a) => ({ value: a.account.id, label: a.account.handle }))}
-                  closeLabel={t('venueDetail.override.close')}
-                  anchor="propose-account"
-                />
+              <Row wrap gap={12} align="end">
+                <Field label={t('venueDetail.autopost.propose_product')}>
+                  <Select
+                    label={t('venueDetail.autopost.propose_product')}
+                    value={chosenProductId}
+                    onChange={setProductId}
+                    options={products.map((p) => ({ value: p.id, label: p.name }))}
+                    closeLabel={t('venueDetail.override.close')}
+                    anchor="propose-product"
+                  />
+                </Field>
+                <Field label={t('venueDetail.autopost.propose_account')}>
+                  <Select
+                    label={t('venueDetail.autopost.propose_account')}
+                    value={chosenAccountId}
+                    onChange={setAccountId}
+                    options={autopost.accounts.map((a) => ({ value: a.account.id, label: a.account.handle }))}
+                    closeLabel={t('venueDetail.override.close')}
+                    anchor="propose-account"
+                  />
+                </Field>
                 <Field label={t('venueDetail.autopost.propose_day')}>
                   <Input type="number" value={perDay} onChange={setPerDay} anchor="propose-day" />
                 </Field>
@@ -302,12 +306,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                   <Input type="number" value={perWeek} onChange={setPerWeek} anchor="propose-week" />
                 </Field>
                 <Field label={t('venueDetail.autopost.propose_budget')}>
-                  <Input
-                    type="number"
-                    value={budgetCents}
-                    onChange={setBudgetCents}
-                    anchor="propose-budget"
-                  />
+                  <Input type="number" value={budgetUsd} onChange={setBudgetUsd} anchor="propose-budget" />
                 </Field>
               </Row>
               <Field label={t('venueDetail.autopost.propose_reason')}>
@@ -331,7 +330,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                     per_day: Math.max(1, Number.parseInt(perDay, 10) || 1),
                     per_week: Math.max(1, Number.parseInt(perWeek, 10) || 1),
                   },
-                  budget_cents: Math.max(0, Number.parseInt(budgetCents, 10) || 0),
+                  budget_cents: Math.max(0, Math.round((Number.parseFloat(budgetUsd) || 0) * 100)),
                   reason: reason.trim(),
                 }}
                 label={t('venueDetail.autopost.propose_submit')}

@@ -143,7 +143,8 @@ export function LeadsTable({
               keyOf={(row) => row.id}
               anchorOf={(row) => `lead-${row.id}`}
               hrefOf={(row) => go.to('LeadDetail', { lead: row.id })}
-              minWidth={1020}
+              dense
+              minWidth={1180}
               columns={[
                 {
                   key: 'org',
@@ -261,6 +262,20 @@ export function LeadsTable({
                   ),
                 },
                 {
+                  key: 'last_touch',
+                  head: t('leads.table.col.last_touch'),
+                  share: 1.0,
+                  text: (row) =>
+                    row.last_touch === null ? t('leads.table.no_last_touch') : format.day(row.last_touch.at),
+                  cell: (row) => (
+                    <Text size="small" face="mono" tone={row.last_touch === null ? 'faint' : 'dim'}>
+                      {row.last_touch === null
+                        ? t('leads.table.no_last_touch')
+                        : format.day(row.last_touch.at)}
+                    </Text>
+                  ),
+                },
+                {
                   key: 'next',
                   head: t('leads.table.col.next'),
                   share: 1.4,
@@ -268,33 +283,25 @@ export function LeadsTable({
                     row.next_step?.text ??
                     (row.waits !== null ? t('leads.table.mark.waits') : t('leads.table.no_next')),
                   cell: (row) => (
-                    <Col gap={4}>
-                      <Text size="small" tone={row.waits !== null ? 'magenta' : 'dim'}>
-                        {row.next_step?.text ??
-                          (row.waits !== null
-                            ? t('leads.table.mark.waits')
-                            : row.place !== null
-                              ? t('leads.table.sequence_progress', {
-                                  sent: format.number(row.place.step_sent),
-                                  total: format.number(row.place.steps),
-                                })
-                              : t('leads.table.no_next'))}
-                      </Text>
-                      {row.last_touch === null ? null : (
-                        <Text size="tiny" tone="faint">
-                          {format.day(row.last_touch.at)}
-                        </Text>
-                      )}
-                    </Col>
+                    <Text size="small" tone={row.waits !== null ? 'magenta' : 'dim'}>
+                      {row.next_step?.text ??
+                        (row.waits !== null
+                          ? t('leads.table.mark.waits')
+                          : row.place !== null
+                            ? t('leads.table.sequence_progress', {
+                                sent: format.number(row.place.step_sent),
+                                total: format.number(row.place.steps),
+                              })
+                            : t('leads.table.no_next'))}
+                    </Text>
                   ),
                 },
                 {
                   key: 'actions',
                   head: t('leads.table.col.actions'),
-                  quiet: true,
-                  share: 2.2,
+                  share: 2.6,
                   cell: (row) => (
-                    <Row wrap gap={4}>
+                    <Row gap={4}>
                       {row.stage === 'found' ? (
                         <ActButton
                           act={qualify}
@@ -347,7 +354,7 @@ export function LeadsTable({
                         label={t('leads.action.delete')}
                         name={t('leads.action.delete_name', { name: row.name })}
                         size="small"
-                        kind="danger"
+                        kind="ghost"
                         elsewhere
                       />
                     </Row>

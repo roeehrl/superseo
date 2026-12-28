@@ -52,11 +52,16 @@ export default screenWords('Onboard5Connect', {
   'connections.reconnect_one': 'Reconnect {name}',
   'connections.reconnected_ok': 'Reconnect started.',
   'connections.continue_server': 'Continue on your server',
+  'connections.cws_continue': 'Continue with Google',
   'connections.connected_ok': 'Connection started.',
   'connections.consent_note': 'Continue at the provider to finish connecting.',
   'connections.consent_open': 'Open provider page',
   'connections.host_label': 'The server your account is on',
   'connections.host_placeholder': 'social.example',
+  'connections.cws_host_label': 'Developer Dashboard link or publisher/item ID',
+  'connections.cws_host_placeholder': 'https://chrome.google.com/webstore/devconsole/…',
+  'connections.cws_host_hint':
+    'Paste the extension URL from the Chrome Web Store Developer Dashboard, then sign in with the publisher Google account (read-only access).',
   'connections.what_for': 'What it is for',
   'connections.asks': 'What it asks',
   'connections.footer':

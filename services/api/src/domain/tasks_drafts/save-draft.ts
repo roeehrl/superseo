@@ -241,6 +241,14 @@ export async function saveDraft(ctx: WriteContext, input: SaveInput): Promise<st
   const link_id = input.link_id;
   if (link_id != null) await linkOf(ctx, link_id, product_id);
   if (input.asset_ids !== undefined) await assertAssets(ctx, input.asset_ids, product_id);
+  if (input.brief?.knowledge_item_id != null) {
+    const known = await ctx.trx
+      .selectFrom('knowledge_items')
+      .select('id')
+      .where('id', '=', input.brief.knowledge_item_id)
+      .executeTakeFirst();
+    if (known === undefined) throw refuse.notFound('knowledge item');
+  }
   await assertPageSets(ctx, input, product_id);
   await checkLeftAlone(ctx, product_id, input.change_set ?? []);
   const personId = target?.lead_person_id ?? draft?.lead_person_id ?? null;

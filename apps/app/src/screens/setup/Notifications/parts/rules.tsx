@@ -189,6 +189,7 @@ export function RulesSection() {
                                   return (
                                     <Col gap={4}>
                                       <Switch
+                                        bare
                                         label={t('notifications.rules.switch_label', {
                                           channel: t(channelWords[channel]),
                                           event: t(eventWords[row.event]),

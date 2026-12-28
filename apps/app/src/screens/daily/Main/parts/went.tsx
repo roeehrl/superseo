@@ -299,10 +299,13 @@ export function WentOut({
       note={t('main.went.note')}
       anchor="went-out"
       footer={
-        <Row wrap gap={16}>
+        <Row wrap gap={12} align="center">
           <Link href={go.to('StandingApprovals', {})} anchor="all-by-itself">
             {t('main.went.all')}
           </Link>
+          <Text size="small" tone="faint" aria-hidden>
+            {'·'}
+          </Text>
           <Link href={go.to('Placements', {})}>{t('main.went.placements')}</Link>
         </Row>
       }

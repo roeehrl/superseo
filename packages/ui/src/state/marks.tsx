@@ -44,11 +44,14 @@ export function Chip({ state = 'plain', plain = false, outline = false, ...rest 
         minHeight: 22,
         paddingHorizontal: 8,
         borderRadius: radius.round,
-        flexShrink: 0,
+        flexShrink: 1,
+        maxWidth: '100%',
         ...(outline ? { borderWidth: 1, borderColor: colors.line2 } : { backgroundColor: ground }),
       }}
     >
-      {plain ? null : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink }} />}
+      {plain ? null : (
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink, flexShrink: 0 }} />
+      )}
       <BareText size="small" weight={500} lines={1} style={{ color: ink }}>
         {rest.children}
       </BareText>

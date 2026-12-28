@@ -6,6 +6,7 @@ import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { SourceMark } from '@superseo/screens/records';
 import {
   Avatar,
+  Button,
   Card,
   Chip,
   Col,
@@ -194,7 +195,7 @@ export function Organizations({
               keyOf={({ id }) => id}
               anchorOf={({ id }) => `org-${id}`}
               selected={selected ?? undefined}
-              minWidth={960}
+              minWidth={1020}
               columns={[
                 {
                   key: 'name',
@@ -275,6 +276,22 @@ export function Organizations({
                         </Link>
                       ) : null}
                     </Col>
+                  ),
+                },
+                {
+                  key: 'open',
+                  head: t('adminCustomers.list.open'),
+                  quiet: true,
+                  share: 0.85,
+                  text: () => '',
+                  cell: ({ id, name }) => (
+                    <Button
+                      label={t('adminCustomers.list.open')}
+                      name={t('adminCustomers.list.open_one', { name })}
+                      size="small"
+                      iconEnd="right"
+                      href={go.to('AdminCustomers', { org: id })}
+                    />
                   ),
                 },
               ]}

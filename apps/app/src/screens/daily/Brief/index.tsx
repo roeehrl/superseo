@@ -149,7 +149,12 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
         }
       >
         <Stack>
-          <Structure points={points} read={read} isFirst={task === null} />
+          <Structure
+            points={points}
+            read={read}
+            knowledgeItemId={version?.knowledge_item_id ?? null}
+            isFirst={task === null}
+          />
           {canWrite ? (
             <>
               <YourWords

@@ -169,7 +169,7 @@ async function readAround(ctx: ReadContext, rows: readonly MailboxRow[], days: n
   const today = wallClock(ctx.now, time_zone).day;
   const connections = await ctx.trx
     .selectFrom('connections')
-    .select(['id', 'provider', 'state', 'connected_at'])
+    .select(['id', 'provider', 'state', 'connected_at', 'access_ends_at'])
     .where('org_id', '=', ctx.orgId)
     .where('id', 'in', [ctx.orgId, ...rows.flatMap(({ connection_id }) => connection_id ?? [])])
     .execute();
@@ -230,6 +230,7 @@ function showOne(ctx: ReadContext, row: MailboxRow, around: Around, named: Named
     sender_name: row.sender_name,
     owner: named({ by: row.owner_member_id }),
     connected_at: connection?.connected_at ?? null,
+    access_ends_at: connection?.access_ends_at ?? null,
     state: row.state as MailboxState,
     state_reason: row.state_reason,
     state_since: row.state_changed_at,

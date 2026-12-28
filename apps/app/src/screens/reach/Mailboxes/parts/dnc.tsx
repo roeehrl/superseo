@@ -30,7 +30,7 @@ import {
 
 const { useGo } = screenHooks('Mailboxes');
 
-export function PausesTable({ pauses }: { pauses: readonly MailboxPause[] }) {
+export function PausesTable({ pauses, address }: { pauses: readonly MailboxPause[]; address?: string }) {
   const { t, format } = useWords();
   const columns: readonly Column<MailboxPause>[] = [
     {
@@ -103,7 +103,9 @@ export function PausesTable({ pauses }: { pauses: readonly MailboxPause[] }) {
 
   return (
     <Card
-      title={t('mailboxes.pauses.title')}
+      title={
+        address === undefined ? t('mailboxes.pauses.title') : t('mailboxes.pauses.title_for', { address })
+      }
       body="flush"
       footer={
         <Text size="tiny" tone="faint">
@@ -167,7 +169,7 @@ export function DoNotContactSection({
     {
       key: 'value',
       head: t('mailboxes.dnc.col.value'),
-      share: 2.1,
+      share: 2.0,
       text: (row) => row.value,
       cell: (row) => (
         <Stack gap={2}>
@@ -183,13 +185,11 @@ export function DoNotContactSection({
     {
       key: 'source',
       head: t('mailboxes.dnc.col.source'),
-      share: 1.4,
+      share: 2.1,
       text: (row) => t(suppressionSourceWords[row.source]),
       cell: (row) => (
-        <Stack gap={2}>
-          <Row>
-            <Chip state={suppressionSourceTone[row.source]}>{t(suppressionSourceWords[row.source])}</Chip>
-          </Row>
+        <Stack gap={2} align="start">
+          <Chip state={suppressionSourceTone[row.source]}>{t(suppressionSourceWords[row.source])}</Chip>
           {row.maybe_automatic ? (
             <Text size="tiny" tone="faint">
               {t('mailboxes.dnc.maybe_automatic')}
@@ -201,7 +201,7 @@ export function DoNotContactSection({
     {
       key: 'reason',
       head: t('mailboxes.dnc.col.reason'),
-      share: 2,
+      share: 1.9,
       cell: (row) => (
         <Stack gap={2}>
           {row.reason ? <Text size="small">{row.reason}</Text> : null}
@@ -221,7 +221,7 @@ export function DoNotContactSection({
     {
       key: 'added',
       head: t('mailboxes.dnc.col.added'),
-      share: 1.2,
+      share: 1.1,
       text: (row) => format.day(row.added.at),
       cell: (row) => (
         <Stack gap={2}>
@@ -238,7 +238,7 @@ export function DoNotContactSection({
       key: 'actions',
       head: t('mailboxes.dnc.col.actions'),
       quiet: true,
-      share: 0.9,
+      share: 0.7,
       text: (_row) => t('mailboxes.lift'),
       cell: (row) => (
         <Button
@@ -268,7 +268,7 @@ export function DoNotContactSection({
         }
       />
       <MainAside
-        width="wide"
+        width="normal"
         aside={
           <Stack gap={16}>
             <Card title={t('mailboxes.unsub.title')} note={t('mailboxes.unsub.note')}>
@@ -451,7 +451,7 @@ export function DoNotContactSection({
                   rows={rows}
                   keyOf={(row) => row.id}
                   anchorOf={(row) => `entry-${row.id}`}
-                  minWidth={680}
+                  minWidth={780}
                 />
               )}
             </ListReading>

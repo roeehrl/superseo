@@ -615,6 +615,7 @@ async function seedPlans(kit: Kit, places: Places): Promise<void> {
     surface: 'communities',
     ...launch,
     venue_id: places.show_hn,
+    knowledge_item_ids: [knowledge.person_writes, knowledge.maker_first],
     route: 'by_hand',
     text_tier: 'brief_only',
     runs_how: 'by_hand',

@@ -107,6 +107,10 @@ jobs:
       - run: pnpm --filter @superseo/app exec playwright install --with-deps chromium
       - name: Test every piece of the interface by day, by night, wide and on a phone
         run: bash scripts/with-lock.sh pnpm --filter @superseo/ui gallery:check
+      - name: Test every screen and notifier email against committed pictures
+        env:
+          E2E_BUILD: keep
+        run: bash scripts/check-pictures.sh
 
   broker:
     name: Isolation of the browser (${{ matrix.part }})

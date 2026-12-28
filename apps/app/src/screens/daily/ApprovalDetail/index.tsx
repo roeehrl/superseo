@@ -104,9 +104,11 @@ function OneRequest({ request }: { request: Request }) {
           </Stack>
         }
       >
-        <Shown request={request} payload={payload} />
+        <Stack gap={24}>
+          <Shown request={request} payload={payload} />
+          {isPending ? <Decide request={request} yes={yes} /> : null}
+        </Stack>
       </MainAside>
-      {isPending ? <Decide request={request} yes={yes} /> : null}
     </Stack>
   );
 }

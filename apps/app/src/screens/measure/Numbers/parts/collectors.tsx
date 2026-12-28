@@ -175,6 +175,31 @@ export function PaidCollectModal({
   );
 }
 
+const standingPriority = {
+  at_risk: 0,
+  late: 1,
+  waits: 2,
+  off: 3,
+  healthy: 4,
+} as const;
+
+function dedupeSources(items: readonly MetricSource[]) {
+  const bySource = new Map<string, { primary: MetricSource; count: number; ids: string[] }>();
+  for (const item of items) {
+    const existing = bySource.get(item.source);
+    if (existing === undefined) {
+      bySource.set(item.source, { primary: item, count: 1, ids: [item.id] });
+    } else {
+      existing.count += 1;
+      existing.ids.push(item.id);
+      if (standingPriority[item.standing] < standingPriority[existing.primary.standing]) {
+        existing.primary = item;
+      }
+    }
+  }
+  return Array.from(bySource.values());
+}
+
 export function CollectorsCard({
   sourcesRead,
   onOpenPaid,
@@ -258,140 +283,161 @@ export function CollectorsCard({
             </Empty>
           }
         >
-          {(items) => (
-            <Table
-              label={t('numbers.collectors.title')}
-              rows={items}
-              keyOf={({ id }) => id}
-              anchorOf={({ id }) => `collector-${id}`}
-              columns={[
-                {
-                  key: 'source',
-                  head: t('numbers.collectors.col_source'),
-                  share: 1.6,
-                  cell: (one) => (
-                    <Stack gap={2}>
-                      <Text weight={600}>{one.source_name}</Text>
-                      <Text size="tiny" tone="faint">
-                        {one.what}
-                      </Text>
-                    </Stack>
-                  ),
-                },
-                {
-                  key: 'keeps',
-                  head: t('numbers.collectors.col_keeps'),
-                  share: 1.1,
-                  cell: (one) => (
-                    <Stack gap={2}>
-                      <Text size="small" tone={one.standing === 'at_risk' ? 'foul' : 'ink'}>
-                        {one.source_keeps ?? t('numbers.collectors.keeps_forever')}
-                      </Text>
-                      {one.days_lost_from === null ? null : (
-                        <Text size="tiny" tone="foul">
-                          {t('numbers.collectors.lost_from', {
-                            day: format.day(one.days_lost_from),
-                          })}
+          {(items) => {
+            const grouped = dedupeSources(items);
+            const productCountById = new Map(grouped.map((entry) => [entry.primary.id, entry.count]));
+            return (
+              <Table
+                label={t('numbers.collectors.title')}
+                rows={grouped.map((entry) => entry.primary)}
+                keyOf={({ id }) => id}
+                anchorOf={({ id }) => `collector-${id}`}
+                minWidth={760}
+                columns={[
+                  {
+                    key: 'source',
+                    head: t('numbers.collectors.col_source'),
+                    share: 2.0,
+                    cell: (one) => {
+                      const sharedCount = productCountById.get(one.id) ?? 1;
+                      return (
+                        <Stack gap={2}>
+                          <Row wrap gap={6}>
+                            <Text weight={600}>{one.source_name}</Text>
+                            {sharedCount > 1 ? (
+                              <Chip state="plain">
+                                {t('numbers.collectors.products_count', { count: sharedCount })}
+                              </Chip>
+                            ) : null}
+                          </Row>
+                          <Text size="tiny" tone="faint">
+                            {one.what}
+                          </Text>
+                        </Stack>
+                      );
+                    },
+                  },
+                  {
+                    key: 'keeps',
+                    head: t('numbers.collectors.col_keeps'),
+                    share: 1.2,
+                    cell: (one) => (
+                      <Stack gap={2}>
+                        <Text size="small" tone={one.standing === 'at_risk' ? 'foul' : 'ink'}>
+                          {one.source_keeps ?? t('numbers.collectors.keeps_forever')}
                         </Text>
-                      )}
-                    </Stack>
-                  ),
-                },
-                {
-                  key: 'route',
-                  head: t('numbers.collectors.col_route'),
-                  share: 1,
-                  cell: (one) => (
-                    <Stack gap={2}>
-                      <RouteChip route={one.route}>{one.route}</RouteChip>
-                      <Text size="tiny" tone="faint">
-                        {one.schedule_text}
-                      </Text>
-                    </Stack>
-                  ),
-                },
-                {
-                  key: 'last',
-                  head: t('numbers.collectors.col_last'),
-                  share: 1,
-                  cell: (one) => (
-                    <Stack gap={2}>
-                      <Text size="small" face="mono">
-                        {one.last_run === null
-                          ? t('numbers.collectors.never')
-                          : format.dateTime(one.last_run.created_at)}
-                      </Text>
-                      {one.last_run === null ? null : (
+                        {one.days_lost_from === null ? null : (
+                          <Text size="tiny" tone="foul">
+                            {t('numbers.collectors.lost_from', {
+                              day: format.day(one.days_lost_from),
+                            })}
+                          </Text>
+                        )}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'route',
+                    head: t('numbers.collectors.col_route'),
+                    share: 1.0,
+                    cell: (one) => (
+                      <Stack gap={2}>
+                        <RouteChip route={one.route}>{one.route}</RouteChip>
                         <Text size="tiny" tone="faint">
-                          {t(runStateKeys[one.last_run.state])}
+                          {one.schedule_text}
                         </Text>
-                      )}
-                    </Stack>
-                  ),
-                },
-                {
-                  key: 'state',
-                  head: t('numbers.collectors.col_state'),
-                  share: 1,
-                  cell: (one) => (
-                    <Stack gap={4}>
-                      <Chip state={standingChipState[one.standing]}>
-                        {t(collectorStateKeys[one.standing])}
-                      </Chip>
-                      {one.needs === null ? null : (
-                        <Button
-                          label={t(collectorNeedsKeys[one.needs])}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'last',
+                    head: t('numbers.collectors.col_last'),
+                    share: 1.0,
+                    cell: (one) => (
+                      <Stack gap={2}>
+                        <Text size="small" face="mono">
+                          {one.last_run === null
+                            ? t('numbers.collectors.never')
+                            : format.dateTime(one.last_run.created_at)}
+                        </Text>
+                        {one.last_run === null ? null : (
+                          <Text size="tiny" tone="faint">
+                            {t(runStateKeys[one.last_run.state])}
+                          </Text>
+                        )}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'state',
+                    head: t('numbers.collectors.col_state'),
+                    share: 1.0,
+                    cell: (one) => (
+                      <Stack gap={4}>
+                        <Chip state={standingChipState[one.standing]}>
+                          {t(collectorStateKeys[one.standing])}
+                        </Chip>
+                        {one.needs === null ? null : (
+                          <Button
+                            label={t(collectorNeedsKeys[one.needs])}
+                            size="small"
+                            kind="ghost"
+                            href={go.to('Connections', {})}
+                          />
+                        )}
+                      </Stack>
+                    ),
+                  },
+                  {
+                    key: 'actions',
+                    head: t('numbers.collectors.col_actions'),
+                    quiet: true,
+                    share: 1.35,
+                    cell: (one) => (
+                      <Row wrap gap={4}>
+                        {one.is_paid ? (
+                          <Button
+                            label={t('numbers.collect_paid_action')}
+                            size="small"
+                            onPress={onOpenPaid}
+                            anchor={`paid-${one.id}`}
+                          />
+                        ) : (
+                          <ActButton
+                            act={collect}
+                            input={{ metric_source_id: one.id }}
+                            label={t('numbers.collectors.collect_short')}
+                            name={t('numbers.collectors.collect_one', { source: one.source_name })}
+                            size="small"
+                            elsewhere
+                            anchor={`collect-${one.id}`}
+                          />
+                        )}
+                        <ActButton
+                          act={toggle}
+                          input={{ metric_source_id: one.id, is_on: !one.is_on }}
+                          label={
+                            one.is_on
+                              ? t('numbers.collectors.turn_off_short')
+                              : t('numbers.collectors.turn_on_short')
+                          }
+                          name={
+                            one.is_on
+                              ? t('numbers.collectors.turn_off', { source: one.source_name })
+                              : t('numbers.collectors.turn_on', { source: one.source_name })
+                          }
                           size="small"
                           kind="ghost"
-                          href={go.to('Connections', {})}
-                        />
-                      )}
-                    </Stack>
-                  ),
-                },
-                {
-                  key: 'actions',
-                  head: t('numbers.collectors.col_actions'),
-                  quiet: true,
-                  share: 1.2,
-                  cell: (one) => (
-                    <Row wrap gap={4}>
-                      {one.is_paid ? (
-                        <Button
-                          label={t('numbers.collect_paid_action')}
-                          size="small"
-                          onPress={onOpenPaid}
-                          anchor={`paid-${one.id}`}
-                        />
-                      ) : (
-                        <ActButton
-                          act={collect}
-                          input={{ metric_source_id: one.id }}
-                          label={t('numbers.collectors.collect_one', { source: one.source_name })}
-                          size="small"
                           elsewhere
-                          anchor={`collect-${one.id}`}
+                          anchor={`toggle-${one.id}`}
                         />
-                      )}
-                      <ActButton
-                        act={toggle}
-                        input={{ metric_source_id: one.id, is_on: !one.is_on }}
-                        label={
-                          one.is_on
-                            ? t('numbers.collectors.turn_off', { source: one.source_name })
-                            : t('numbers.collectors.turn_on', { source: one.source_name })
-                        }
-                        size="small"
-                        kind="ghost"
-                        elsewhere
-                        anchor={`toggle-${one.id}`}
-                      />
-                    </Row>
-                  ),
-                },
-              ]}
-            />
-          )}
+                      </Row>
+                    ),
+                  },
+                ]}
+              />
+            );
+          }}
         </ListReading>
       </Stack>
     </Card>

@@ -80,7 +80,8 @@ export function FactsCard({
               {
                 key: 'keep',
                 head: t('onboard3Profile.facts.col.keep'),
-                share: 0.8,
+                share: 0.55,
+                numeric: true,
                 text: (fact) =>
                   t(
                     excludedIds.has(fact.id)
@@ -99,7 +100,8 @@ export function FactsCard({
               {
                 key: 'reject',
                 head: t('onboard3Profile.facts.col.reject'),
-                share: 1,
+                share: 0.75,
+                numeric: true,
                 quiet: true,
                 cell: (fact) => (
                   <ActButton

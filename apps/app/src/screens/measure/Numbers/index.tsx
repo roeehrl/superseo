@@ -148,14 +148,15 @@ function NumbersScreen() {
   });
   const chartSources = [...new Set(seriesItems.map((item) => item.source))];
 
-  const marks =
+  const orderedMarks =
     annotations.state === 'ready'
-      ? annotations.data.items.map((mark) => ({
-          id: mark.id,
-          at: Date.parse(`${mark.starts_on}T00:00:00.000Z`),
-          label: mark.note || mark.kind,
-        }))
+      ? [...annotations.data.items].toSorted((a, b) => a.starts_on.localeCompare(b.starts_on))
       : [];
+  const marks = orderedMarks.map((mark, idx) => ({
+    id: mark.id,
+    at: Date.parse(`${mark.starts_on}T00:00:00.000Z`),
+    label: String(idx + 1),
+  }));
 
   return (
     <Stack gap={24}>
@@ -256,9 +257,33 @@ function NumbersScreen() {
                     title={t('numbers.chart.title')}
                     level={2}
                     footer={
-                      <Text size="small" tone="dim">
-                        {t('numbers.chart.footer')}
-                      </Text>
+                      <Stack gap={8}>
+                        {orderedMarks.length === 0 ? null : (
+                          <Stack gap={4} anchor="chart-annotations">
+                            <Text size="label" face="mono" tone="faint">
+                              {t('numbers.chart.annotations_title')}
+                            </Text>
+                            <Row wrap gap={12}>
+                              {orderedMarks.map((mark, idx) => (
+                                <Row key={mark.id} gap={6} align="center">
+                                  <Text size="tiny" face="mono" weight={600}>
+                                    {`[${idx + 1}]`}
+                                  </Text>
+                                  <Text size="tiny" face="mono" tone="faint">
+                                    {format.day(mark.starts_on)}
+                                  </Text>
+                                  <Text size="tiny" tone="dim">
+                                    {mark.note || mark.kind}
+                                  </Text>
+                                </Row>
+                              ))}
+                            </Row>
+                          </Stack>
+                        )}
+                        <Text size="small" tone="dim">
+                          {t('numbers.chart.footer')}
+                        </Text>
+                      </Stack>
                     }
                   >
                     <Chart

@@ -177,7 +177,7 @@ export default screenWords('SequenceDetail', {
   'steps.author_person': 'Written by a person',
   'steps.author_person_agent': 'Written by a coding agent',
   'steps.author_platform_agent': 'Written by Outreach',
-  'steps.opt_out_line': 'Footer: {line}',
+  'steps.opt_out_line': '{line}',
 
   // People section
   'people.title': 'The people',
@@ -194,6 +194,12 @@ export default screenWords('SequenceDetail', {
   'people.standing_chip': 'Entered under standing approval',
   'people.personal_line': 'Personal line: {line}',
   'people.lead_fact': 'Fact ({day}): {claim}',
+  'people.source_read': 'Source read {day}',
+  'guards.pacing_cap_label': 'Sequence cap against mailbox cap',
+  'guards.bounces_limit_label': 'Bounces against 2% limit',
+  'guards.complaints_limit_label': 'Complaints against 2-in-30d limit',
+  'plan.today': 'TODAY',
+  'plan.weekend': 'weekend',
   'people.showing': 'Showing {shown} of {total} people.',
   'people.no_address': 'No public address',
   'people.held_title': 'Held before their first send',

@@ -64,6 +64,8 @@ export default screenWords('StandingApprovalDetail', {
   'runs_alone.title': 'If you answer now',
   'runs_alone.if_given': 'If given',
   'runs_alone.if_declined': 'If declined',
+  'runs_alone.same_given': '{date} (this scope runs alone without changing the earliest stop)',
+  'runs_alone.same_declined': '{date} (each item continues waiting for your yes)',
   'runs_alone.stopped': 'Stopped',
   'runs_alone.product': 'The whole product: {day}',
   'runs_alone.no_end': 'No end date',
@@ -207,6 +209,12 @@ export default screenWords('StandingApprovalDetail', {
   'fingerprint.about':
     'A hash of the scope and nothing else. A changed scope is a new standing approval, and it asks again. Each item that leaves still gets a fingerprint of its own.',
   'fingerprint.copy': 'Copy the whole hash',
+  'fingerprint.algorithm': 'SHA-256',
+  'fingerprint.kind': 'Kind',
+  'fingerprint.state': 'State',
+  'fingerprint.record': 'Record',
+  'fingerprint.decide': 'Can also decide',
+  'fingerprint.decide_value': 'Approver role or owner',
 
   // What left under it
   'left.title': 'What left under it',

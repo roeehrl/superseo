@@ -579,4 +579,71 @@ describe('Mailboxes', () => {
     expect(await page.findByTestId('not-refreshed')).toBeTruthy();
     stale.unmount();
   });
+
+  it('shows consent expiry and days remaining when access_ends_at is set, warns at <= 3 days or expired, and omits it when null', async () => {
+    const nullView = await renderScreen('Mailboxes', {
+      params: { mailbox: danaBox },
+      answers: baseAnswers,
+    });
+    await page.findByTestId(`mailbox-${danaBox}`);
+    expect(page.queryByTestId(`consent-expiry-${danaBox}`)).toBeNull();
+    expect(page.queryByTestId(`consent-expiry-${omarBox}`)).toBeNull();
+    expect(page.queryByText(/Access consent/)).toBeNull();
+    nullView.unmount();
+
+    const plainDana = { ...danaSummary, access_ends_at: '2027-01-17T09:00:00.000Z' };
+    const soonOmar = { ...omarSummary, access_ends_at: '2027-01-15T09:00:00.000Z' };
+    const activeView = await renderScreen('Mailboxes', {
+      params: { mailbox: danaBox },
+      answers: {
+        ...baseAnswers,
+        'outreach.mailbox_list': ok(
+          sample('outreach.mailbox_list', { items: [plainDana, soonOmar], next_cursor: null }),
+        ),
+        'outreach.mailbox_get': (input) =>
+          input.mailbox_id === danaBox
+            ? ok({ ...danaDetail, access_ends_at: plainDana.access_ends_at })
+            : ok({ ...omarDetail, access_ends_at: soonOmar.access_ends_at }),
+      },
+    });
+    const plainNote = await page.findByTestId(`consent-expiry-${danaBox}`);
+    const warnNote = page.getByTestId(`consent-expiry-${omarBox}`);
+    expect(plainNote.textContent).toContain('Access consent expires on');
+    expect(plainNote.textContent).toContain('17 Jan 2027');
+    expect(plainNote.textContent).toContain('5 days left');
+    expect(warnNote.textContent).toContain('Access consent expires on');
+    expect(warnNote.textContent).toContain('15 Jan 2027');
+    expect(warnNote.textContent).toContain('3 days left');
+    const plainBg = getComputedStyle(plainNote).backgroundColor;
+    const warnBg = getComputedStyle(warnNote).backgroundColor;
+    expect(warnBg).not.toBe(plainBg);
+    activeView.unmount();
+
+    const oneDayDana = { ...danaSummary, access_ends_at: '2027-01-13T09:00:00.000Z' };
+    const expiredOmar = { ...omarSummary, access_ends_at: '2027-01-10T09:00:00.000Z' };
+    const urgentView = await renderScreen('Mailboxes', {
+      params: { mailbox: danaBox },
+      answers: {
+        ...baseAnswers,
+        'outreach.mailbox_list': ok(
+          sample('outreach.mailbox_list', { items: [oneDayDana, expiredOmar], next_cursor: null }),
+        ),
+        'outreach.mailbox_get': (input) =>
+          input.mailbox_id === danaBox
+            ? ok({ ...danaDetail, access_ends_at: oneDayDana.access_ends_at })
+            : ok({ ...omarDetail, access_ends_at: expiredOmar.access_ends_at }),
+      },
+    });
+    const oneDayNote = await page.findByTestId(`consent-expiry-${danaBox}`);
+    const expiredNote = page.getByTestId(`consent-expiry-${omarBox}`);
+    expect(oneDayNote.textContent).toContain('13 Jan 2027');
+    expect(oneDayNote.textContent).toContain('1 day left');
+    expect(getComputedStyle(oneDayNote).backgroundColor).toBe(warnBg);
+    expect(expiredNote.textContent).toContain('Access consent expired on');
+    expect(expiredNote.textContent).toContain('10 Jan 2027');
+    const expiredBg = getComputedStyle(expiredNote).backgroundColor;
+    expect(expiredBg).not.toBe(plainBg);
+    expect(expiredBg).not.toBe(warnBg);
+    urgentView.unmount();
+  });
 });

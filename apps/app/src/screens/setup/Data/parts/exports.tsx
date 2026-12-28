@@ -1,8 +1,23 @@
 /** Exports, repeating export schedules, and metric.export. Chapter 18b section 3.5. */
-import { type ExportFormat, exportRecords } from '@superseo/api-contract/ops/main/org';
+import { type ExportFormat, type ExportWindowDays, exportRecords } from '@superseo/api-contract/ops/main/org';
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Col, Field, Input, Row, Select, Stack, Table, Tag, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Col,
+  DateInput,
+  Field,
+  Input,
+  isMoment,
+  Row,
+  Select,
+  Stack,
+  Table,
+  Tag,
+  Text,
+} from '@superseo/ui';
 import { useState } from 'react';
 
 const { useRead, useReadPages, useAct } = screenHooks('Data');
@@ -29,7 +44,33 @@ const everyWords = {
 const formatWords = {
   csv: 'data.exports.format.csv',
   json: 'data.exports.format.json',
+  jsonl: 'data.exports.format.jsonl',
 } as const satisfies Record<ExportFormat, string>;
+
+const windowDaysValues = [7, 28, 90, 365] as const satisfies readonly ExportWindowDays[];
+type ScheduleRange = 'all' | `${ExportWindowDays}` | 'from';
+
+const windowDaysOf = (range: ScheduleRange): ExportWindowDays | null => {
+  if (range === '7') return 7;
+  if (range === '28') return 28;
+  if (range === '90') return 90;
+  if (range === '365') return 365;
+  return null;
+};
+
+const scheduleWindowLabel = (
+  holds: ScheduleRow['holds'],
+  t: ReturnType<typeof useWords>['t'],
+  format: ReturnType<typeof useWords>['format'],
+): string => {
+  if (holds.window_days !== null) {
+    return t('data.exports.schedules.window.days', { count: holds.window_days });
+  }
+  if (holds.from !== null) {
+    return t('data.exports.schedules.window.since', { date: format.date(holds.from) });
+  }
+  return t('data.exports.schedules.window.all');
+};
 
 const validRecordSet = new Set<string>(exportRecords);
 
@@ -62,6 +103,8 @@ export function ExportsSection() {
   const [exportName, setExportName] = useState('');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
   const [scheduleEvery, setScheduleEvery] = useState<ScheduleRow['every']>('week');
+  const [scheduleRange, setScheduleRange] = useState<ScheduleRange>('all');
+  const [scheduleFrom, setScheduleFrom] = useState('');
 
   const startAct = useAct('org.export_start', {
     refresh: ['org.export_list', 'file.list'],
@@ -85,7 +128,13 @@ export function ExportsSection() {
   const parsedRecords = parseRecords(recordsText);
   const invalidRecords = parsedRecords.filter((name) => !validRecordSet.has(name));
   const records = parsedRecords.filter((name): name is RecordName => validRecordSet.has(name));
-  const recordsValid = records.length > 0 && invalidRecords.length === 0;
+  const uniqueRecords = [...new Set(records)];
+  const recordsValid = uniqueRecords.length > 0 && invalidRecords.length === 0;
+  const csvTooMany = exportFormat === 'csv' && uniqueRecords.length > 1;
+  const selectedWindowDays = windowDaysOf(scheduleRange);
+  const scheduleFromValid = scheduleRange !== 'from' || isMoment('date', scheduleFrom);
+  const scheduleFromInvalid =
+    scheduleRange === 'from' && scheduleFrom.trim() !== '' && !isMoment('date', scheduleFrom);
 
   return (
     <Card level={2} title={t('data.exports.title')} anchor="exports-card">
@@ -159,7 +208,7 @@ export function ExportsSection() {
                     head: t('data.exports.col.what'),
                     cell: (row) => (
                       <Col gap={2}>
-                        <Text size="small" weight={600}>
+                        <Text size="small" weight={600} lines={1}>
                           {row.name}
                         </Text>
                         {row.schedule === null ? null : (
@@ -239,13 +288,17 @@ export function ExportsSection() {
             >
               <Input value={recordsText} onChange={setRecordsText} anchor="export-records" maxLength={500} />
             </Field>
-            <Field label={t('data.exports.form.format')}>
+            <Field
+              label={t('data.exports.form.format')}
+              error={csvTooMany ? t('data.exports.form.csv_single_only') : undefined}
+            >
               <Select
                 label={t('data.exports.form.format')}
                 closeLabel={t('answer.close')}
                 value={exportFormat}
                 options={[
                   { value: 'json' as const, label: t('data.exports.format.json') },
+                  { value: 'jsonl' as const, label: t('data.exports.format.jsonl') },
                   { value: 'csv' as const, label: t('data.exports.format.csv') },
                 ]}
                 anchor="export-format"
@@ -255,7 +308,7 @@ export function ExportsSection() {
             <ActButton
               act={startAct}
               input={{
-                records,
+                records: uniqueRecords,
                 format: exportFormat,
                 ...(exportName.trim() === '' ? {} : { name: exportName.trim() }),
               }}
@@ -263,9 +316,11 @@ export function ExportsSection() {
               kind="ink"
               size="small"
               anchor="export-start"
-              disabled={!recordsValid}
+              disabled={!recordsValid || csvTooMany}
               elsewhere
             />
+          </Row>
+          <Row wrap align="end" gap={12}>
             <Field label={t('data.exports.schedules.every')}>
               <Select
                 label={t('data.exports.schedules.every')}
@@ -280,18 +335,45 @@ export function ExportsSection() {
                 onChange={setScheduleEvery}
               />
             </Field>
+            <Field label={t('data.exports.schedules.window.label')}>
+              <Select
+                label={t('data.exports.schedules.window.label')}
+                closeLabel={t('answer.close')}
+                value={scheduleRange}
+                options={[
+                  { value: 'all' as const, label: t('data.exports.schedules.window.all') },
+                  ...windowDaysValues.map((days) => ({
+                    value: `${days}` as const,
+                    label: t('data.exports.schedules.window.days', { count: days }),
+                  })),
+                  { value: 'from' as const, label: t('data.exports.schedules.window.from') },
+                ]}
+                anchor="export-schedule-window"
+                onChange={setScheduleRange}
+              />
+            </Field>
+            {scheduleRange === 'from' ? (
+              <Field
+                label={t('data.exports.schedules.window.from_label')}
+                error={scheduleFromInvalid ? t('data.exports.schedules.window.from_invalid') : undefined}
+              >
+                <DateInput value={scheduleFrom} onChange={setScheduleFrom} anchor="export-schedule-from" />
+              </Field>
+            ) : null}
             <ActButton
               act={scheduleAct}
               input={{
-                records,
+                records: uniqueRecords,
                 format: exportFormat,
                 every: scheduleEvery,
+                ...(selectedWindowDays === null ? {} : { window_days: selectedWindowDays }),
+                ...(scheduleRange === 'from' && scheduleFromValid ? { from: scheduleFrom } : {}),
                 ...(exportName.trim() === '' ? {} : { name: exportName.trim() }),
               }}
               label={t('data.exports.schedules.add')}
               size="small"
               anchor="export-schedule-add"
-              disabled={!recordsValid}
+              disabled={!recordsValid || csvTooMany || !scheduleFromValid}
               done={t('data.exports.schedules.saved')}
             />
           </Row>
@@ -326,6 +408,7 @@ export function ExportsSection() {
                         </Text>
                         <Tag>{t(everyWords[schedule.every])}</Tag>
                         <Tag>{t(formatWords[schedule.format])}</Tag>
+                        <Tag>{scheduleWindowLabel(schedule.holds, t, format)}</Tag>
                       </Row>
                       <Text size="tiny" tone="faint">
                         {t('data.exports.schedules.next', { at: format.dateTime(schedule.next_run_at) })}

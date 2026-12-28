@@ -10,7 +10,7 @@ import {
   useInsets,
   useTheme,
 } from '@superseo/ui';
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { type ScreenInfo, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
@@ -50,6 +50,12 @@ export interface PhoneShellProps {
   children: ReactNode;
 }
 
+function hasBell(node: ReactNode): boolean {
+  if (!isValidElement<{ icon?: unknown; anchor?: unknown; children?: ReactNode }>(node)) return false;
+  if (node.props.icon === 'bell' || node.props.anchor === 'bell') return true;
+  return Children.toArray(node.props.children).some(hasBell);
+}
+
 export function PhoneShell({ screen, pattern, counts, product, children }: PhoneShellProps) {
   const engine = useEngine();
   const { app } = engine;
@@ -67,7 +73,7 @@ export function PhoneShell({ screen, pattern, counts, product, children }: Phone
   const trail = (
     <Row gap={4}>
       {given?.trail}
-      <Bell />
+      {hasBell(given?.trail) ? null : <Bell />}
       <PersonMenu />
     </Row>
   );

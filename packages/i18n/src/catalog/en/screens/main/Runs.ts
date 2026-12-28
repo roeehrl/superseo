@@ -40,6 +40,7 @@ export default screenWords('Runs', {
   'running.cost_label': 'Cost against budget',
   'running.cost_of': '{spent} of {budget}',
   'running.open': 'Open',
+  'running.stop': 'Stop',
   'running.org_label': 'Organization',
   'running.progress_label': 'Steps completed',
 

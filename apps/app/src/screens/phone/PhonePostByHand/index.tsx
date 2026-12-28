@@ -92,11 +92,15 @@ function Content({
   const points = pointsOf(version);
   const isBrief = draft.kind === 'brief';
   const tier = task?.text_tier ?? (isBrief ? 'brief_only' : 'assisted_draft');
+  const route =
+    task?.route === 'by_hand' || draft.route === 'by_hand'
+      ? 'by_hand'
+      : (task?.route ?? task?.place?.post_route ?? draft.route ?? 'by_hand');
 
   return (
-    <Stack gap={12}>
+    <Stack gap={8}>
       <Row wrap gap={6} align="center">
-        <RouteMark route={task?.place?.post_route ?? draft.route ?? 'by_hand'} />
+        <RouteMark route={route} />
         <TierMark tier={tier} />
         {task?.opportunity?.fit == null ? null : (
           <Mono size="tiny" tone="dim">
@@ -126,6 +130,10 @@ function Content({
           {(loadedTask) => <TaskSummary task={loadedTask} outsideText={outsideText} />}
         </Reading>
       )}
+
+      <RulesCard venueRead={venueRead} venueId={draft.venue_id} venueName={draft.venue.name} />
+
+      {draft.link_id === null ? null : <TaggedLinkCard linkRead={linkRead} />}
 
       {isBrief && points.structure.length > 0 ? (
         <Card title={t('phonePostByHand.points.title')} level={2} anchor="brief-points">
@@ -182,12 +190,12 @@ function Content({
           level={2}
           anchor="draft-text"
           actions={
-            <CopyButton text={version.body} label={t('phonePostByHand.draft.copy')} anchor="copy-draft" />
-          }
-          footer={
-            <Link size="small" href={go.to('Draft', { draft: draft.id })} anchor="open-draft">
-              {t('phonePostByHand.draft.open')}
-            </Link>
+            <Row wrap gap={8} align="center">
+              <Link size="small" href={go.to('Draft', { draft: draft.id })} anchor="open-draft">
+                {t('phonePostByHand.draft.open')}
+              </Link>
+              <CopyButton text={version.body} label={t('phonePostByHand.draft.copy')} anchor="copy-draft" />
+            </Row>
           }
         >
           <Prose>{version.body}</Prose>
@@ -205,10 +213,6 @@ function Content({
           onClose={onCloseWrite}
         />
       ) : null}
-
-      <RulesCard venueRead={venueRead} venueId={draft.venue_id} venueName={draft.venue.name} />
-
-      {draft.link_id === null ? null : <TaggedLinkCard linkRead={linkRead} />}
     </Stack>
   );
 }

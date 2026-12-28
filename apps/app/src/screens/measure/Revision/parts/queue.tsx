@@ -2,7 +2,7 @@
 import type { DataOf } from '@superseo/screens/define';
 import { useWords } from '@superseo/screens/define';
 import { RouteMark, TierMark } from '@superseo/screens/records';
-import { Card, Chip, List, ListRow, Row, Stack, Text } from '@superseo/ui';
+import { Card, Chip, HBar, List, ListRow, Row, Stack, Text } from '@superseo/ui';
 
 type RevisionFull = DataOf<'main', 'revision.get'>;
 type QueueTask = RevisionFull['queue']['added'][number];
@@ -62,6 +62,10 @@ export function QueueImpactCard({ queue }: { queue: RevisionFull['queue'] }) {
     queue.moved.length === 0 &&
     queue.made.length === 0;
 
+  const nowMinutes = [...queue.removed, ...queue.moved].reduce((sum, task) => sum + task.minutes, 0);
+  const afterMinutes = [...queue.added, ...queue.moved].reduce((sum, task) => sum + task.minutes, 0);
+  const maxMinutes = Math.max(1, nowMinutes, afterMinutes);
+
   return (
     <Card level={2} title={t('revision.queue.title')} anchor="queue-impact">
       {isEmpty ? (
@@ -70,6 +74,24 @@ export function QueueImpactCard({ queue }: { queue: RevisionFull['queue'] }) {
         </Text>
       ) : (
         <Stack gap={16}>
+          {nowMinutes > 0 || afterMinutes > 0 ? (
+            <Stack gap={6}>
+              <Text size="label" face="mono" tone="faint">
+                {t('revision.queue.compare_title')}
+              </Text>
+              <HBar
+                label={t('revision.queue.compare_now')}
+                share={nowMinutes / maxMinutes}
+                value={t('revision.queue.minutes', { minutes: nowMinutes })}
+              />
+              <HBar
+                label={t('revision.queue.compare_after')}
+                share={afterMinutes / maxMinutes}
+                value={t('revision.queue.minutes', { minutes: afterMinutes })}
+                state={afterMinutes <= nowMinutes ? 'fair' : 'watch'}
+              />
+            </Stack>
+          ) : null}
           <QueueGroup
             title={t('revision.queue.group_added')}
             items={queue.added}

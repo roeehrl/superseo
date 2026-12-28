@@ -164,75 +164,82 @@ function Leads() {
 
       <Card level={2} title={t('leads.table.title')} body="flush">
         <Stack gap={12}>
-          <Row wrap gap={12}>
-            <Segments<LeadStage | 'all'>
-              label={t('leads.table.filter.stage')}
-              value={params.stage ?? 'all'}
-              onChange={(next) => setParams({ stage: next === 'all' ? null : next })}
-              options={[
-                { value: 'all', label: t('leads.table.filter.all_stages') },
-                ...stages.map((stage) => ({
-                  value: stage,
-                  label: t(stageWords[stage]),
-                  ...(counts === null ? {} : { count: format.number(counts.by_stage[stage]) }),
-                })),
-              ]}
-            />
-            <Select
-              label={t('leads.table.filter.product')}
-              value={params.product ?? 'all'}
-              onChange={(next) => setParams({ product: next === 'all' ? null : next })}
-              options={[
-                { value: 'all', label: t('leads.table.filter.all_products') },
-                ...products.map((p) => ({ value: p.key, label: p.name })),
-              ]}
-              closeLabel={t('leads.cancel')}
-            />
-            <Select
-              label={t('leads.table.filter.kind')}
-              value={params.kind ?? 'all'}
-              onChange={(next) => setParams({ kind: next === 'all' ? null : (next as LeadKind) })}
-              options={[
-                { value: 'all', label: t('leads.kind.all') },
-                ...kinds.map((one) => ({ value: one, label: t(kindWords[one]) })),
-              ]}
-              closeLabel={t('leads.cancel')}
-            />
-            <Select
-              label={t('leads.table.filter.country')}
-              value={params.country ?? 'all'}
-              onChange={(next) => setParams({ country: next === 'all' ? null : next })}
-              options={[
-                { value: 'all', label: t('leads.table.filter.all_countries') },
-                ...(counts?.countries ?? []).map((entry) => ({
-                  value: entry.country,
-                  label: t('leads.table.filter.country_option', {
-                    country: entry.country,
-                    count: entry.leads,
-                  }),
-                })),
-              ]}
-              closeLabel={t('leads.cancel')}
-            />
-            <Input
-              value={sequenceDraft}
-              onChange={(next) => {
-                setSequenceDraft(next);
-                const trimmed = next.trim();
-                if (trimmed === '') setParams({ sequence: null });
-              }}
-              placeholder={t('leads.table.filter.sequence_placeholder')}
-              anchor="filter-sequence"
-            />
-            <Button
-              label={t('leads.table.filter.sequence')}
-              size="small"
-              kind="ghost"
-              disabled={sequenceDraft.trim() === ''}
-              onPress={() => setParams({ sequence: sequenceDraft.trim() || null })}
-              anchor="apply-sequence-filter"
-            />
-          </Row>
+          <Stack gap={12}>
+            <Row wrap gap={12}>
+              <Segments<LeadStage | 'all'>
+                label={t('leads.table.filter.stage')}
+                value={params.stage ?? 'all'}
+                onChange={(next) => setParams({ stage: next === 'all' ? null : next })}
+                options={[
+                  { value: 'all', label: t('leads.table.filter.all_stages') },
+                  ...stages.map((stage) => ({
+                    value: stage,
+                    label: t(stageWords[stage]),
+                    ...(counts === null ? {} : { count: format.number(counts.by_stage[stage]) }),
+                  })),
+                ]}
+              />
+            </Row>
+            <Row wrap gap={12} align="end">
+              <Select
+                label={t('leads.table.filter.product')}
+                value={params.product ?? 'all'}
+                onChange={(next) => setParams({ product: next === 'all' ? null : next })}
+                options={[
+                  { value: 'all', label: t('leads.table.filter.all_products') },
+                  ...products.map((p) => ({ value: p.key, label: p.name })),
+                ]}
+                closeLabel={t('leads.cancel')}
+              />
+              <Select
+                label={t('leads.table.filter.kind')}
+                value={params.kind ?? 'all'}
+                onChange={(next) => setParams({ kind: next === 'all' ? null : (next as LeadKind) })}
+                options={[
+                  { value: 'all', label: t('leads.kind.all') },
+                  ...kinds.map((one) => ({ value: one, label: t(kindWords[one]) })),
+                ]}
+                closeLabel={t('leads.cancel')}
+              />
+              <Select
+                label={t('leads.table.filter.country')}
+                value={params.country ?? 'all'}
+                onChange={(next) => setParams({ country: next === 'all' ? null : next })}
+                options={[
+                  { value: 'all', label: t('leads.table.filter.all_countries') },
+                  ...(counts?.countries ?? []).map((entry) => ({
+                    value: entry.country,
+                    label: t('leads.table.filter.country_option', {
+                      country: entry.country,
+                      count: entry.leads,
+                    }),
+                  })),
+                ]}
+                closeLabel={t('leads.cancel')}
+              />
+              <Row gap={6} align="center">
+                <Input
+                  label={t('leads.table.filter.sequence')}
+                  value={sequenceDraft}
+                  onChange={(next) => {
+                    setSequenceDraft(next);
+                    const trimmed = next.trim();
+                    if (trimmed === '') setParams({ sequence: null });
+                  }}
+                  placeholder={t('leads.table.filter.sequence_placeholder')}
+                  anchor="filter-sequence"
+                />
+                <Button
+                  label={t('leads.table.filter.sequence_apply')}
+                  size="small"
+                  kind="ghost"
+                  disabled={sequenceDraft.trim() === ''}
+                  onPress={() => setParams({ sequence: sequenceDraft.trim() || null })}
+                  anchor="apply-sequence-filter"
+                />
+              </Row>
+            </Row>
+          </Stack>
           {params.sequence === null ? null : (
             <Row wrap gap={8}>
               <Tag>{t('leads.table.filter.sequence_active', { id: params.sequence })}</Tag>

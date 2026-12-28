@@ -67,6 +67,8 @@ export const draftVersionSchema = z.strictObject({
   change_set: z.array(z.unknown()).nullable(),
   /** Structure, timing, what not to do, gates, and why there is no text. */
   brief: z.record(z.string(), z.unknown()).nullable(),
+  /** Knowledge item backing this brief, when one exists, so the screen can read its source via `knowledge.get`. */
+  knowledge_item_id: idSchema.nullable(),
   note: z.string().nullable(),
   facts_used: z.array(
     z.strictObject({
@@ -203,8 +205,13 @@ export const briefSchema = z
     gates: z.array(pointSchema).max(30).optional(),
     /** Why there is no draft. */
     why: pointSchema.optional(),
+    /** Optional knowledge item whose guidance backs this brief. */
+    knowledge_item_id: idSchema.nullable().optional(),
   })
-  .refine((brief) => Object.keys(brief).length > 0, 'Give the brief: structure, timing, what not to do');
+  .refine(
+    (brief) => Object.keys(brief).some((key) => key !== 'knowledge_item_id'),
+    'Give the brief: structure, timing, what not to do',
+  );
 
 /** A fact alone stands for its own words. A claim names the fact it rests on, or one about the recipient. */
 const citedFactSchema = z.union([

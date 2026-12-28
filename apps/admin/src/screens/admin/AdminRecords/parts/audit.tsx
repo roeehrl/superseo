@@ -277,7 +277,7 @@ export function AuditPart({
         }
       >
         <Stack gap={12} pad={16}>
-          <Row wrap gap={12} align="end">
+          <Row wrap gap={12} align="start">
             <Field label={t('adminRecords.filter.search')}>
               <Input
                 value={q ?? ''}
@@ -346,11 +346,12 @@ export function AuditPart({
               rows={rows}
               keyOf={({ id }) => id}
               anchorOf={({ id }) => `row-${id}`}
-              minWidth={860}
+              minWidth={980}
               columns={[
                 {
                   key: 'when',
                   head: t('adminRecords.audit.when'),
+                  share: 1.05,
                   cell: ({ at }) => (
                     <Text size="small" face="mono">
                       {format.dateTime(at)}
@@ -360,6 +361,7 @@ export function AuditPart({
                 {
                   key: 'who',
                   head: t('adminRecords.audit.who'),
+                  share: 1.05,
                   cell: ({ caller }) => (
                     <Col gap={2}>
                       <Text size="small" weight={600}>
@@ -376,6 +378,7 @@ export function AuditPart({
                 {
                   key: 'operation',
                   head: t('adminRecords.audit.operation'),
+                  share: 1.7,
                   cell: ({ operation }) => (
                     <Text size="small" face="mono">
                       {operation}

@@ -304,15 +304,17 @@ export function AccountHealth({ id, isPending }: { id: string; isPending: boolea
               </Text>
             )}
             {promotional_share === null ? null : (
-              <HBar
-                label={t('approvalDetail.account.share')}
-                share={promotional_share}
-                value={t('approvalDetail.account.share_of', {
-                  share: format.percent(promotional_share),
-                  most: format.percent(promotional_limit.percent / 100),
-                })}
-                state={promotional_limit.is_over ? 'foul' : 'fair'}
-              />
+              <Stack gap={8} padY={4}>
+                <HBar
+                  label={t('approvalDetail.account.share')}
+                  share={promotional_share}
+                  value={t('approvalDetail.account.share_of', {
+                    share: format.percent(promotional_share),
+                    most: format.percent(promotional_limit.percent / 100),
+                  })}
+                  state={promotional_limit.is_over ? 'foul' : 'fair'}
+                />
+              </Stack>
             )}
             {stopped === null && paused === null ? null : (
               <Note

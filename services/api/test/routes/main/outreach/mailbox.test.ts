@@ -89,7 +89,37 @@ describe('outreach.mailbox_list', () => {
       today: { day: today, planned: 9, sent: 4 },
       last_28_days: { sent: 10, hard_bounces: 1, hard_bounce_percent: 10, unsubscribes: 1, replies: 2 },
       platform_hold: null,
+      access_ends_at: null,
     });
+  });
+
+  test('returns access_ends_at from the connection, or null when missing or disconnected', async () => {
+    const expires = new Date('2027-01-19T09:00:00.000Z');
+    const expiring = await mailbox(app);
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('connections')
+        .set({ access_ends_at: expires })
+        .where('org_id', '=', org_id)
+        .where('id', '=', expiring.connection_id ?? '')
+        .execute(),
+    );
+    const noExpiry = await mailbox(app);
+    const detached = await mailbox(app, { connection_id: null, state: 'removed' });
+    const { items } = await app.as.viewer.ok('outreach.mailbox_list', { limit: 200 });
+    const { items: removed } = await app.as.viewer.ok('outreach.mailbox_list', { states: ['removed'] });
+    expect(items.find((one) => one.id === expiring.id)?.access_ends_at).toBe(expires.toISOString());
+    expect(items.find((one) => one.id === noExpiry.id)?.access_ends_at).toBeNull();
+    expect(removed.find((one) => one.id === detached.id)?.access_ends_at).toBeNull();
+    expect((await app.as.viewer.ok('outreach.mailbox_get', { mailbox_id: expiring.id })).access_ends_at).toBe(
+      expires.toISOString(),
+    );
+    expect(
+      (await app.as.viewer.ok('outreach.mailbox_get', { mailbox_id: noExpiry.id })).access_ends_at,
+    ).toBeNull();
+    expect(
+      (await app.as.viewer.ok('outreach.mailbox_get', { mailbox_id: detached.id })).access_ends_at,
+    ).toBeNull();
   });
 
   test('says good, warning and stopped, each with its causes', async () => {

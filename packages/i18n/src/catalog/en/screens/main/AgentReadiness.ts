@@ -13,6 +13,10 @@ export default screenWords('AgentReadiness', {
   run_test_started: 'Agent test queued.',
   open_oss: 'Open source',
   open_prompts: 'Prompts',
+  'tabs.visibility': 'Visibility',
+  'tabs.prompts': 'Prompts',
+  'tabs.sources': 'Sources',
+  'tabs.readiness': 'Agent readiness',
   open_run: 'Open recording',
   open_draft: 'Review draft',
   // Trials
@@ -88,11 +92,17 @@ export default screenWords('AgentReadiness', {
   'fetches.empty': 'No agent fetch metrics recorded yet.',
   'fetches.metric': 'Metric',
   'fetches.value': 'Count',
+  'fetches.not_connected': 'Not connected',
+  'fetches.not_in_yet': 'Not in yet',
   // Engines share
   'share.title': 'Do the engines name it',
   'share.empty': 'No closed AI-answer round yet.',
   'share.label': '{engine}: {count} of {base} answers',
   'share.thin': '{count} of {base} (too few for a range)',
+  'share.thin_cells': '{count} of {base} answers · {cells} sparse prompt-engine cells',
+  'share.matrix_title': 'By prompt',
+  'share.col_prompt': 'Prompt',
+  'share.col_share': 'Share',
   // Pull requests
   'prs.title': 'The fixes',
   'prs.empty': 'No pull requests open for agent readiness.',

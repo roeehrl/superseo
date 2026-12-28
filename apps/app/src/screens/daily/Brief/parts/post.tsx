@@ -5,6 +5,8 @@ import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
+  Chip,
+  Col,
   Field,
   Input,
   List,
@@ -15,7 +17,6 @@ import {
   Stack,
   Text,
   Textarea,
-  Timeline,
 } from '@superseo/ui';
 import { useState } from 'react';
 import { isOpen, type Task, taskReads } from './brief.ts';
@@ -180,12 +181,19 @@ export function WhatHappensAfter({ task }: { task: Task }) {
       {task.after.length === 0 ? (
         <Text>{t('brief.after.none')}</Text>
       ) : (
-        <Stack gap={8} anchor="after" label={t('brief.after.title')}>
-          <Timeline
-            label={t('brief.after.title')}
-            items={task.after.map((says, at) => ({ key: says, when: String(at + 1), title: says }))}
-          />
-        </Stack>
+        <Row wrap gap={12} align="start" anchor="after" label={t('brief.after.title')}>
+          {task.after.map((says, at) => (
+            <Col key={says} grow gap={4}>
+              <Row gap={6} align="center">
+                <Chip state={at === 0 ? 'sea' : 'plain'}>{String(at + 1)}</Chip>
+                <Text size="tiny" tone="faint">
+                  {t('brief.after.step', { step: at + 1 })}
+                </Text>
+              </Row>
+              <Text size="small">{says}</Text>
+            </Col>
+          ))}
+        </Row>
       )}
     </Card>
   );

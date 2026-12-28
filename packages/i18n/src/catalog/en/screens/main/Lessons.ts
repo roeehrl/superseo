@@ -11,11 +11,6 @@ export default screenWords('Lessons', {
   },
   sub: 'A lesson is one small change with its evidence and its author. Each one can be rolled back, and each is judged again after 28 days. A lesson never changes a rulebook override. One that rests only on your own numbers is applied after the wait with no answer. One that rests on text from outside always waits for a person.',
 
-  // Tabs
-  'tabs.label': 'Knowledge views',
-  'tabs.tactics': 'Tactics',
-  'tabs.ledger': 'Learning ledger',
-
   // Header actions
   propose: 'Propose a lesson',
   show_more: 'Show more lessons',
@@ -67,6 +62,8 @@ export default screenWords('Lessons', {
   'table.waits_for_you': 'Waits for you.',
   'table.up_for_rollback': 'Failed check twice — marked for rollback.',
   'table.no_diff': 'No rule diff recorded.',
+  'table.rolled_back_no_diff': 'Rule change was rolled back.',
+  'table.review': 'Review',
 
   // Acts
   accept: 'Accept',

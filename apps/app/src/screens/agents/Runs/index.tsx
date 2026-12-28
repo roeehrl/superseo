@@ -193,6 +193,7 @@ function Runs() {
       />
       <AllRunsCard
         list={list}
+        runningItems={runningRead.state === 'ready' ? runningRead.data.items : []}
         params={params}
         setParams={setParams}
         search={search}

@@ -63,6 +63,33 @@ function PromptView({ product }: { product: Product }) {
       />
       {told}
 
+      <Row wrap gap={8} anchor="answers-subtabs">
+        <Button
+          label={t('answerPrompt.tabs.visibility')}
+          size="small"
+          kind="ghost"
+          href={go.to('ProductAIAnswers', { product: product.key })}
+        />
+        <Button
+          label={t('answerPrompt.tabs.prompts')}
+          size="small"
+          kind="ink"
+          href={go.to('AnswerPrompt', { product: product.key })}
+        />
+        <Button
+          label={t('answerPrompt.tabs.sources')}
+          size="small"
+          kind="ghost"
+          href={go.to('AnswerSources', { product: product.key })}
+        />
+        <Button
+          label={t('answerPrompt.tabs.readiness')}
+          size="small"
+          kind="ghost"
+          href={go.to('AgentReadiness', { product: product.key })}
+        />
+      </Row>
+
       <Row wrap gap={12}>
         <Segments
           label={t('answerPrompt.window')}

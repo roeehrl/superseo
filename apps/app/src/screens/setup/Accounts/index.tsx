@@ -2,7 +2,7 @@
 import { ActAnswer, ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Col, MainAside, PageHead, SectionHead, Stack, Text } from '@superseo/ui';
+import { Button, Col, Cols, Note, PageHead, Row, SectionHead, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { AccountDrawer, useAccountRemoval } from './parts/account-drawer.tsx';
 import { AccountFigures, AccountsTable, AddAccountModal } from './parts/accounts-table.tsx';
@@ -12,7 +12,7 @@ import { EnrollRunnerModal, RunnerDrawer, RunnersCard, useRunnerRevoke } from '.
 import { RecordingsCard, SessionsCard } from './parts/sessions.tsx';
 import { VaultCard, VaultModal } from './parts/vault.tsx';
 
-const { useRead, useReadPages, useParams } = screenHooks('Accounts');
+const { useRead, useReadPages, useParams, useGo } = screenHooks('Accounts');
 
 function useHeadline(accountsCount: number | null, waitingCount: number, codesEntered: number): string {
   const { t, format } = useWords();
@@ -34,6 +34,7 @@ function useHeadline(accountsCount: number | null, waitingCount: number, codesEn
 
 function Accounts() {
   const { t } = useWords();
+  const go = useGo();
   const [params, setParams] = useParams();
   const [addingAccount, setAddingAccount] = useState(false);
   const [enrollingRunner, setEnrollingRunner] = useState(false);
@@ -83,6 +84,9 @@ function Accounts() {
   const allRunners = useEveryPage(runners);
   const codesEntered =
     codeEvents.state === 'ready' && !codeEvents.data.missed ? codeEvents.data.events.length : null;
+  const firstWaiting = allWaiting
+    ? (waitingSessions.items.find(({ state }) => state === 'handoff') ?? null)
+    : null;
   const waitingCount = allWaiting
     ? waitingSessions.items.filter(({ state }) => state === 'handoff').length
     : 0;
@@ -113,15 +117,41 @@ function Accounts() {
         title={title}
         sub={t('accounts.sub')}
         actions={
-          <Button
-            label={t('accounts.add_account')}
-            kind="ink"
-            icon="plus"
-            anchor="add-account"
-            onPress={() => setAddingAccount(true)}
-          />
+          <Row wrap gap={8}>
+            <Button
+              label={t('accounts.enrol_runner')}
+              kind="ghost"
+              icon="plus"
+              anchor="enrol-runner"
+              onPress={() => setEnrollingRunner(true)}
+            />
+            <Button
+              label={t('accounts.add_account')}
+              kind="ink"
+              icon="plus"
+              anchor="add-account"
+              onPress={() => setAddingAccount(true)}
+            />
+          </Row>
         }
       />
+      {firstWaiting === null ? null : (
+        <Note
+          state="magenta"
+          title={t('accounts.title.waiting', { count: waitingCount })}
+          anchor="handoff-banner"
+          actions={
+            <Button
+              label={t('accounts.sessions.open')}
+              size="small"
+              kind="primary"
+              href={go.to('BrowserSession', { session: firstWaiting.id })}
+            />
+          }
+        >
+          {firstWaiting.goal}
+        </Note>
+      )}
       <ActAnswer act={accountRemoval.act} label={t('accounts.account.remove')} done={accountRemoval.done} />
       <ActAnswer act={runnerRevoke.act} label={t('accounts.runners.revoke')} done={runnerRevoke.done} />
       <AccountFigures
@@ -157,22 +187,16 @@ function Accounts() {
         />
         <SessionsCard sessions={sessions} filter={params.sessions ?? 'all'} />
         <RecordingsCard recordings={recordings} />
-        <MainAside
-          width="wide"
-          aside={
-            <Stack gap={16}>
-              <RunnersCard runners={runners} onEnroll={() => setEnrollingRunner(true)} />
-              <VaultCard
-                vault={vault}
-                signInFromVault={signInFromVault}
-                onAdd={() => setAddingSecret(true)}
-              />
-              <RulesCard />
-            </Stack>
-          }
-        >
-          <ProfilesCard profiles={profiles} hasRunners={runners.items.length > 0} />
-        </MainAside>
+        <Cols min={340}>
+          <Stack gap={16}>
+            <ProfilesCard profiles={profiles} hasRunners={runners.items.length > 0} />
+            <RulesCard />
+          </Stack>
+          <Stack gap={16}>
+            <RunnersCard runners={runners} />
+            <VaultCard vault={vault} signInFromVault={signInFromVault} onAdd={() => setAddingSecret(true)} />
+          </Stack>
+        </Cols>
       </Col>
       <Col gap={12}>
         <SectionHead

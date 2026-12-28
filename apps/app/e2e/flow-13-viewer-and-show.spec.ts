@@ -3,6 +3,8 @@
  * (built-app `superseo_gui_show` sweep across every `can_be_shown` main screen).
  * Chapter 26 section 11, chapter 18a, chapter 18b section 4.6.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { Page, Request } from '@playwright/test';
 import { mainScreenManifest } from '../../../packages/api-contract/src/screens/index.ts';
 import { createFakeMcpClient } from '../../../packages/testing/src/fakes/mcp-client.ts';
@@ -10,6 +12,21 @@ import { createTestIds } from '../../../packages/testing/src/ids.ts';
 import { tokenOf } from '../../../packages/testing/src/world/index.ts';
 import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, origins, type Platform, people, test } from './support/index.ts';
+
+function readMainScreenList(): readonly { name: string; shell: string; registers_view: boolean }[] {
+  const path = fileURLToPath(new URL('../src/screens/list.generated.ts', import.meta.url));
+  return readFileSync(path, 'utf8')
+    .split('\n')
+    .filter((line) => line.startsWith('  {"name":'))
+    .map(
+      (line) =>
+        JSON.parse(line.trim().replace(/,$/, '')) as {
+          name: string;
+          shell: string;
+          registers_view: boolean;
+        },
+    );
+}
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -438,7 +455,22 @@ test('Parity Check 6 (main): coding agent sweeps every can_be_shown screen via s
   problems,
 }) => {
   const venueId = await sampleVenueId(platform);
+  const mainScreenList = readMainScreenList();
   const showableScreens = mainScreenManifest.screens.filter((screen) => screen.can_be_shown);
+  const phoneManifestScreens = mainScreenManifest.screens.filter((screen) => screen.shell === 'phone');
+  const phoneListScreens = mainScreenList.filter((screen) => screen.shell === 'phone');
+  expect(showableScreens.filter((screen) => screen.shell === 'desktop')).toHaveLength(61);
+  expect(
+    mainScreenManifest.screens.filter((screen) => screen.shell === 'phone' && screen.can_be_shown),
+  ).toHaveLength(0);
+  expect(phoneManifestScreens).toHaveLength(8);
+  expect(phoneListScreens).toHaveLength(8);
+  for (const screen of phoneManifestScreens) {
+    expect(screen.can_be_shown, `${screen.name}.can_be_shown`).toBe(false);
+  }
+  for (const screen of phoneListScreens) {
+    expect(screen.registers_view, `${screen.name}.registers_view`).toBe(false);
+  }
 
   const page = await open(people.dana, { at: '/today' });
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

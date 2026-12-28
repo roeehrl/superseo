@@ -16,6 +16,7 @@ import {
   Text,
 } from '@superseo/ui';
 import { productColor } from '@superseo/ui/tokens';
+import type { ProductCardSummary } from './card.tsx';
 
 const { useGo } = screenHooks('Products');
 
@@ -48,6 +49,7 @@ const playbooks = [
     nameKey: 'products.type.store_app',
     lineKey: 'products.playbooks.store_app.line',
     countedKey: 'products.playbooks.store_app.counted',
+    tacticsKey: 'products.playbooks.store_app.tactics',
   },
   {
     type: 'browser_extension',
@@ -55,6 +57,7 @@ const playbooks = [
     nameKey: 'products.type.browser_extension',
     lineKey: 'products.playbooks.browser_extension.line',
     countedKey: 'products.playbooks.browser_extension.counted',
+    tacticsKey: 'products.playbooks.browser_extension.tactics',
   },
   {
     type: 'desktop_plugin',
@@ -62,6 +65,7 @@ const playbooks = [
     nameKey: 'products.type.desktop_plugin',
     lineKey: 'products.playbooks.desktop_plugin.line',
     countedKey: 'products.playbooks.desktop_plugin.counted',
+    tacticsKey: 'products.playbooks.desktop_plugin.tactics',
   },
   {
     type: 'open_source',
@@ -69,6 +73,7 @@ const playbooks = [
     nameKey: 'products.type.open_source',
     lineKey: 'products.playbooks.open_source.line',
     countedKey: 'products.playbooks.open_source.counted',
+    tacticsKey: 'products.playbooks.open_source.tactics',
   },
   {
     type: 'appliance',
@@ -76,6 +81,7 @@ const playbooks = [
     nameKey: 'products.type.appliance',
     lineKey: 'products.playbooks.appliance.line',
     countedKey: 'products.playbooks.appliance.counted',
+    tacticsKey: 'products.playbooks.appliance.tactics',
   },
   {
     type: 'business_platform',
@@ -83,6 +89,7 @@ const playbooks = [
     nameKey: 'products.type.business_platform',
     lineKey: 'products.playbooks.business_platform.line',
     countedKey: 'products.playbooks.business_platform.counted',
+    tacticsKey: 'products.playbooks.business_platform.tactics',
   },
 ] as const satisfies readonly {
   type: NonNullable<Product['type']>;
@@ -90,14 +97,17 @@ const playbooks = [
   nameKey: string;
   lineKey: string;
   countedKey: string;
+  tacticsKey: string;
 }[];
 
 export function ProductsSummaryTable({
   products,
   agentsRead,
+  summaries = {},
 }: {
   products: readonly Product[];
   agentsRead: Read<AgentList>;
+  summaries?: Readonly<Record<string, ProductCardSummary>>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -107,6 +117,13 @@ export function ProductsSummaryTable({
       if (agent.product_id !== null) byProduct.set(agent.product_id, agent);
     }
   }
+  const totalNeeds = products.reduce((sum, item) => sum + item.waits.total, 0);
+  const totalClicks = products.reduce((sum, item) => sum + (summaries[item.id]?.clicks ?? 0), 0);
+  const hasClicks = products.some((item) => summaries[item.id]?.clicks != null);
+  const totalSpent =
+    agentsRead.state === 'ready'
+      ? products.reduce((sum, item) => sum + (byProduct.get(item.id)?.today.cost_micros ?? 0), 0)
+      : null;
 
   const hrefOf = (item: Product) =>
     item.onboarding === 'learning'
@@ -123,13 +140,19 @@ export function ProductsSummaryTable({
         label={t('products.table.title')}
         rows={products}
         keyOf={(item) => item.id}
-        minWidth={720}
+        minWidth={920}
         hrefOf={hrefOf}
+        totals={{
+          name: t('products.table.total'),
+          needs: format.number(totalNeeds),
+          ...(hasClicks ? { clicks: format.number(totalClicks) } : {}),
+          ...(totalSpent !== null ? { spent: format.money(totalSpent) } : {}),
+        }}
         columns={[
           {
             key: 'name',
             head: t('products.table.col.product'),
-            share: 2,
+            share: 1.8,
             text: (item) => item.name,
             cell: (item) => (
               <Row gap={8}>
@@ -141,15 +164,44 @@ export function ProductsSummaryTable({
           {
             key: 'type',
             head: t('products.table.col.type'),
-            share: 1.5,
+            share: 1.4,
             cell: (item) => (
               <Tag>{item.type !== null ? t(typeKey[item.type]) : t('products.type.unset')}</Tag>
             ),
           },
           {
+            key: 'surfaces',
+            head: t('products.table.col.surfaces'),
+            share: 1.6,
+            cell: (item) => {
+              const surfaces = summaries[item.id]?.surfaces ?? [];
+              return surfaces.length === 0 ? '—' : surfaces.slice(0, 3).join(', ');
+            },
+          },
+          {
+            key: 'number',
+            head: t('products.table.col.number'),
+            share: 1.3,
+            numeric: true,
+            cell: (item) => {
+              const summary = summaries[item.id];
+              return summary?.primaryValue != null ? format.number(summary.primaryValue) : '—';
+            },
+          },
+          {
+            key: 'clicks',
+            head: t('products.table.col.clicks'),
+            share: 1.1,
+            numeric: true,
+            cell: (item) => {
+              const clicks = summaries[item.id]?.clicks ?? null;
+              return clicks !== null ? format.number(clicks) : '—';
+            },
+          },
+          {
             key: 'state',
             head: t('products.table.col.state'),
-            share: 1.3,
+            share: 1.2,
             cell: (item) => (
               <Chip state={item.paused ? 'watch' : item.state === 'planned' ? 'fair' : 'sea'}>
                 {item.paused && item.state !== 'archived'
@@ -161,14 +213,14 @@ export function ProductsSummaryTable({
           {
             key: 'needs',
             head: t('products.table.col.needs'),
-            share: 1,
+            share: 0.9,
             numeric: true,
             cell: (item) => format.number(item.waits.total),
           },
           {
             key: 'spent',
             head: t('products.table.col.spent'),
-            share: 1.2,
+            share: 1.1,
             numeric: true,
             cell: (item) => {
               if (agentsRead.state !== 'ready') return null;
@@ -245,6 +297,12 @@ export function PlaybooksTable({ products }: { products: readonly Product[] }) {
             head: t('products.playbooks.col.counted'),
             share: 1.5,
             cell: (row) => t(row.countedKey),
+          },
+          {
+            key: 'tactics',
+            head: t('products.playbooks.col.tactics'),
+            share: 1.5,
+            cell: (row) => t(row.tacticsKey),
           },
           {
             key: 'yours',

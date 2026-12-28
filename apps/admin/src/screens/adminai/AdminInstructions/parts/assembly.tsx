@@ -17,6 +17,7 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
+import { ScrollView } from 'react-native';
 import {
   type InstructionList,
   type OpenTarget,
@@ -58,24 +59,21 @@ export function AssemblyCard({
           {locked.length === 0 ? (
             <Empty icon="lock">{t('adminInstructions.assembly.empty')}</Empty>
           ) : (
-            <List label={t('adminInstructions.assembly.col_locked')}>
-              {locked.map((layer, index) => (
-                <ListRow
-                  key={layer.layer}
-                  anchor={`layer-${layer.layer}`}
-                  lead={<Icon name="lock" size={14} tone="dim" />}
-                  title={layer.name}
-                  selected={selected?.kind === 'layer' && selected.layer.layer === layer.layer}
-                  last={index === locked.length - 1}
-                  onPress={() =>
-                    setParams({ layer: layer.layer, playbook: null, version: null, compare: null })
-                  }
-                  meta={
-                    <Col gap={4}>
-                      <Text size="small" tone="dim">
-                        {layer.holds}
-                      </Text>
-                      <Row wrap gap={6}>
+            <ScrollView style={{ maxHeight: 340 }} tabIndex={0}>
+              <List label={t('adminInstructions.assembly.col_locked')}>
+                {locked.map((layer, index) => (
+                  <ListRow
+                    key={layer.layer}
+                    anchor={`layer-${layer.layer}`}
+                    lead={<Icon name="lock" size={14} tone="dim" />}
+                    title={layer.name}
+                    selected={selected?.kind === 'layer' && selected.layer.layer === layer.layer}
+                    last={index === locked.length - 1}
+                    onPress={() =>
+                      setParams({ layer: layer.layer, playbook: null, version: null, compare: null })
+                    }
+                    trail={
+                      <Row gap={4}>
                         <Tag look="plain">{t('adminInstructions.assembly.locked_badge')}</Tag>
                         {layer.live_version === null ? null : (
                           <Tag>
@@ -83,11 +81,11 @@ export function AssemblyCard({
                           </Tag>
                         )}
                       </Row>
-                    </Col>
-                  }
-                />
-              ))}
-            </List>
+                    }
+                  />
+                ))}
+              </List>
+            </ScrollView>
           )}
           <Text size="small" tone="dim">
             {t('adminInstructions.assembly.col_locked_note')}
@@ -101,23 +99,20 @@ export function AssemblyCard({
           {bases.length === 0 ? (
             <Empty icon="layers">{t('adminInstructions.assembly.empty')}</Empty>
           ) : (
-            <List label={t('adminInstructions.assembly.col_base')}>
-              {bases.map((layer, index) => (
-                <ListRow
-                  key={layer.layer}
-                  anchor={`layer-${layer.layer}`}
-                  title={layer.name}
-                  selected={selected?.kind === 'layer' && selected.layer.layer === layer.layer}
-                  last={index === bases.length - 1}
-                  onPress={() =>
-                    setParams({ layer: layer.layer, playbook: null, version: null, compare: null })
-                  }
-                  meta={
-                    <Col gap={4}>
-                      <Text size="small" tone="dim">
-                        {layer.holds}
-                      </Text>
-                      {layer.live_version === null ? (
+            <ScrollView style={{ maxHeight: 340 }} tabIndex={0}>
+              <List label={t('adminInstructions.assembly.col_base')}>
+                {bases.map((layer, index) => (
+                  <ListRow
+                    key={layer.layer}
+                    anchor={`layer-${layer.layer}`}
+                    title={layer.name}
+                    selected={selected?.kind === 'layer' && selected.layer.layer === layer.layer}
+                    last={index === bases.length - 1}
+                    onPress={() =>
+                      setParams({ layer: layer.layer, playbook: null, version: null, compare: null })
+                    }
+                    trail={
+                      layer.live_version === null ? (
                         <Text size="small" tone="faint">
                           {t('adminInstructions.assembly.no_live')}
                         </Text>
@@ -125,12 +120,12 @@ export function AssemblyCard({
                         <Tag>
                           {t('adminInstructions.assembly.version_tag', { version: layer.live_version })}
                         </Tag>
-                      )}
-                    </Col>
-                  }
-                />
-              ))}
-            </List>
+                      )
+                    }
+                  />
+                ))}
+              </List>
+            </ScrollView>
           )}
         </Col>
 

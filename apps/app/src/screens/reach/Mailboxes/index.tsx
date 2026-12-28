@@ -33,8 +33,10 @@ function Mailboxes() {
   const allMailboxesReady = useEveryPage(list);
   const mailboxes = list.items;
 
+  // Prefer showing a self-paused mailbox by default so its pause record and chart limits are visible.
+  const defaultBoxId = mailboxes.find((b) => b.state === 'paused_itself')?.id ?? mailboxes[0]?.id ?? null;
   // Do not silently substitute mailboxes[0] when params.mailbox asks for a specific mailbox.
-  const selectedId = params.mailbox ?? mailboxes[0]?.id ?? null;
+  const selectedId = params.mailbox ?? defaultBoxId;
   const selectedBox = mailboxes.find((b) => b.id === selectedId) ?? null;
 
   const detail = useRead('outreach.mailbox_get', selectedId === null ? null : { mailbox_id: selectedId }, {
@@ -134,7 +136,7 @@ function Mailboxes() {
                 {(data) => (
                   <Stack gap={24}>
                     <LimitsCard detail={data} />
-                    <PausesTable pauses={data.pauses} />
+                    <PausesTable pauses={data.pauses} address={data.address} />
                   </Stack>
                 )}
               </Reading>

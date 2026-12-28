@@ -189,20 +189,25 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
             rows={settings.level.subjects}
             keyOf={(row) => row.subject}
             anchorOf={(row) => `level-subject-${row.subject}`}
+            dense
+            minWidth={560}
             columns={[
               {
                 key: 'subject',
                 head: t('settings.level.subject.col'),
+                share: 1.4,
                 cell: (row) => <Text size="small">{t(obsSubjectWords[row.subject])}</Text>,
               },
               {
                 key: 'ceiling',
                 head: t('settings.level.subject.ceiling'),
+                share: 0.75,
                 cell: (row) => <Text size="small">{t(obsLevelWords[row.ceiling])}</Text>,
               },
               {
                 key: 'own',
                 head: t('settings.level.subject.own'),
+                share: 1.55,
                 cell: (row) => {
                   const value = subjectDraft[row.subject] ?? row.own ?? '';
                   const subCeiling = obsLevels.indexOf(row.ceiling);
@@ -230,6 +235,7 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
               {
                 key: 'in_force',
                 head: t('settings.level.subject.in_force'),
+                share: 0.75,
                 cell: (row) => (
                   <Col gap={2}>
                     <Text size="small" weight={600}>

@@ -43,7 +43,7 @@ const shapes: readonly RegExp[] = [
   // Three parts of base64: a signed token, a pass of a browser session.
   /\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?/g,
   /\bsk-(?:ant-|proj-)?[\w-]{16,}/g,
-  /\bAIza[\w-]{30,}/g,
+  /\b(?:AIza[\w-]{30,}|AQ\.[\w.-]{30,})/g,
   /\bya29\.[\w.-]{16,}/g,
   /\b1\/\/0[\w-]{20,}/g,
   /\bGOCSPX-[\w-]{20,}/g,

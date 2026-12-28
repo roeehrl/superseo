@@ -182,20 +182,22 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
               paused: t('venueDetail.override.tighten.paused'),
             }}
           />
-          <Row wrap gap={12}>
-            <Select
-              label={t('venueDetail.override.tighten.tier')}
-              value={tierField.value ?? 'default'}
-              onChange={(next) =>
-                tierField.onChange(next === 'default' ? null : (next as (typeof tierOptions)[number]))
-              }
-              closeLabel={t('venueDetail.override.close')}
-              anchor="override-tier"
-              options={[
-                { value: 'default', label: t('venueDetail.override.tighten.tier_default') },
-                ...tierOptions.map((one) => ({ value: one, label: t(tierWords[one]) })),
-              ]}
-            />
+          <Row wrap gap={12} align="end">
+            <Field label={t('venueDetail.override.tighten.tier')}>
+              <Select
+                label={t('venueDetail.override.tighten.tier')}
+                value={tierField.value ?? 'default'}
+                onChange={(next) =>
+                  tierField.onChange(next === 'default' ? null : (next as (typeof tierOptions)[number]))
+                }
+                closeLabel={t('venueDetail.override.close')}
+                anchor="override-tier"
+                options={[
+                  { value: 'default', label: t('venueDetail.override.tighten.tier_default') },
+                  ...tierOptions.map((one) => ({ value: one, label: t(tierWords[one]) })),
+                ]}
+              />
+            </Field>
             <Field
               label={t('venueDetail.override.tighten.day')}
               error={dayParsed.valid ? undefined : pacingError}
@@ -251,42 +253,50 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
               listen: t('venueDetail.override.route.listen'),
             }}
           />
-          <Row wrap gap={12}>
-            <Select
-              label={t('venueDetail.override.route.post')}
-              value={postRoute}
-              onChange={(next) => postField.onChange(next === 'default' ? undefined : (next as WriteRoute))}
-              closeLabel={t('venueDetail.override.close')}
-              anchor="route-override-post"
-              options={[
-                { value: 'default', label: t('venueDetail.override.route.keep') },
-                ...writeRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
-              ]}
-            />
-            <Select
-              label={t('venueDetail.override.route.reply')}
-              value={replyRoute}
-              onChange={(next) => replyField.onChange(next === 'default' ? undefined : (next as WriteRoute))}
-              closeLabel={t('venueDetail.override.close')}
-              anchor="route-override-reply"
-              options={[
-                { value: 'default', label: t('venueDetail.override.route.keep') },
-                ...writeRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
-              ]}
-            />
-            <Select
-              label={t('venueDetail.override.route.listen')}
-              value={listenRoute}
-              onChange={(next) =>
-                listenField.onChange(next === 'default' ? undefined : (next as ListenRoute))
-              }
-              closeLabel={t('venueDetail.override.close')}
-              anchor="route-override-listen"
-              options={[
-                { value: 'default', label: t('venueDetail.override.route.keep') },
-                ...listenRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
-              ]}
-            />
+          <Row wrap gap={12} align="end">
+            <Field label={t('venueDetail.override.route.post')}>
+              <Select
+                label={t('venueDetail.override.route.post')}
+                value={postRoute}
+                onChange={(next) => postField.onChange(next === 'default' ? undefined : (next as WriteRoute))}
+                closeLabel={t('venueDetail.override.close')}
+                anchor="route-override-post"
+                options={[
+                  { value: 'default', label: t('venueDetail.override.route.keep') },
+                  ...writeRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
+                ]}
+              />
+            </Field>
+            <Field label={t('venueDetail.override.route.reply')}>
+              <Select
+                label={t('venueDetail.override.route.reply')}
+                value={replyRoute}
+                onChange={(next) =>
+                  replyField.onChange(next === 'default' ? undefined : (next as WriteRoute))
+                }
+                closeLabel={t('venueDetail.override.close')}
+                anchor="route-override-reply"
+                options={[
+                  { value: 'default', label: t('venueDetail.override.route.keep') },
+                  ...writeRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
+                ]}
+              />
+            </Field>
+            <Field label={t('venueDetail.override.route.listen')}>
+              <Select
+                label={t('venueDetail.override.route.listen')}
+                value={listenRoute}
+                onChange={(next) =>
+                  listenField.onChange(next === 'default' ? undefined : (next as ListenRoute))
+                }
+                closeLabel={t('venueDetail.override.close')}
+                anchor="route-override-listen"
+                options={[
+                  { value: 'default', label: t('venueDetail.override.route.keep') },
+                  ...listenRouteOptions.map((one) => ({ value: one, label: t(routeWords[one]) })),
+                ]}
+              />
+            </Field>
           </Row>
           <Row wrap gap={8}>
             <ActButton

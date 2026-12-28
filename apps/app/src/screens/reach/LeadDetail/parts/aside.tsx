@@ -799,17 +799,31 @@ export function StageActionsAndTimeline({ lead }: { lead: LeadFull }) {
             label={t('leadDetail.actions.merge_other')}
             error={isSelfMerge ? t('leadDetail.actions.merge_self') : undefined}
           >
-            <Input value={otherLeadId} onChange={setOtherLeadId} anchor="merge-other-id" />
+            <Input
+              value={otherLeadId}
+              onChange={setOtherLeadId}
+              placeholder={t('leadDetail.actions.merge_placeholder')}
+              anchor="merge-other-id"
+            />
           </Field>
-          <ActButton
-            act={mergeAct}
-            input={{ lead_id: lead.id, other_lead_id: trimmedOtherId }}
-            disabled={!canMerge}
-            reason={isSelfMerge ? t('leadDetail.actions.merge_self') : undefined}
-            label={t('leadDetail.actions.merge_submit')}
-            size="small"
-            anchor="merge-submit"
-          />
+          <Row wrap gap={8}>
+            <ActButton
+              act={mergeAct}
+              input={{ lead_id: lead.id, other_lead_id: trimmedOtherId }}
+              disabled={!canMerge}
+              reason={isSelfMerge ? t('leadDetail.actions.merge_self') : undefined}
+              label={t('leadDetail.actions.merge_submit')}
+              size="small"
+              anchor="merge-submit"
+            />
+            <Button
+              label={t('leadDetail.actions.merge_by_name')}
+              size="small"
+              kind="ghost"
+              href={go.to('Leads', {})}
+              anchor="merge-open-leads"
+            />
+          </Row>
           <ActAnswer
             act={mergeAct}
             label={t('leadDetail.actions.merge_submit')}

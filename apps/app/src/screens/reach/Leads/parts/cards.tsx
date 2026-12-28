@@ -3,7 +3,7 @@ import { ListReading, Reading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { dayIn, midnightOf, plusDays, useStandingName } from '@superseo/screens/records';
-import { Button, Card, Chip, Col, Empty, HBar, List, ListRow, Row, Stack, Text } from '@superseo/ui';
+import { Button, Card, Chip, Col, Cols, Empty, HBar, List, ListRow, Row, Stack, Text } from '@superseo/ui';
 import { runStateWords, type SuppressionSource, sourceWords, suppressionSourceWords } from './shared.ts';
 
 const { useRead, useReadPages, useGo } = screenHooks('Leads');
@@ -61,7 +61,7 @@ export function BottomCards({
   const maxDnc = dncCounts === null ? 1 : Math.max(1, ...Object.values(dncCounts.by_source));
 
   return (
-    <Stack gap={16}>
+    <Cols min={280} gap={16}>
       <Card
         level={2}
         title={t('leads.how.title')}
@@ -237,6 +237,6 @@ export function BottomCards({
           )}
         </ListReading>
       </Card>
-    </Stack>
+    </Cols>
   );
 }

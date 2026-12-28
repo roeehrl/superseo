@@ -22,6 +22,6 @@ export { RecordLink, type RecordLinkProps, useRecordAddress } from './link.tsx';
 export { dayIn, midnightOf, plusDays, startOfDay } from './moment.ts';
 export { type Notice, NoticeRow, type NoticeRowProps } from './notice.tsx';
 export { MissingNumber, type NumberGone, SourceMark, type SourceMarkProps } from './number.tsx';
-export { Outside, type OutsideProps, type OutsideText } from './outside.tsx';
+export { cleanOutsideLabel, Outside, type OutsideProps, type OutsideText } from './outside.tsx';
 export { type StandingNamed, useStandingName } from './standing.ts';
 export { RecordWay, type RecordWayProps, type RunStep, RunWay } from './way.tsx';

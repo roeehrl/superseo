@@ -19,6 +19,7 @@ export default screenWords('Placements', {
   'export.csv': 'Export CSV',
   'export.json': 'Export JSON',
   'export.done': 'Saved {name}.',
+  'action.record_hand': 'Record a post made by hand',
 
   // Route KPI cards
   'route.api': 'API',
@@ -223,6 +224,15 @@ export default screenWords('Placements', {
   'link.all_col.actions': 'Actions',
   'link.state.active': 'Active',
   'link.state.retired': 'Retired',
+  'link.minted_title': 'Minted links',
+  'link.minted_unplaced': { one: '1 not placed yet', other: '{count} not placed yet' },
+  'link.minted_col.link': 'Tag & link',
+  'link.minted_col.created': 'Created',
+  'link.minted_col.placed': 'Placed',
+  'link.placed.yes': 'Placed',
+  'link.placed.yes_where': 'Placed · {place}',
+  'link.placed.no': 'Not placed yet',
+  'link.stats_empty': 'No click statistics recorded yet.',
 
   // Link stats overview
   'stats.window': '{from} to {to}',
@@ -290,4 +300,17 @@ export default screenWords('Placements', {
   'how.api': 'The API returned the post',
   'how.api_note': 'Where there is no way to read back, such as LinkedIn.',
   'how.cadence': 'Checked daily for 28 days, then weekly. A placement that disappears is shown as removed.',
+
+  // Removed summary card
+  'removed_card.title': 'The one that was removed',
+  'removed_card.title_many': 'Removed posts',
+  'removed_card.empty': 'No placements have been removed in this window.',
+  'removed_card.open': 'Open details',
+  'removed_card.count': { one: '1 removed', other: '{count} removed' },
+  'hand.quick_yes': 'Yes, posted',
+  'hand.quick_yes_name': 'Mark {title} as posted',
+  'hand.quick_later': 'Later',
+  'hand.quick_later_name': 'Defer {title}',
+  'hand.quick_skip': 'Skip',
+  'hand.quick_skip_name': 'Skip {title}',
 });

@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   Chip,
+  Cols,
   Empty,
   Field,
   HBar,
@@ -50,28 +51,28 @@ function UnknownMetricCatalog({
     >
       <ListReading read={list} empty={<Empty icon="chart">{t('numberLineage.catalog.empty')}</Empty>}>
         {(items) => (
-          <Stack gap={12}>
+          <Cols min={240} gap={12}>
             {items.map((def) => (
-              <Row key={def.key} wrap gap={12}>
-                <Stack gap={2}>
+              <Card key={def.key} ground="chart" label={def.name}>
+                <Stack gap={4}>
                   <Text weight={600}>{def.name}</Text>
                   <Text size="tiny" face="mono" tone="faint">
                     {def.key}
                   </Text>
+                  <Link
+                    href={go.to('NumberLineage', {
+                      metric: def.key,
+                      ...(productKey ? { product: productKey } : {}),
+                      window,
+                    })}
+                    size="small"
+                  >
+                    {t('numberLineage.catalog.open', { metric: def.key })}
+                  </Link>
                 </Stack>
-                <Link
-                  href={go.to('NumberLineage', {
-                    metric: def.key,
-                    ...(productKey ? { product: productKey } : {}),
-                    window,
-                  })}
-                  size="small"
-                >
-                  {t('numberLineage.catalog.open', { metric: def.key })}
-                </Link>
-              </Row>
+              </Card>
             ))}
-          </Stack>
+          </Cols>
         )}
       </ListReading>
     </Card>

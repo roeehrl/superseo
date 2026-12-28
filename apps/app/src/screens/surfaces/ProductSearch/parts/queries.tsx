@@ -331,49 +331,81 @@ export function QueriesSection({
                 rows={items}
                 keyOf={(row) => row.id}
                 anchorOf={(row) => `group-${row.id}`}
+                minWidth={900}
                 columns={[
                   {
                     key: 'label',
                     head: t('productSearch.groups.title'),
+                    share: 3.4,
                     cell: (row) => (
-                      <Stack gap={4}>
-                        <Button
-                          label={row.label}
-                          kind="ghost"
-                          size="small"
-                          onPress={() => onSelectGroup(row.id === groupId ? null : row.id)}
-                          anchor={`group-select-${row.id}`}
-                        />
-                        {row.top_queries.map((q) => {
-                          const text = queryLines.get(q.outside_line);
-                          if (text === undefined) return null;
-                          return (
-                            <Row key={`${row.id}-${q.outside_line}`} wrap gap={6}>
-                              <Outside text={text} short />
-                              {q.results_page?.ai_overview_shown ? (
-                                <Chip state={q.results_page.ai_overview_cites_us ? 'fair' : 'plain'}>
-                                  {q.results_page.ai_overview_cites_us
-                                    ? t('productSearch.groups.ai_cites')
-                                    : t('productSearch.groups.ai_overview')}
-                                </Chip>
-                              ) : null}
-                            </Row>
-                          );
-                        })}
+                      <Stack gap={6}>
+                        <Row wrap gap={8} align="center">
+                          <Button
+                            label={row.label}
+                            kind="ghost"
+                            size="small"
+                            onPress={() => onSelectGroup(row.id === groupId ? null : row.id)}
+                            anchor={`group-select-${row.id}`}
+                          />
+                        </Row>
+                        <Stack gap={4}>
+                          {row.top_queries.map((q) => {
+                            const text = queryLines.get(q.outside_line);
+                            if (text === undefined) return null;
+                            const metrics = [
+                              ...(q.numbers === null
+                                ? []
+                                : [
+                                    t('productSearch.groups.query_clicks', {
+                                      clicks: format.number(q.numbers.clicks),
+                                    }),
+                                    t('productSearch.groups.query_impressions', {
+                                      impressions: format.number(q.numbers.impressions),
+                                    }),
+                                  ]),
+                              ...(q.results_page?.position != null
+                                ? [
+                                    t('productSearch.groups.query_position', {
+                                      position: format.number(q.results_page.position),
+                                    }),
+                                  ]
+                                : []),
+                            ];
+                            return (
+                              <Row key={`${row.id}-${q.outside_line}`} wrap gap={8} align="center">
+                                <Outside text={text} short />
+                                {metrics.length === 0 ? null : (
+                                  <Text size="tiny" face="mono" tone="faint">
+                                    {metrics.join(' · ')}
+                                  </Text>
+                                )}
+                                {q.results_page?.ai_overview_shown ? (
+                                  <Chip state={q.results_page.ai_overview_cites_us ? 'fair' : 'plain'}>
+                                    {q.results_page.ai_overview_cites_us
+                                      ? t('productSearch.groups.ai_cites')
+                                      : t('productSearch.groups.ai_overview')}
+                                  </Chip>
+                                ) : null}
+                              </Row>
+                            );
+                          })}
+                        </Stack>
                       </Stack>
                     ),
                   },
                   {
                     key: 'intent',
                     head: t('productSearch.groups.intent'),
+                    share: 0.9,
                     cell: (row) => <Chip state="plain">{t(intentWords[row.intent])}</Chip>,
                   },
                   {
                     key: 'page',
                     head: t('productSearch.groups.page'),
+                    share: 1.5,
                     cell: (row) =>
                       row.page !== null ? (
-                        <Text size="small">{row.page.title ?? row.page.url}</Text>
+                        <Text size="small">{row.page.title ?? row.page.url.replaceAll('/', '/\u200b')}</Text>
                       ) : (
                         <Text size="small" tone="faint">
                           {t('productSearch.groups.no_page')}
@@ -383,24 +415,28 @@ export function QueriesSection({
                   {
                     key: 'queries',
                     head: t('productSearch.groups.queries'),
+                    share: 0.7,
                     numeric: true,
                     cell: (row) => format.number(row.queries),
                   },
                   {
                     key: 'clicks',
                     head: t('productSearch.groups.clicks'),
+                    share: 0.7,
                     numeric: true,
                     cell: (row) => (row.numbers === null ? '—' : format.number(row.numbers.clicks)),
                   },
                   {
                     key: 'share',
                     head: t('productSearch.groups.share'),
+                    share: 0.7,
                     numeric: true,
                     cell: (row) => (row.share_of_clicks === null ? '—' : format.percent(row.share_of_clicks)),
                   },
                   {
                     key: 'edit',
                     head: t('productSearch.actions'),
+                    share: 0.9,
                     quiet: true,
                     cell: (row) => (
                       <Button

@@ -1,9 +1,28 @@
-/** Day-by-day search report chart and dated marks. Chapter 18a section 10.1. */
+/** Day-by-day search report chart (dual axis for clicks and impressions) and dated marks. 18a §10.1. */
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { MissingNumber, SourceMark } from '@superseo/screens/records';
-import { Card, Chip, Facts, Note, Row, Stack, Text } from '@superseo/ui';
-import { Chart, type Mark, type Series } from '@superseo/ui/charts';
+import { Card, Chip, type Kpi, Kpis, Note, Row, Stack, Text, useTheme, Way } from '@superseo/ui';
+import {
+  DataTable,
+  Drawing,
+  label as drawLabel,
+  Legend,
+  labelWidth,
+  line,
+  linearScale,
+  niceTicks,
+  type Point,
+  type Shape,
+  type Step,
+  SurveyMark,
+  spacedOut,
+  strokes,
+  tones,
+  useWidth,
+} from '@superseo/ui/charts';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 import { toMillis } from './shared.tsx';
 
 const { useRead, useGo } = screenHooks('ProductSearch');
@@ -26,6 +45,287 @@ export interface DayByDayProps {
   // Matches `useParams` generated window union for ProductSearch (and `NumberLineage`).
   window: '28d' | 'prev' | '6w' | '3m' | '16m' | `${string}..${string}` | `${string}_${string}`;
   report: ReturnType<typeof useRead<'metric.search_report'>>;
+}
+
+interface DualRow {
+  readonly x: number;
+  readonly clicks: number | null;
+  readonly impressions: number | null;
+  readonly hollow: boolean;
+}
+
+interface BandMark {
+  readonly id: string;
+  readonly at: number;
+  readonly indexLabel: string;
+  readonly fullLabel: string;
+}
+
+function DualAxisChart({
+  label,
+  rows,
+  marks,
+  formatDay,
+  formatNum,
+  words,
+  none,
+  surveyHref,
+  source,
+  lastDay,
+}: {
+  label: string;
+  rows: readonly DualRow[];
+  marks: readonly BandMark[];
+  formatDay: (ms: number) => string;
+  formatNum: (value: number) => string;
+  words: {
+    clicks: string;
+    impressions: string;
+    day: string;
+    gap: string;
+    noted: string;
+  };
+  none: { says: string; why: string };
+  surveyHref: string;
+  source: string;
+  lastDay: string | null;
+}) {
+  const { width: screenWidth } = useTheme();
+  const [width, onLayout] = useWidth(920);
+  const hasAny = rows.some((row) => row.clicks !== null || row.impressions !== null);
+
+  const drawn = useMemo(() => {
+    const height = 264;
+    const clicksMax = Math.max(1, ...rows.map((r) => r.clicks ?? 0));
+    const impressionsMax = Math.max(1, ...rows.map((r) => r.impressions ?? 0));
+    const leftTicks = niceTicks(clicksMax, 4, { whole: true });
+    const rightTicks = niceTicks(impressionsMax, 4, { whole: true });
+    const leftTop = leftTicks.at(-1) ?? clicksMax;
+    const rightTop = rightTicks.at(-1) ?? impressionsMax;
+
+    const leftPad = Math.max(40, ...leftTicks.map((t) => labelWidth(formatNum(t)) + 12));
+    const rightPad = Math.max(44, ...rightTicks.map((t) => labelWidth(formatNum(t)) + 12));
+    const topPad = marks.length > 0 ? 34 : 14;
+    const bottomPad = 28;
+    const plotLeft = leftPad;
+    const plotRight = Math.max(plotLeft + 40, width - rightPad);
+    const plotBottom = height - bottomPad;
+
+    const xs = rows.map((r) => r.x);
+    const minX = xs[0] ?? 0;
+    const maxX = xs.at(-1) ?? minX + 1;
+    const x = linearScale([minX, maxX], [plotLeft, plotRight]);
+    const yClicks = linearScale([0, leftTop], [plotBottom, topPad]);
+    const yImpressions = linearScale([0, rightTop], [plotBottom, topPad]);
+
+    const areaSteps = (() => {
+      const valid = rows.filter((r): r is DualRow & { impressions: number } => r.impressions !== null);
+      if (valid.length === 0) return null;
+      const first = valid[0];
+      const last = valid.at(-1);
+      if (first === undefined || last === undefined) return null;
+      const steps: Step[] = [
+        ['M', x.at(first.x), plotBottom],
+        ...valid.map((r): Step => ['L', x.at(r.x), yImpressions.at(r.impressions)]),
+        ['L', x.at(last.x), plotBottom],
+        ['Z'],
+      ];
+      return steps;
+    })();
+
+    const impressionPts: (Point | null)[] = rows.map((r) =>
+      r.impressions === null ? null : [x.at(r.x), yImpressions.at(r.impressions)],
+    );
+    const clickPts: (Point | null)[] = rows.map((r) =>
+      r.clicks === null ? null : [x.at(r.x), yClicks.at(r.clicks)],
+    );
+
+    const buildLineSteps = (pts: readonly (Point | null)[]): Step[] => {
+      const steps: Step[] = [];
+      let open = false;
+      for (const pt of pts) {
+        if (pt === null) {
+          open = false;
+          continue;
+        }
+        steps.push([open ? 'L' : 'M', pt[0], pt[1]]);
+        open = true;
+      }
+      return steps;
+    };
+
+    const chosenX = spacedOut(
+      rows.map((r) => x.at(r.x)),
+      rows.map((r) => labelWidth(formatDay(r.x))),
+      16,
+      [plotLeft, plotRight],
+    );
+
+    const placedMarks = marks.map((mark, index) => {
+      const mx = x.at(mark.at);
+      const lane = index % 2;
+      const badgeY = lane === 0 ? 11 : 24;
+      return { ...mark, mx, badgeY };
+    });
+
+    const shapes: Shape[] = [
+      ...placedMarks.flatMap((mark): Shape[] => [
+        {
+          kind: 'rect',
+          x: Math.max(plotLeft, mark.mx - 10),
+          y: topPad,
+          w: Math.min(20, plotRight - Math.max(plotLeft, mark.mx - 10)),
+          h: plotBottom - topPad,
+          fill: 'wash',
+        },
+        line(
+          [
+            [mark.mx, mark.badgeY + 7],
+            [mark.mx, plotBottom],
+          ],
+          { stroke: 'line2', width: 1, dash: [3, 3] },
+        ),
+      ]),
+      strokes(
+        leftTicks.map((tick) => [
+          [plotLeft, yClicks.at(tick)],
+          [plotRight, yClicks.at(tick)],
+        ]),
+        { stroke: 'line', width: 1 },
+      ),
+      ...leftTicks.map((tick) =>
+        drawLabel(formatNum(tick), plotLeft - 8, yClicks.at(tick) + 3, {
+          anchor: 'end',
+          fill: tones.ours.text,
+        }),
+      ),
+      ...rightTicks.map((tick) =>
+        drawLabel(formatNum(tick), plotRight + 8, yImpressions.at(tick) + 3, {
+          anchor: 'start',
+          fill: 'ink3',
+        }),
+      ),
+      ...(areaSteps === null ? [] : [{ kind: 'path', steps: areaSteps, fill: tones.quiet.wash } as const]),
+      {
+        kind: 'path',
+        steps: buildLineSteps(impressionPts),
+        stroke: tones.quiet.mark,
+        width: 1.5,
+      },
+      {
+        kind: 'path',
+        steps: buildLineSteps(clickPts),
+        stroke: tones.ours.mark,
+        width: 2,
+      },
+      ...rows.flatMap((row): Shape[] => {
+        if (row.clicks === null) return [];
+        const cx = x.at(row.x);
+        const cy = yClicks.at(row.clicks);
+        return [
+          {
+            kind: 'circle',
+            x: cx,
+            y: cy,
+            r: row.hollow ? 3 : 2.5,
+            fill: row.hollow ? 'card' : tones.ours.mark,
+            stroke: tones.ours.mark,
+            width: 1.5,
+          },
+        ];
+      }),
+      ...placedMarks.flatMap((mark): Shape[] => [
+        {
+          kind: 'rect',
+          x: mark.mx - 9,
+          y: mark.badgeY - 8,
+          w: 18,
+          h: 15,
+          r: 4,
+          fill: 'card',
+          stroke: 'ink3',
+          width: 1,
+        },
+        drawLabel(mark.indexLabel, mark.mx, mark.badgeY + 3, {
+          anchor: 'middle',
+          fill: 'ink',
+        }),
+      ]),
+      line(
+        [
+          [plotLeft, plotBottom],
+          [plotRight, plotBottom],
+        ],
+        { stroke: 'line2', width: 1 },
+      ),
+      ...chosenX.flatMap((idx) => {
+        const row = rows[idx];
+        if (row === undefined) return [];
+        return [drawLabel(formatDay(row.x), x.at(row.x), plotBottom + 16, { anchor: 'middle' })];
+      }),
+    ];
+
+    return { height, shapes };
+  }, [rows, marks, width, formatDay, formatNum]);
+
+  if (!hasAny) {
+    return (
+      <Stack gap={6} anchor="chart" label={label}>
+        <Text weight={600}>{none.says}</Text>
+        <Text size="small" tone="dim">
+          {none.why}
+        </Text>
+        <SurveyMark from={[{ source, ...(lastDay === null ? {} : { date: lastDay }) }]} href={surveyHref} />
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack gap={8} anchor="chart" label={label}>
+      {screenWidth === 'phone' ? (
+        <Text tone="dim">{label}</Text>
+      ) : (
+        <>
+          <Legend
+            entries={[
+              { label: words.clicks, tone: 'ours', mark: 'line' },
+              { label: words.impressions, tone: 'quiet', mark: 'band' },
+            ]}
+          />
+          <View onLayout={onLayout} style={{ minHeight: drawn.height, overflow: 'hidden' }}>
+            <Drawing shapes={drawn.shapes} width={width} height={drawn.height} label={label} />
+          </View>
+        </>
+      )}
+      <DataTable
+        caption={label}
+        shown={false}
+        columns={[
+          { head: words.day },
+          { head: words.clicks, numeric: true },
+          { head: words.impressions, numeric: true },
+          ...(marks.length > 0 ? [{ head: words.noted }] : []),
+        ]}
+        rows={rows.map((row) => ({
+          id: String(row.x),
+          cells: [
+            formatDay(row.x),
+            row.clicks === null ? words.gap : formatNum(row.clicks),
+            row.impressions === null ? words.gap : formatNum(row.impressions),
+            ...(marks.length > 0
+              ? [
+                  marks
+                    .filter((m) => m.at === row.x)
+                    .map((m) => m.fullLabel)
+                    .join('. '),
+                ]
+              : []),
+          ],
+        }))}
+      />
+      <SurveyMark from={[{ source, ...(lastDay === null ? {} : { date: lastDay }) }]} href={surveyHref} />
+    </Stack>
+  );
 }
 
 export function DayByDay({ productId, productKey, window, report }: DayByDayProps) {
@@ -60,32 +360,12 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
             return <MissingNumber gone={{ gap: 'not_reported', why: t('productSearch.chart.turned_off') }} />;
           }
           const rows = rep.items.filter((row) => row.key !== null);
-          const clicksValues = rows.map((row) => ({
+          const dualRows: DualRow[] = rows.map((row) => ({
             x: toMillis(row.key ?? ''),
-            y: row.numbers.clicks,
+            clicks: row.numbers.clicks,
+            impressions: row.numbers.impressions,
             hollow: row.is_provisional,
           }));
-          const impressionsValues = rows.map((row) => ({
-            x: toMillis(row.key ?? ''),
-            y: row.numbers.impressions,
-            hollow: row.is_provisional,
-          }));
-          const series: Series[] = [
-            {
-              id: 'clicks',
-              label: t('productSearch.chart.clicks'),
-              kind: 'line',
-              tone: 'ours',
-              values: clicksValues,
-            },
-            {
-              id: 'impressions',
-              label: t('productSearch.chart.impressions'),
-              kind: 'area',
-              tone: 'quiet',
-              values: impressionsValues,
-            },
-          ];
 
           const allMarks = [
             ...rep.marks,
@@ -99,10 +379,11 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
               ? t(markKindWords[mark.kind as keyof typeof markKindWords])
               : mark.kind.replaceAll('_', ' ');
           };
-          const marks: Mark[] = allMarks.map((mark) => ({
+          const marks: BandMark[] = allMarks.map((mark, index) => ({
             id: mark.id,
             at: toMillis(mark.starts_on),
-            label: markText(mark),
+            indexLabel: format.number(index + 1),
+            fullLabel: markText(mark),
           }));
 
           const totals = rep.totals;
@@ -119,6 +400,60 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                 })
               : t('productSearch.chart.none_says');
 
+          const kpis: Kpi[] =
+            totals === null
+              ? []
+              : [
+                  {
+                    key: 'impressions',
+                    label: t('productSearch.chart.impressions'),
+                    value: format.number(totals.impressions),
+                    source: t('productSearch.chart.kpi_impressions_note'),
+                  },
+                  {
+                    key: 'clicks',
+                    label: t('productSearch.chart.clicks'),
+                    value: format.number(totals.clicks),
+                    source: t('productSearch.chart.kpi_clicks_note'),
+                  },
+                  {
+                    key: 'ctr',
+                    label: t('productSearch.chart.ctr'),
+                    value:
+                      !underFloor && totals.click_rate !== null ? format.percent(totals.click_rate, 1) : '—',
+                    source: t('productSearch.chart.kpi_ctr_note'),
+                  },
+                  {
+                    key: 'position',
+                    label: t('productSearch.chart.position'),
+                    value:
+                      !underFloor && totals.position !== null
+                        ? format.number(totals.position, { maximumFractionDigits: 1 })
+                        : '—',
+                    source: t('productSearch.chart.kpi_position_note'),
+                  },
+                  {
+                    key: 'queries',
+                    label:
+                      rep.queries?.in_top20 != null
+                        ? t('productSearch.chart.in_top20')
+                        : t('productSearch.chart.queries_shown'),
+                    value:
+                      rep.queries?.in_top20 != null
+                        ? format.number(rep.queries.in_top20)
+                        : rep.queries !== null
+                          ? format.number(rep.queries.shown)
+                          : '—',
+                    source: t('productSearch.chart.kpi_queries_note'),
+                  },
+                ];
+
+          const funnelLabel = t('productSearch.chart.funnel_step');
+          const surveyHref = go.to('NumberLineage', {
+            product: productKey,
+            window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
+          });
+
           return (
             <Stack gap={16}>
               {rep.state === 'late' && rep.window !== null ? (
@@ -134,66 +469,64 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                 />
               ) : null}
               {underFloor ? <Note state="plain" title={t('productSearch.chart.under_floor')} /> : null}
-              {totals !== null ? (
-                <Facts
-                  items={[
-                    {
-                      key: 'clicks',
-                      term: t('productSearch.chart.clicks'),
-                      value: format.number(totals.clicks),
-                    },
-                    {
-                      key: 'impressions',
-                      term: t('productSearch.chart.impressions'),
-                      value: format.number(totals.impressions),
-                    },
-                    {
-                      key: 'ctr',
-                      term: t('productSearch.chart.ctr'),
-                      value:
-                        !underFloor && totals.click_rate !== null
-                          ? format.percent(totals.click_rate, 1)
-                          : '—',
-                    },
-                    {
-                      key: 'position',
-                      term: t('productSearch.chart.position'),
-                      value:
-                        !underFloor && totals.position !== null
-                          ? format.number(totals.position, { maximumFractionDigits: 1 })
-                          : '—',
-                    },
-                    ...(rep.queries === null
-                      ? []
-                      : [
-                          {
-                            key: 'shown',
-                            term: t('productSearch.chart.queries_shown'),
-                            value: format.number(rep.queries.shown),
-                          },
-                          ...(rep.queries.in_top20 === null
-                            ? []
-                            : [
-                                {
-                                  key: 'top20',
-                                  term: t('productSearch.chart.in_top20'),
-                                  value: format.number(rep.queries.in_top20),
-                                },
-                              ]),
-                        ]),
-                  ]}
-                />
+              {kpis.length > 0 ? (
+                <Stack gap={12}>
+                  <Kpis items={kpis} />
+                  {totals !== null ? (
+                    <Way
+                      label={t('productSearch.chart.funnel_title')}
+                      words={{ done: funnelLabel, now: funnelLabel, ahead: funnelLabel, failed: funnelLabel }}
+                      steps={[
+                        {
+                          key: 'impressions',
+                          label: format.number(totals.impressions),
+                          note: t('productSearch.chart.impressions'),
+                          state: 'done',
+                        },
+                        {
+                          key: 'clicks',
+                          label: format.number(totals.clicks),
+                          note: t('productSearch.chart.clicks'),
+                          state: 'now',
+                        },
+                        {
+                          key: 'ctr',
+                          label:
+                            !underFloor && totals.click_rate !== null
+                              ? format.percent(totals.click_rate, 1)
+                              : '—',
+                          note: t('productSearch.chart.ctr'),
+                          state: 'done',
+                        },
+                        ...(rep.queries === null
+                          ? []
+                          : [
+                              {
+                                key: 'queries',
+                                label: format.number(rep.queries.in_top20 ?? rep.queries.shown),
+                                note:
+                                  rep.queries.in_top20 !== null
+                                    ? t('productSearch.chart.in_top20')
+                                    : t('productSearch.chart.queries_shown'),
+                                state: 'ahead' as const,
+                              },
+                            ]),
+                      ]}
+                    />
+                  ) : null}
+                </Stack>
               ) : null}
-              <Chart
+              <DualAxisChart
                 label={summaryLabel}
-                series={series}
-                x={{ format: (ms) => format.day(new Date(ms)) }}
-                y={{ format: (v) => format.number(v), whole: true }}
+                rows={dualRows}
                 marks={marks}
+                formatDay={(ms) => format.day(new Date(ms))}
+                formatNum={(v) => format.number(v)}
                 words={{
-                  at: t('productSearch.chart.day'),
+                  clicks: t('productSearch.chart.clicks'),
+                  impressions: t('productSearch.chart.impressions'),
+                  day: t('productSearch.chart.day'),
                   gap: t('productSearch.chart.gap'),
-                  hollow: t('productSearch.chart.hollow'),
                   noted: t('productSearch.chart.noted'),
                 }}
                 none={{
@@ -203,18 +536,9 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                       ? t('productSearch.chart.no_data')
                       : t('productSearch.chart.none_why'),
                 }}
-                survey={{
-                  from: [
-                    {
-                      source: rep.source,
-                      ...(rep.window === null ? {} : { date: format.day(rep.window.to) }),
-                    },
-                  ],
-                  href: go.to('NumberLineage', {
-                    product: productKey,
-                    window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
-                  }),
-                }}
+                surveyHref={surveyHref}
+                source={rep.source}
+                lastDay={rep.window === null ? null : format.day(rep.window.to)}
               />
               {rep.not_reported !== null ? (
                 <Text size="small" tone="dim">
@@ -234,9 +558,9 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                     {t('productSearch.chart.marks_title')}
                   </Text>
                   <Row wrap gap={8}>
-                    {allMarks.map((mark) => (
+                    {allMarks.map((mark, index) => (
                       <Chip key={mark.id} state="plain">
-                        {`${format.day(mark.starts_on)} · ${markText(mark)}`}
+                        {`${format.number(index + 1)} · ${format.day(mark.starts_on)} · ${markText(mark)}`}
                       </Chip>
                     ))}
                   </Row>

@@ -1,6 +1,6 @@
 /** The exports of the organization's records, once and on a schedule. Chapter 19 section 24. */
 import { refuse } from '@superseo/api-contract/ops';
-import contracts from '@superseo/api-contract/ops/main/org';
+import contracts, { type ExportFormat, type ExportWindowDays } from '@superseo/api-contract/ops/main/org';
 import { json } from '@superseo/db';
 import type { WriteContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
@@ -29,10 +29,17 @@ async function scheduleOf(ctx: WriteContext, id: string) {
 }
 
 /** What is stored, without what was not asked for: the job reads it as it stands. */
-const holds = (records: Holds['records'], from?: string | null, product_id?: string | null, to?: string) => ({
+const holds = (
+  records: Holds['records'],
+  from?: string | null,
+  product_id?: string | null,
+  to?: string,
+  window_days?: ExportWindowDays | null,
+) => ({
   records: [...records],
   ...(from == null ? {} : { from }),
   ...(to === undefined ? {} : { to }),
+  ...(window_days == null ? {} : { window_days }),
   ...(product_id == null ? {} : { product_id }),
 });
 
@@ -121,9 +128,14 @@ export const exportRoutes = mainPart(contracts, {
       const { records, format } = fitFormat(
         input.records ?? was?.records ?? [],
         // A change to more kinds of records without a format takes the one that holds them.
-        input.format ??
-          (input.records === undefined ? (old?.format as 'csv' | 'json' | undefined) : undefined),
+        input.format ?? (input.records === undefined ? (old?.format as ExportFormat | undefined) : undefined),
       );
+      if (input.from != null && input.window_days != null) {
+        throw refuse.invalid('window_days', 'Choose either a first day or a moving window, not both.');
+      }
+      const nextFrom = input.from !== undefined ? input.from : input.window_days != null ? null : was?.from;
+      const nextWindowDays =
+        input.window_days !== undefined ? input.window_days : input.from != null ? null : was?.window_days;
       const product_id = input.product_id === undefined ? was?.product_id : input.product_id;
       if (product_id != null) await checkProduct(ctx, product_id);
       else ctx.inScope(null);
@@ -138,7 +150,7 @@ export const exportRoutes = mainPart(contracts, {
             : old.next_run_at;
       const values = {
         name: input.name ?? old?.name ?? nameOf(records),
-        holds: json(holds(records, input.from === undefined ? was?.from : input.from, product_id)),
+        holds: json(holds(records, nextFrom, product_id, undefined, nextWindowDays)),
         format,
         every,
         next_run_at: next,

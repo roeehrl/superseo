@@ -85,10 +85,10 @@ function VenueDetail() {
             }
           >
             <Stack gap={16}>
-              <AutopostCard venue={data} standings={standingsRead.items} />
               <RulesCard venue={data} />
               <RoutesAndTierCard venue={data} focusAction={params.action} />
               <PacingCard venue={data} />
+              <AutopostCard venue={data} standings={standingsRead.items} />
               <OverrideCard
                 key={data.id}
                 venue={data}

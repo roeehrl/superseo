@@ -278,6 +278,15 @@ describe('AdminEvaluations', () => {
     expect(page.queryByTestId('suite-detail')).toBeNull();
   });
 
+  it('shows neutral empty state when no shadow run is active without ?shadow= param', async () => {
+    await draw(
+      { 'model.shadow_get': refused('not_found', 'There is no such shadow run in this organization.') },
+      { params: {} },
+    );
+    expect(page.queryByText('There is no such shadow run in this organization.')).toBeNull();
+    expect(page.getByTestId('shadow').textContent).toContain('Start a shadow run');
+  });
+
   it('preserves reference, images, outside, extra fields, secondary graders, and non-named code checks on case save', async () => {
     const richCase: EvalSuite['cases'][number] = {
       key: 'rich-case',

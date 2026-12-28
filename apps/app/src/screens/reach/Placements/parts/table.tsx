@@ -4,8 +4,9 @@ import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { RouteMark } from '@superseo/screens/records';
-import { Button, Card, Chip, Col, Empty, Row, Stack, Table, Tag, Text } from '@superseo/ui';
+import { Button, Card, Chip, Col, Empty, Heading, Row, Rule, Stack, Table, Tag, Text } from '@superseo/ui';
 import {
+  type LinkItem,
   type LinkStatsItem,
   linkFormWords,
   type Placement,
@@ -75,7 +76,7 @@ export function PlacementsTable({
             anchorOf={(row) => `placement-${row.id}`}
             selected={selectedId ?? undefined}
             onOpen={(row) => onSelect(row.id)}
-            minWidth={900}
+            minWidth={1000}
             columns={[
               {
                 key: 'what',
@@ -156,7 +157,7 @@ export function PlacementsTable({
               {
                 key: 'conversations',
                 head: t('placements.table.col.conversations'),
-                share: 1,
+                share: 1.45,
                 numeric: true,
                 cell: (row) => format.number(row.conversations),
               },
@@ -294,11 +295,20 @@ const metricCountText = (
   t: ReturnType<typeof useWords>['t'],
 ) => (count?.value != null ? format.number(count.value) : t('placements.clicks.unavailable'));
 
-export function LinksOverviewCard({ stats }: { stats: ReadPages<DataOf<'main', 'link.stats'>> }) {
+export function LinksOverviewCard({
+  stats,
+  links,
+  onSelectPlacement,
+}: {
+  stats: ReadPages<DataOf<'main', 'link.stats'>>;
+  links: ReadPages<DataOf<'main', 'link.list'>>;
+  onSelectPlacement?: (id: string) => void;
+}) {
   const { t, format } = useWords();
   const retire = useAct('link.retire', {
     refresh: ['link.list', 'link.stats', 'link.get', 'placement.get', 'placement.list'],
   });
+  const unplacedCount = links.items.filter((row) => row.placement === null).length;
 
   return (
     <Card
@@ -316,18 +326,25 @@ export function LinksOverviewCard({ stats }: { stats: ReadPages<DataOf<'main', '
     >
       <Stack gap={8}>
         <ActAnswer act={retire} label={t('placements.link.retire')} done={t('placements.link.retire_done')} />
-        <ListReading read={stats} empty={<Empty icon="link">{t('placements.link.all_empty')}</Empty>}>
+        <ListReading
+          read={stats}
+          empty={
+            <Empty icon="link">
+              {t(links.items.length > 0 ? 'placements.link.stats_empty' : 'placements.link.all_empty')}
+            </Empty>
+          }
+        >
           {(items) => (
             <Table<LinkStatsItem>
               label={t('placements.link.all_title')}
               rows={items}
               keyOf={(row) => row.link.id}
-              minWidth={900}
+              minWidth={1080}
               columns={[
                 {
                   key: 'tag',
                   head: t('placements.link.all_col.tag'),
-                  share: 1,
+                  share: 1.4,
                   text: (row) => row.link.tag,
                   cell: (row) => <Tag>{row.link.tag}</Tag>,
                 },
@@ -340,7 +357,7 @@ export function LinksOverviewCard({ stats }: { stats: ReadPages<DataOf<'main', '
                 {
                   key: 'url',
                   head: t('placements.link.all_col.url'),
-                  share: 2,
+                  share: 2.8,
                   cell: (row) => (
                     <Text size="small" face="mono">
                       {row.link.url}
@@ -409,6 +426,112 @@ export function LinksOverviewCard({ stats }: { stats: ReadPages<DataOf<'main', '
             />
           )}
         </ListReading>
+        <Rule />
+        <Stack gap={8} anchor="minted-links" label={t('placements.link.minted_title')}>
+          <Row wrap gap={8} padX={16} padY={8} align="center">
+            <Heading level={3} size="body">
+              {t('placements.link.minted_title')}
+            </Heading>
+            {links.state === 'ready' ? (
+              <Text size="small" tone="faint">
+                {format.number(links.items.length)}
+              </Text>
+            ) : null}
+            {links.state === 'ready' && unplacedCount > 0 ? (
+              <Chip state="watch">{t('placements.link.minted_unplaced', { count: unplacedCount })}</Chip>
+            ) : null}
+          </Row>
+          <ListReading read={links} empty={<Empty icon="link">{t('placements.link.all_empty')}</Empty>}>
+            {(items) => (
+              <Table<LinkItem>
+                label={t('placements.link.minted_title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `minted-link-${row.id}`}
+                minWidth={820}
+                columns={[
+                  {
+                    key: 'link',
+                    head: t('placements.link.minted_col.link'),
+                    share: 1.8,
+                    text: (row) => `${row.tag} ${row.url}`,
+                    cell: (row) => (
+                      <Col gap={4}>
+                        <Row wrap gap={6}>
+                          <Tag>{row.tag}</Tag>
+                          <Text size="small" tone="faint">
+                            {t(linkFormWords[row.form])}
+                          </Text>
+                        </Row>
+                        <Text size="small" face="mono">
+                          {row.url}
+                        </Text>
+                      </Col>
+                    ),
+                  },
+                  {
+                    key: 'destination',
+                    head: t('placements.link.destination'),
+                    share: 2,
+                    text: (row) => row.destination,
+                    cell: (row) => (
+                      <Text size="small" face="mono">
+                        {row.destination}
+                      </Text>
+                    ),
+                  },
+                  {
+                    key: 'created',
+                    head: t('placements.link.minted_col.created'),
+                    share: 1,
+                    cell: (row) => format.day(row.minted.at),
+                  },
+                  {
+                    key: 'placed',
+                    head: t('placements.link.minted_col.placed'),
+                    share: 1.4,
+                    text: (row) =>
+                      row.placement === null
+                        ? t('placements.link.placed.no')
+                        : t('placements.link.placed.yes_where', { place: row.placement.place.name }),
+                    cell: (row) => {
+                      const placement = row.placement;
+                      return (
+                        <Col gap={4}>
+                          <Row wrap gap={6}>
+                            <Chip state={placement === null ? 'watch' : 'fair'}>
+                              {placement === null
+                                ? t('placements.link.placed.no')
+                                : t('placements.link.placed.yes')}
+                            </Chip>
+                            {row.retired === null ? null : (
+                              <Chip state="plain">{t('placements.link.state.retired')}</Chip>
+                            )}
+                          </Row>
+                          {placement === null ? null : onSelectPlacement === undefined ? (
+                            <Text size="small" tone="dim">
+                              {placement.place.name}
+                            </Text>
+                          ) : (
+                            <Row>
+                              <Button
+                                label={placement.place.name}
+                                size="small"
+                                kind="ghost"
+                                anchor={`open-minted-placement-${row.id}`}
+                                onPress={() => onSelectPlacement(placement.id)}
+                              />
+                            </Row>
+                          )}
+                        </Col>
+                      );
+                    },
+                  },
+                ]}
+              />
+            )}
+          </ListReading>
+        </Stack>
       </Stack>
     </Card>
   );

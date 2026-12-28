@@ -84,6 +84,7 @@ export function DiffCard({ diff }: { diff: RevisionFull['diff'] }) {
         rows={rows}
         keyOf={(row) => row.key}
         anchorOf={(row) => `change-${row.index}`}
+        minWidth={760}
         empty={
           <Text size="small" tone="dim">
             {t('revision.diff.empty')}
@@ -93,7 +94,7 @@ export function DiffCard({ diff }: { diff: RevisionFull['diff'] }) {
           {
             key: 'op',
             head: t('revision.diff.col_change'),
-            share: 0.4,
+            share: 0.95,
             cell: (row) => (
               <Text size="small" face="mono" weight={600} tone={opTone[row.op]}>
                 {opSymbol[row.op]}
@@ -104,27 +105,23 @@ export function DiffCard({ diff }: { diff: RevisionFull['diff'] }) {
           {
             key: 'what',
             head: t('revision.diff.col_what'),
-            share: 2,
+            share: 2.3,
             cell: (row) => (
               <Stack gap={4}>
+                <Text size="small" weight={600}>
+                  {row.op === 'removed' ? (
+                    <Del>{row.line.what}</Del>
+                  ) : row.op === 'added' ? (
+                    <Ins>{row.line.what}</Ins>
+                  ) : (
+                    row.line.what
+                  )}
+                </Text>
                 <Row wrap gap={6}>
-                  <Text size="small" weight={600}>
-                    {row.op === 'removed' ? (
-                      <Del>{row.line.what}</Del>
-                    ) : row.op === 'added' ? (
-                      <Ins>{row.line.what}</Ins>
-                    ) : (
-                      row.line.what
-                    )}
-                  </Text>
                   <Tag>{t(partWords[row.line.part])}</Tag>
+                  {row.line.route === null ? null : <RouteMark route={row.line.route} />}
+                  {row.line.text_tier === null ? null : <TierMark tier={row.line.text_tier} />}
                 </Row>
-                {row.line.route === null && row.line.text_tier === null ? null : (
-                  <Row wrap gap={6}>
-                    {row.line.route === null ? null : <RouteMark route={row.line.route} />}
-                    {row.line.text_tier === null ? null : <TierMark tier={row.line.text_tier} />}
-                  </Row>
-                )}
               </Stack>
             ),
             text: (row) => row.line.what,

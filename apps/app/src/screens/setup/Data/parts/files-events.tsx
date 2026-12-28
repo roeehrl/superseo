@@ -64,16 +64,18 @@ export function FilesSection() {
                 rows={items}
                 keyOf={(row) => row.file_id}
                 anchorOf={(row) => `file-${row.file_id}`}
+                minWidth={560}
                 columns={[
                   {
                     key: 'file',
                     head: t('data.files.col.file'),
+                    share: 1.7,
                     cell: (row) => (
                       <Col gap={2}>
-                        <Text size="small" weight={600}>
+                        <Text size="small" weight={600} lines={1}>
                           {row.name}
                         </Text>
-                        <Text size="tiny" tone="faint">
+                        <Text size="tiny" tone="faint" lines={1}>
                           {row.content_type}
                         </Text>
                       </Col>
@@ -82,11 +84,13 @@ export function FilesSection() {
                   {
                     key: 'kind',
                     head: t('data.files.col.kind'),
+                    share: 0.75,
                     cell: (row) => <Tag>{t(fileKindWords[row.kind])}</Tag>,
                   },
                   {
                     key: 'size',
                     head: t('data.files.col.size'),
+                    share: 0.65,
                     numeric: true,
                     cell: (row) => (
                       <Text size="small" face="mono">
@@ -97,11 +101,13 @@ export function FilesSection() {
                   {
                     key: 'made',
                     head: t('data.files.col.made'),
+                    share: 0.9,
                     cell: (row) => <Text size="small">{format.dateTime(row.created_at)}</Text>,
                   },
                   {
                     key: 'action',
                     head: t('data.files.col.action'),
+                    share: 1.1,
                     quiet: true,
                     cell: (row) => (
                       <Row gap={4}>
@@ -109,7 +115,8 @@ export function FilesSection() {
                           <ActButton
                             act={getAct}
                             input={{ file_id: row.file_id }}
-                            label={t('data.files.get_one', { name: row.name })}
+                            label={t('data.files.get')}
+                            name={t('data.files.get_one', { name: row.name })}
                             size="small"
                             anchor={`file-get-${row.file_id}`}
                             elsewhere
@@ -118,7 +125,8 @@ export function FilesSection() {
                         <ActButton
                           act={deleteAct}
                           input={{ file_id: row.file_id }}
-                          label={t('data.files.delete_one', { name: row.name })}
+                          label={t('data.files.delete')}
+                          name={t('data.files.delete_one', { name: row.name })}
                           size="small"
                           kind="ghost"
                           anchor={`file-delete-${row.file_id}`}

@@ -16,6 +16,8 @@ export default screenWords('PhoneNotifications', {
   none: 'You have no notice. When something stops or needs you, it is here and in your email.',
   'none.rest': 'You have no other notice.',
   on_computer: 'The repair is done on a computer.',
+  open: 'Open',
+  settings: 'Notification settings',
   read_about: 'Reading is not acting: a stop goes on reminding you until somebody acts or leaves it.',
   'push.title': 'Push on this device',
   'push.on': 'On',

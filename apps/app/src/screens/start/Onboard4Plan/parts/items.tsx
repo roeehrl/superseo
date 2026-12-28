@@ -139,23 +139,28 @@ export function PlanItemsBySurface({
       <ActAnswer act={undo} label={t('onboard4Plan.items.cancel')} />
 
       {openItems.length > 1 ? (
-        <Row justify="end">
-          <Button
-            label={t('onboard4Plan.items.accept_all_count', { count: openItems.length })}
-            size="small"
-            kind="ink"
-            anchor="accept-all-open"
-            disabled={accept.whyNot !== null || accept.isBusy}
-            reason={accept.whyNot ?? undefined}
-            call={{ operation: 'plan.item_accept', input: { item_id: openItems[0]?.id ?? '' } }}
-            onPress={() => {
-              if (accept.whyNot !== null) return;
-              for (const item of openItems) {
-                void accept.act({ item_id: item.id });
-              }
-            }}
-          />
-        </Row>
+        <Card body="tight">
+          <Row gap={12} justify="spread" align="center" wrap>
+            <Text size="small" tone="dim">
+              {t('onboard4Plan.items.open_summary', { count: openItems.length })}
+            </Text>
+            <Button
+              label={t('onboard4Plan.items.accept_all_count', { count: openItems.length })}
+              size="small"
+              kind="ink"
+              anchor="accept-all-open"
+              disabled={accept.whyNot !== null || accept.isBusy}
+              reason={accept.whyNot ?? undefined}
+              call={{ operation: 'plan.item_accept', input: { item_id: openItems[0]?.id ?? '' } }}
+              onPress={() => {
+                if (accept.whyNot !== null) return;
+                for (const item of openItems) {
+                  void accept.act({ item_id: item.id });
+                }
+              }}
+            />
+          </Row>
+        </Card>
       ) : null}
 
       {[...grouped.entries()].map(([surface, groupItems]) => {
@@ -191,6 +196,9 @@ export function PlanItemsBySurface({
                     return (
                       <Stack gap={6}>
                         <Text weight={600}>{item.title}</Text>
+                        {item.detail !== '' && item.detail !== item.title ? (
+                          <Text size="small">{item.detail}</Text>
+                        ) : null}
                         <Text size="small" tone="dim">
                           {item.reason}
                         </Text>

@@ -6,6 +6,8 @@ const long = 'aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7d';
 const shaped = [
   `sk-ant-${long}`,
   `AIza${long}`,
+  `AQ.${long}`,
+  `AQ.${long}.xyz`,
   `ya29.${long}`,
   `1//0${long}`,
   `ghs_${long}`,

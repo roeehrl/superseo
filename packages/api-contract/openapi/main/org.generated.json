@@ -2933,7 +2933,7 @@
                           ]
                         }
                       },
-                      "format": { "type": "string", "enum": ["csv", "json"] },
+                      "format": { "type": "string", "enum": ["csv", "json", "jsonl"] },
                       "name": { "type": "string", "minLength": 1, "maxLength": 120 },
                       "from": { "type": "string", "format": "date" },
                       "to": { "type": "string", "format": "date" },
@@ -3037,7 +3037,10 @@
                             },
                             "failed_reason": { "type": ["string", "null"] },
                             "format": {
-                              "anyOf": [{ "type": "string", "enum": ["csv", "json"] }, { "type": "null" }]
+                              "anyOf": [
+                                { "type": "string", "enum": ["csv", "json", "jsonl"] },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -3229,7 +3232,7 @@
                                   "failed_reason": { "type": ["string", "null"] },
                                   "format": {
                                     "anyOf": [
-                                      { "type": "string", "enum": ["csv", "json"] },
+                                      { "type": "string", "enum": ["csv", "json", "jsonl"] },
                                       { "type": "null" }
                                     ]
                                   }
@@ -3411,14 +3414,27 @@
                                       "from": {
                                         "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
                                       },
+                                      "window_days": {
+                                        "anyOf": [
+                                          {
+                                            "anyOf": [
+                                              { "type": "number", "const": 7 },
+                                              { "type": "number", "const": 28 },
+                                              { "type": "number", "const": 90 },
+                                              { "type": "number", "const": 365 }
+                                            ]
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "product_id": {
                                         "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                       }
                                     },
-                                    "required": ["records", "from", "product_id"],
+                                    "required": ["records", "from", "window_days", "product_id"],
                                     "additionalProperties": false
                                   },
-                                  "format": { "type": "string", "enum": ["csv", "json"] },
+                                  "format": { "type": "string", "enum": ["csv", "json", "jsonl"] },
                                   "every": { "type": "string", "enum": ["day", "week", "month"] },
                                   "last_run_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -3610,9 +3626,22 @@
                           ]
                         }
                       },
-                      "format": { "type": "string", "enum": ["csv", "json"] },
+                      "format": { "type": "string", "enum": ["csv", "json", "jsonl"] },
                       "every": { "type": "string", "enum": ["day", "week", "month"] },
                       "from": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+                      "window_days": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              { "type": "number", "const": 7 },
+                              { "type": "number", "const": 28 },
+                              { "type": "number", "const": 90 },
+                              { "type": "number", "const": 365 }
+                            ]
+                          },
+                          { "type": "null" }
+                        ]
+                      },
                       "product_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
                       "next_run_at": { "type": "string", "format": "date-time" }
                     },
@@ -3726,6 +3755,19 @@
                                             { "type": "null" }
                                           ]
                                         },
+                                        "window_days": {
+                                          "anyOf": [
+                                            {
+                                              "anyOf": [
+                                                { "type": "number", "const": 7 },
+                                                { "type": "number", "const": 28 },
+                                                { "type": "number", "const": 90 },
+                                                { "type": "number", "const": 365 }
+                                              ]
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
                                         "product_id": {
                                           "anyOf": [
                                             { "type": "string", "format": "uuid" },
@@ -3733,10 +3775,10 @@
                                           ]
                                         }
                                       },
-                                      "required": ["records", "from", "product_id"],
+                                      "required": ["records", "from", "window_days", "product_id"],
                                       "additionalProperties": false
                                     },
-                                    "format": { "type": "string", "enum": ["csv", "json"] },
+                                    "format": { "type": "string", "enum": ["csv", "json", "jsonl"] },
                                     "every": { "type": "string", "enum": ["day", "week", "month"] },
                                     "last_run_at": {
                                       "anyOf": [

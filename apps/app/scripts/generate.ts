@@ -27,7 +27,7 @@ export const source: AppSource = {
         acts_as: screen.actsAs,
         power_mode: screen.powerMode,
         agent_may_show: screen.agentMayShow,
-        registers_view: true,
+        registers_view: screen.shell !== 'phone',
         agent_bar: screen.agentBar,
         marks: screen.marks,
         parent: screen.parent ?? null,

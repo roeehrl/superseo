@@ -112,6 +112,18 @@ const sampleRecordOf: Readonly<Record<Exclude<keyof typeof recordOf, 'venue'>, s
   thread: sampleIds.mailThreads.vindfang,
 };
 
+/** Full sample addresses for screens that need a specific seeded product, record, or metric. */
+const sampleAddressOf: Readonly<Record<string, string>> = {
+  ProductStores: '/p/pad/stores',
+  ProductAssets: '/p/pad/assets',
+  ProductOpenSource: '/p/hopsesh/oss',
+  AgentReadiness: '/p/hopsesh/answers/readiness',
+  AnswerPrompt: `/p/mrfix/answers/prompts/${sampleIds.prompts.shortlist}`,
+  NumberLineage: '/numbers/lineage?metric=search.clicks&product=mrfix',
+  Brief: `/briefs/${sampleIds.drafts.show_hn_brief}`,
+  PhonePostByHand: `/briefs/${sampleIds.drafts.ipad_answer}`,
+};
+
 async function withRecord(platform: Platform, address: string, withSample: boolean): Promise<string> {
   let filled = address;
   for (const [whole, param = ''] of address.matchAll(/\[(\w+)\]/g)) {
@@ -270,9 +282,10 @@ async function takeAll(theirs: typeof targets, sample: boolean): Promise<void> {
         const visitors = createVisitors({ browser, platform, problems });
         try {
           await fillFor(target, platform, sample);
+          const preset = sample ? sampleAddressOf[target.name] : undefined;
           const page = await visitors.open(target.someone, {
             app: target.app,
-            at: values.at ?? (await withRecord(platform, target.address, sample)),
+            at: values.at ?? preset ?? (await withRecord(platform, target.address, sample)),
             phone: target.phone,
             size: { width: mockup.width, height },
             theme: values.night ? 'night' : 'day',

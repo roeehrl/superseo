@@ -74,7 +74,7 @@ export function FactsAndNotes({
           />
           {lead.unknown.length === 0 ? null : (
             <Note state="watch" title={t('leadDetail.facts.unknown_title')}>
-              {lead.unknown.join(' · ')}
+              {t('leadDetail.facts.unknown_prose', { items: format.list(lead.unknown) })}
             </Note>
           )}
           {lead.facts.length === 0 ? (
@@ -144,7 +144,9 @@ export function FactsAndNotes({
       >
         <Stack gap={12}>
           {notes.length === 0 ? (
-            <Empty icon="doc">{t('leadDetail.notes.empty')}</Empty>
+            <Text size="small" tone="faint">
+              {t('leadDetail.notes.empty')}
+            </Text>
           ) : (
             <List label={t('leadDetail.notes.title')}>
               {notes.map((entry, idx) => (

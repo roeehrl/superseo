@@ -19,11 +19,11 @@ import {
   Mono,
   Note,
   Row,
-  Segments,
   Stack,
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { CommunityReplies } from './parts/community.tsx';
 import {
   beginning,
@@ -202,18 +202,35 @@ function PhoneInbox() {
         );
       })}
 
-      <Row wrap gap={8}>
-        <Segments
-          value={selectedKind}
-          onChange={(next) => {
-            setTold(null);
-            setParams({ kind: next === 'all' ? undefined : (next as Kind) });
-          }}
-          label={t('phoneInbox.filter.label')}
-          anchor="kind-filter"
-          options={filterOptions}
-        />
-      </Row>
+      <View testID="kind-filter" role="group" aria-label={t('phoneInbox.filter.label')}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+        >
+          {filterOptions.map((option) => {
+            const on = option.value === selectedKind;
+            const label =
+              'count' in option && option.count !== undefined
+                ? `${option.label} ${option.count}`
+                : option.label;
+            return (
+              <Button
+                key={option.value}
+                label={label}
+                size="small"
+                kind={on ? 'ink' : 'plain'}
+                pressed={on}
+                anchor={option.anchor}
+                onPress={() => {
+                  setTold(null);
+                  setParams({ kind: option.value === 'all' ? undefined : (option.value as Kind) });
+                }}
+              />
+            );
+          })}
+        </ScrollView>
+      </View>
 
       <ListReading
         read={list}
@@ -281,11 +298,11 @@ function PhoneInbox() {
                           </Row>
                         }
                         trail={
-                          <Button
-                            label={t('phoneInbox.row.preview')}
-                            name={`${t('phoneInbox.row.preview')}: ${who}`}
-                            size="small"
+                          <IconButton
+                            icon="right"
                             kind="ghost"
+                            size="small"
+                            label={`${t('phoneInbox.row.preview')}: ${who}`}
                             onPress={() => {
                               setTold(null);
                               setPreviewId(thread.id);

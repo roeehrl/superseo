@@ -1,11 +1,12 @@
 /** The structure, the rules, the time and the reason for no draft: what the rulebook and the brief say of the place. */
-import { Reading } from '@superseo/screens/answer';
+import { isHidden, LevelPlaceholder, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, RouteMark, TierMark } from '@superseo/screens/records';
 import {
   Button,
   Card,
+  Cols,
   Facts,
   Icon,
   Link,
@@ -13,6 +14,7 @@ import {
   ListRow,
   Mono,
   Note,
+  Panel,
   Row,
   Stack,
   Strong,
@@ -44,13 +46,70 @@ export function Optional({ venue }: { venue: Venue | null }) {
   );
 }
 
+function KnowledgeSource({ itemId }: { itemId: string }) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const read = useRead('knowledge.get', { knowledge_item_id: itemId }, { events: ['knowledge.*'] });
+  return (
+    <Reading read={read}>
+      {(item) => {
+        const sourcesText =
+          isHidden(item.sources) || item.sources.length === 0
+            ? null
+            : item.sources.map((src) => src.publisher || src.url).join(', ');
+        const verifiedText =
+          isHidden(item.last_verified_at) || item.last_verified_at === null
+            ? null
+            : t('brief.structure.knowledge_verified', { day: format.date(item.last_verified_at) });
+        const detailLine = [
+          ...(sourcesText === null ? [] : [t('brief.structure.knowledge_source', { sources: sourcesText })]),
+          ...(verifiedText === null ? [] : [verifiedText]),
+        ].join(' · ');
+        return (
+          <Stack gap={6} anchor="structure-knowledge">
+            <Strong>{t('brief.structure.knowledge_heading')}</Strong>
+            {isHidden(item.title) ? (
+              <LevelPlaceholder hidden={item.title} height={24} />
+            ) : (
+              <Text weight={600}>{item.title}</Text>
+            )}
+            {isHidden(item.summary) ? (
+              <LevelPlaceholder hidden={item.summary} />
+            ) : item.summary === '' ? null : (
+              <Text size="small" tone="dim">
+                {item.summary}
+              </Text>
+            )}
+            {isHidden(item.sources) ? <LevelPlaceholder hidden={item.sources} height={24} /> : null}
+            {isHidden(item.last_verified_at) ? (
+              <LevelPlaceholder hidden={item.last_verified_at} height={24} />
+            ) : null}
+            {detailLine === '' ? null : (
+              <Text size="small" tone="faint">
+                {detailLine}
+              </Text>
+            )}
+            <Row>
+              <Link size="small" href={go.to('Knowledge', { item: itemId })}>
+                {t('brief.structure.knowledge_link')}
+              </Link>
+            </Row>
+          </Stack>
+        );
+      }}
+    </Reading>
+  );
+}
+
 export function Structure({
   points,
   read,
+  knowledgeItemId,
   isFirst,
 }: {
   points: Points;
   read: Read<Venue>;
+  knowledgeItemId: string | null;
   /** No card stands over it. */
   isFirst: boolean;
 }) {
@@ -63,51 +122,54 @@ export function Structure({
       note={t('brief.structure.note')}
       anchor="structure"
     >
-      {structure.length === 0 ? (
-        <Text>{t('brief.structure.none')}</Text>
-      ) : (
-        <List label={t('brief.structure.title')}>
-          {structure.map((point, at) => (
-            <ListRow
-              key={point}
-              top
-              title={point}
-              last={at === structure.length - 1}
-              lead={
-                <Mono size="tiny" tone="faint">
-                  {String(at + 1)}
-                </Mono>
-              }
-            />
-          ))}
-        </List>
-      )}
-      <Reading read={read}>
-        {(venue) => (
-          <Stack gap={8}>
-            <Facts
-              termWidth={128}
-              items={[
-                ...(venue.title_form === null
-                  ? []
-                  : [{ key: 'title', term: t('brief.structure.form'), value: venue.title_form }]),
-                { key: 'works', term: t('brief.structure.works'), value: venue.works_there },
-              ]}
-            />
-            {venue.links_max === null ? null : (
-              <Text size="small">{t('brief.structure.links', { count: venue.links_max })}</Text>
-            )}
-            <Text size="small" tone="faint">
-              {venue.verification.last_verified_at === null
-                ? t('brief.structure.source_new', { venue: venue.name })
-                : t('brief.structure.source', {
-                    venue: venue.name,
-                    day: format.date(venue.verification.last_verified_at),
-                  })}
-            </Text>
-          </Stack>
+      <Cols min={240} gap={16}>
+        {structure.length === 0 ? (
+          <Text>{t('brief.structure.none')}</Text>
+        ) : (
+          <List label={t('brief.structure.title')}>
+            {structure.map((point, at) => (
+              <ListRow
+                key={point}
+                top
+                title={point}
+                last={at === structure.length - 1}
+                lead={
+                  <Mono size="tiny" tone="faint">
+                    {String(at + 1)}
+                  </Mono>
+                }
+              />
+            ))}
+          </List>
         )}
-      </Reading>
+        <Reading read={read}>
+          {(venue) => (
+            <Panel look="well" gap={8}>
+              <Facts
+                termWidth={104}
+                items={[
+                  ...(venue.title_form === null
+                    ? []
+                    : [{ key: 'title', term: t('brief.structure.form'), value: venue.title_form }]),
+                  { key: 'works', term: t('brief.structure.works'), value: venue.works_there },
+                ]}
+              />
+              {venue.links_max === null ? null : (
+                <Text size="small">{t('brief.structure.links', { count: venue.links_max })}</Text>
+              )}
+              <Text size="small" tone="faint">
+                {venue.verification.last_verified_at === null
+                  ? t('brief.structure.source_new', { venue: venue.name })
+                  : t('brief.structure.source', {
+                      venue: venue.name,
+                      day: format.date(venue.verification.last_verified_at),
+                    })}
+              </Text>
+            </Panel>
+          )}
+        </Reading>
+      </Cols>
+      {knowledgeItemId === null ? null : <KnowledgeSource itemId={knowledgeItemId} />}
     </Card>
   );
 }

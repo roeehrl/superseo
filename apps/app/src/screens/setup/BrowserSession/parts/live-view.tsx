@@ -4,9 +4,25 @@ import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { useBrowserLive } from '@superseo/screens/live';
 import { usePerson } from '@superseo/screens/session';
-import { Button, Card, Col, Empty, Field, Input, Modal, Note, Row, Select, Stack, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Col,
+  Empty,
+  Field,
+  Icon,
+  Input,
+  Modal,
+  Mono,
+  Note,
+  Row,
+  Select,
+  Stack,
+  Text,
+  useTheme,
+} from '@superseo/ui';
 import { useState } from 'react';
-import { Image } from 'react-native';
+import { Image, View } from 'react-native';
 import { isLiveState, reasonOptions, reasonWords, type SessionFull, sessionRefresh } from './shared.ts';
 
 const { useRead, useReadPages, useAct, useForm } = screenHooks('BrowserSession');
@@ -183,6 +199,7 @@ function OpenHandoffModal({ sessionId, onClose }: { sessionId: string; onClose: 
 
 export function LiveViewCard({ session }: { session: SessionFull }) {
   const { t, format } = useWords();
+  const { colors, radius } = useTheme();
   const person = usePerson();
   const live = isLiveState(session.state);
   const handoff = session.handoff;
@@ -287,69 +304,98 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
           label={t('browserSession.hand_back')}
           done={t('browserSession.handed_back')}
         />
-        {!live ? (
-          <Empty icon="eye">{t('browserSession.live.finished')}</Empty>
-        ) : runnerOffline ? (
-          <Note state="watch" title={t('browserSession.live.runner_off')} />
-        ) : platformStopped ? (
-          <Note state="foul" title={t('browserSession.live.platform_stopped')} />
-        ) : takenByOther ? (
-          <Note state="magenta" title={t('browserSession.live.other_person')} />
-        ) : liveView.frame !== null ? (
-          <Col gap={8}>
-            <Image
-              source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
-              accessibilityLabel={t('browserSession.live.frame_alt', { url: liveView.frame.url })}
-              resizeMode="contain"
-              style={{ width: '100%', height: 360 }}
-            />
-            <Text size="tiny" tone="faint">
-              {t('browserSession.live.frame_meta', {
-                url: liveView.frame.url,
-                at: format.time(liveView.frame.at),
-                width: format.number(liveView.frame.width),
-                height: format.number(liveView.frame.height),
-              })}
-            </Text>
-          </Col>
-        ) : liveView.blankWhy === 'person_types' ? (
-          <Note state="magenta" title={t('browserSession.live.other_person')} />
-        ) : liveView.blankWhy === 'away' ? (
-          <Note state="watch" title={t('browserSession.live.runner_off')} />
-        ) : liveView.blankWhy === 'secret' ? (
-          <Note state="watch" title={t('browserSession.live.unavailable')} />
-        ) : !canReadFrame ? (
-          <Text size="small" tone="dim">
-            {t(
-              session.state === 'starting' || session.state === 'queued' || session.state === 'closing'
-                ? 'browserSession.live.loading'
-                : 'browserSession.live.unavailable',
-            )}
-          </Text>
-        ) : frameRefused ? (
-          <Note state="watch" title={t('browserSession.live.unavailable')} />
-        ) : (
-          <Reading read={frameRead}>
-            {(frame) => (
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: colors.line2,
+            borderRadius: radius.control,
+            backgroundColor: colors.chart,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderBottomWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: colors.card,
+            }}
+          >
+            <Icon name="lock" size={12} tone="faint" />
+            <Mono size="tiny" tone="dim">
+              {session.handoff?.origin ?? session.allow_list[0] ?? session.goal}
+            </Mono>
+          </View>
+          <View style={{ minHeight: 160, justifyContent: 'center', padding: 12 }}>
+            {!live ? (
+              <Empty icon="eye">{t('browserSession.live.finished')}</Empty>
+            ) : runnerOffline ? (
+              <Note state="watch" title={t('browserSession.live.runner_off')} />
+            ) : platformStopped ? (
+              <Note state="foul" title={t('browserSession.live.platform_stopped')} />
+            ) : takenByOther ? (
+              <Note state="magenta" title={t('browserSession.live.other_person')} />
+            ) : liveView.frame !== null ? (
               <Col gap={8}>
                 <Image
-                  source={{ uri: `data:${frame.content_type};base64,${frame.base64}` }}
-                  accessibilityLabel={t('browserSession.live.frame_alt', { url: frame.url })}
+                  source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
+                  accessibilityLabel={t('browserSession.live.frame_alt', { url: liveView.frame.url })}
                   resizeMode="contain"
                   style={{ width: '100%', height: 360 }}
                 />
                 <Text size="tiny" tone="faint">
                   {t('browserSession.live.frame_meta', {
-                    url: frame.url,
-                    at: format.time(frame.at),
-                    width: format.number(frame.width),
-                    height: format.number(frame.height),
+                    url: liveView.frame.url,
+                    at: format.time(liveView.frame.at),
+                    width: format.number(liveView.frame.width),
+                    height: format.number(liveView.frame.height),
                   })}
                 </Text>
               </Col>
+            ) : liveView.blankWhy === 'person_types' ? (
+              <Note state="magenta" title={t('browserSession.live.other_person')} />
+            ) : liveView.blankWhy === 'away' ? (
+              <Note state="watch" title={t('browserSession.live.runner_off')} />
+            ) : liveView.blankWhy === 'secret' ? (
+              <Note state="watch" title={t('browserSession.live.unavailable')} />
+            ) : !canReadFrame ? (
+              <Text size="small" tone="dim">
+                {t(
+                  session.state === 'starting' || session.state === 'queued' || session.state === 'closing'
+                    ? 'browserSession.live.loading'
+                    : 'browserSession.live.unavailable',
+                )}
+              </Text>
+            ) : frameRefused ? (
+              <Note state="watch" title={t('browserSession.live.unavailable')} />
+            ) : (
+              <Reading read={frameRead}>
+                {(frame) => (
+                  <Col gap={8}>
+                    <Image
+                      source={{ uri: `data:${frame.content_type};base64,${frame.base64}` }}
+                      accessibilityLabel={t('browserSession.live.frame_alt', { url: frame.url })}
+                      resizeMode="contain"
+                      style={{ width: '100%', height: 360 }}
+                    />
+                    <Text size="tiny" tone="faint">
+                      {t('browserSession.live.frame_meta', {
+                        url: frame.url,
+                        at: format.time(frame.at),
+                        width: format.number(frame.width),
+                        height: format.number(frame.height),
+                      })}
+                    </Text>
+                  </Col>
+                )}
+              </Reading>
             )}
-          </Reading>
-        )}
+          </View>
+        </View>
         <Text size="tiny" tone="faint">
           {t('browserSession.live.interactive_note')}
         </Text>

@@ -38,8 +38,8 @@ export default screenWords('Accounts', {
   'kpi.accounts_about': 'Paused and limited ones count in the total',
   'kpi.sessions': 'Sessions needing you',
   'kpi.sessions_none': 'None waiting for a hand-off',
-  'kpi.codes': 'Codes entered (14d)',
-  'kpi.codes_about': 'Typed by the broker in the last 14 days',
+  'kpi.codes': 'Codes entered (28d)',
+  'kpi.codes_about': 'Typed by the broker in the last 28 days',
   'kpi.runners': 'Runners online',
   'kpi.runners_about': 'Cloud broker runs where allowed',
 

@@ -8,7 +8,8 @@ import {
 } from '@superseo/api-contract/manifest/standing-kinds';
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Icon, type IconName, List, ListRow, Stack, Text } from '@superseo/ui';
+import { Button, Card, Chip, Icon, type IconName, List, ListRow, Mono, Row, Stack, Text } from '@superseo/ui';
+import type { Standing } from './standing.ts';
 
 const { useRead, useGo } = screenHooks('StandingApprovals');
 
@@ -85,16 +86,37 @@ function Fixed({
   );
 }
 
-export function Trips() {
+export function Trips({ items = [] }: { items?: readonly Standing[] }) {
   const { t } = useWords();
+  const fired = new Set(items.flatMap((one) => (one.paused?.trip != null ? [one.paused.trip] : [])));
   return (
-    <Fixed
-      title={t('standingApprovals.trips.title')}
-      about={t('standingApprovals.trips.about')}
-      anchor="trips"
-      icon="pause"
-      lines={standingTripRules.map(({ key }) => t(trips[key]))}
-    />
+    <Card title={t('standingApprovals.trips.title')} level={2} anchor="trips" body="flush">
+      <Stack pad={16}>
+        <Text tone="dim">{t('standingApprovals.trips.about')}</Text>
+      </Stack>
+      <List label={t('standingApprovals.trips.title')}>
+        {standingTripRules.map(({ key }, at) => {
+          const isTripped = fired.has(key);
+          return (
+            <ListRow
+              key={key}
+              title={t(trips[key])}
+              lead={<Icon name="pause" size={14} tone={isTripped ? 'foul' : 'dim'} />}
+              meta={
+                <Row gap={6} align="center" wrap>
+                  <Mono size="tiny" tone="faint">
+                    {key}
+                  </Mono>
+                  {isTripped ? <Chip state="foul">{t('standingApprovals.trips.tripped')}</Chip> : null}
+                </Row>
+              }
+              top
+              last={at === standingTripRules.length - 1}
+            />
+          );
+        })}
+      </List>
+    </Card>
   );
 }
 

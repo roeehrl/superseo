@@ -21,7 +21,10 @@ export default screenWords('AdminRulebook', {
   'kpi.due': 'Due now',
   'kpi.due_note': '{overdue} overdue or unverified',
   'kpi.changes': 'Changes in review',
-  'kpi.changes_note': '{provisional} provisional tightenings',
+  'kpi.changes_note': {
+    one: '{count} provisional tightening',
+    other: '{count} provisional tightenings',
+  },
   'kpi.overrides': 'Overridden by customers',
   'kpi.overrides_note': 'up to {orgs} on one place (counts only)',
 

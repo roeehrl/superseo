@@ -11,6 +11,7 @@ import {
   pictureOf,
   type Shape,
   type Shapes,
+  spacedOut,
   textWidth,
   wrapText,
 } from '../../src/charts/index.ts';
@@ -116,6 +117,49 @@ it('spreads the petals over the compass, and gives an empty one its reason', () 
     true,
   );
   expect(roseShapes({ petals, format: String }, 360).called).toBe(false);
+});
+
+it('keeps the last tick label separated from the preceding tick after right-edge clamping', () => {
+  // Without bounds the raw positions look far enough apart, but clamping the last tick left shrinks the gap.
+  const places = [20, 100, 180, 260, 340, 400];
+  const widths = places.map(() => 66);
+  const chosen = spacedOut(places, widths, 14, [0, 404]);
+  for (let i = 0; i < chosen.length - 1; i += 1) {
+    const a = chosen[i] as number;
+    const b = chosen[i + 1] as number;
+    const ca = Math.min(Math.max(places[a] as number, 33), 404 - 33);
+    const cb = Math.min(Math.max(places[b] as number, 33), 404 - 33);
+    expect(cb - 33 - (ca + 33)).toBeGreaterThanOrEqual(14);
+  }
+});
+
+it('expands rose canvas height so tall upright callouts never clip at top or bottom', () => {
+  const petals = [
+    {
+      id: 'search',
+      name: 'Search',
+      value: 900,
+      says: '900',
+      unit: 'clicks',
+      detail: 'Impressions: 28,921 across branded and unbranded queries',
+      survey: { source: 'Search Console', date: 'to Sat 9 Jan' },
+    },
+    { id: 'east', name: 'AI answers', value: 120, says: '120' },
+    {
+      id: 'south',
+      name: 'Email outreach',
+      value: 40,
+      says: '40',
+      detail: 'Replies across active Nordic sequences and trade press',
+      survey: { source: 'Mailboxes', date: 'to Tue 12 Jan' },
+    },
+    { id: 'west', name: 'Site', value: 1200, says: '1,200' },
+  ];
+  const { height, boxes } = roseShapes({ petals, format: String }, 780);
+  for (const box of boxes) {
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.h).toBeLessThanOrEqual(height);
+  }
 });
 
 it('writes a drawing as a file whose text cannot become markup', () => {

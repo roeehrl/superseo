@@ -109,3 +109,22 @@ export function resumedCapAfterSelfPause(cap: {
   while (step > 1 && capOfStep(step) >= cap.today) step -= 1;
   return Math.min(capOfStep(step), cap.ceiling);
 }
+
+const dayMs = 86_400_000;
+const consentWarningDays = 3;
+
+export interface ConsentExpiry {
+  readonly expired: boolean;
+  readonly daysLeft: number;
+  readonly warning: boolean;
+}
+
+/** Remaining whole days until connection consent expires; warns at 3 days or less and when expired. */
+export function consentExpiry(accessEndsAt: string, nowMs: number): ConsentExpiry {
+  const diffMs = Date.parse(accessEndsAt) - nowMs;
+  if (diffMs <= 0) {
+    return { expired: true, daysLeft: 0, warning: true };
+  }
+  const daysLeft = Math.ceil(diffMs / dayMs);
+  return { expired: false, daysLeft, warning: daysLeft <= consentWarningDays };
+}

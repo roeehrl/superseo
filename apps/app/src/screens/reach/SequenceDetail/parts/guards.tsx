@@ -3,7 +3,7 @@ import { FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
 import type { OutsideTexts, Read, ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
-import { Button, Card, Chip, Empty, HBar, Note, Row, Stack, Text, Waiting } from '@superseo/ui';
+import { Button, Card, Chip, Empty, HBar, Note, Progress, Row, Stack, Text, Waiting } from '@superseo/ui';
 import {
   checkStateWords,
   outcomeWords,
@@ -26,11 +26,14 @@ export function GuardsCard({
   const { t, format } = useWords();
   const isStanding = sequence.release?.kind === 'standing';
   const standing = standingRead.state === 'ready' ? standingRead.data : null;
+  const mailboxCap = preview?.plan.mailbox_cap ?? null;
+  const bouncePct =
+    sequence.messages.sent > 0 ? (sequence.messages.bounced / sequence.messages.sent) * 100 : 0;
 
   return (
     <Card title={t('sequenceDetail.guards.title')} note={t('sequenceDetail.guards.note')} anchor="guards">
       <Stack gap={12}>
-        <Stack gap={2}>
+        <Stack gap={4}>
           <Row wrap gap={8}>
             <Text size="small" weight={600}>
               {t('sequenceDetail.guards.pacing')}
@@ -41,8 +44,16 @@ export function GuardsCard({
               })}
             </Text>
           </Row>
+          {mailboxCap !== null && mailboxCap > 0 ? (
+            <Progress
+              label={t('sequenceDetail.guards.pacing_cap_label')}
+              share={Math.min(1, sequence.cap_per_day / mailboxCap)}
+              state={sequence.cap_per_day > mailboxCap ? 'foul' : 'fair'}
+              value={`${format.number(sequence.cap_per_day)} / ${format.number(mailboxCap)}`}
+            />
+          ) : null}
         </Stack>
-        <Stack gap={2}>
+        <Stack gap={4}>
           <Row wrap gap={8}>
             <Text size="small" weight={600}>
               {t('sequenceDetail.guards.bounces')}
@@ -54,11 +65,17 @@ export function GuardsCard({
               })}
             </Text>
           </Row>
+          <Progress
+            label={t('sequenceDetail.guards.bounces_limit_label')}
+            share={Math.min(1, bouncePct / 2)}
+            state={bouncePct >= 2 ? 'foul' : bouncePct >= 1 ? 'watch' : 'fair'}
+            value={`${format.number(sequence.messages.bounced)} / ${format.number(sequence.messages.sent)}`}
+          />
           <Text size="tiny" tone="faint">
             {t('sequenceDetail.guards.bounces_rule')}
           </Text>
         </Stack>
-        <Stack gap={2}>
+        <Stack gap={4}>
           <Row wrap gap={8}>
             <Text size="small" weight={600}>
               {t('sequenceDetail.guards.complaints')}
@@ -67,6 +84,14 @@ export function GuardsCard({
               {format.number(sequence.results.complaints)}
             </Text>
           </Row>
+          <Progress
+            label={t('sequenceDetail.guards.complaints_limit_label')}
+            share={Math.min(1, sequence.results.complaints / 2)}
+            state={
+              sequence.results.complaints >= 2 ? 'foul' : sequence.results.complaints === 1 ? 'watch' : 'fair'
+            }
+            value={`${format.number(sequence.results.complaints)} / 2`}
+          />
           <Text size="tiny" tone="faint">
             {t('sequenceDetail.guards.complaints_rule')}
           </Text>

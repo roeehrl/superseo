@@ -238,11 +238,11 @@ function ByStanding({ week }: { week: Week }) {
             ),
             text: nameOfRow,
           },
-          figure('went_out', t('weeklyReview.did.went_out')),
-          figure('still_up', t('weeklyReview.out.still_up')),
-          figure('removed', t('weeklyReview.did.removed')),
-          figure('answered', t('weeklyReview.did.answered')),
-          figure('held', t('weeklyReview.did.held')),
+          figure('went_out', t('weeklyReview.did.col.went_out')),
+          figure('still_up', t('weeklyReview.did.col.still_up')),
+          figure('removed', t('weeklyReview.did.col.removed')),
+          figure('answered', t('weeklyReview.did.col.answered')),
+          figure('held', t('weeklyReview.did.col.held')),
         ]}
       />
     </Card>

@@ -106,6 +106,7 @@ export default screenWords('Connections', {
   'row.unchecked': 'not checked yet',
   'row.since': 'since {at}',
   'row.lapses': 'lapses {at}',
+  'row.lapses_note': 'Scheduled work pauses on lapse unless renewed.',
   'row.renews': 'renews itself {at}',
   'row.second_try': 'Its key was refused once. It is tried again at {at}.',
   'row.switched_off': 'SuperSEO switched this provider off for everyone. Nothing is wrong with yours.',

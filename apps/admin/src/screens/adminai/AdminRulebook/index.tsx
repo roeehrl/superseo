@@ -139,7 +139,7 @@ function AdminRulebook() {
             key: 'changes',
             label: t('adminRulebook.kpi.changes'),
             value: format.number(waitingChanges.length),
-            source: t('adminRulebook.kpi.changes_note', { provisional }),
+            source: t('adminRulebook.kpi.changes_note', { count: provisional }),
           },
           {
             key: 'overrides',
@@ -151,7 +151,18 @@ function AdminRulebook() {
       />
 
       <ListReading read={list} empty={<Empty icon="book">{t('adminRulebook.table.empty')}</Empty>}>
-        {() => <PlacesCard rows={rows} filter={params.filter} selectedVenueId={params.venue} />}
+        {() => (
+          <PlacesCard
+            rows={rows}
+            filter={params.filter}
+            selectedVenueId={params.venue}
+            provisionalIds={
+              new Set(
+                waitingChanges.flatMap((c) => (c.is_provisional && c.venue !== null ? [c.venue.id] : [])),
+              )
+            }
+          />
+        )}
       </ListReading>
 
       <SectionHead index="02" title={t('adminRulebook.schedule.section')} level={2} />

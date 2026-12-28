@@ -29,15 +29,57 @@ export interface OutsideProps {
 
 const links = /https?:\/\/[^\s<>"')\]]+/g;
 const mostLinks = 5;
+const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const trailingUuid = new RegExp(`^([a-z][a-z0-9_ -]*?)(?:\\s*:\\s*|\\s+)${uuidPattern}(?:#[\\w.-]+)?$`, 'i');
+const leadingUuidList = new RegExp(`^([a-z][a-z0-9_ -]*?)\\s+${uuidPattern}\\s*,\\s*(.+)$`, 'i');
+const bareUuid = new RegExp(`^${uuidPattern}(?:#[\\w.-]+)?$`, 'i');
+const inlineUuid = new RegExp(`${uuidPattern}(?:#[\\w.-]+)?`, 'gi');
+
+const stripInlineUuids = (value: string): string =>
+  value
+    .replace(inlineUuid, '')
+    .split(',')
+    .map((part) => part.trim().replace(/:+$/, '').trim())
+    .filter((part) => part !== '')
+    .join(', ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
+/** Strips internal record UUIDs from untrusted source captions while preserving human-readable labels. */
+export function cleanOutsideLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === '' || /^https?:\/\//i.test(trimmed)) return trimmed;
+  if (bareUuid.test(trimmed)) return '';
+  const listMatch = leadingUuidList.exec(trimmed);
+  if (listMatch !== null) {
+    const kind = (listMatch[1] ?? '').trim().replaceAll('_', ' ');
+    const rest = stripInlineUuids((listMatch[2] ?? '').trim());
+    if (/^https?:\/\//i.test(rest)) return rest;
+    const label = kind === kind.toUpperCase() ? kind.toLowerCase() : kind;
+    return label === '' ? rest : rest === '' ? label : `${label}, ${rest}`;
+  }
+  const match = trailingUuid.exec(trimmed);
+  if (match !== null) {
+    const kind = (match[1] ?? '').trim().replaceAll('_', ' ');
+    return kind === kind.toUpperCase() ? kind.toLowerCase() : kind;
+  }
+  return stripInlineUuids(trimmed);
+}
 
 export function Outside({ text, language, short = false, anchor }: OutsideProps) {
   const { words } = useEngine();
   const { t } = useFrameWords();
-  const caption = t('records.outside', {
-    from: text.from,
-    source: text.source,
-    at: words.format.dateTime(text.read_at),
-  });
+  const from = cleanOutsideLabel(text.from);
+  const source = cleanOutsideLabel(text.source);
+  const at = words.format.dateTime(text.read_at);
+  const caption =
+    from !== '' && source !== ''
+      ? t('records.outside', { from, source, at })
+      : from !== ''
+        ? t('records.outside_from', { from, at })
+        : source !== ''
+          ? t('records.outside_source', { source, at })
+          : t('records.outside_plain', { at });
   const content = Platform.OS === 'web' ? text.text : isolate(text.text);
   const said = {
     ...(language === undefined ? {} : { language }),

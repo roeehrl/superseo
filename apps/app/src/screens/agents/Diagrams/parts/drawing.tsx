@@ -65,15 +65,28 @@ function toDiagramNode(
   outside: OutsideTexts,
   t: ReturnType<typeof useWords>['t'],
 ): DiagramNode {
+  const notConnectedLabel = t('diagrams.not_connected');
   const details: string[] = [];
-  if (node.not_connected) details.push(t('diagrams.not_connected'));
+  if (node.not_connected) details.push(notConnectedLabel);
   if (node.too_small) details.push(t('diagrams.too_small_note'));
-  if (node.detail !== null) details.push(node.detail);
+  if (node.detail !== null) {
+    const cleanDetail = node.detail.trim();
+    const isDuplicateNotConnected =
+      node.not_connected && cleanDetail.toLowerCase().startsWith(notConnectedLabel.toLowerCase());
+    if (cleanDetail !== '' && !isDuplicateNotConnected) {
+      details.push(cleanDetail);
+    }
+  }
   const title = titleOfNode(node, outside, t);
+  const joined = details.join(' · ');
+  const detailText =
+    joined.length <= 28
+      ? joined
+      : `${(joined.slice(0, 28).lastIndexOf(' ') > 10 ? joined.slice(0, joined.slice(0, 28).lastIndexOf(' ')) : joined.slice(0, 28)).trim()}…`;
   return {
     id: node.id,
     title,
-    ...(details.length > 0 ? { detail: details.join(' · ') } : {}),
+    ...(detailText !== '' ? { detail: detailText } : {}),
     kind: node.kind,
     ...(node.column !== null ? { column: node.column } : {}),
     ...(node.route !== null ? { route: node.route } : {}),

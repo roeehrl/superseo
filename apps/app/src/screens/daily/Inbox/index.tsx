@@ -79,9 +79,13 @@ function InboxPage() {
     <Stack>
       <Filters threads={threads} />
       <ThreadList threads={threads} openId={openId} />
+    </Stack>
+  );
+  const bottom = (
+    <Cols min={420} gap={16}>
       <HandledAlone ofProduct={isNamed ? ofProduct : null} standings={answers} />
       <UnderPosts ofProduct={isNamed ? ofProduct : null} />
-    </Stack>
+    </Cols>
   );
   const thread =
     openId === undefined ? null : (
@@ -106,14 +110,20 @@ function InboxPage() {
       <Mailboxes read={mailboxes} />
       <Tripped standings={standings.items} />
       {openId === undefined ? (
-        list
+        <Stack gap={24}>
+          {list}
+          {bottom}
+        </Stack>
       ) : isNarrow ? (
         thread
       ) : (
-        <Cols min={420} gap={16}>
-          {list}
-          {thread}
-        </Cols>
+        <Stack gap={24}>
+          <Cols min={420} gap={16}>
+            {list}
+            {thread}
+          </Cols>
+          {bottom}
+        </Stack>
       )}
     </Stack>
   );

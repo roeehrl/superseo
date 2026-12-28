@@ -151,7 +151,10 @@ function StandingApprovals() {
               label: t('standingApprovals.approvals_tabs.standing'),
               href: go.to('StandingApprovals', { state, product: product ?? undefined }),
               anchor: 'approvals-tab-standing',
-              count: counts === undefined ? undefined : format.number(counts.active),
+              count:
+                counts === undefined
+                  ? undefined
+                  : format.number(counts.active + counts.paused + counts.proposed),
             },
           ]}
         />
@@ -224,10 +227,23 @@ function StandingApprovals() {
           done={t('standingApprovals.act.resumed')}
         />
       </Stack>
+      <Card title={t('standingApprovals.horizon.title')} level={2} anchor="horizon">
+        <Stack>
+          <Text tone="dim">{t('standingApprovals.horizon.about')}</Text>
+          <Reading read={horizon}>
+            {(data) => (
+              <Stack gap={12}>
+                <RunsAloneSummary data={data} />
+                <RunsAloneUntil data={data} board />
+              </Stack>
+            )}
+          </Reading>
+        </Stack>
+      </Card>
       <MainAside
         aside={
           <Stack>
-            <Trips />
+            <Trips items={list.items} />
             <WhoMayGive members={list.beside?.approver.members ?? []} />
           </Stack>
         }
@@ -283,19 +299,6 @@ function StandingApprovals() {
           {productFailed ? null : <WentOut productId={chosen?.id} />}
         </Stack>
       </MainAside>
-      <Card title={t('standingApprovals.horizon.title')} level={2} anchor="horizon">
-        <Stack>
-          <Text tone="dim">{t('standingApprovals.horizon.about')}</Text>
-          <Reading read={horizon}>
-            {(data) => (
-              <Stack gap={12}>
-                <RunsAloneSummary data={data} />
-                <RunsAloneUntil data={data} board />
-              </Stack>
-            )}
-          </Reading>
-        </Stack>
-      </Card>
       <Cols min={280}>
         <Kinds />
         <Never />

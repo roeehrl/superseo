@@ -2,8 +2,10 @@
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
-import { Button, Card, Chip, Drawer, Empty, Row, Stack, Table, Text } from '@superseo/ui';
+import { Button, Card, Chip, Drawer, Empty, Progress, Row, Stack, Table, Text, useTheme } from '@superseo/ui';
+import { Sounding } from '@superseo/ui/charts';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('AnswerPrompt');
 
@@ -165,6 +167,7 @@ export function PromptDetail({
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
+  const { width } = useTheme();
   const go = useGo();
   const [showAll, setShowAll] = useState(false);
 
@@ -325,11 +328,19 @@ export function PromptDetail({
                         </Text>
                       </Stack>
                     ) : null}
-                    <Row wrap gap={12}>
+                    <View
+                      style={{
+                        flexDirection: width === 'phone' ? 'column' : 'row',
+                        gap: 12,
+                        alignItems: 'stretch',
+                      }}
+                    >
                       {sampleIds.map((id) => (
-                        <SampleCard key={id} sampleId={id} />
+                        <View key={id} style={{ flex: 1, minWidth: 0 }}>
+                          <SampleCard sampleId={id} />
+                        </View>
                       ))}
-                    </Row>
+                    </View>
                   </Stack>
                 )}
               </Card>
@@ -338,8 +349,42 @@ export function PromptDetail({
                 <Reading read={share}>
                   {(sData) => {
                     const item = sData.items[0];
+                    const ratio =
+                      item === undefined
+                        ? null
+                        : item.value !== null
+                          ? item.value
+                          : item.base > 0
+                            ? item.count / item.base
+                            : null;
                     return (
-                      <Stack gap={6}>
+                      <Stack gap={12}>
+                        {item !== undefined && item.value !== null ? (
+                          <Sounding
+                            value={item.value}
+                            low={item.low ?? undefined}
+                            high={item.high ?? undefined}
+                            says={format.percent(item.value)}
+                            range={
+                              item.low !== null && item.high !== null
+                                ? `${format.percent(item.low)}–${format.percent(item.high)}`
+                                : undefined
+                            }
+                            label={t('answerPrompt.range.counts', {
+                              count: item.count,
+                              base: format.number(item.base),
+                              needs: format.number(item.needs),
+                              prompts: format.number(item.prompts),
+                            })}
+                          />
+                        ) : item !== undefined && ratio !== null ? (
+                          <Progress
+                            label={t('answerPrompt.range.title')}
+                            share={Math.max(0, Math.min(1, ratio))}
+                            value={`${format.number(item.count)}/${format.number(item.base)}`}
+                            state="plain"
+                          />
+                        ) : null}
                         {item !== undefined ? (
                           <Text>
                             {t('answerPrompt.range.counts', {

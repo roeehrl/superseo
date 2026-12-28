@@ -11,7 +11,6 @@ import {
   Button,
   Card,
   Chip,
-  Cols,
   Empty,
   Facts,
   Link,
@@ -19,8 +18,10 @@ import {
   SectionHead,
   Stack,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Asking, LinesInput, useTold, WordsInput } from '../../ProductOverview/parts/shared.tsx';
 
 const { useReadPages, useAct, useForm, useGo } = screenHooks('ProductProfile');
@@ -303,6 +304,7 @@ function useAudienceActs(tell: (says: string) => void) {
 
 export function Audiences({ product }: { product: Product }) {
   const { t } = useWords();
+  const { width } = useTheme();
   const [told, tell] = useTold();
   const [open, setOpen] = useState<'new' | Audience | null>(null);
   const acts = useAudienceActs(tell);
@@ -343,20 +345,35 @@ export function Audiences({ product }: { product: Product }) {
       <ActAnswer act={acts.confirm} label={t('productProfile.audience.confirm')} />
       <ActAnswer act={acts.remove} label={t('productProfile.audience.remove')} />
       <ListReading read={list} empty={<Empty icon="people">{t('productProfile.audience.none')}</Empty>}>
-        {(items) => (
-          <Cols min={340}>
-            {items.map((audience) => (
-              <OneAudience
-                key={audience.id}
-                audience={audience}
-                product={product}
-                campaigns={campaigns.items}
-                acts={acts}
-                onEdit={() => setOpen(audience)}
-              />
-            ))}
-          </Cols>
-        )}
+        {(items) => {
+          const perRow = width === 'phone' ? 1 : 2;
+          const rows = Array.from({ length: Math.ceil(items.length / perRow) }, (_, index) =>
+            items.slice(index * perRow, index * perRow + perRow),
+          );
+          return (
+            <Stack gap={16}>
+              {rows.map((rowItems, rowIndex) => (
+                <View
+                  key={`audience-row-${rowIndex}`}
+                  style={{ flexDirection: 'row', gap: 16, alignItems: 'stretch' }}
+                >
+                  {rowItems.map((audience) => (
+                    <View key={audience.id} style={{ flex: 1, minWidth: 0 }}>
+                      <OneAudience
+                        audience={audience}
+                        product={product}
+                        campaigns={campaigns.items}
+                        acts={acts}
+                        onEdit={() => setOpen(audience)}
+                      />
+                    </View>
+                  ))}
+                  {perRow === 2 && rowItems.length === 1 ? <View style={{ flex: 1, minWidth: 0 }} /> : null}
+                </View>
+              ))}
+            </Stack>
+          );
+        }}
       </ListReading>
       {open === null ? null : (
         <Save

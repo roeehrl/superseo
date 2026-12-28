@@ -520,16 +520,35 @@ export function KnowledgeDetailCard({
                   <List label={t('knowledge.detail.sources')}>
                     {item.sources.map((src, index) => {
                       const quoted = src.quoted_as === null ? undefined : outsideBySource.get(src.quoted_as);
+                      let host = src.url;
+                      try {
+                        host = new URL(src.url).hostname;
+                      } catch {
+                        host = src.url;
+                      }
+                      const displayTitle = src.publisher || host;
                       return (
                         <ListRow
                           key={`${src.url}-${index}`}
                           anchor={`source-${index}`}
-                          title={src.publisher || src.url}
-                          meta={`${t(evidenceWords[src.source_kind])} · ${
-                            src.opened
-                              ? t('knowledge.detail.source_opened')
-                              : t('knowledge.detail.source_snippet')
-                          } · ${t('knowledge.detail.source_read_on', { day: format.day(src.read_on) })}`}
+                          title={displayTitle}
+                          meta={
+                            <Stack gap={2}>
+                              <Row wrap gap={6} align="center">
+                                <Tag>{t(evidenceWords[src.source_kind])}</Tag>
+                                <Text size="tiny" tone="faint">
+                                  {`${
+                                    src.opened
+                                      ? t('knowledge.detail.source_opened')
+                                      : t('knowledge.detail.source_snippet')
+                                  } · ${t('knowledge.detail.source_read_on', { day: format.day(src.read_on) })}`}
+                                </Text>
+                              </Row>
+                              <Text size="tiny" face="mono" tone="faint">
+                                {src.url}
+                              </Text>
+                            </Stack>
+                          }
                         >
                           {quoted === undefined ? null : <Outside text={quoted} short />}
                         </ListRow>

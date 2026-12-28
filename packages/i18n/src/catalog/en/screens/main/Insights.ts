@@ -56,12 +56,12 @@ export default screenWords('Insights', {
   // Insight card
   'card.why_happens': 'Why it would happen',
   'card.how_sure': 'How sure, and why',
+  'card.evidence': 'Evidence',
   'card.revised_mark': 'A number in this insight was revised by its source after it was saved.',
   'card.show_work': 'Show work',
   'card.open_detail': 'Open details',
   'card.close_detail': 'Close',
   'card.leads_revision': 'Leads to a revision',
-  'card.no_revision': 'No revision proposed yet',
   'card.open_revision': 'Open the revision',
   'card.open_campaign': 'See the campaign',
   'card.open_numbers': 'Numbers',

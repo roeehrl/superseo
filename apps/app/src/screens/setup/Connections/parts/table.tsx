@@ -86,6 +86,7 @@ export function Health({ connection }: { connection: Connection }) {
           t(lapse.renews_itself ? 'connections.row.renews' : 'connections.row.lapses', {
             at: format.date(lapse.at),
           }),
+          ...(lapse.renews_itself ? [] : [t('connections.row.lapses_note')]),
         ]),
   ];
   return (

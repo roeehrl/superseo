@@ -69,11 +69,11 @@ function Opened({ id }: { id: string }) {
             <Stack gap={12}>
               <Named request={one} />
               {isEnded(one) ? <Ended request={one} /> : null}
-              <About request={one} payload={payload} />
-              {isEnded(one) ? null : <Why request={one} />}
               <Newer request={one} />
               <Goes request={one} payload={payload} />
               <Checks request={one} />
+              {isEnded(one) ? null : <Why request={one} />}
+              <About request={one} payload={payload} />
               <Next request={one} />
             </Stack>
           );

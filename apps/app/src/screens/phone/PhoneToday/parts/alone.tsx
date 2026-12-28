@@ -70,16 +70,20 @@ function StopRow({ notice, last }: { notice: Notice; last: boolean }) {
       last={last}
       {...(page === null ? {} : { href: page })}
       meta={
-        <Row wrap gap={8}>
+        <Row wrap gap={6} align="center">
           <UrgencyMark urgency={urgency} left={left} />
-          {product === null ? null : <Text size="small">{product.name}</Text>}
+          {product === null ? null : (
+            <Text size="tiny" tone="dim">
+              {product.name}
+            </Text>
+          )}
         </Row>
       }
+      trail={<LeaveUntil notice={notice} title={text.subject || t('phoneToday.stopped.stop')} />}
     >
-      <Col gap={4}>
-        <Text size="small">{text.line}</Text>
-        <LeaveUntil notice={notice} title={text.subject || t('phoneToday.stopped.stop')} />
-      </Col>
+      <Text size="small" tone="dim" lines={2}>
+        {text.line}
+      </Text>
     </ListRow>
   );
 }

@@ -1,9 +1,10 @@
 /** Running now cards for Runs. Chapter 18b section 2.2. */
-import { Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -20,13 +21,14 @@ import {
 } from '@superseo/ui';
 import { shortId } from './shared.ts';
 
-const { useGo } = screenHooks('Runs');
+const { useAct, useGo } = screenHooks('Runs');
 
 export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'main', 'run.list'>> }) {
   const { t, format } = useWords();
   const go = useGo();
   const productsRead = useProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
+  const stopAct = useAct('run.stop', { refresh: ['run.list', 'run.activity'] });
 
   const count = runningRead.state === 'ready' ? runningRead.data.items.length : 0;
 
@@ -37,6 +39,7 @@ export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'m
         title={t('runs.running.title')}
         actions={count > 0 ? <Badge>{format.number(count)}</Badge> : undefined}
       />
+      <ActAnswer act={stopAct} label={t('runs.running.stop')} />
       <Reading read={runningRead}>
         {(data) => {
           if (data.items.length === 0) {
@@ -81,18 +84,34 @@ export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'m
                       note={format.duration(run.active_ms, 'short')}
                       anchor={`running-${run.id}`}
                       footer={
-                        <Row wrap gap={8}>
-                          {product === undefined ? null : <ProductDot color={productColor(product.place)} />}
-                          <Text size="small" tone="dim">
-                            {run.product?.name ?? t('runs.running.org_label')}
-                          </Text>
-                          <Tag>{shortId(run.id)}</Tag>
-                          <Button
-                            size="small"
-                            kind="primary"
-                            label={t('runs.running.open')}
-                            href={go.to('RunDetail', { run: run.id })}
-                          />
+                        <Row wrap justify="spread" gap={8} align="center">
+                          <Row wrap gap={8} align="center">
+                            {product === undefined ? null : (
+                              <ProductDot color={productColor(product.place)} />
+                            )}
+                            <Text size="small" tone="dim">
+                              {run.product?.name ?? t('runs.running.org_label')}
+                            </Text>
+                            <Tag>{shortId(run.id)}</Tag>
+                          </Row>
+                          <Row gap={6} align="center">
+                            <ActButton
+                              act={stopAct}
+                              input={{ run_id: run.id }}
+                              label={t('runs.running.stop')}
+                              kind="danger"
+                              size="small"
+                              icon="stop"
+                              anchor={`stop-${run.id}`}
+                              elsewhere
+                            />
+                            <Button
+                              size="small"
+                              kind="primary"
+                              label={t('runs.running.open')}
+                              href={go.to('RunDetail', { run: run.id })}
+                            />
+                          </Row>
                         </Row>
                       }
                     >
@@ -102,6 +121,18 @@ export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'m
                           <Text size="small" tone="dim">
                             {stepLine}
                           </Text>
+                        ) : null}
+                        {run.subagents.length > 0 ? (
+                          <Row wrap gap={6} align="center">
+                            {run.subagents.map((sub) => (
+                              <Row key={sub.run_id} gap={4} align="center">
+                                <Avatar name={sub.agent_name} size="small" />
+                                <Text size="tiny" tone="dim">
+                                  {sub.agent_name}
+                                </Text>
+                              </Row>
+                            ))}
+                          </Row>
                         ) : null}
                         <Progress
                           label={t('runs.running.progress_label')}

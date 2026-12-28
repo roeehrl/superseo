@@ -14,7 +14,7 @@ export default screenWords('Rulebook', {
   'filter.route': 'Route',
   'filter.route.all': 'Any route',
   'filter.q': 'Search places',
-  'filter.q.placeholder': 'Name, network, or community',
+  'filter.q.placeholder': 'Search places…',
   'filter.changed': 'Changed in the last 28 days',
   'filter.clear': 'Show all places',
 

@@ -73,6 +73,10 @@ export default screenWords('Brief', {
   'structure.works': 'What works there',
   'structure.source': 'From the rulebook entry of {venue}, verified {day}',
   'structure.source_new': 'From the rulebook entry of {venue}, which nobody has verified yet',
+  'structure.knowledge_heading': 'Source guidance',
+  'structure.knowledge_source': 'From {sources}',
+  'structure.knowledge_verified': 'Verified {day}',
+  'structure.knowledge_link': 'See in Knowledge',
 
   // Your words
   'words.title': 'Your words',
@@ -87,6 +91,11 @@ export default screenWords('Brief', {
   'words.check': 'Check my text',
   'words.check_about':
     'Runs the checks that are code, with no model. A check points at a phrase and says why. It never rewrites one.',
+  'words.link': 'Link (prefilled)',
+  'words.pill.fact_sheet': 'Fact sheet',
+  'words.pill.never_say': 'Never say',
+  'words.pill.mechanical': 'Mechanical rules',
+  'words.pill.rulebook': 'Rulebook',
   'words.empty': 'Write something first',
   'words.passes': 'No check of code found something that has to change.',
   'words.problems': {
@@ -117,6 +126,7 @@ export default screenWords('Brief', {
   // After it
   'after.title': 'What happens after',
   'after.none': 'Nothing is planned after this one.',
+  'after.step': 'Step {step}',
 
   // Facts
   'facts.title': 'Facts you may use',

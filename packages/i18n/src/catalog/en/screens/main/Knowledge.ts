@@ -10,11 +10,6 @@ export default screenWords('Knowledge', {
   },
   sub: 'This is what the Planners draw on. Pin a tactic to make them prefer it. Veto one to keep it out of your plans.',
 
-  // Tabs
-  'tabs.label': 'Knowledge views',
-  'tabs.tactics': 'Tactics',
-  'tabs.ledger': 'Learning ledger',
-
   // KPI strip
   'kpi.fit': 'Fit your products',
   'kpi.fit_note': 'of {total}',

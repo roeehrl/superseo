@@ -66,61 +66,83 @@ export function Filters({ threads }: { threads: Threads }) {
     count === undefined ? { label } : { label, count: String(count) };
   return (
     <Stack gap={12}>
-      <Segments
-        label={t('inbox.filter.kind')}
-        anchor="filter-kind"
-        value={params.kind ?? 'all'}
-        onChange={(kind) => setParams({ kind: kind === 'all' ? undefined : kind })}
-        options={[
-          { value: 'all' as const, ...withCount(t('inbox.filter.all'), counts?.all) },
-          ...kinds.map((kind) => ({
-            value: kind,
-            ...withCount(replyKindWord(locale, kind), counts?.by_kind[kind]),
-          })),
-        ]}
-      />
-      <Row wrap gap={16} align="end">
-        <Field label={t('inbox.filter.state')}>
-          <Select
-            anchor="filter-state"
-            closeLabel={words('answer.close')}
-            value={params.state ?? 'every'}
-            onChange={(state) => setParams({ state: state === 'every' ? undefined : state })}
-            options={[
-              {
-                value: 'every' as const,
-                label:
-                  counts === undefined
-                    ? t('inbox.filter.all')
-                    : t('inbox.filter.every_state', { count: counts.all }),
-              },
-              ...states.map((state) => ({
-                value: state,
-                label:
-                  counts === undefined
-                    ? stateWord(locale, 'mail_threads', state)
-                    : t('inbox.filter.one_state', {
-                        state: stateWord(locale, 'mail_threads', state),
-                        count: counts.by_state[state],
-                      }),
-              })),
-            ]}
-          />
-        </Field>
-        {items.length < 2 && params.product == null ? null : (
-          <Field label={t('inbox.filter.product')}>
+      <Row wrap gap={12} align="end" justify="spread">
+        <Segments
+          label={t('inbox.filter.kind')}
+          anchor="filter-kind"
+          value={
+            params.state === 'needs_reading' && params.kind == null ? 'needs_reading' : (params.kind ?? 'all')
+          }
+          onChange={(choice) => {
+            if (choice === 'all') {
+              setParams({
+                kind: undefined,
+                state: params.state === 'needs_reading' ? undefined : params.state,
+              });
+            } else if (choice === 'needs_reading') {
+              setParams({ kind: undefined, state: 'needs_reading' });
+            } else {
+              setParams({ kind: choice, state: params.state === 'needs_reading' ? undefined : params.state });
+            }
+          }}
+          options={[
+            { value: 'all' as const, ...withCount(t('inbox.filter.all'), counts?.all) },
+            {
+              value: 'needs_reading' as const,
+              ...withCount(
+                stateWord(locale, 'mail_threads', 'needs_reading'),
+                counts?.by_state.needs_reading,
+              ),
+            },
+            ...kinds.map((kind) => ({
+              value: kind,
+              ...withCount(replyKindWord(locale, kind), counts?.by_kind[kind]),
+            })),
+          ]}
+        />
+        <Row wrap gap={12} align="end">
+          <Field label={t('inbox.filter.state')}>
             <Select
-              anchor="filter-product"
+              anchor="filter-state"
               closeLabel={words('answer.close')}
-              value={params.product ?? ''}
-              onChange={(product) => setParams({ product: product === '' ? undefined : product })}
+              value={params.state ?? 'every'}
+              onChange={(state) => setParams({ state: state === 'every' ? undefined : state })}
               options={[
-                { value: '', label: t('inbox.filter.every_product') },
-                ...items.map(({ key, name }) => ({ value: key, label: name })),
+                {
+                  value: 'every' as const,
+                  label:
+                    counts === undefined
+                      ? t('inbox.filter.all')
+                      : t('inbox.filter.every_state', { count: counts.all }),
+                },
+                ...states.map((state) => ({
+                  value: state,
+                  label:
+                    counts === undefined
+                      ? stateWord(locale, 'mail_threads', state)
+                      : t('inbox.filter.one_state', {
+                          state: stateWord(locale, 'mail_threads', state),
+                          count: counts.by_state[state],
+                        }),
+                })),
               ]}
             />
           </Field>
-        )}
+          {items.length < 2 && params.product == null ? null : (
+            <Field label={t('inbox.filter.product')}>
+              <Select
+                anchor="filter-product"
+                closeLabel={words('answer.close')}
+                value={params.product ?? ''}
+                onChange={(product) => setParams({ product: product === '' ? undefined : product })}
+                options={[
+                  { value: '', label: t('inbox.filter.every_product') },
+                  ...items.map(({ key, name }) => ({ value: key, label: name })),
+                ]}
+              />
+            </Field>
+          )}
+        </Row>
       </Row>
     </Stack>
   );

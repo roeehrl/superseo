@@ -581,7 +581,7 @@ export async function seedMailboxes(kit: Kit): Promise<void> {
     pause_history: [
       {
         at: moment(4, '10:12').toISOString(),
-        signal: 'hard_bounces_1d',
+        signal: 'hard_bounce',
         why: 'Two addresses bounced in one day',
         people_held: 6,
         cap_before: 6,

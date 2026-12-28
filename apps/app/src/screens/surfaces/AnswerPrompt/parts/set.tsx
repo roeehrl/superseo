@@ -33,6 +33,7 @@ const stateWords = {
 
 const originWords = {
   search_query: 'answerPrompt.origin.search_query',
+  search_console: 'answerPrompt.origin.search_console',
   bing_grounding: 'answerPrompt.origin.bing_grounding',
   ai_query_group: 'answerPrompt.origin.ai_query_group',
   engine_search: 'answerPrompt.origin.engine_search',
@@ -41,6 +42,11 @@ const originWords = {
   named_product: 'answerPrompt.origin.named_product',
   person: 'answerPrompt.origin.person',
 } as const;
+
+const humanizeOrigin = (raw: string): string => {
+  const words = raw.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 const kindOptions: readonly PromptKind[] = [
   'best_of',
@@ -145,6 +151,9 @@ export function PromptSetSection({
   const [adding, setAdding] = useState(false);
 
   const setInfo = useRead('sample.set_get', { product_id: productId }, { events: ['round.*', 'decision.*'] });
+  const retiringIds = new Set(
+    setInfo.state === 'ready' ? (setInfo.data.next?.changes.retired.map(({ id }) => id) ?? []) : [],
+  );
   const list = useReadPages(
     'sample.prompt_list',
     {
@@ -334,12 +343,17 @@ export function PromptSetSection({
                     cell: (row) =>
                       row.origin in originWords
                         ? t(originWords[row.origin as keyof typeof originWords])
-                        : row.origin,
+                        : humanizeOrigin(row.origin),
                   },
                   {
                     key: 'state',
                     head: t('answerPrompt.set.col_state'),
-                    cell: (row) => <Chip state="plain">{t(stateWords[row.state])}</Chip>,
+                    cell: (row) =>
+                      retiringIds.has(row.id) ? (
+                        <Chip state="watch">{t('answerPrompt.state.retiring')}</Chip>
+                      ) : (
+                        <Chip state="plain">{t(stateWords[row.state])}</Chip>
+                      ),
                   },
                   {
                     key: 'share',
@@ -355,7 +369,14 @@ export function PromptSetSection({
                     head: t('answerPrompt.actions'),
                     quiet: true,
                     cell: (row) =>
-                      row.state === 'retired' ? null : (
+                      row.state === 'retired' ? null : retiringIds.has(row.id) ? (
+                        <Button
+                          label={t('answerPrompt.set.retiring')}
+                          size="small"
+                          disabled
+                          anchor={`retire-prompt-${row.id}`}
+                        />
+                      ) : (
                         <ActButton
                           act={retireAct}
                           input={{ prompt_id: row.id }}

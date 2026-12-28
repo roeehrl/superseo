@@ -105,6 +105,7 @@ export function laneShapes(
     ticks.map((tick) => x.at(tick.at)),
     ticks.map((tick) => labelWidth(tick.label)),
     10,
+    [0, width],
   );
   return {
     height,

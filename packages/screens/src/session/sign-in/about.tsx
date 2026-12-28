@@ -17,6 +17,7 @@ import {
 import { useEngine } from '../../define/engine.ts';
 import type { Server } from '../../define/types.ts';
 import { useWords } from '../../define/use-words.ts';
+import { useFrameWords } from '../../shell/words.ts';
 import { useHost } from './halves.tsx';
 import type { Health } from './health.ts';
 import { useHealth } from './use-health.ts';
@@ -83,14 +84,21 @@ export function About({ withTitle = false }: { withTitle?: boolean }) {
 /** What holds for every sign-in here, in one box. */
 export function WhatHolds() {
   const { t, format } = useWords();
+  const { t: frame } = useFrameWords();
   const { app, config } = useEngine();
   const { server } = app;
+  const host = useHost();
   const { whole, unused } = lasts[server];
   const isWide = useTheme().width === 'wide';
   const cancelUrl = server === 'main' ? config.cancelUrl : null;
   const told = (
     <>
-      <Told title={t('signIn.where.title')} text={t('signIn.where.text', { host: useHost() })} />
+      <Told
+        title={t('signIn.where.title')}
+        text={
+          server === 'admin' ? frame('shell.sign_in.where_admin', { host }) : t('signIn.where.text', { host })
+        }
+      />
       <Told
         title={t('signIn.sessions.title')}
         text={t('signIn.sessions.text', { whole: format.duration(whole), unused: format.duration(unused) })}

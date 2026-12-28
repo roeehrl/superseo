@@ -69,25 +69,29 @@ export function Stops({
             href={go.to('StandingApprovalDetail', { standing: id })}
             last={isLast(0, index)}
             meta={
-              <Row wrap gap={8}>
+              <Row wrap gap={6} align="center">
                 {stop}
-                {product === null ? null : <Text size="small">{product.name}</Text>}
+                {product === null ? null : (
+                  <Text size="tiny" tone="dim">
+                    {product.name}
+                  </Text>
+                )}
+                <Text size="tiny" tone="faint">
+                  {t('phoneStatus.stops.left_under', { count: went_out.count })}
+                </Text>
               </Row>
             }
           >
             <Col gap={2}>
-              <Text size="small">
+              <Text size="small" tone="dim" lines={2}>
                 {pause?.says ??
                   pause?.reason ??
                   (pause?.trip != null
                     ? t('phoneStatus.stops.trip', { trip: t(trips[pause.trip]) })
                     : t(pause?.by == null ? 'phoneStatus.stops.paused' : 'phoneStatus.stops.paused_by'))}
               </Text>
-              <Text size="small" tone="dim">
-                {t('phoneStatus.stops.left_under', { count: went_out.count })}
-              </Text>
               {left === null ? null : (
-                <Text size="small" tone="dim">
+                <Text size="tiny" tone="dim">
                   {leftWords({ by: left.by, until: left.until, is_on: true })}
                 </Text>
               )}
@@ -101,14 +105,18 @@ export function Stops({
             title={title}
             href={go.to('PhoneHandoff', { session: handoff.session_id })}
             last={isLast(paused.length, index)}
-            meta={<Row>{stop}</Row>}
+            meta={
+              <Row wrap gap={6} align="center">
+                {stop}
+                <Text size="tiny" tone="dim">
+                  {t('phoneStatus.stops.lapses', { at: format.time(handoff.lapses_at) })}
+                </Text>
+              </Row>
+            }
           >
-            <Col gap={2}>
-              <Text size="small">{handoff.detail}</Text>
-              <Text size="small" tone="dim">
-                {t('phoneStatus.stops.lapses', { at: format.time(handoff.lapses_at) })}
-              </Text>
-            </Col>
+            <Text size="small" tone="dim" lines={1}>
+              {handoff.detail}
+            </Text>
           </ListRow>
         ))}
         {streams.map(({ key, why, waits_for, move, stream }, index) => (
@@ -118,17 +126,16 @@ export function Stops({
             title={stream.name}
             href={streamPage(go, move)}
             last={isLast(paused.length + handoffs.length, index)}
-            meta={<Row>{stop}</Row>}
-          >
-            <Col gap={2}>
-              <Text size="small">{t(stopWords[why])}</Text>
-              {waits_for === null ? null : (
-                <Text size="small" tone="dim">
-                  {t('phoneStatus.stops.waits_for', { who: waits_for })}
+            meta={
+              <Row wrap gap={6} align="center">
+                {stop}
+                <Text size="tiny" tone="dim">
+                  {t(stopWords[why])}
+                  {waits_for === null ? '' : ` ${t('phoneStatus.stops.waits_for', { who: waits_for })}`}
                 </Text>
-              )}
-            </Col>
-          </ListRow>
+              </Row>
+            }
+          />
         ))}
         {failed.map(({ id, last_run }, index) =>
           last_run === null || last_run.finished_at === null ? null : (
@@ -138,18 +145,15 @@ export function Stops({
               title={last_run.what ?? t('phoneStatus.stops.failed_run', { agent: last_run.agent_name })}
               last={isLast(paused.length + handoffs.length + streams.length, index)}
               meta={
-                <Row wrap gap={8}>
+                <Row wrap gap={6} align="center">
                   <Chip state="foul">{t('phoneStatus.stops.failed')}</Chip>
-                  <Text size="small" tone="dim">
-                    {last_run.agent_name}
+                  <Text size="tiny" tone="dim">
+                    {last_run.agent_name} ·{' '}
+                    {t('phoneStatus.stops.failed_at', { at: format.time(last_run.finished_at) })}
                   </Text>
                 </Row>
               }
-            >
-              <Text size="small" tone="dim">
-                {t('phoneStatus.stops.failed_at', { at: format.time(last_run.finished_at) })}
-              </Text>
-            </ListRow>
+            />
           ),
         )}
       </List>

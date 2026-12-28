@@ -116,6 +116,19 @@ async function* asJson(
   yield '\n}}\n';
 }
 
+/** One JSON object per line: `{"table":"<table>","row":{...}}`. Preserves multi-table exports unambiguously. */
+async function* asJsonl(
+  read: ReadPage,
+  shapes: readonly Shape[],
+  want: ExportRequest,
+): AsyncGenerator<string> {
+  for (const shape of shapes) {
+    for await (const rows of rowsOf(read, shape, want)) {
+      yield `${rows.map((row) => `{"table":${JSON.stringify(shape.table)},"row":${row}}`).join('\n')}\n`;
+    }
+  }
+}
+
 /** RFC 4180. A text that a spreadsheet would run as a formula gets a quote in front. */
 export function csvField(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -153,6 +166,7 @@ export async function buildExport(
   const [only] = shapes;
   let parts: AsyncGenerator<string>;
   if (about.contentType === 'application/json') parts = asJson(read, shapes, want, about);
+  else if (about.contentType === 'application/x-ndjson') parts = asJsonl(read, shapes, want);
   else if (about.contentType === 'text/csv') {
     if (only === undefined || shapes.length !== 1) {
       throw new GiveUpError('A CSV file holds one kind of record');

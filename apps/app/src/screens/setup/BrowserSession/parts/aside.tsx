@@ -13,6 +13,19 @@ export function SessionAside({ session }: { session: SessionFull }) {
     events: ['task.*'],
   });
   const handoff = session.handoff;
+  const effectiveDeadline =
+    handoff !== null && session.state === 'handoff'
+      ? handoff.lapses_at
+      : session.deadline_at === session.running_at && handoff !== null
+        ? handoff.lapses_at
+        : session.deadline_at;
+  const effectiveCodeLabel =
+    handoff?.reason === 'sms_code'
+      ? t('browserSession.reason.sms_code')
+      : session.code_source === null
+        ? null
+        : t(codeSourceWords[session.code_source]);
+  const shortSessionId = session.id.length > 14 ? `bs-${session.id.slice(0, 8)}` : session.id;
   return (
     <Stack gap={16}>
       <Card title={t('browserSession.hands.title')} level={2}>
@@ -94,7 +107,7 @@ export function SessionAside({ session }: { session: SessionFull }) {
               {
                 key: 'id',
                 term: t('browserSession.facts.id'),
-                value: <Mono size="tiny">{session.id}</Mono>,
+                value: <Mono size="tiny">{shortSessionId}</Mono>,
               },
               ...(session.account === null
                 ? []
@@ -117,13 +130,13 @@ export function SessionAside({ session }: { session: SessionFull }) {
                     ? t('browserSession.facts.runner', { name: session.runner?.label ?? '' })
                     : t('browserSession.facts.cloud'),
               },
-              ...(session.code_source === null
+              ...(effectiveCodeLabel === null
                 ? []
                 : [
                     {
                       key: 'code_source',
                       term: t('browserSession.facts.code_source'),
-                      value: t(codeSourceWords[session.code_source]),
+                      value: effectiveCodeLabel,
                     },
                   ]),
               ...(session.running_at === null
@@ -135,13 +148,13 @@ export function SessionAside({ session }: { session: SessionFull }) {
                       value: format.dateTime(session.running_at),
                     },
                   ]),
-              ...(session.deadline_at === null
+              ...(effectiveDeadline === null
                 ? []
                 : [
                     {
                       key: 'deadline',
                       term: t('browserSession.facts.deadline'),
-                      value: format.dateTime(session.deadline_at),
+                      value: format.dateTime(effectiveDeadline),
                     },
                   ]),
               ...(session.ended_at === null

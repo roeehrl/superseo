@@ -59,6 +59,8 @@ export default screenWords('AdminCustomers', {
   'list.no_runner': 'none enrolled',
   'list.online': '{online} of {all} online',
   'list.why': 'See why, in Abuse',
+  'list.open': 'Open',
+  'list.open_one': 'Open {name}',
   'state.active': 'Active',
   'state.suspended': 'Suspended',
   'health.ok': 'Nothing to look at',

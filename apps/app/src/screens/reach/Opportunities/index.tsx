@@ -33,6 +33,7 @@ import {
   lookupOf,
   type OpportunityKind,
   type OpportunityState,
+  sourceStateWords,
   stateTone,
   stateWords,
 } from './parts/types.ts';
@@ -439,6 +440,13 @@ function Opportunities() {
         )}
       </MainAside>
 
+      {venuesSeen.length > 0 && (chosenProduct?.id ?? firstItem?.product.id) !== undefined ? (
+        <ListeningNetworksCard
+          productId={chosenProduct?.id ?? firstItem?.product.id ?? ''}
+          venues={venuesSeen.slice(0, 6)}
+        />
+      ) : null}
+
       {showAdd ? (
         <AddOpportunityDialog
           products={productList}
@@ -458,6 +466,84 @@ function Opportunities() {
         />
       ) : null}
     </Stack>
+  );
+}
+
+function ListeningNetworkRow({
+  productId,
+  venue,
+}: {
+  productId: string;
+  venue: { id: string; name: string };
+}) {
+  const { t, format } = useWords();
+  const listen = useRead(
+    'venue.listen_get',
+    { product_id: productId, venue_id: venue.id },
+    {
+      events: ['venue.*', 'connection.*'],
+    },
+  );
+  if (listen.state !== 'ready') return null;
+  const activeCount = listen.data.queries.filter((q) => q.state === 'active').length;
+  const firstSource = listen.data.sources[0];
+  const stateWordKey = firstSource === undefined ? undefined : lookupOf(sourceStateWords, firstSource.state);
+  return (
+    <Row wrap gap={12}>
+      <Text size="small" weight={600} grow>
+        {venue.name}
+      </Text>
+      <Text size="small" tone="dim" grow>
+        {firstSource === undefined ? t('opportunities.networks.none') : firstSource.name}
+      </Text>
+      <Chip state={firstSource?.state === 'healthy' ? 'fair' : 'watch'}>
+        {stateWordKey !== undefined
+          ? t(stateWordKey)
+          : (firstSource?.state ?? t('opportunities.networks.none'))}
+      </Chip>
+      <Text size="small" face="mono" tone="dim">
+        {format.number(activeCount)}
+      </Text>
+      <Text size="small" face="mono" tone="faint">
+        {firstSource?.last_ok_at ? format.dateTime(firstSource.last_ok_at) : t('opportunities.networks.none')}
+      </Text>
+    </Row>
+  );
+}
+
+function ListeningNetworksCard({
+  productId,
+  venues,
+}: {
+  productId: string;
+  venues: readonly { id: string; name: string }[];
+}) {
+  const { t } = useWords();
+  return (
+    <Card title={t('opportunities.networks.title')} level={2} anchor="listening-networks">
+      <Stack gap={8}>
+        <Row wrap gap={12}>
+          <Text size="label" face="mono" tone="faint" grow>
+            {t('opportunities.networks.col_place')}
+          </Text>
+          <Text size="label" face="mono" tone="faint" grow>
+            {t('opportunities.networks.col_sources')}
+          </Text>
+          <Text size="label" face="mono" tone="faint">
+            {t('opportunities.networks.col_state')}
+          </Text>
+          <Text size="label" face="mono" tone="faint">
+            {t('opportunities.networks.col_queries')}
+          </Text>
+          <Text size="label" face="mono" tone="faint">
+            {t('opportunities.networks.col_last')}
+          </Text>
+        </Row>
+        {venues.map((venue) => (
+          <ListeningNetworkRow key={venue.id} productId={productId} venue={venue} />
+        ))}
+      </Stack>
+    </Card>
   );
 }
 

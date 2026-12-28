@@ -5,6 +5,7 @@ import { useProducts } from '@superseo/screens/shell';
 import {
   Button,
   Card,
+  Chip,
   Col,
   Empty,
   Field,
@@ -20,7 +21,7 @@ import {
   Way,
 } from '@superseo/ui';
 import { useState } from 'react';
-import type { TaskItem } from './shared.ts';
+import type { Placement, TaskItem } from './shared.ts';
 
 const { useReadPages, useAct } = screenHooks('Placements');
 
@@ -113,7 +114,55 @@ export function RecordByHandCard() {
                     {t('placements.hand.none_tasks')}
                   </Text>
                 ) : (
-                  <Note state="watch">{t('placements.hand.pending_tasks', { count: matching.length })}</Note>
+                  <Stack gap={8}>
+                    <Note state="watch">
+                      {t('placements.hand.pending_tasks', { count: matching.length })}
+                    </Note>
+                    <List label={t('placements.hand.title')}>
+                      {matching.map((task, idx) => (
+                        <ListRow
+                          key={task.id}
+                          title={task.title}
+                          meta={task.venue?.name}
+                          last={idx === matching.length - 1}
+                          trail={
+                            <Row wrap gap={4}>
+                              <Button
+                                label={t('placements.hand.quick_yes')}
+                                name={t('placements.hand.quick_yes_name', { title: task.title })}
+                                size="small"
+                                kind="ink"
+                                onPress={() => {
+                                  setSelectedTask(task.id);
+                                  setAnswer('yes');
+                                }}
+                              />
+                              <Button
+                                label={t('placements.hand.quick_later')}
+                                name={t('placements.hand.quick_later_name', { title: task.title })}
+                                size="small"
+                                kind="ghost"
+                                onPress={() => {
+                                  setSelectedTask(task.id);
+                                  setAnswer('later');
+                                }}
+                              />
+                              <Button
+                                label={t('placements.hand.quick_skip')}
+                                name={t('placements.hand.quick_skip_name', { title: task.title })}
+                                size="small"
+                                kind="ghost"
+                                onPress={() => {
+                                  setSelectedTask(task.id);
+                                  setAnswer('skip');
+                                }}
+                              />
+                            </Row>
+                          }
+                        />
+                      ))}
+                    </List>
+                  </Stack>
                 )}
                 {tasks.hasMore ? (
                   <Row>
@@ -337,6 +386,56 @@ export function HowWeKnowCard() {
         <ListRow title={t('placements.how.person')} meta={t('placements.how.person_note')} top />
         <ListRow title={t('placements.how.api')} meta={t('placements.how.api_note')} top last />
       </List>
+    </Card>
+  );
+}
+
+export function RemovedPlacementsCard({
+  removed,
+  onSelect,
+}: {
+  removed: readonly Placement[];
+  onSelect: (id: string) => void;
+}) {
+  const { t, format } = useWords();
+  const title =
+    removed.length === 1 ? t('placements.removed_card.title') : t('placements.removed_card.title_many');
+  return (
+    <Card
+      level={2}
+      title={title}
+      anchor="removed-card"
+      actions={
+        removed.length > 0 ? (
+          <Chip state="foul">{t('placements.removed_card.count', { count: removed.length })}</Chip>
+        ) : undefined
+      }
+      body={removed.length > 0 ? 'flush' : undefined}
+    >
+      {removed.length === 0 ? (
+        <Text size="small" tone="dim">
+          {t('placements.removed_card.empty')}
+        </Text>
+      ) : (
+        <List label={title}>
+          {removed.map((item, idx) => (
+            <ListRow
+              key={item.id}
+              title={item.title ?? t('placements.table.untitled')}
+              meta={`${item.place.name} · ${format.day(item.posted_at)}`}
+              last={idx === removed.length - 1}
+              trail={
+                <Button
+                  label={t('placements.removed_card.open')}
+                  size="small"
+                  kind="ghost"
+                  onPress={() => onSelect(item.id)}
+                />
+              }
+            />
+          ))}
+        </List>
+      )}
     </Card>
   );
 }

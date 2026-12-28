@@ -250,7 +250,7 @@ function callout(petal: Petal, degrees: number, cx: number, cy: number, width: n
   const right = degrees < 180;
   const anchor = upright ? 'middle' : right ? 'start' : 'end';
   const x = upright ? cx : right ? cx + 188 : cx - 188;
-  const room = upright ? Math.min(width, 360) : width / 2 - 188;
+  const room = upright ? Math.min(width - 16, 360) : Math.max(width / 2 - 194, 0);
   const small = { size: 12 };
   const detail =
     petal.value === null
@@ -336,10 +336,19 @@ function callout(petal: Petal, degrees: number, cx: number, cy: number, width: n
 export function roseShapes({ petals, format }: Pick<RoseProps, 'petals' | 'format'>, width: number) {
   const called = width >= narrowest;
   const size = called ? width : 372;
-  const height = called ? natural.height : 372;
+  const baseHeight = called ? natural.height : 372;
   const cx = size / 2;
-  const cy = height / 2;
+  const baseCy = baseHeight / 2;
   const { ticks, at } = roseScale(petals);
+  const initialCallouts = called
+    ? petals.map((petal, index) => callout(petal, bearing(index, petals.length), cx, baseCy, size))
+    : [];
+  const minY = Math.min(0, ...initialCallouts.map(({ box }) => box.y));
+  const maxY = Math.max(baseHeight, ...initialCallouts.map(({ box }) => box.y + box.h));
+  const topPad = minY < 0 ? Math.ceil(-minY + 8) : 0;
+  const bottomPad = maxY > baseHeight ? Math.ceil(maxY - baseHeight + 8) : 0;
+  const height = baseHeight + topPad + bottomPad;
+  const cy = baseCy + topPad;
   const callouts = called
     ? petals.map((petal, index) => callout(petal, bearing(index, petals.length), cx, cy, size))
     : [];

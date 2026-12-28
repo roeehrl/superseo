@@ -70,6 +70,10 @@ function LessonsScreen() {
     { events: ['lesson.*', 'decision.*'] },
   );
 
+  const accept = useAct('lesson.accept', {
+    refresh: ['lesson.list', 'lesson.get'],
+    onDone: () => setTold(t('lessons.accept_done')),
+  });
   const undo = useAct('decision.undo', {
     refresh: ['lesson.list', 'lesson.get'],
     onDone: () => setTold(t('lessons.undo_done')),
@@ -104,32 +108,19 @@ function LessonsScreen() {
         title={title}
         sub={t('lessons.sub')}
         actions={
-          <Row wrap gap={8}>
-            <Segments
-              label={t('lessons.tabs.label')}
-              value="ledger"
-              onChange={(next) => {
-                if (next === 'tactics') go.to('Knowledge', {});
-              }}
-              options={[
-                { value: 'tactics', label: t('lessons.tabs.tactics') },
-                { value: 'ledger', label: t('lessons.tabs.ledger') },
-              ]}
-              anchor="knowledge-tabs"
-            />
-            <Button
-              label={t('lessons.propose')}
-              icon="plus"
-              onPress={() => setProposeOpen(true)}
-              anchor="propose-lesson"
-            />
-          </Row>
+          <Button
+            label={t('lessons.propose')}
+            icon="plus"
+            onPress={() => setProposeOpen(true)}
+            anchor="propose-lesson"
+          />
         }
       />
 
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
+      <ActAnswer act={accept} label={t('lessons.accept')} />
       <ActAnswer act={undo} label={t('lessons.undo')} />
 
       {counts === null ? null : (
@@ -375,6 +366,36 @@ function LessonsScreen() {
                               kind="ghost"
                               onPress={() => setRollbackId(row.id)}
                             />
+                          ) : row.state === 'proposed' ? (
+                            <Row wrap gap={4}>
+                              <Button
+                                label={t('lessons.table.review')}
+                                size="small"
+                                kind="ghost"
+                                onPress={() => setParams({ lesson: row.id })}
+                              />
+                              <ActButton
+                                act={accept}
+                                input={{ id: row.id }}
+                                label={t('lessons.accept')}
+                                size="small"
+                                kind="ink"
+                                elsewhere
+                              />
+                              <Button
+                                label={t('lessons.reject')}
+                                size="small"
+                                kind="ghost"
+                                onPress={() => setRejectId(row.id)}
+                              />
+                            </Row>
+                          ) : row.state === 'waiting_review' ? (
+                            <Button
+                              label={t('lessons.table.review')}
+                              size="small"
+                              kind="ghost"
+                              onPress={() => setParams({ lesson: row.id })}
+                            />
                           ) : null}
                         </Stack>
                       );
@@ -385,24 +406,45 @@ function LessonsScreen() {
                     key: 'change',
                     head: t('lessons.table.col_change'),
                     share: 2,
-                    cell: (row) =>
-                      row.change === null ? (
-                        <Text size="tiny" tone="faint">
-                          {t('lessons.table.no_diff')}
-                        </Text>
-                      ) : (
+                    cell: (row) => {
+                      const hasBefore = row.change?.before != null && row.change.before !== '';
+                      const hasText = row.change?.text != null && row.change.text !== '';
+                      if (row.change === null || (!hasBefore && !hasText)) {
+                        return (
+                          <Text size="tiny" tone="faint">
+                            {row.state === 'rolled_back'
+                              ? t('lessons.table.rolled_back_no_diff')
+                              : t('lessons.table.no_diff')}
+                          </Text>
+                        );
+                      }
+                      const isRolledBack = row.state === 'rolled_back' && !hasBefore && hasText;
+                      return (
                         <Code label={t('lessons.detail.diff')}>
-                          {[
-                            ...(row.change.before === null
-                              ? []
-                              : [{ kind: 'warning' as const, text: `− ${row.change.before}\n` }]),
-                            ...(row.change.text === null
-                              ? []
-                              : [{ kind: 'string' as const, text: `+ ${row.change.text}` }]),
-                          ]}
+                          {isRolledBack
+                            ? [{ kind: 'warning' as const, text: `− ${row.change.text ?? ''}` }]
+                            : [
+                                ...(hasBefore
+                                  ? [
+                                      {
+                                        kind: 'warning' as const,
+                                        text: `− ${row.change.before ?? ''}${hasText ? '\n' : ''}`,
+                                      },
+                                    ]
+                                  : []),
+                                ...(hasText
+                                  ? [{ kind: 'string' as const, text: `+ ${row.change.text ?? ''}` }]
+                                  : []),
+                              ]}
                         </Code>
-                      ),
-                    text: (row) => row.change?.text ?? row.change?.before ?? t('lessons.table.no_diff'),
+                      );
+                    },
+                    text: (row) =>
+                      row.change?.text ??
+                      row.change?.before ??
+                      (row.state === 'rolled_back'
+                        ? t('lessons.table.rolled_back_no_diff')
+                        : t('lessons.table.no_diff')),
                   },
                 ]}
               />

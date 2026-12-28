@@ -103,6 +103,7 @@ export const holdsSchema = z.object({
   /** The first and the last day, by the record's own time, in UTC. Left out: everything that is kept. */
   from: z.iso.date().nullish(),
   to: z.iso.date().nullish(),
+  window_days: z.union([z.literal(7), z.literal(28), z.literal(90), z.literal(365)]).nullish(),
   product_id: z.uuid().nullish(),
 });
 export type ExportHolds = z.output<typeof holdsSchema>;

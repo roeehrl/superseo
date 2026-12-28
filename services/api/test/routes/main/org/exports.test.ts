@@ -57,6 +57,26 @@ describe('org.export_start', () => {
     ).toMatchObject({ reason: 'invalid', field: 'format' });
   });
 
+  test('takes jsonl for one or more kinds of record as application/x-ndjson', async () => {
+    const made = await app.as.admin.ok('org.export_start', {
+      records: ['leads', 'drafts'],
+      format: 'jsonl',
+    });
+    expect(made).toMatchObject({
+      format: 'jsonl',
+      content_type: 'application/x-ndjson',
+      state: 'preparing',
+    });
+    const single = await app.as.admin.ok('org.export_start', {
+      records: ['leads'],
+      format: 'jsonl',
+    });
+    expect(single).toMatchObject({
+      format: 'jsonl',
+      content_type: 'application/x-ndjson',
+    });
+  });
+
   test('refuses days the wrong way round, a record that cannot leave, and a product that is not there', async () => {
     const refused = (input: object) => app.as.admin.refused('org.export_start', input as never);
     expect(await refused({ records: ['leads'], from: '2027-01-02', to: '2027-01-01' })).toMatchObject({
@@ -136,7 +156,7 @@ describe('exports that repeat', () => {
     });
     expect(schedule).toMatchObject({
       name: 'Export of placements',
-      holds: { records: ['placements'], from: '2026-01-01', product_id: null },
+      holds: { records: ['placements'], from: '2026-01-01', window_days: null, product_id: null },
       format: 'csv',
       every: 'week',
       last_run_at: null,
@@ -155,7 +175,7 @@ describe('exports that repeat', () => {
     expect(changed.schedule).toMatchObject({
       schedule_id,
       name: 'Export of placements',
-      holds: { records: ['placements', 'links'], from: null, product_id: product },
+      holds: { records: ['placements', 'links'], from: null, window_days: null, product_id: product },
       format: 'json',
       next_run_at: '2027-02-01T01:00:00.000Z',
       set_by: { id: people.dana.membershipId },
@@ -208,6 +228,41 @@ describe('exports that repeat', () => {
     expect(await refused({ schedule_id: csv.id, records: ['leads', 'drafts'], format: 'csv' })).toMatchObject(
       { field: 'format' },
     );
+    expect(
+      await refused({ records: ['leads'], every: 'week', from: '2027-01-01', window_days: 7 }),
+    ).toMatchObject({ reason: 'invalid', field: 'window_days' });
+    expect(await refused({ records: ['leads'], every: 'week', window_days: 14 })).toMatchObject({
+      reason: 'invalid',
+    });
+  });
+
+  test('stores jsonl format and moving window_days, switching cleanly with from', async () => {
+    const made = await app.as.admin.ok('org.export_schedule_set', {
+      records: ['leads', 'drafts'],
+      format: 'jsonl',
+      every: 'day',
+      window_days: 28,
+    });
+    expect(made.schedule).toMatchObject({
+      format: 'jsonl',
+      holds: { records: ['leads', 'drafts'], from: null, window_days: 28, product_id: null },
+    });
+    const schedule_id = made.schedule?.schedule_id ?? '';
+    expect(await app.find('export_schedules', schedule_id)).toMatchObject({
+      format: 'jsonl',
+      holds: { records: ['leads', 'drafts'], window_days: 28 },
+    });
+    const switchedToFrom = await app.as.admin.ok('org.export_schedule_set', {
+      schedule_id,
+      from: '2027-01-01',
+    });
+    expect(switchedToFrom.schedule?.holds).toMatchObject({ from: '2027-01-01', window_days: null });
+    const switchedBack = await app.as.admin.ok('org.export_schedule_set', {
+      schedule_id,
+      window_days: 7,
+    });
+    expect(switchedBack.schedule?.holds).toMatchObject({ from: null, window_days: 7 });
+    await app.as.admin.ok('org.export_schedule_set', { schedule_id, end: true });
   });
 
   test('the list goes on in pages', async () => {

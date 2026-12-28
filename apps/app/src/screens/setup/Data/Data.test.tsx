@@ -101,7 +101,7 @@ const answers: Answers<'main'> = {
       {
         schedule_id: scheduleId,
         name: 'Weekly backup',
-        holds: { records: ['products'], from: null, product_id: null },
+        holds: { records: ['products'], from: null, window_days: null, product_id: null },
         format: 'json',
         every: 'week',
         last_run_at: now,
@@ -511,6 +511,145 @@ describe('Data screen', () => {
     await drawn.user.click(page.getByTestId('confirm-yes'));
     await drawn.settle();
     expect(page.getByText('Everything Codonic has was deleted.')).not.toBeNull();
+  });
+
+  it('supports JSONL multi-record exports, warns on CSV multi-record selection, and configures moving-window schedules', async () => {
+    const jsonlExportId = fixedId('file', 'jsonl');
+    const rollingScheduleId = fixedId('schedule', 'rolling');
+    const fixedScheduleId = fixedId('schedule', 'fixed');
+    const drawn = await draw({
+      'org.export_list': ok({
+        items: [
+          {
+            ...exportRow,
+            file_id: jsonlExportId,
+            name: 'Multi-table JSONL',
+            content_type: 'application/x-ndjson',
+            format: 'jsonl',
+            holds: { records: ['products', 'drafts'] },
+          },
+        ],
+        next_cursor: null,
+      }),
+      'org.export_schedule_list': ok({
+        items: [
+          {
+            schedule_id: scheduleId,
+            name: 'All kept backup',
+            holds: { records: ['products'], from: null, window_days: null, product_id: null },
+            format: 'json',
+            every: 'week',
+            last_run_at: now,
+            next_run_at: '2027-01-19T02:00:00.000Z',
+            last_file: { file_id: exportId, state: 'ready' },
+            set_by: null,
+            updated_at: now,
+          },
+          {
+            schedule_id: rollingScheduleId,
+            name: 'Rolling 28d backup',
+            holds: { records: ['products', 'drafts'], from: null, window_days: 28, product_id: null },
+            format: 'jsonl',
+            every: 'day',
+            last_run_at: null,
+            next_run_at: '2027-01-13T02:00:00.000Z',
+            last_file: null,
+            set_by: null,
+            updated_at: now,
+          },
+          {
+            schedule_id: fixedScheduleId,
+            name: 'Since January backup',
+            holds: { records: ['products'], from: '2027-01-01', window_days: null, product_id: null },
+            format: 'csv',
+            every: 'month',
+            last_run_at: null,
+            next_run_at: '2027-02-01T02:00:00.000Z',
+            last_file: null,
+            set_by: null,
+            updated_at: now,
+          },
+        ],
+        next_cursor: null,
+      }),
+      'org.export_start': ok({
+        ...exportRow,
+        file_id: jsonlExportId,
+        content_type: 'application/x-ndjson',
+        format: 'jsonl',
+        holds: { records: ['products', 'drafts'] },
+      }),
+      'org.export_schedule_set': ok({ schedule: null, ended_schedule_id: null }),
+    });
+
+    // Exports table and schedules list render format and range tags clearly
+    expect(within(page.getByTestId(`export-${jsonlExportId}`)).getByText('JSONL')).not.toBeNull();
+    expect(
+      within(page.getByTestId(`export-schedule-${scheduleId}`)).getByText('Everything kept'),
+    ).not.toBeNull();
+    expect(
+      within(page.getByTestId(`export-schedule-${rollingScheduleId}`)).getByText('JSONL'),
+    ).not.toBeNull();
+    expect(
+      within(page.getByTestId(`export-schedule-${rollingScheduleId}`)).getByText('Last 28 days'),
+    ).not.toBeNull();
+    expect(within(page.getByTestId(`export-schedule-${fixedScheduleId}`)).getByText(/From /)).not.toBeNull();
+
+    // Selecting CSV with multiple records warns and disables start and schedule buttons
+    const formatSelect = within(page.getByTestId('export-format')).getByRole('combobox');
+    await drawn.user.selectOptions(formatSelect, 'csv');
+    expect(
+      page.getByText('CSV holds one record table at a time. Choose JSON or JSONL, or enter a single record.'),
+    ).not.toBeNull();
+    expect(page.getByTestId('export-start').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('export-schedule-add').getAttribute('aria-disabled')).toBe('true');
+
+    // Duplicate of the same single record counts as one table for CSV
+    const recordsInput = page.getByTestId('export-records');
+    await drawn.user.clear(recordsInput);
+    await drawn.user.type(recordsInput, 'products, products');
+    expect(
+      page.queryByText(
+        'CSV holds one record table at a time. Choose JSON or JSONL, or enter a single record.',
+      ),
+    ).toBeNull();
+    expect(page.getByTestId('export-start').getAttribute('aria-disabled')).not.toBe('true');
+
+    // Selecting JSONL allows multiple records for one-off export and moving-window schedule
+    await drawn.user.clear(recordsInput);
+    await drawn.user.type(recordsInput, 'products, drafts');
+    await drawn.user.selectOptions(formatSelect, 'jsonl');
+    await drawn.user.click(page.getByTestId('export-start'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.export_start')).toMatchObject([
+      { input: { records: ['products', 'drafts'], format: 'jsonl' } },
+    ]);
+
+    const rangeSelect = within(page.getByTestId('export-schedule-window')).getByRole('combobox');
+    await drawn.user.selectOptions(rangeSelect, '28');
+    await drawn.user.click(page.getByTestId('export-schedule-add'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.export_schedule_set').at(-1)?.input).toEqual({
+      records: ['products', 'drafts'],
+      format: 'jsonl',
+      every: 'week',
+      window_days: 28,
+    });
+
+    // Fixed start date validates input and sends `from` without `window_days`
+    await drawn.user.selectOptions(rangeSelect, 'from');
+    expect(page.getByTestId('export-schedule-add').getAttribute('aria-disabled')).toBe('true');
+    const fromInput = page.getByTestId('export-schedule-from').querySelector('input') as HTMLInputElement;
+    await drawn.user.type(fromInput, '2027-01-01');
+    expect(page.getByTestId('export-schedule-add').getAttribute('aria-disabled')).not.toBe('true');
+    await drawn.user.click(page.getByTestId('export-schedule-add'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.export_schedule_set').at(-1)?.input).toEqual({
+      records: ['products', 'drafts'],
+      format: 'jsonl',
+      every: 'week',
+      from: '2027-01-01',
+    });
   });
 
   it('clears trace destination with its own confirm title and cleared message', async () => {

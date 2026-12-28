@@ -90,15 +90,20 @@ export function AgentHierarchyCard({
                 anchor: `run-${sub.id}`,
                 onPress: () => onSelect(row.id),
                 children: (
-                  <Row wrap gap={8}>
+                  <Row wrap justify="spread" gap={8} align="center">
                     <Text size="small" face="mono" tone="faint">
-                      {format.money(sub.cost_micros)}
+                      {sub.id.slice(0, 4)}
                     </Text>
-                    {sub.active_ms > 0 ? (
-                      <Text size="small" face="mono" tone="faint">
-                        {format.duration(sub.active_ms, 'short')}
+                    <Row gap={12} align="center">
+                      {sub.active_ms > 0 ? (
+                        <Text size="small" face="mono" tone="dim">
+                          {format.duration(sub.active_ms, 'short')}
+                        </Text>
+                      ) : null}
+                      <Text size="small" face="mono" weight={600}>
+                        {format.money(sub.cost_micros)}
                       </Text>
-                    ) : null}
+                    </Row>
                   </Row>
                 ),
               },
@@ -110,6 +115,7 @@ export function AgentHierarchyCard({
 
             const isOwnPause = row.pause !== null;
             const waitsCount = row.waits_for_person.length;
+            const activeRun = row.runs[0] ?? null;
 
             return {
               key: row.id,
@@ -121,23 +127,32 @@ export function AgentHierarchyCard({
                 anchor: `agent-${row.id}`,
                 onPress: () => onSelect(row.id),
                 children: (
-                  <Stack gap={8}>
-                    <Row wrap gap={8}>
-                      {place === undefined ? null : <ProductDot color={productColor(place)} />}
-                      <Text size="small" face="mono" tone="faint">
-                        {t('agents.tree.cost_today', { cost: format.money(row.today.cost_micros) })}
-                      </Text>
-                      {row.today.runs > 0 ? (
-                        <Text size="small" face="mono" tone="faint">
-                          {t('agents.tree.open_runs', { count: row.today.runs })}
+                  <Stack gap={6}>
+                    <Row wrap justify="spread" gap={8} align="center">
+                      <Row wrap gap={8} align="center">
+                        {place === undefined ? null : <ProductDot color={productColor(place)} />}
+                        {row.today.runs > 0 ? (
+                          <Text size="small" face="mono" tone="faint">
+                            {t('agents.tree.open_runs', { count: row.today.runs })}
+                          </Text>
+                        ) : null}
+                        {waitsCount > 0 ? (
+                          <Badge hot label={t('agents.tree.waits_count', { count: waitsCount })}>
+                            {t('agents.tree.waits_count', { count: waitsCount })}
+                          </Badge>
+                        ) : null}
+                        {selectedId === row.id ? <Badge>{t('agents.panel.title')}</Badge> : null}
+                      </Row>
+                      <Row gap={12} align="center">
+                        {activeRun !== null && activeRun.active_ms > 0 ? (
+                          <Text size="small" face="mono" tone="dim">
+                            {format.duration(activeRun.active_ms, 'short')}
+                          </Text>
+                        ) : null}
+                        <Text size="small" face="mono" weight={600}>
+                          {t('agents.tree.cost_today', { cost: format.money(row.today.cost_micros) })}
                         </Text>
-                      ) : null}
-                      {waitsCount > 0 ? (
-                        <Badge hot label={t('agents.tree.waits_count', { count: waitsCount })}>
-                          {t('agents.tree.waits_count', { count: waitsCount })}
-                        </Badge>
-                      ) : null}
-                      {selectedId === row.id ? <Badge>{t('agents.panel.title')}</Badge> : null}
+                      </Row>
                     </Row>
                     <Row wrap gap={8}>
                       <Button

@@ -221,6 +221,7 @@ class Watch(unittest.TestCase):
         self.assertEqual(set(found), set(shapes))
         for name, text in found.items():
             self.assertTrue(shapes[name].search(text), name)
+        self.assertTrue(shapes["Google API key"].search("AQ." + "b" * 35 + ".xyz"))
         ordinary = [
             '{"at":"2027-01-12T09:00:00.000Z","level":"info","message":"Listening","port":8080,"release":"9f2c1ab"}',
             '{"message":"A sign-in link was sent","message_id":"4d0c1b52-5e0a-4c57-9a43-1f0f3a4d2c11"}',

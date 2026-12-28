@@ -2,7 +2,7 @@
 import { ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Delta, Empty, Table, Text } from '@superseo/ui';
+import { Button, Card, Delta, Empty, Stack, Table, Text } from '@superseo/ui';
 import { Sounding } from '@superseo/ui/charts';
 import { keywordChangeKeys, type MetricQueried, stepLabelKeys, storeComparisonRows } from './helpers.ts';
 
@@ -177,6 +177,28 @@ export function KeywordsCard({
   );
 }
 
+const isRawHashTag = (tag: string): boolean => /^[a-z0-9]+-[0-9a-f]{4,}$/i.test(tag);
+
+const formWordKeys = {
+  short: 'productNumbers.links.form_short',
+  tagged: 'productNumbers.links.form_tagged',
+  store_token: 'productNumbers.links.form_store_token',
+} as const;
+
+const storeWordKeys = {
+  app_store: 'productNumbers.links.store_app_store',
+  google_play: 'productNumbers.links.store_google_play',
+  chrome_web_store: 'productNumbers.links.store_chrome',
+} as const;
+
+type FormWordKey = keyof typeof formWordKeys;
+type StoreWordKey = keyof typeof storeWordKeys;
+
+const lookupFormKey = (form: string) =>
+  form in formWordKeys ? formWordKeys[form as FormWordKey] : undefined;
+const lookupStoreKey = (store: string) =>
+  store in storeWordKeys ? storeWordKeys[store as StoreWordKey] : undefined;
+
 export function LinkStatsCard({
   productKey,
   linksRead,
@@ -258,38 +280,97 @@ export function LinkStatsCard({
             label={t('productNumbers.links.title')}
             rows={items.map((row) => ({ ...row, id: row.link.id }))}
             keyOf={({ id }) => id}
+            minWidth={760}
             columns={[
               {
                 key: 'tag',
                 head: t('productNumbers.links.col_tag'),
-                share: 1.4,
-                cell: (row) => (
-                  <Text size="small" face="mono">
-                    {row.link.tag}
-                  </Text>
-                ),
+                share: 1.8,
+                cell: (row) => {
+                  const humanTitle =
+                    row.link.placement?.place.name ??
+                    row.link.campaign?.name ??
+                    row.link.task?.title ??
+                    (isRawHashTag(row.link.tag) ? t('productNumbers.links.campaign_link') : row.link.tag);
+                  return (
+                    <Stack gap={2}>
+                      <Text size="small" weight={600}>
+                        {humanTitle}
+                      </Text>
+                      {row.link.task?.title && row.link.task.title !== humanTitle ? (
+                        <Text size="tiny" tone="dim">
+                          {row.link.task.title}
+                        </Text>
+                      ) : !isRawHashTag(row.link.tag) && humanTitle !== row.link.tag ? (
+                        <Text size="tiny" face="mono" tone="faint">
+                          {row.link.tag}
+                        </Text>
+                      ) : null}
+                    </Stack>
+                  );
+                },
+              },
+              {
+                key: 'channel',
+                head: t('productNumbers.links.col_channel'),
+                share: 1,
+                cell: (row) => {
+                  const raw =
+                    row.link.channel ??
+                    row.link.parameters.utm_source ??
+                    row.link.placement?.place.network ??
+                    null;
+                  const label =
+                    raw === null ? '—' : raw.charAt(0).toUpperCase() + raw.slice(1).replaceAll('_', ' ');
+                  return (
+                    <Text size="small" tone={raw === null ? 'faint' : 'ink'}>
+                      {label}
+                    </Text>
+                  );
+                },
+              },
+              {
+                key: 'store',
+                head: t('productNumbers.links.col_store'),
+                share: 1,
+                cell: (row) => {
+                  const store = row.link.store;
+                  const key = store === null ? undefined : lookupStoreKey(store);
+                  return (
+                    <Text size="small" tone={store === null ? 'faint' : 'ink'}>
+                      {store === null ? '—' : key !== undefined ? t(key) : store.replaceAll('_', ' ')}
+                    </Text>
+                  );
+                },
               },
               {
                 key: 'form',
                 head: t('productNumbers.links.col_form'),
-                cell: (row) => <Text size="small">{row.link.form}</Text>,
+                share: 0.9,
+                cell: (row) => {
+                  const key = lookupFormKey(row.link.form);
+                  return <Text size="small">{key !== undefined ? t(key) : row.link.form}</Text>;
+                },
               },
               {
                 key: 'clicks',
                 head: t('productNumbers.links.col_clicks'),
                 numeric: true,
+                share: 0.75,
                 cell: (row) => renderCount(row.clicks),
               },
               {
                 key: 'visits',
                 head: t('productNumbers.links.col_visits'),
                 numeric: true,
+                share: 0.75,
                 cell: (row) => renderCount(row.visits),
               },
               {
                 key: 'installs',
                 head: t('productNumbers.links.col_installs'),
                 numeric: true,
+                share: 0.75,
                 cell: (row) => renderCount(row.installs),
               },
             ]}

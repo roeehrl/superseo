@@ -216,13 +216,19 @@ function layout(props: ChartProps, width: number) {
   const wide = frameOf(width, { ...extents, margins });
   const placed = placeMarks(marks, wide.x, wide.left, wide.right);
   const rows = Math.max(0, ...placed.map(({ row }) => row + 1));
-  const frame = frameOf(width, { ...extents, margins: { ...margins, top: 12 + rows * markRow } });
+  const hasTopRule = rules.some(({ at }) => wide.y.at(at) - wide.top < 16);
+  const frame = frameOf(width, {
+    ...extents,
+    margins: { ...margins, top: 12 + rows * markRow + (hasTopRule ? 16 : 0) },
+  });
 
   const candidates = x.ticks ?? places.map((at) => ({ at, label: x.format(at) }));
   const inside = candidates.filter(({ at }) => at >= domain[0] && at <= domain[1]);
   const xTicks = spacedOut(
     inside.map(({ at }) => frame.x.at(at)),
     inside.map(({ label }) => labelWidth(label)),
+    14,
+    [0, frame.right + 4],
   ).flatMap((index) => inside[index] ?? []);
 
   const thickness = clamp(Math.abs(frame.x.at(first + nearest) - frame.x.at(first)) * 0.62, 2, 38);

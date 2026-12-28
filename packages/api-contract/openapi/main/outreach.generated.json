@@ -111,6 +111,9 @@
                                   "connected_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                   },
+                                  "access_ends_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
                                   "state": {
                                     "type": "string",
                                     "enum": [
@@ -276,6 +279,7 @@
                                   "sender_name",
                                   "owner",
                                   "connected_at",
+                                  "access_ends_at",
                                   "state",
                                   "state_reason",
                                   "state_since",
@@ -389,6 +393,9 @@
                               ]
                             },
                             "connected_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "access_ends_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "state": {
@@ -899,6 +906,7 @@
                             "sender_name",
                             "owner",
                             "connected_at",
+                            "access_ends_at",
                             "state",
                             "state_reason",
                             "state_since",
@@ -1192,6 +1200,9 @@
                             "connected_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
+                            "access_ends_at": {
+                              "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
                             "state": {
                               "type": "string",
                               "enum": [
@@ -1328,6 +1339,7 @@
                             "sender_name",
                             "owner",
                             "connected_at",
+                            "access_ends_at",
                             "state",
                             "state_reason",
                             "state_since",
@@ -1459,6 +1471,9 @@
                                   ]
                                 },
                                 "connected_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "access_ends_at": {
                                   "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                 },
                                 "state": {
@@ -1613,6 +1628,7 @@
                                 "sender_name",
                                 "owner",
                                 "connected_at",
+                                "access_ends_at",
                                 "state",
                                 "state_reason",
                                 "state_since",
@@ -1761,6 +1777,9 @@
                                 "connected_at": {
                                   "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                 },
+                                "access_ends_at": {
+                                  "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -1913,6 +1932,7 @@
                                 "sender_name",
                                 "owner",
                                 "connected_at",
+                                "access_ends_at",
                                 "state",
                                 "state_reason",
                                 "state_since",

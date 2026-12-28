@@ -483,7 +483,7 @@ export function LedgerCard({
                 ))}
                 {data.by_tier.map((tier) => (
                   <Chip key={tier.tier ?? 'default'} state="plain">
-                    {`${tier.tier ?? t('control.ledger.tier_none')}: ${format.money(tier.cost_micros)}`}
+                    {`${formatTierLabel(tier.tier, t)}: ${format.money(tier.cost_micros)}`}
                   </Chip>
                 ))}
               </Row>
@@ -504,6 +504,27 @@ export function LedgerCard({
       </Stack>
     </Card>
   );
+}
+
+function formatTierLabel(tier: string | null, t: ReturnType<typeof useWords>['t']): string {
+  if (tier === null || tier === '') return t('control.ledger.tier_none');
+  if (tier === 'most_capable') return t('control.ledger.tier.most_capable');
+  if (tier === 'balanced') return t('control.ledger.tier.balanced');
+  if (tier === 'fast') return t('control.ledger.tier.fast');
+  const spaced = tier.replaceAll('_', ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function dedupeQuotaTitle(name: string, what: string): string {
+  const parts = name
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const cleanName =
+    parts.length === 2 && parts[0]?.toLowerCase() === parts[1]?.toLowerCase() ? (parts[0] ?? name) : name;
+  const cleanWhat = what.trim();
+  if (cleanWhat === '' || cleanWhat.toLowerCase() === cleanName.toLowerCase()) return cleanName;
+  return `${cleanName} · ${cleanWhat}`;
 }
 
 function formatQuotaValue(
@@ -582,7 +603,7 @@ export function QuotasCard({ read }: { read: ReadLike<QuotaData> }) {
                     return (
                       <ListRow
                         key={`${q.provider}-${q.what}-${q.connection_id ?? 'org'}`}
-                        title={`${q.name} · ${q.what}`}
+                        title={dedupeQuotaTitle(q.name, q.what)}
                         anchor={anchor}
                         trail={
                           <Text size="small" tone={q.used === null ? 'dim' : 'ink'}>

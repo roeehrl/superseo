@@ -77,6 +77,7 @@ const versionOf = (id: string, version: number, more: Partial<Version> = {}): Ve
   run_id: run,
   cost_micros: 110_000,
   language: null,
+  knowledge_item_id: null,
   body: oldText,
   fields: null,
   change_set: null,

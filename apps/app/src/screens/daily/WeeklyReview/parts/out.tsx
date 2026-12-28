@@ -78,6 +78,8 @@ function PauseIt({ item, week, pause }: { item: Item; week: Week; pause: Pause }
   );
 }
 
+const placementRemovalKey = /placement:[0-9a-f-]+(?::removal)?/gi;
+
 function Removed({
   removed,
   outside,
@@ -89,7 +91,14 @@ function Removed({
 }) {
   const { t, format } = useWords();
   const at = format.dateTime(removed.at);
-  const note = outsideOf(outside, removed.source);
+  const rawNote = outsideOf(outside, removed.source);
+  const note =
+    rawNote === undefined
+      ? undefined
+      : {
+          ...rawNote,
+          source: placementRemovalKey.test(rawNote.source) ? '' : rawNote.source,
+        };
   return (
     <Col gap={4}>
       <Text tone="foul" weight={600}>

@@ -63,7 +63,8 @@ export function AgentLanesCard({
               const endAt = run.finished_at !== null ? new Date(run.finished_at).getTime() : nowMs;
               if (endAt >= fromMs && startAt <= nowMs) {
                 const clampedFrom = Math.max(fromMs, startAt);
-                const clampedTo = Math.min(nowMs, Math.max(endAt, clampedFrom + 60_000));
+                const minSpanMs = Math.max(90_000, Math.round((nowMs - fromMs) * 0.02));
+                const clampedTo = Math.min(nowMs, Math.max(endAt, clampedFrom + minSpanMs));
                 const tone =
                   run.state === 'failed'
                     ? ('foul' as const)
@@ -76,7 +77,7 @@ export function AgentLanesCard({
                   from: clampedFrom,
                   to: clampedTo,
                   tone,
-                  kind: run.state === 'waiting' ? 'open' : 'bar',
+                  kind: 'bar',
                   label: t('agents.lanes.piece.working', {
                     name: run.what ?? run.agent_name,
                     from: format.time(new Date(clampedFrom)),
@@ -91,7 +92,7 @@ export function AgentLanesCard({
                   at: Math.min(at, nowMs),
                   tone: 'ours',
                   kind: 'dot',
-                  label: t('agents.lanes.event.wait', { what: run.what ?? run.agent_name }),
+                  label: `${run.id.slice(0, 4)} · ${t('agents.lanes.event.wait', { what: run.what ?? run.agent_name })}`,
                 });
               } else if (run.state === 'failed') {
                 const at = Math.max(fromMs, new Date(run.finished_at ?? run.created_at).getTime());
@@ -100,7 +101,7 @@ export function AgentLanesCard({
                   at: Math.min(at, nowMs),
                   tone: 'foul',
                   kind: 'square',
-                  label: t('agents.lanes.event.failed', { what: run.what ?? run.agent_name }),
+                  label: `${run.id.slice(0, 4)} · ${t('agents.lanes.event.failed', { what: run.what ?? run.agent_name })}`,
                 });
               }
             }

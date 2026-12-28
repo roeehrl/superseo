@@ -461,15 +461,19 @@ export function PagesSection({
                 rows={items}
                 keyOf={(row) => row.id}
                 anchorOf={(row) => `page-${row.id}`}
+                minWidth={860}
                 columns={[
                   {
                     key: 'url',
                     head: t('productSearch.pages.url'),
+                    share: 2.8,
                     cell: (row) => (
                       <Stack gap={2}>
-                        <Text weight={600}>{row.title || row.url}</Text>
-                        <Text size="small" face="mono" tone="dim">
-                          {row.url}
+                        <Text weight={600} lines={1}>
+                          {row.title || row.url}
+                        </Text>
+                        <Text size="small" face="mono" tone="dim" lines={2}>
+                          {row.url.replaceAll('/', '/\u200b')}
                         </Text>
                       </Stack>
                     ),
@@ -477,6 +481,7 @@ export function PagesSection({
                   {
                     key: 'kind',
                     head: t('productSearch.pages.kind'),
+                    share: 1,
                     cell: (row) => (
                       <Row wrap gap={4}>
                         <Chip state="plain">{t(kindWords[row.kind])}</Chip>

@@ -62,16 +62,30 @@ export function logTicks(largest: number, smallest = 10): number[] {
 }
 
 /** Which of the values get a label, so that no two labels touch. The last one always has its label. */
-export function spacedOut(places: readonly number[], widths: readonly number[], gap = 12): number[] {
+export function spacedOut(
+  places: readonly number[],
+  widths: readonly number[],
+  gap = 12,
+  bounds?: readonly [number, number],
+): number[] {
   if (places.length === 0) return [];
-  const widest = Math.max(...widths) + gap;
-  for (let step = 1; ; step += 1) {
+  const center = (index: number) => {
+    const at = places[index] ?? 0;
+    if (bounds === undefined) return at;
+    const half = (widths[index] ?? 0) / 2;
+    return clamp(at, bounds[0] + half, Math.max(bounds[1] - half, bounds[0] + half));
+  };
+  for (let step = 1; step <= places.length; step += 1) {
     const chosen: number[] = [];
     for (let index = places.length - 1; index >= 0; index -= step) chosen.unshift(index);
     const fits = chosen.every((index, position) => {
       const next = chosen[position + 1];
-      return next === undefined || Math.abs((places[next] ?? 0) - (places[index] ?? 0)) >= widest;
+      if (next === undefined) return true;
+      const end = center(index) + (widths[index] ?? 0) / 2;
+      const start = center(next) - (widths[next] ?? 0) / 2;
+      return start - end >= gap;
     });
     if (fits) return chosen;
   }
+  return [places.length - 1];
 }

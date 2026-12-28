@@ -192,11 +192,12 @@ export function PricesCard() {
               rows={rows}
               keyOf={({ id }) => id}
               anchorOf={({ id }) => `price-${id}`}
-              minWidth={900}
+              minWidth={980}
               columns={[
                 {
                   key: 'provider',
                   head: t('adminAI.prices.provider'),
+                  share: 1.0,
                   cell: ({ provider }) => (
                     <Text size="small" face="mono">
                       {provider}
@@ -206,6 +207,7 @@ export function PricesCard() {
                 {
                   key: 'model',
                   head: t('adminAI.prices.model'),
+                  share: 1.9,
                   cell: ({ model }) => (
                     <Text size="small" face="mono">
                       {model}
@@ -215,11 +217,13 @@ export function PricesCard() {
                 {
                   key: 'kind',
                   head: t('adminAI.prices.kind'),
+                  share: 1.0,
                   cell: ({ token_kind }) => <Text size="small">{t(tokenKindWords[token_kind])}</Text>,
                 },
                 {
                   key: 'batch',
                   head: t('adminAI.prices.batch'),
+                  share: 0.7,
                   cell: ({ is_batch }) => (
                     <Chip state={is_batch ? 'sea' : 'plain'}>
                       {t(is_batch ? 'adminAI.prices.batch_yes' : 'adminAI.prices.batch_no')}
@@ -229,6 +233,7 @@ export function PricesCard() {
                 {
                   key: 'from_tokens',
                   head: t('adminAI.prices.from_tokens'),
+                  share: 1.0,
                   cell: ({ from_input_tokens }) => (
                     <Text size="small" face="mono">
                       {format.number(from_input_tokens)}
@@ -238,6 +243,7 @@ export function PricesCard() {
                 {
                   key: 'price',
                   head: t('adminAI.prices.price'),
+                  share: 0.9,
                   cell: ({ price_per_million_micros }) => (
                     <Text size="small" face="mono">
                       {format.money(price_per_million_micros)}
@@ -247,6 +253,7 @@ export function PricesCard() {
                 {
                   key: 'starts',
                   head: t('adminAI.prices.starts'),
+                  share: 1.0,
                   cell: ({ starts_on }) => (
                     <Text size="small" face="mono">
                       {format.day(starts_on)}
@@ -256,6 +263,7 @@ export function PricesCard() {
                 {
                   key: 'ends',
                   head: t('adminAI.prices.ends'),
+                  share: 0.8,
                   cell: ({ ends_on }) => (
                     <Text size="small" face="mono" tone={ends_on === null ? 'faint' : 'ink'}>
                       {ends_on === null ? '—' : format.day(ends_on)}
@@ -265,6 +273,7 @@ export function PricesCard() {
                 {
                   key: 'state',
                   head: t('adminAI.prices.state'),
+                  share: 0.9,
                   cell: ({ state }) => (
                     <Chip state={state === 'current' ? 'fair' : 'plain'}>{t(priceStateWords[state])}</Chip>
                   ),

@@ -210,7 +210,8 @@ function Approvals() {
               label: t('approvals.tab.standing'),
               href: go.to('StandingApprovals', { product: key ?? undefined }),
               anchor: 'tab-standing',
-              count: counts === null ? undefined : format.number(counts.active),
+              count:
+                counts === null ? undefined : format.number(counts.active + counts.paused + counts.proposed),
             },
           ]}
         />

@@ -106,9 +106,11 @@ export function SuitesCard({
       numeric: true,
       cell: (entry) => (
         <Text face="mono" size="small">
-          {entry.live.score === null
-            ? t('adminEvaluations.suites.never_run')
-            : format.percent(entry.live.score)}
+          {entry.live.score !== null
+            ? format.percent(entry.live.score)
+            : entry.last_run !== null
+              ? t('adminEvaluations.suites.saved_only')
+              : t('adminEvaluations.suites.never_run')}
         </Text>
       ),
     },

@@ -129,22 +129,11 @@ export function EnrollRunnerModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function RunnersCard({
-  runners,
-  onEnroll,
-}: {
-  runners: ReadPages<DataOf<'main', 'runner.list'>>;
-  onEnroll: () => void;
-}) {
+export function RunnersCard({ runners }: { runners: ReadPages<DataOf<'main', 'runner.list'>> }) {
   const { t, format } = useWords();
   const go = useGo();
   return (
-    <Card
-      title={t('accounts.runners.title')}
-      level={3}
-      body="flush"
-      actions={<Button label={t('accounts.enrol_runner')} size="small" icon="plus" onPress={onEnroll} />}
-    >
+    <Card title={t('accounts.runners.title')} level={3} body="flush">
       <ListReading read={runners} empty={<Empty icon="screen">{t('accounts.runners.empty')}</Empty>}>
         {(items) => (
           <List label={t('accounts.runners.title')}>

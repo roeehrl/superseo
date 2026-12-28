@@ -62,6 +62,7 @@ export function TasksCard({
     {
       key: 'task',
       head: t('adminRoutes.tasks.col_task'),
+      share: 1.9,
       cell: (entry) => (
         <Stack gap={2}>
           <Text face="mono" weight={600}>
@@ -76,6 +77,7 @@ export function TasksCard({
     {
       key: 'chosen',
       head: t('adminRoutes.tasks.col_chosen'),
+      share: 1.0,
       cell: (entry) =>
         entry.route === null ? (
           <Chip state="foul">{t('adminRoutes.state.none')}</Chip>
@@ -91,6 +93,7 @@ export function TasksCard({
     {
       key: 'pairs',
       head: t('adminRoutes.tasks.col_pairs'),
+      share: 1.9,
       cell: (entry) =>
         entry.route === null || entry.route.pairs.length === 0 ? (
           <Text size="small" tone="faint">
@@ -112,6 +115,7 @@ export function TasksCard({
     {
       key: 'deadline',
       head: t('adminRoutes.tasks.col_deadline'),
+      share: 0.7,
       numeric: true,
       cell: (entry) => {
         if (entry.route === null) return <Text tone="faint">{t('adminRoutes.pairs.none_data')}</Text>;
@@ -128,6 +132,7 @@ export function TasksCard({
     {
       key: 'retries',
       head: t('adminRoutes.tasks.col_retries'),
+      share: 0.95,
       cell: (entry) => (
         <Text size="small">
           {entry.route === null
@@ -141,6 +146,7 @@ export function TasksCard({
     {
       key: 'usage',
       head: t('adminRoutes.tasks.col_24h'),
+      share: 0.65,
       numeric: true,
       cell: (entry) => (
         <Stack gap={2}>
@@ -156,6 +162,7 @@ export function TasksCard({
     {
       key: 'state',
       head: t('adminRoutes.tasks.col_state'),
+      share: 1.1,
       cell: (entry) => (
         <Stack gap={4}>
           {entry.route === null || !entry.is_served ? (
@@ -189,6 +196,7 @@ export function TasksCard({
       key: 'open',
       head: t('adminRoutes.tasks.col_open'),
       quiet: true,
+      share: 1.25,
       cell: (entry) => (
         <Button
           size="small"
@@ -240,6 +248,7 @@ export function TasksCard({
           keyOf={(entry) => entry.task}
           anchorOf={(entry) => `task-${entry.task}`}
           selected={selectedTask ?? undefined}
+          minWidth={1060}
         />
       )}
     </Card>

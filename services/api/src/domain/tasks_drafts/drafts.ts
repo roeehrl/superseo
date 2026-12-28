@@ -212,13 +212,22 @@ const leftOutShape = z.object({
   question_id: z.string().nullish(),
 });
 
+const briefKnowledgeId = (brief: Record<string, unknown> | null): string | null => {
+  const value = brief?.knowledge_item_id;
+  return typeof value === 'string' && z.uuid().safeParse(value).success ? value : null;
+};
+
 function showVersion(
   row: VersionRow,
   checks: readonly CheckRow[],
   current: number | null,
   named: Named,
   costs: ReadonlyMap<string, number>,
+  taskKnowledgeId: string | null,
+  knownKnowledgeIds: ReadonlySet<string>,
 ): ShownVersion {
+  const brief = row.brief as Record<string, unknown> | null;
+  const candidate = brief === null ? null : (briefKnowledgeId(brief) ?? taskKnowledgeId);
   return {
     id: row.id,
     version: row.version,
@@ -233,7 +242,8 @@ function showVersion(
     body: row.body,
     fields: row.fields as Record<string, unknown> | null,
     change_set: row.change_set as unknown[] | null,
-    brief: row.brief as Record<string, unknown> | null,
+    brief,
+    knowledge_item_id: candidate !== null && knownKnowledgeIds.has(candidate) ? candidate : null,
     note: row.note,
     facts_used: z
       .array(citedFactShape.partial())
@@ -327,6 +337,42 @@ export async function wholeDraft(ctx: ReadContext, draft: DraftView): Promise<Fu
           .where('org_id', '=', ctx.orgId)
           .where('id', '=', draft.mail_thread_id)
           .executeTakeFirst();
+  const hasBrief = versions.some(({ brief }) => brief !== null);
+  const taskPlanItem =
+    hasBrief && draft.task_id !== null
+      ? await ctx.trx
+          .selectFrom('tasks')
+          .innerJoin('plan_items', (join) =>
+            join
+              .onRef('plan_items.org_id', '=', 'tasks.org_id')
+              .onRef('plan_items.id', '=', 'tasks.plan_item_id'),
+          )
+          .select('plan_items.knowledge_item_ids')
+          .where('tasks.org_id', '=', ctx.orgId)
+          .where('tasks.id', '=', draft.task_id)
+          .executeTakeFirst()
+      : undefined;
+  const taskKnowledgeId = taskPlanItem?.knowledge_item_ids[0] ?? null;
+  const candidateKnowledgeIds = [
+    ...new Set(
+      versions.flatMap(({ brief }) => {
+        if (brief === null) return [];
+        const picked = briefKnowledgeId(brief as Record<string, unknown>) ?? taskKnowledgeId;
+        return picked === null ? [] : [picked];
+      }),
+    ),
+  ];
+  const knownKnowledgeIds = new Set(
+    candidateKnowledgeIds.length === 0
+      ? []
+      : (
+          await ctx.trx
+            .selectFrom('knowledge_items')
+            .select('id')
+            .where('id', 'in', candidateKnowledgeIds)
+            .execute()
+        ).map(({ id }) => id),
+  );
   const discardedBy: ActorRef = { by: draft.discarded_by, via: draft.discarded_via_login_id };
   const costs = await costsOf(
     ctx,
@@ -353,7 +399,9 @@ export async function wholeDraft(ctx: ReadContext, draft: DraftView): Promise<Fu
         ? (requests.find(({ state }) => state === 'sent_back')?.decision_note ?? null)
         : null,
     current_version: current,
-    versions: versions.map((row) => showVersion(row, checks, current, named, costs)),
+    versions: versions.map((row) =>
+      showVersion(row, checks, current, named, costs, taskKnowledgeId, knownKnowledgeIds),
+    ),
     requests: requests.map((row) => showRequest(row, named)),
     sent_at: draft.sent_at,
     discarded: draft.discarded_at === null ? null : { by: named(discardedBy), at: draft.discarded_at },

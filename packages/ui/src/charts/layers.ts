@@ -219,20 +219,24 @@ export interface Rule {
 export const rulesOf =
   (rules: readonly Rule[]): Layer =>
   ({ y, left, right }) =>
-    rules.flatMap(({ at, label: text, tone = 'quiet' }) => [
-      line(
-        [
-          [left, y.at(at)],
-          [right, y.at(at)],
-        ],
-        { stroke: tones[tone].mark, width: 1, dash: [5, 4] },
-      ),
-      label(fitText(text, right - left, { size: labelSize, face: 'mono' }), right, y.at(at) - 6, {
-        anchor: 'end',
-        fill: tones[tone].text,
-        halo: 'card',
-      }),
-    ]);
+    rules.flatMap(({ at, label: text, tone = 'quiet' }) => {
+      const py = y.at(at);
+      const labelY = py < 16 ? py + 13 : py - 6;
+      return [
+        line(
+          [
+            [left, py],
+            [right, py],
+          ],
+          { stroke: tones[tone].mark, width: 1, dash: [5, 4] },
+        ),
+        label(fitText(text, right - left, { size: labelSize, face: 'mono' }), right, labelY, {
+          anchor: 'end',
+          fill: tones[tone].text,
+          halo: 'card',
+        }),
+      ];
+    });
 
 export interface Mark {
   id: string;

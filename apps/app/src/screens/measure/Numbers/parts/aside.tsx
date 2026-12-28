@@ -64,12 +64,53 @@ export function SmallNumberRuleCard({ items }: { items: readonly MetricQueried[]
   );
 }
 
+function retentionEntriesOf(
+  sources: readonly MetricSource[],
+  t: ReturnType<typeof useWords>['t'],
+): { key: string; label: string; days: number; atRisk: boolean }[] {
+  const seen = new Set<string>();
+  const rows: { key: string; label: string; days: number; atRisk: boolean }[] = [];
+  for (const one of sources) {
+    if (seen.has(one.source_name)) continue;
+    if (one.expires_after_days !== null) {
+      seen.add(one.source_name);
+      rows.push({
+        key: one.id,
+        label: one.source_name,
+        days: one.expires_after_days,
+        atRisk: one.standing === 'at_risk',
+      });
+      continue;
+    }
+    if (one.source_keeps === null) continue;
+    const parts = one.source_keeps.split(',').map((s) => s.trim());
+    let matchedAny = false;
+    for (const part of parts) {
+      const m = /^(?:([a-z0-9._-]+)\s+)?(\d+)\s*days?\b/i.exec(part);
+      if (m === null) continue;
+      const days = Number.parseInt(m[2] ?? '0', 10);
+      if (!Number.isFinite(days) || days <= 0) continue;
+      matchedAny = true;
+      const subLabel = m[1]?.trim();
+      rows.push({
+        key: `${one.id}-${subLabel ?? days}`,
+        label:
+          subLabel === undefined || subLabel === ''
+            ? one.source_name
+            : t('numbers.forget.source_part', { source: one.source_name, part: subLabel }),
+        days,
+        atRisk: one.standing === 'at_risk',
+      });
+    }
+    if (matchedAny) seen.add(one.source_name);
+  }
+  return rows.toSorted((a, b) => a.days - b.days);
+}
+
 export function SourcesForgetCard({ sources }: { sources: readonly MetricSource[] }) {
   const { t } = useWords();
-  const expiring = sources
-    .filter((one): one is MetricSource & { expires_after_days: number } => one.expires_after_days !== null)
-    .toSorted((a, b) => a.expires_after_days - b.expires_after_days);
-  const maxDays = Math.max(70, ...expiring.map((one) => one.expires_after_days));
+  const expiring = retentionEntriesOf(sources, t);
+  const maxDays = Math.max(70, ...expiring.map((one) => one.days));
 
   return (
     <Card title={t('numbers.forget.title')} level={2} anchor="sources-forget">
@@ -81,11 +122,11 @@ export function SourcesForgetCard({ sources }: { sources: readonly MetricSource[
         ) : (
           expiring.map((one) => (
             <HBar
-              key={one.id}
-              label={one.source_name}
-              share={one.expires_after_days / maxDays}
-              value={t('numbers.forget.days', { count: one.expires_after_days })}
-              state={one.standing === 'at_risk' ? 'foul' : undefined}
+              key={one.key}
+              label={one.label}
+              share={one.days / maxDays}
+              value={t('numbers.forget.days', { count: one.days })}
+              state={one.atRisk ? 'foul' : undefined}
             />
           ))
         )}

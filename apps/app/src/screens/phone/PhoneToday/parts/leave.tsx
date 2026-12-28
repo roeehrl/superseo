@@ -85,8 +85,9 @@ export function LeaveUntil({ notice, title }: { notice: Notice; title: string })
             label={t('phoneToday.act.leave')}
             name={t('phoneToday.act.leave_of', { title })}
             size="small"
-            kind="ghost"
+            kind="plain"
             icon="clock"
+            iconEnd="right"
             anchor={`leave-${id}`}
             onPress={() => setAsking(true)}
           />

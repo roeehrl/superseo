@@ -83,6 +83,7 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
     {
       key: 'when',
       head: t('adminRoutes.history.col_when'),
+      share: 1.05,
       cell: (item) => (
         <Stack gap={2}>
           <Text size="small" weight={500}>
@@ -99,6 +100,7 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
     {
       key: 'task',
       head: t('adminRoutes.history.col_task'),
+      share: 1.65,
       cell: (item) => (
         <Text face="mono" size="small">
           {item.task}
@@ -108,11 +110,13 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
     {
       key: 'changes',
       head: t('adminRoutes.history.col_changes'),
+      share: 1.4,
       cell: (item) => <ChangeList item={item} />,
     },
     {
       key: 'gate',
       head: t('adminRoutes.history.col_gate'),
+      share: 1.05,
       cell: (item) => {
         if (item.rolled_back !== null) {
           return (
@@ -215,6 +219,7 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
             columns={columns}
             rows={items}
             keyOf={(item) => item.id}
+            minWidth={940}
             anchorOf={(item) =>
               effectiveTask !== undefined || item.task === selectedTask
                 ? `version-${item.version}`

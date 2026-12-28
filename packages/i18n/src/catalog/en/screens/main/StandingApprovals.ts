@@ -231,6 +231,7 @@ export default screenWords('StandingApprovals', {
   'trip.fact_changed': 'A fact its drafts rest on was withdrawn or changed',
   'trip.rule_changed': 'The rules of its place were tightened. It waits until a person has read the change',
   'trip.budget': 'Its budget is spent',
+  'trips.tripped': 'Tripped',
 
   // Who may give one
   'who.title': 'Who may give one',

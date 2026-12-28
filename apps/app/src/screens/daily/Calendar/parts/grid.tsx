@@ -1,6 +1,6 @@
 /** The same days as a month, as a week and as a list. */
 import { useWords } from '@superseo/screens/define';
-import { Card, Col, Cols, Panel, Row, Rule, Stack, Text, useTheme } from '@superseo/ui';
+import { Card, Col, Cols, Dot, Panel, Row, Rule, Stack, Text, useTheme } from '@superseo/ui';
 import { AloneThisWeek, columnGap } from './alone.tsx';
 import type { Beside } from './context.ts';
 import { type Calendar, type Day, isEmpty, marksOf, type View, weekdayOf, weeksOf } from './days.ts';
@@ -102,9 +102,22 @@ export function Grid({ view, data, beside }: { view: View; data: Calendar; besid
 /** What the marks of the lines mean. Each line says it in words too. */
 export function Meaning() {
   const { t } = useWords();
+  const items = [
+    { key: 'alone', state: 'sea', label: 'calendar.legend.alone' },
+    { key: 'waits', state: 'magenta', label: 'calendar.legend.waits' },
+    { key: 'held', state: 'watch', label: 'calendar.legend.held' },
+    { key: 'hand', state: 'plain', label: 'calendar.legend.hand' },
+  ] as const;
   return (
-    <Text size="small" tone="faint">
-      {t('calendar.legend')}
-    </Text>
+    <Row wrap gap={12} align="center" aria-label={t('calendar.legend')}>
+      {items.map(({ key, state, label }) => (
+        <Row key={key} gap={6} align="center">
+          <Dot state={state} />
+          <Text size="small" tone="dim">
+            {t(label)}
+          </Text>
+        </Row>
+      ))}
+    </Row>
   );
 }

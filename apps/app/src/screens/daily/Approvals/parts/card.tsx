@@ -20,8 +20,10 @@ import {
   Stack,
   Text,
   Textarea,
+  useTheme,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { type Proposal, ProposeFields, proposalOf, useMade } from '../../ApprovalDetail/parts/propose.tsx';
 import { LeaveUntil } from '../../StandingApprovals/parts/leave.tsx';
 import { type Listed, refresh } from './request.ts';
@@ -219,6 +221,7 @@ export function RequestCard({
   onSentBack,
 }: CardProps) {
   const { t, format } = useWords();
+  const { colors } = useTheme();
   const go = useGo();
   const [isSending, setSending] = useState(false);
   const read = useRead('approval.get', { approval_id: request.id }, { events: ['approval.*', 'pause.*'] });
@@ -288,18 +291,38 @@ export function RequestCard({
       }
       footer={
         <Row wrap gap={12} justify="spread" grow>
-          <Text size="small" tone="dim">
-            {checks === null
-              ? t(
-                  request.record?.kind === 'sequence'
-                    ? 'approvals.card.emails_checked'
-                    : 'approvals.card.no_checks',
-                )
-              : t(reader?.said === 'agreed' ? 'approvals.card.checks_reader' : 'approvals.card.checks', {
-                  passed: checks.passed,
-                  of: checks.of,
+          <Row wrap gap={8} align="center">
+            {checks === null || checks.of <= 0 ? null : (
+              <Row gap={2} align="center" aria-hidden>
+                {Array.from({ length: Math.min(8, checks.of) }, (_, index) => {
+                  const passed = index < checks.passed;
+                  return (
+                    <View
+                      key={index}
+                      style={{
+                        width: 10,
+                        height: 6,
+                        borderRadius: 2,
+                        backgroundColor: passed ? colors.fair : colors.foul,
+                      }}
+                    />
+                  );
                 })}
-          </Text>
+              </Row>
+            )}
+            <Text size="small" tone="dim">
+              {checks === null
+                ? t(
+                    request.record?.kind === 'sequence'
+                      ? 'approvals.card.emails_checked'
+                      : 'approvals.card.no_checks',
+                  )
+                : t(reader?.said === 'agreed' ? 'approvals.card.checks_reader' : 'approvals.card.checks', {
+                    passed: checks.passed,
+                    of: checks.of,
+                  })}
+            </Text>
+          </Row>
           <Row wrap gap={8} align="start">
             <Button
               label={t('approvals.card.open')}
@@ -377,7 +400,15 @@ export function RequestCard({
         <NewerLine request={request} draft={draft} />
         {asked.kind === 'person_agent' && full !== null ? (
           <Note icon="bot" title={t('approvals.agent.got', { status: full.answer.status })}>
-            <Text size="small">{t('approvals.agent.cannot')}</Text>
+            <Stack gap={6}>
+              <Text size="small">{t('approvals.agent.cannot')}</Text>
+              <Mono size="tiny" tone="dim">
+                {t('approvals.agent.response', {
+                  tool: 'superseo_request',
+                  status: full.answer.status,
+                })}
+              </Mono>
+            </Stack>
           </Note>
         ) : null}
         <StandingLine request={request} proposed={proposed} />

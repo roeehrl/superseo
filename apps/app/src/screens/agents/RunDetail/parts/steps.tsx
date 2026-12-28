@@ -61,7 +61,7 @@ export function StepsCard({
     return {
       key: String(step.seq),
       label: `${String(step.seq).padStart(2, '0')} ${label}`,
-      detail: parts.join(' · '),
+      detail: `— ${parts.join(' · ')}`,
       state: stepTreeState[step.state],
       stateLabel: t(stepStateWords[step.state]),
       ...(tookParts.length > 0 ? { took: tookParts.join(' · ') } : {}),

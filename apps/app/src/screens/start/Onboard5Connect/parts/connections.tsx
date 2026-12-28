@@ -53,6 +53,31 @@ const needsKey = {
   resume: 'onboard5Connect.connections.needs.resume',
 } as const satisfies Record<NonNullable<Connection['needs']>, string>;
 
+const apiParen = /\s*\([^)]*`[^`]+`[^)]*\)/g;
+const backticks = /`([^`]+)`/g;
+
+/** Removes raw parenthetical API method names from capability copy while keeping readable text. */
+function plainCapabilityText(text: string): string {
+  return text.replace(apiParen, '').replace(backticks, '$1').replace(/\s+/g, ' ').trim();
+}
+
+function hostCopyOf(provider: string) {
+  if (provider === 'chrome_web_store') {
+    return {
+      label: 'onboard5Connect.connections.cws_host_label',
+      placeholder: 'onboard5Connect.connections.cws_host_placeholder',
+      hint: 'onboard5Connect.connections.cws_host_hint',
+      button: 'onboard5Connect.connections.cws_continue',
+    } as const;
+  }
+  return {
+    label: 'onboard5Connect.connections.host_label',
+    placeholder: 'onboard5Connect.connections.host_placeholder',
+    hint: null,
+    button: 'onboard5Connect.connections.continue_server',
+  } as const;
+}
+
 export function ConnectionsCard({
   providers,
   connectionsRead,
@@ -175,7 +200,10 @@ export function ConnectionsCard({
                       {t('onboard5Connect.connections.what_for')}
                     </Text>
                     <Text size="small">
-                      {[...entry.gives.reads, ...entry.gives.writes.map((w) => w.what)].join(', ')}
+                      {[...entry.gives.reads, ...entry.gives.writes.map((w) => w.what)]
+                        .map(plainCapabilityText)
+                        .filter((line) => line !== '')
+                        .join(', ')}
                     </Text>
                   </Col>
                   {entry.asks.scopes.length > 0 ? (
@@ -219,16 +247,24 @@ export function ConnectionsCard({
 
                 {needsAction && entry.unavailable === null ? (
                   <Stack gap={8}>
-                    {entry.asks.needs_host ? (
-                      <Field label={t('onboard5Connect.connections.host_label')}>
-                        <Input
-                          anchor={`connect-host-${entry.provider}`}
-                          value={providerHost}
-                          onChange={(val) => setHosts((prev) => ({ ...prev, [entry.provider]: val }))}
-                          placeholder={t('onboard5Connect.connections.host_placeholder')}
-                        />
-                      </Field>
-                    ) : null}
+                    {entry.asks.needs_host
+                      ? (() => {
+                          const hostCopy = hostCopyOf(entry.provider);
+                          return (
+                            <Field
+                              label={t(hostCopy.label)}
+                              hint={hostCopy.hint !== null ? t(hostCopy.hint) : undefined}
+                            >
+                              <Input
+                                anchor={`connect-host-${entry.provider}`}
+                                value={providerHost}
+                                onChange={(val) => setHosts((prev) => ({ ...prev, [entry.provider]: val }))}
+                                placeholder={t(hostCopy.placeholder)}
+                              />
+                            </Field>
+                          );
+                        })()
+                      : null}
                     {entry.asks.fields.length > 0 ? (
                       <Row gap={8} wrap align="end">
                         {entry.asks.fields.map((field) => (
@@ -265,7 +301,7 @@ export function ConnectionsCard({
                         }}
                         label={
                           entry.asks.needs_host
-                            ? t('onboard5Connect.connections.continue_server')
+                            ? t(hostCopyOf(entry.provider).button)
                             : t('onboard5Connect.connections.connect_one', { name: entry.name })
                         }
                         kind="ink"

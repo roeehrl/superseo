@@ -3,7 +3,8 @@ import { ListReading, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { PhonePage } from '@superseo/screens/shell';
-import { Card, Chip, Link, Note, Row, Text } from '@superseo/ui';
+import { Card, Chip, Link, Note, ProductDot, productColor, Row, Stack, Text, useTheme } from '@superseo/ui';
+import { View } from 'react-native';
 import { AloneLine, hasNoEnd, isSoon } from '../PhoneToday/parts/horizon.tsx';
 import { stoppedStreams } from '../PhoneToday/parts/stopped.ts';
 import { asRead } from '../PhoneToday/parts/today.ts';
@@ -21,6 +22,7 @@ const noTitles: ReadonlyMap<string, string> = new Map();
 function PhoneStatus() {
   const { t, format } = useWords();
   const { clock } = useEngine();
+  const { colors } = useTheme();
   const go = useGo();
   const agents = useRead('agent.list', {}, { events: ['run.*', 'pause.*', 'handoff.*'] });
   const runway = useRead(
@@ -99,18 +101,71 @@ function PhoneStatus() {
                 anchor="runs-alone"
               />
             );
+          const endMs = new Date(until).getTime();
+          const nowMs = clock.now().getTime();
+          const spanMs = Math.max(1, endMs - nowMs);
           return (
             <Card label={t('phoneStatus.alone.title')} anchor="alone">
-              <AloneLine runway={data} title={t('phoneStatus.alone.title')}>
-                {stop === null ? null : (
-                  <Row wrap gap={8}>
-                    <Text size="small">{stop.name}</Text>
-                    {isSoon(data, clock.now()) ? (
-                      <Chip state="magenta">{t('phoneStatus.stops.stop')}</Chip>
-                    ) : null}
-                  </Row>
-                )}
-              </AloneLine>
+              <Stack gap={8}>
+                <AloneLine runway={data} title={t('phoneStatus.alone.title')}>
+                  {stop === null ? null : (
+                    <Row wrap gap={8}>
+                      <Text size="small">{stop.name}</Text>
+                      {isSoon(data, clock.now()) ? (
+                        <Chip state="magenta">{t('phoneStatus.stops.stop')}</Chip>
+                      ) : null}
+                    </Row>
+                  )}
+                </AloneLine>
+                {data.products.length > 0 ? (
+                  <Stack gap={4}>
+                    {data.products.map((prod, index) => {
+                      const prodUntil = prod.runs_alone_until ?? prod.first_stop_at;
+                      const prodMs =
+                        prodUntil === null ? 0 : Math.max(0, new Date(prodUntil).getTime() - nowMs);
+                      const pct =
+                        prodUntil === null
+                          ? 0
+                          : Math.min(100, Math.max(8, Math.round((prodMs / spanMs) * 100)));
+                      const prodNear =
+                        prod.first_stop_at !== null &&
+                        isSoon({ ...data, first_stop_at: prod.first_stop_at }, clock.now());
+                      return (
+                        <Row key={prod.product_id} gap={8} align="center">
+                          <View style={{ width: 92, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <ProductDot color={productColor(index)} />
+                            <Text size="tiny" lines={1}>
+                              {prod.name}
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              height: 6,
+                              backgroundColor: colors.line,
+                              borderRadius: 3,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <View
+                              style={{
+                                height: 6,
+                                width: `${pct}%`,
+                                borderRadius: 3,
+                                backgroundColor: prodNear ? colors.magenta : colors.sea,
+                              }}
+                            />
+                          </View>
+                          <Text size="tiny" tone={prodNear ? 'magenta' : 'faint'}>
+                            {prodUntil === null ? '—' : format.day(prodUntil)}
+                          </Text>
+                        </Row>
+                      );
+                    })}
+                  </Stack>
+                ) : null}
+              </Stack>
             </Card>
           );
         }}

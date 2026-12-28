@@ -129,9 +129,9 @@ function SessionView({ session }: { session: SessionFull }) {
       <MainAside width="wide" aside={<SessionAside session={session} />}>
         <Stack gap={16}>
           <LiveViewCard session={session} />
-          <SessionControlsCard session={session} />
           <RecordingCard session={session} />
           <StepsCard session={session} />
+          <SessionControlsCard session={session} />
         </Stack>
       </MainAside>
     </Stack>

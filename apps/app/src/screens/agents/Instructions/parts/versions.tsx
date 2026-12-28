@@ -170,36 +170,50 @@ export function VersionsCard({
                       {/* Diff block */}
                       {isHidden(diff) ? (
                         <LevelPlaceholder hidden={diff} />
-                      ) : diff.added.length > 0 || diff.rewritten.length > 0 || diff.retired.length > 0 ? (
-                        <Stack gap={4}>
-                          <List label={t('instructions.prompt.version', { version: ver.version })}>
-                            {diff.added.map((a) => (
-                              <ListRow
-                                key={`add-${a.id}`}
-                                anchor={`diff-${ver.version}`}
-                                title={t('instructions.versions.diff_added', { text: a.text })}
-                              />
-                            ))}
-                            {diff.rewritten.map((r) => (
-                              <ListRow
-                                key={`rw-${r.id}`}
-                                anchor={`diff-${ver.version}`}
-                                title={t('instructions.versions.diff_rewritten', {
-                                  before: r.before,
-                                  after: r.after,
-                                })}
-                              />
-                            ))}
-                            {diff.retired.map((r) => (
-                              <ListRow
-                                key={`ret-${r.id}`}
-                                anchor={`diff-${ver.version}`}
-                                title={t('instructions.versions.diff_retired', { text: r.text })}
-                              />
-                            ))}
-                          </List>
-                        </Stack>
-                      ) : null}
+                      ) : (
+                        (() => {
+                          const realRewritten = diff.rewritten.filter(
+                            (r) => r.before.trim() !== r.after.trim(),
+                          );
+                          if (
+                            diff.added.length === 0 &&
+                            realRewritten.length === 0 &&
+                            diff.retired.length === 0
+                          ) {
+                            return null;
+                          }
+                          return (
+                            <Stack gap={4}>
+                              <List label={t('instructions.prompt.version', { version: ver.version })}>
+                                {diff.added.map((a) => (
+                                  <ListRow
+                                    key={`add-${a.id}`}
+                                    anchor={`diff-${ver.version}`}
+                                    title={t('instructions.versions.diff_added', { text: a.text })}
+                                  />
+                                ))}
+                                {realRewritten.map((r) => (
+                                  <ListRow
+                                    key={`rw-${r.id}`}
+                                    anchor={`diff-${ver.version}`}
+                                    title={t('instructions.versions.diff_rewritten', {
+                                      before: r.before,
+                                      after: r.after,
+                                    })}
+                                  />
+                                ))}
+                                {diff.retired.map((r) => (
+                                  <ListRow
+                                    key={`ret-${r.id}`}
+                                    anchor={`diff-${ver.version}`}
+                                    title={t('instructions.versions.diff_retired', { text: r.text })}
+                                  />
+                                ))}
+                              </List>
+                            </Stack>
+                          );
+                        })()
+                      )}
 
                       {/* Test status */}
                       {ver.test === null ? (

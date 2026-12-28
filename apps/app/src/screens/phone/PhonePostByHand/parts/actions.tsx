@@ -180,28 +180,27 @@ export function Foot({
         )}
       </Row>
       <Field label={t('phonePostByHand.act.url_label')} error={urlField.error}>
-        <Row gap={8}>
-          <Col grow>
-            <Input
-              value={urlField.value ?? ''}
-              onChange={urlField.onChange}
-              type="url"
-              mono
-              placeholder={t('phonePostByHand.act.url_placeholder')}
-              anchor="posted-url"
-            />
-          </Col>
+        <Stack gap={8}>
+          <Input
+            value={urlField.value ?? ''}
+            onChange={urlField.onChange}
+            type="url"
+            mono
+            placeholder={t('phonePostByHand.act.url_placeholder')}
+            anchor="posted-url"
+          />
           <ActButton
             form={record}
             label={t('phonePostByHand.act.posted')}
             icon="check"
+            block
             disabled={(urlField.value ?? '').trim() === ''}
             reason={
               (urlField.value ?? '').trim() === '' ? t('phonePostByHand.act.posted_need_url') : undefined
             }
             anchor="mark-posted"
           />
-        </Row>
+        </Stack>
       </Field>
       <ActAnswer act={record.act} label={t('phonePostByHand.act.posted')} />
       <Text size="tiny" tone="faint" align="center">

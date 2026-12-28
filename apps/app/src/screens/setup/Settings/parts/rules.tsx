@@ -261,7 +261,7 @@ export function RunningAloneCard({
 }
 
 export function AgentLoginsCard() {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const go = useGo();
   const logins = useReadPages('mcp.login_list', { state: 'active', limit: 200 }, { events: ['login.*'] });
   const loginsAll = useEveryPage(logins);
@@ -282,17 +282,19 @@ export function AgentLoginsCard() {
                 ? t('settings.logins.active', { count: items.length })
                 : t('settings.logins.loading')}
             </Text>
-            {items.slice(0, 3).map((login) => (
+            {items.slice(0, 3).map((login, index) => (
               <Row key={login.id} justify="spread" wrap gap={8}>
                 <Col gap={2}>
                   <Text size="small" weight={600}>
-                    {login.client.name}
+                    {items.filter((other) => other.client.name === login.client.name).length > 1
+                      ? `${login.client.name} #${index + 1}`
+                      : login.client.name}
                   </Text>
                   <Text size="tiny" tone="dim">
-                    {t('settings.logins.detail', {
+                    {`${t('settings.logins.detail', {
                       name: login.person.name,
                       level: t(loginLevelWords[login.level]),
-                    })}
+                    })} · ${format.day(login.approved_at)}`}
                   </Text>
                 </Col>
                 <Chip state="sea">{t(loginLevelWords[login.level])}</Chip>

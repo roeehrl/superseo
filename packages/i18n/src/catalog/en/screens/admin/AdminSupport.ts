@@ -56,6 +56,7 @@ export default screenWords('AdminSupport', {
   'open.screens': 'Screens opened ({count})',
   'open.screens_none': 'No screen opened yet.',
   'open.end': 'End now',
+  'open.go_view': 'Go to the open view',
   'open.ended': 'The support session has ended.',
   'open.write_title': 'Allow writing in this session',
   'open.write_about':

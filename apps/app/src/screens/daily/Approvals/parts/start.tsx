@@ -3,7 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import type { DataOf } from '@superseo/screens/define';
 import { useWords } from '@superseo/screens/define';
-import { Code, Col, Facts, jsonParts, Panel, Prose, Row, Stack, Tag, Text } from '@superseo/ui';
+import { Chip, Col, Del, Facts, Ins, Panel, Prose, Row, Stack, Tag, Text } from '@superseo/ui';
 import { firstOf, type Payload, readPayload } from '../../ApprovalDetail/parts/payload.ts';
 import type { Listed } from './request.ts';
 
@@ -97,6 +97,149 @@ function Item({ payload }: { payload: Extract<Payload, { kind: 'text' }> }) {
   );
 }
 
+const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const internalKey = /(?:^id$|_id$|^connection_id$|^experiment_id$|^product_id$|^source_id$)/i;
+
+function humanKey(key: string): string {
+  const spaced = key.replaceAll('_', ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+function asRecord(value: unknown): Readonly<Record<string, unknown>> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Readonly<Record<string, unknown>>)
+    : null;
+}
+
+function StoreDiff({
+  field,
+  locale,
+  before,
+  after,
+  variantName,
+  sharePercent,
+  startOn,
+  endOn,
+}: {
+  field: string | null;
+  locale: string | null;
+  before: string | null;
+  after: string | null;
+  variantName: string | null;
+  sharePercent: number | null;
+  startOn: string | null;
+  endOn: string | null;
+}) {
+  const { t, format } = useWords();
+  const fieldLabel = field !== null ? humanKey(field) : t('approvals.card.listing_field');
+  return (
+    <Stack gap={8}>
+      <Row gap={8} wrap align="center">
+        <Text size="small" weight={600}>
+          {fieldLabel}
+        </Text>
+        {variantName !== null ? (
+          <Chip state="sea">{t('approvals.card.variant', { name: variantName })}</Chip>
+        ) : null}
+        {locale !== null ? <Tag>{locale}</Tag> : null}
+        {sharePercent !== null ? <Tag>{t('approvals.card.share', { percent: sharePercent })}</Tag> : null}
+      </Row>
+      <Facts
+        termWidth={64}
+        items={[
+          {
+            key: 'now',
+            term: t('approvals.card.now'),
+            value:
+              before !== null ? (
+                <Del>{before}</Del>
+              ) : (
+                <Text size="small" tone="faint">
+                  {t('approvals.card.no_text')}
+                </Text>
+              ),
+          },
+          {
+            key: 'new',
+            term: t('approvals.card.new'),
+            value:
+              after !== null ? (
+                <Ins>{after}</Ins>
+              ) : (
+                <Text size="small" tone="faint">
+                  {t('approvals.card.no_text')}
+                </Text>
+              ),
+          },
+          ...(startOn !== null || endOn !== null
+            ? [
+                {
+                  key: 'dates',
+                  term: t('approvals.card.dates'),
+                  value: [
+                    ...(startOn !== null ? [t('approvals.card.starts', { day: format.day(startOn) })] : []),
+                    ...(endOn !== null ? [t('approvals.card.ends', { day: format.day(endOn) })] : []),
+                  ].join(' · '),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </Stack>
+  );
+}
+
+function ReadableOther({ stored }: { stored: Readonly<Record<string, unknown>> }) {
+  const { t } = useWords();
+  const variant = asRecord(stored.variant);
+  const hasExperimentDiff =
+    variant !== null && ('current_text' in stored || 'field' in stored || 'element' in stored);
+  if (hasExperimentDiff) {
+    const startOn = asString(stored.start_on) ?? asString(stored.starts_at);
+    const endOn = asString(stored.end_on) ?? asString(stored.ends_at);
+    const sharePercent = typeof stored.share_percent === 'number' ? stored.share_percent : null;
+    return (
+      <StoreDiff
+        field={asString(stored.field) ?? asString(stored.element)}
+        locale={asString(stored.locale)}
+        before={asString(stored.current_text)}
+        after={asString(variant.text) ?? asString(variant.name)}
+        variantName={asString(variant.name)}
+        sharePercent={sharePercent}
+        startOn={startOn}
+        endOn={endOn}
+      />
+    );
+  }
+  const items = Object.entries(stored).flatMap(([key, value]) => {
+    if (internalKey.test(key) || value === null || value === undefined) return [];
+    if (typeof value === 'string') {
+      if (uuidLike.test(value)) return [];
+      return [{ key, term: humanKey(key), value }];
+    }
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      return [{ key, term: humanKey(key), value: String(value) }];
+    }
+    const obj = asRecord(value);
+    if (obj !== null) {
+      const display = asString(obj.handle) ?? asString(obj.name) ?? asString(obj.label) ?? asString(obj.text);
+      if (display !== null) return [{ key, term: humanKey(key), value: display }];
+    }
+    return [];
+  });
+  if (items.length === 0)
+    return (
+      <Text size="small" tone="dim">
+        {t('approvals.card.no_details')}
+      </Text>
+    );
+  return <Facts items={items} termWidth={112} />;
+}
+
 function Shown({ payload }: { payload: Payload }) {
   const { t } = useWords();
   switch (payload.kind) {
@@ -121,25 +264,21 @@ function Shown({ payload }: { payload: Payload }) {
     }
     case 'start':
       return (
-        <Facts
-          items={[
-            {
-              key: 'before',
-              term: t('approvals.card.before'),
-              value: payload.current_text ?? t('approvals.card.no_text'),
-            },
-            {
-              key: 'after',
-              term: t('approvals.card.after'),
-              value: payload.variant.text ?? payload.variant.name,
-            },
-          ]}
+        <StoreDiff
+          field={payload.field}
+          locale={null}
+          before={payload.current_text}
+          after={payload.variant.text ?? payload.variant.name}
+          variantName={payload.variant.name}
+          sharePercent={payload.share_percent}
+          startOn={payload.start_on}
+          endOn={null}
         />
       );
     case 'stop':
       return <Text>{payload.variant_name}</Text>;
     case 'other':
-      return <Code label={t('approvals.card.what')}>{jsonParts(payload.stored)}</Code>;
+      return <ReadableOther stored={payload.stored} />;
   }
 }
 

@@ -21,6 +21,7 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 const { useRead, useReadPages, useAct } = screenHooks('Data');
 
@@ -142,49 +143,51 @@ export function QuerySection() {
                       {t('data.query.tables.empty')}
                     </Text>
                   ) : (
-                    <Stack gap={4}>
-                      {filteredTables.map((table) => {
-                        const isOpen = selectedTable === table.name;
-                        return (
-                          <Stack key={table.name} gap={4}>
-                            <Row justify="spread" gap={8}>
-                              <Button
-                                label={table.name}
-                                size="small"
-                                kind="ghost"
-                                anchor={`table-${table.name}`}
-                                onPress={() => setSelectedTable(isOpen ? null : table.name)}
-                              />
-                              <Text size="tiny" face="mono" tone="faint">
-                                {format.number(table.row_count)}
-                              </Text>
-                            </Row>
-                            {isOpen ? (
-                              <Col gap={2}>
-                                <Text size="tiny" tone="dim">
-                                  {table.what}
+                    <ScrollView style={{ maxHeight: 280 }}>
+                      <Stack gap={4}>
+                        {filteredTables.map((table) => {
+                          const isOpen = selectedTable === table.name;
+                          return (
+                            <Stack key={table.name} gap={4}>
+                              <Row justify="spread" gap={8}>
+                                <Button
+                                  label={table.name}
+                                  size="small"
+                                  kind="ghost"
+                                  anchor={`table-${table.name}`}
+                                  onPress={() => setSelectedTable(isOpen ? null : table.name)}
+                                />
+                                <Text size="tiny" face="mono" tone="faint">
+                                  {format.number(table.row_count)}
                                 </Text>
-                                {table.columns.map((column) => (
-                                  <Row key={column.name} justify="spread" gap={8}>
-                                    <Text size="tiny" face="mono">
-                                      {column.name}
-                                    </Text>
-                                    <Text size="tiny" tone="faint">
-                                      {column.hidden === null
-                                        ? column.type
-                                        : t('data.query.tables.hidden', {
-                                            subject: t(obsSubjectWords[column.hidden.subject]),
-                                            level: t(obsLevelWords[column.hidden.level_needed]),
-                                          })}
-                                    </Text>
-                                  </Row>
-                                ))}
-                              </Col>
-                            ) : null}
-                          </Stack>
-                        );
-                      })}
-                    </Stack>
+                              </Row>
+                              {isOpen ? (
+                                <Col gap={2}>
+                                  <Text size="tiny" tone="dim">
+                                    {table.what}
+                                  </Text>
+                                  {table.columns.map((column) => (
+                                    <Row key={column.name} justify="spread" gap={8}>
+                                      <Text size="tiny" face="mono">
+                                        {column.name}
+                                      </Text>
+                                      <Text size="tiny" tone="faint">
+                                        {column.hidden === null
+                                          ? column.type
+                                          : t('data.query.tables.hidden', {
+                                              subject: t(obsSubjectWords[column.hidden.subject]),
+                                              level: t(obsLevelWords[column.hidden.level_needed]),
+                                            })}
+                                      </Text>
+                                    </Row>
+                                  ))}
+                                </Col>
+                              ) : null}
+                            </Stack>
+                          );
+                        })}
+                      </Stack>
+                    </ScrollView>
                   );
                 }}
               </Reading>
@@ -253,13 +256,21 @@ export function QuerySection() {
               ) : (
                 <Stack gap={4}>
                   {meta.items.map((item) => (
-                    <Row key={item.id} justify="spread" gap={8} anchor={`history-query-${item.id}`}>
-                      <Button
-                        label={item.sql.length > 48 ? `${item.sql.slice(0, 48)}…` : item.sql}
-                        size="small"
-                        kind="ghost"
-                        onPress={() => setSql(item.sql)}
-                      />
+                    <Row
+                      key={item.id}
+                      justify="spread"
+                      gap={8}
+                      align="center"
+                      anchor={`history-query-${item.id}`}
+                    >
+                      <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                        <Button
+                          label={item.sql.length > 26 ? `${item.sql.slice(0, 26)}…` : item.sql}
+                          size="small"
+                          kind="ghost"
+                          onPress={() => setSql(item.sql)}
+                        />
+                      </View>
                       <Text size="tiny" face="mono" tone={item.row_count === null ? 'foul' : 'faint'}>
                         {item.row_count === null
                           ? t('data.query.history.failed')

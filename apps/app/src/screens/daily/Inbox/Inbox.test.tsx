@@ -75,6 +75,7 @@ const versionOf = (id: string, version: number, more: Partial<Version> = {}): Ve
   run_id: run,
   cost_micros: 60_000,
   language: null,
+  knowledge_item_id: null,
   body: answer,
   fields: null,
   change_set: null,
@@ -487,6 +488,7 @@ type Mailbox = DataOf<'main', 'outreach.mailbox_list'>['items'][number];
 const mailboxOf = (more: Partial<Mailbox> = {}): Mailbox => ({
   id: box,
   connection_id: null,
+  access_ends_at: null,
   provider: 'gmail',
   address: 'dana@reach.example',
   domain: 'reach.example',

@@ -9,7 +9,6 @@ import {
   Button,
   Card,
   Col,
-  Cols,
   Empty,
   Facts,
   MainAside,
@@ -192,9 +191,13 @@ function Onboard2Learning() {
                               <LevelPlaceholder hidden={traceHidden} />
                             ) : (
                               <Text weight={600} size="large">
-                                {current.now !== null
+                                {current.now !== null && isActiveRun(current.state)
                                   ? t('onboard2Learning.run.reading', { name: current.now.name })
-                                  : t('onboard2Learning.run.working')}
+                                  : current.state === 'done'
+                                    ? t('onboard2Learning.run.done')
+                                    : !isActiveRun(current.state)
+                                      ? t('onboard2Learning.run.stopped')
+                                      : t('onboard2Learning.run.working')}
                               </Text>
                             )}
                             {current.state_reason !== null ? (
@@ -206,7 +209,7 @@ function Onboard2Learning() {
                         </Row>
                       </Col>
 
-                      <Cols min={160} gap={12}>
+                      <Row gap={24} wrap align="start">
                         <Col gap={4}>
                           <Text size="tiny" tone="faint">
                             {t('onboard2Learning.run.time')}
@@ -250,7 +253,7 @@ function Onboard2Learning() {
                             </Text>
                           )}
                         </Col>
-                      </Cols>
+                      </Row>
                     </Row>
 
                     <Progress

@@ -3,7 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { usePreferences } from '@superseo/screens/session';
-import { Button, MainAside, Note, PageHead, SectionHead, Stack, useAnchorRegistry } from '@superseo/ui';
+import { Button, MainAside, Note, PageHead, Row, SectionHead, Stack, useAnchorRegistry } from '@superseo/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AccountSection } from './parts/account.tsx';
 import { BillingSection } from './parts/billing.tsx';
@@ -86,15 +86,14 @@ function Settings() {
         title={title}
         sub={t('settings.sub')}
         actions={
-          <>
-            <Button label={t('settings.link.notifications')} icon="bell" {...go.way('Notifications')} />
-            <Button label={t('settings.link.accounts')} icon="key" {...go.way('Accounts')} />
-            {mode === 'power' ? (
-              <Button label={t('settings.link.data')} icon="server" {...go.way('Data')} />
-            ) : null}
-            <Button label={t('settings.link.access_log')} icon="history" {...go.way('AccessLog')} />
-            <Button label={t('settings.link.operations')} icon="list" {...go.way('Operations')} />
-          </>
+          <Button
+            label={t('settings.people.invite.send')}
+            kind="ink"
+            icon="plus"
+            onPress={() => {
+              anchors?.byTestId('invite-email')?.focus();
+            }}
+          />
         }
       />
 
@@ -155,6 +154,46 @@ function Settings() {
         <SectionHead index="05" title={t('settings.section.account')} />
         <AccountSection />
       </Stack>
+
+      <Row wrap gap={8}>
+        <Button
+          label={t('settings.link.notifications')}
+          kind="ghost"
+          size="small"
+          icon="bell"
+          {...go.way('Notifications')}
+        />
+        <Button
+          label={t('settings.link.accounts')}
+          kind="ghost"
+          size="small"
+          icon="key"
+          {...go.way('Accounts')}
+        />
+        {mode === 'power' ? (
+          <Button
+            label={t('settings.link.data')}
+            kind="ghost"
+            size="small"
+            icon="server"
+            {...go.way('Data')}
+          />
+        ) : null}
+        <Button
+          label={t('settings.link.access_log')}
+          kind="ghost"
+          size="small"
+          icon="history"
+          {...go.way('AccessLog')}
+        />
+        <Button
+          label={t('settings.link.operations')}
+          kind="ghost"
+          size="small"
+          icon="list"
+          {...go.way('Operations')}
+        />
+      </Row>
     </Stack>
   );
 }

@@ -14,8 +14,10 @@ import {
   Stack,
   Table,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import {
   type ActionRow,
   actionByWords,
@@ -31,6 +33,7 @@ const { useRead, useGo, useParams } = screenHooks('BrowserSession');
 
 export function RecordingCard({ session }: { session: SessionFull }) {
   const { t, format } = useWords();
+  const { colors } = useTheme();
   const { platform } = useEngine();
   const [, setParams] = useParams();
   const [requested, setRequested] = useState(false);
@@ -61,6 +64,56 @@ export function RecordingCard({ session }: { session: SessionFull }) {
         <Empty icon="eye">{t('browserSession.recording.empty')}</Empty>
       ) : !requested ? (
         <Stack gap={8}>
+          <Stack gap={6}>
+            <View
+              style={{
+                flexDirection: 'row',
+                height: 14,
+                borderRadius: 4,
+                overflow: 'hidden',
+                backgroundColor: colors.wash,
+              }}
+            >
+              <View style={{ flex: 3, backgroundColor: colors.sea }} />
+              {session.handoff !== null ? (
+                <View style={{ flex: 1, backgroundColor: colors.magenta }} />
+              ) : null}
+              {session.gaps.length > 0 ? <View style={{ flex: 0.4, backgroundColor: colors.line2 }} /> : null}
+            </View>
+            <Row justify="spread" wrap gap={8}>
+              <Text size="tiny" face="mono" tone="faint">
+                {session.running_at === null ? '—' : format.time(session.running_at)}
+              </Text>
+              <Row wrap gap={12}>
+                <Row gap={4} align="center">
+                  <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: colors.sea }} />
+                  <Text size="tiny" tone="dim">
+                    {t('browserSession.hands.agent')}
+                  </Text>
+                </Row>
+                {session.handoff !== null ? (
+                  <Row gap={4} align="center">
+                    <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: colors.magenta }} />
+                    <Text size="tiny" tone="dim">
+                      {t('browserSession.recording.holds')}
+                    </Text>
+                  </Row>
+                ) : null}
+              </Row>
+              <Text size="tiny" face="mono" tone="faint">
+                {session.ended_at !== null
+                  ? format.time(session.ended_at)
+                  : session.handoff !== null
+                    ? format.time(session.handoff.lapses_at)
+                    : '—'}
+              </Text>
+            </Row>
+            {recordingRef.kept_until !== null ? (
+              <Text size="tiny" tone="faint">
+                {format.day(recordingRef.kept_until)}
+              </Text>
+            ) : null}
+          </Stack>
           {session.gaps.length === 0 ? null : (
             <Col gap={4}>
               <Text size="small" weight={600}>
@@ -165,13 +218,13 @@ export function StepsCard({ session }: { session: SessionFull }) {
     {
       key: 'what',
       head: t('browserSession.steps.col.what'),
-      share: 2,
+      share: 2.6,
       text: (row) => t(actionWhatWords[row.what]),
       cell: (row) => (
         <Col gap={2}>
           <Text weight={600}>{t(actionWhatWords[row.what])}</Text>
           {row.address === null ? null : (
-            <Text size="tiny" tone="faint">
+            <Text size="tiny" tone="faint" lines={1}>
               {row.address}
             </Text>
           )}
@@ -225,7 +278,7 @@ export function StepsCard({ session }: { session: SessionFull }) {
         anchorOf={(row) => `step-${row.n}`}
         selected={params.step ?? undefined}
         onOpen={(row) => setParams({ step: String(row.n) })}
-        minWidth={760}
+        minWidth={860}
         empty={<Empty icon="eye">{t('browserSession.steps.empty')}</Empty>}
       />
     </Card>

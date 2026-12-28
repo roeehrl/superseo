@@ -284,6 +284,7 @@ export function FactSheet({
   const standingById = new Map<string, Standing>(standings.items.map((one) => [one.id, one]));
 
   const facts = list.items;
+  const factNoById = new Map(facts.map((fact, index) => [fact.id, `F${format.number(index + 1)}`]));
   const filter = params.facts ?? 'all';
   const shown = facts.filter(fits[filter]);
   const off = facts.filter((fact) => !isOnSheet(fact));
@@ -547,12 +548,23 @@ export function FactSheet({
                   rows={shown}
                   keyOf={({ id }) => id}
                   anchorOf={({ id }) => `fact-${id}`}
-                  minWidth={820}
+                  minWidth={960}
                   columns={[
+                    {
+                      key: 'no',
+                      head: t('productProfile.fact.no'),
+                      share: 0.45,
+                      text: ({ id }) => factNoById.get(id) ?? '',
+                      cell: ({ id }) => (
+                        <Mono size="small" tone="faint">
+                          {factNoById.get(id) ?? ''}
+                        </Mono>
+                      ),
+                    },
                     {
                       key: 'claim',
                       head: t('productProfile.fact.claim'),
-                      share: 3.4,
+                      share: 3.1,
                       text: ({ statement }) => statement,
                       cell: (fact) => (
                         <Col gap={4}>
@@ -564,14 +576,33 @@ export function FactSheet({
                     {
                       key: 'from',
                       head: t('productProfile.fact.from'),
-                      share: 1.6,
+                      share: 1.5,
                       text: ({ source }) => source.place ?? source.url ?? t('productProfile.fact.by_hand'),
                       cell: (fact) => <Origin fact={fact} sources={sources} />,
                     },
                     {
+                      key: 'drafts',
+                      head: t('productProfile.fact.drafts'),
+                      share: 1.1,
+                      text: ({ standing_approvals }) =>
+                        standing_approvals.length === 0
+                          ? t('productProfile.fact.drafts_none')
+                          : t('productProfile.fact.drafts_standing', { count: standing_approvals.length }),
+                      cell: ({ standing_approvals }) =>
+                        standing_approvals.length === 0 ? (
+                          <Text size="small" tone="faint">
+                            {t('productProfile.fact.drafts_none')}
+                          </Text>
+                        ) : (
+                          <Text size="small" face="mono">
+                            {t('productProfile.fact.drafts_standing', { count: standing_approvals.length })}
+                          </Text>
+                        ),
+                    },
+                    {
                       key: 'by',
                       head: t('productProfile.fact.by'),
-                      share: 1.3,
+                      share: 1.2,
                       text: ({ confirmed }) => confirmed?.by?.name ?? t('productProfile.waits_for_you'),
                       cell: ({ confirmed }) =>
                         confirmed === null ? (
@@ -585,13 +616,13 @@ export function FactSheet({
                     {
                       key: 'when',
                       head: t('productProfile.fact.when'),
-                      share: 0.9,
+                      share: 0.85,
                       cell: ({ confirmed }) => (confirmed === null ? '' : format.date(confirmed.at)),
                     },
                     {
                       key: 'acts',
                       head: t('productProfile.fact.acts'),
-                      share: 1.7,
+                      share: 1.6,
                       quiet: true,
                       text: () => '',
                       cell: (fact) =>

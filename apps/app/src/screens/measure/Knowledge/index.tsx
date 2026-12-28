@@ -10,6 +10,7 @@ import {
   Chip,
   Cols,
   type Column,
+  Dot,
   Empty,
   Input,
   List,
@@ -39,7 +40,15 @@ import {
   surfaceWords,
 } from './parts/shared.ts';
 
-const { useRead, useReadPages, useParams, useGo } = screenHooks('Knowledge');
+const evidenceDots = {
+  documented: 3,
+  measured: 3,
+  own_results: 3,
+  practitioner: 2,
+  vendor_published: 1,
+} as const;
+
+const { useRead, useReadPages, useParams } = screenHooks('Knowledge');
 
 const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
 
@@ -47,7 +56,6 @@ function KnowledgeScreen() {
   const { t, format } = useWords();
   const { clock, platform } = useEngine();
   const [params, setParams] = useParams();
-  const go = useGo();
   const [told, setTold] = useState<string | null>(null);
   const [searchDraft, setSearchDraft] = useState(params.q ?? '');
 
@@ -137,16 +145,29 @@ function KnowledgeScreen() {
         isHidden(row.evidence_strength) ? (
           <LevelPlaceholder hidden={row.evidence_strength} height={24} />
         ) : (
-          <Stack gap={2}>
-            <Text size="small" weight={600}>
-              {t(evidenceWords[row.evidence_strength])}
-            </Text>
-            {isHidden(row.sources) ? null : (
-              <Text size="tiny" tone="faint">
-                {t('knowledge.table.sources_count', { count: row.sources })}
-              </Text>
-            )}
-          </Stack>
+          (() => {
+            const strength = row.evidence_strength;
+            const filled = evidenceDots[strength];
+            return (
+              <Stack gap={2}>
+                <Row gap={4} align="center">
+                  <Row gap={2} align="center">
+                    {[1, 2, 3].map((pip) => (
+                      <Dot key={pip} state={pip <= filled ? 'fair' : 'plain'} ring={pip > filled} />
+                    ))}
+                  </Row>
+                  <Text size="small" weight={600}>
+                    {t(evidenceWords[strength])}
+                  </Text>
+                </Row>
+                {isHidden(row.sources) ? null : (
+                  <Text size="tiny" tone="faint">
+                    {t('knowledge.table.sources_count', { count: row.sources })}
+                  </Text>
+                )}
+              </Stack>
+            );
+          })()
         ),
       text: (row) => (isHidden(row.evidence_strength) ? '' : t(evidenceWords[row.evidence_strength])),
     },
@@ -223,25 +244,7 @@ function KnowledgeScreen() {
 
   return (
     <Stack gap={24}>
-      <PageHead
-        eyebrow={t('knowledge.eyebrow')}
-        title={title}
-        sub={t('knowledge.sub')}
-        actions={
-          <Segments
-            label={t('knowledge.tabs.label')}
-            value="tactics"
-            onChange={(next) => {
-              if (next === 'ledger') go.to('Lessons', {});
-            }}
-            options={[
-              { value: 'tactics', label: t('knowledge.tabs.tactics') },
-              { value: 'ledger', label: t('knowledge.tabs.ledger') },
-            ]}
-            anchor="knowledge-tabs"
-          />
-        }
-      />
+      <PageHead eyebrow={t('knowledge.eyebrow')} title={title} sub={t('knowledge.sub')} />
 
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
@@ -317,36 +320,40 @@ function KnowledgeScreen() {
         </Cols>
       )}
 
-      <Row wrap gap={12}>
-        <Segments
-          label={t('knowledge.filter.surface')}
-          value={activeSurface ?? 'all'}
-          onChange={(next) => setParams({ surface: next === 'all' ? null : next })}
-          options={[
-            { value: 'all', label: t('knowledge.filter.surface_all') },
-            ...surfaces.map((s) => ({ value: s, label: t(surfaceWords[s]) })),
-          ]}
-          anchor="filter-surface"
-        />
-        <Segments
-          label={t('knowledge.filter.type')}
-          value={activeType ?? 'all'}
-          onChange={(next) => setParams({ type: next === 'all' ? null : next })}
-          options={[
-            { value: 'all', label: t('knowledge.filter.type_all') },
-            ...productTypes.map((pt) => ({ value: pt, label: t(productTypeWords[pt]) })),
-          ]}
-          anchor="filter-type"
-        />
-        <Button
-          label={t('knowledge.filter.mine')}
-          kind={isMine ? 'ink' : 'plain'}
-          size="small"
-          icon="filter"
-          onPress={() => setParams({ mine: isMine ? null : true })}
-          anchor="filter-mine"
-        />
-        <Row gap={8}>
+      <Stack gap={12}>
+        <Row wrap gap={12}>
+          <Segments
+            label={t('knowledge.filter.surface')}
+            value={activeSurface ?? 'all'}
+            onChange={(next) => setParams({ surface: next === 'all' ? null : next })}
+            options={[
+              { value: 'all', label: t('knowledge.filter.surface_all') },
+              ...surfaces.map((s) => ({ value: s, label: t(surfaceWords[s]) })),
+            ]}
+            anchor="filter-surface"
+          />
+        </Row>
+        <Row wrap gap={12} align="center">
+          <Segments
+            label={t('knowledge.filter.type')}
+            value={activeType ?? 'all'}
+            onChange={(next) => setParams({ type: next === 'all' ? null : next })}
+            options={[
+              { value: 'all', label: t('knowledge.filter.type_all') },
+              ...productTypes.map((pt) => ({ value: pt, label: t(productTypeWords[pt]) })),
+            ]}
+            anchor="filter-type"
+          />
+          <Button
+            label={t('knowledge.filter.mine')}
+            kind={isMine ? 'ink' : 'plain'}
+            size="small"
+            icon="filter"
+            onPress={() => setParams({ mine: isMine ? null : true })}
+            anchor="filter-mine"
+          />
+        </Row>
+        <Row wrap gap={8} align="center">
           <Input
             value={searchDraft}
             onChange={setSearchDraft}
@@ -372,7 +379,7 @@ function KnowledgeScreen() {
             />
           ) : null}
         </Row>
-      </Row>
+      </Stack>
 
       <MainAside
         aside={

@@ -4,7 +4,7 @@
     "private key": "-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "signed token": "\\beyJ[\\w-]{8,}\\.[\\w-]{8,}",
     "model provider key": "\\bsk-(?:ant-|proj-)?[\\w-]{16,}",
-    "Google API key": "\\bAIza[\\w-]{30,}",
+    "Google API key": "\\b(?:AIza[\\w-]{30,}|AQ\\.[\\w.-]{30,})",
     "Google token": "\\b(?:ya29\\.[\\w.-]{16,}|1//0[\\w-]{20,}|GOCSPX-[\\w-]{20,})",
     "GitHub token": "\\b(?:gh[pousr]_\\w{20,}|github_pat_\\w{20,})",
     "Slack token": "\\bxox[a-z]-[\\w-]{10,}",

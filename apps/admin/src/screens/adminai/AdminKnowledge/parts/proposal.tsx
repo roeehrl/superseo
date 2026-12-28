@@ -23,9 +23,11 @@ import {
   Tag,
   Text,
   Textarea,
+  useTheme,
 } from '@superseo/ui';
 import { Sounding } from '@superseo/ui/charts';
 import { useState } from 'react';
+import { View } from 'react-native';
 import {
   directionWords,
   evidenceClassWords,
@@ -380,15 +382,19 @@ function ProposalBody({
                 }
                 last={idx === proposal.changes.length - 1}
                 meta={
-                  <Tag
-                    look={change.action === 'add' ? 'shallows' : change.action === 'edit' ? 'land' : 'plain'}
-                  >
-                    {change.action === 'add'
-                      ? t('adminKnowledge.proposal.change_add')
-                      : change.action === 'edit'
-                        ? t('adminKnowledge.proposal.change_edit')
-                        : t('adminKnowledge.proposal.change_retire')}
-                  </Tag>
+                  change.item === null && change.action === 'add' ? undefined : (
+                    <Tag
+                      look={
+                        change.action === 'add' ? 'shallows' : change.action === 'edit' ? 'land' : 'plain'
+                      }
+                    >
+                      {change.action === 'add'
+                        ? t('adminKnowledge.proposal.change_add')
+                        : change.action === 'edit'
+                          ? t('adminKnowledge.proposal.change_edit')
+                          : t('adminKnowledge.proposal.change_retire')}
+                    </Tag>
+                  )
                 }
               >
                 <Stack gap={6}>
@@ -455,53 +461,56 @@ function ProposalBody({
               {t('adminKnowledge.proposal.evidence_empty')}
             </Text>
           ) : (
-            <List label={t('adminKnowledge.proposal.evidence_title')}>
-              {proposal.read_sources.map((src, idx) => {
-                const quote =
-                  src.quoted_as === null
-                    ? undefined
-                    : outside.find((o) => o.source === src.quoted_as || o.from === src.quoted_as);
-                const captureUrl = isSafeHttpUrl(src.capture_url) ? src.capture_url : null;
-                return (
-                  <ListRow
-                    key={`${src.url}-${idx}`}
-                    anchor={`source-${idx + 1}`}
-                    title={src.publisher || src.url || ''}
-                    last={idx === proposal.read_sources.length - 1}
-                    meta={
-                      <Col gap={4}>
-                        <Text size="small" tone="dim">
-                          {src.source_date === null
-                            ? t('adminKnowledge.proposal.source_no_date', { read: format.day(src.read_on) })
-                            : t('adminKnowledge.proposal.source_meta', {
-                                read: format.day(src.read_on),
-                                published: format.day(src.source_date),
-                              })}
-                        </Text>
-                        <Row wrap gap={6} align="center">
-                          <Tag>{t(strengthWords[src.source_kind])}</Tag>
-                          {src.opened ? null : (
-                            <Tag look="land">{t('adminKnowledge.proposal.source_not_opened')}</Tag>
-                          )}
-                          {captureUrl === null ? null : (
-                            <Button
-                              label={t('adminKnowledge.proposal.open_capture')}
-                              size="small"
-                              kind="ghost"
-                              iconEnd="open"
-                              anchor={`source-capture-${idx + 1}`}
-                              onPress={() => void platform.outside.open(captureUrl)}
-                            />
-                          )}
-                        </Row>
-                      </Col>
-                    }
-                  >
-                    {quote === undefined ? null : <Outside text={quote} short />}
-                  </ListRow>
-                );
-              })}
-            </List>
+            <>
+              <EvidenceTimeline sources={proposal.read_sources} />
+              <List label={t('adminKnowledge.proposal.evidence_title')}>
+                {proposal.read_sources.map((src, idx) => {
+                  const quote =
+                    src.quoted_as === null
+                      ? undefined
+                      : outside.find((o) => o.source === src.quoted_as || o.from === src.quoted_as);
+                  const captureUrl = isSafeHttpUrl(src.capture_url) ? src.capture_url : null;
+                  return (
+                    <ListRow
+                      key={`${src.url}-${idx}`}
+                      anchor={`source-${idx + 1}`}
+                      title={src.publisher || src.url || ''}
+                      last={idx === proposal.read_sources.length - 1}
+                      meta={
+                        <Col gap={4}>
+                          <Text size="small" tone="dim">
+                            {src.source_date === null
+                              ? t('adminKnowledge.proposal.source_no_date', { read: format.day(src.read_on) })
+                              : t('adminKnowledge.proposal.source_meta', {
+                                  read: format.day(src.read_on),
+                                  published: format.day(src.source_date),
+                                })}
+                          </Text>
+                          <Row wrap gap={6} align="center">
+                            <Tag>{t(strengthWords[src.source_kind])}</Tag>
+                            {src.opened ? null : (
+                              <Tag look="land">{t('adminKnowledge.proposal.source_not_opened')}</Tag>
+                            )}
+                            {captureUrl === null ? null : (
+                              <Button
+                                label={t('adminKnowledge.proposal.open_capture')}
+                                size="small"
+                                kind="ghost"
+                                iconEnd="open"
+                                anchor={`source-capture-${idx + 1}`}
+                                onPress={() => void platform.outside.open(captureUrl)}
+                              />
+                            )}
+                          </Row>
+                        </Col>
+                      }
+                    >
+                      {quote === undefined ? null : <Outside text={quote} short />}
+                    </ListRow>
+                  );
+                })}
+              </List>
+            </>
           )}
           {proposal.weakened_by === '' ? null : (
             <Note state="plain" title={t('adminKnowledge.proposal.weakened_title')}>
@@ -630,6 +639,67 @@ function ProposalBody({
         ) : null}
       </Stack>
     </Card>
+  );
+}
+
+function EvidenceTimeline({ sources }: { sources: readonly ProposalDetail['read_sources'][number][] }) {
+  const { format } = useWords();
+  const { colors } = useTheme();
+  const dated = sources
+    .map((src, index) => {
+      const day = src.source_date ?? src.read_on;
+      const ms = Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
+      return Number.isFinite(ms)
+        ? { key: `${src.url}-${index}`, day, ms, isPublished: src.source_date !== null }
+        : null;
+    })
+    .filter((item): item is { key: string; day: string; ms: number; isPublished: boolean } => item !== null)
+    .sort((a, b) => a.ms - b.ms);
+  const first = dated[0];
+  const last = dated.at(-1);
+  if (first === undefined || last === undefined) return null;
+  const span = Math.max(1, last.ms - first.ms);
+  return (
+    <Col gap={4} aria-hidden>
+      <View style={{ height: 18, justifyContent: 'center', position: 'relative' }}>
+        <View
+          style={{
+            position: 'absolute',
+            start: 4,
+            end: 4,
+            height: 2,
+            backgroundColor: colors.line2,
+          }}
+        />
+        {dated.map(({ key, ms, isPublished }) => {
+          const pct = dated.length === 1 ? 50 : Math.min(100, Math.max(0, ((ms - first.ms) / span) * 100));
+          return (
+            <View
+              key={key}
+              style={{
+                position: 'absolute',
+                start: `${pct}%`,
+                marginStart: -4,
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                borderWidth: 1.5,
+                borderColor: colors.card,
+                backgroundColor: isPublished ? colors.ink : colors.ink3,
+              }}
+            />
+          );
+        })}
+      </View>
+      <Row justify="spread" gap={8}>
+        <Text size="tiny" face="mono" tone="faint">
+          {format.day(first.day)}
+        </Text>
+        <Text size="tiny" face="mono" tone="faint">
+          {format.day(last.day)}
+        </Text>
+      </Row>
+    </Col>
   );
 }
 

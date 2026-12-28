@@ -2,6 +2,7 @@
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Col, Icon, IconButton, Link, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
 import type { ComponentProps, ReactNode } from 'react';
+import { useState } from 'react';
 import { movePageOf } from '../../Main/parts/today.ts';
 import { type Beside, howWords, useTaskDetail, useTaskPage } from './context.ts';
 import {
@@ -298,8 +299,12 @@ export function OneDay({
   isCompact?: boolean;
 }) {
   const { t, format, locale } = useWords();
+  const [expanded, setExpanded] = useState(false);
   const isToday = day.date === beside.today;
   const label = format.day(noonOf(day.date));
+  const maxCompactTasks = 3;
+  const visibleTasks = isCompact && !expanded ? day.tasks.slice(0, maxCompactTasks) : day.tasks;
+  const hiddenCount = isCompact && !expanded ? Math.max(0, day.tasks.length - maxCompactTasks) : 0;
   return (
     <Col gap={8} anchor={`day-${day.date}`} label={label}>
       <Row gap={4} wrap>
@@ -316,10 +321,19 @@ export function OneDay({
           </Text>
         ) : null}
       </Row>
-      <Stack gap={8}>
-        {day.tasks.map((task) => (
+      <Stack gap={6}>
+        {visibleTasks.map((task) => (
           <TaskLine key={task.id} task={task} day={day} beside={beside} />
         ))}
+        {hiddenCount > 0 ? (
+          <Link size="tiny" onPress={() => setExpanded(true)}>
+            {t('calendar.more', { count: hiddenCount })}
+          </Link>
+        ) : isCompact && expanded && day.tasks.length > maxCompactTasks ? (
+          <Link size="tiny" onPress={() => setExpanded(false)}>
+            {t('calendar.less')}
+          </Link>
+        ) : null}
         <OtherLines day={day} marks={marks} beside={beside} isCompact={isCompact} />
       </Stack>
     </Col>

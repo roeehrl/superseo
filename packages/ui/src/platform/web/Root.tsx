@@ -15,6 +15,7 @@ export interface RootProps {
 const rules = `
 :focus-visible { outline: 2px solid var(--superseo-focus, currentColor); outline-offset: 2px; }
 [data-quiet]:focus { outline: none; }
+[data-table-head] { overflow-wrap: normal !important; word-break: normal !important; }
 `;
 
 /** Both boxes only carry what is inherited: the direction, the browser's own colours and that of the ring. */

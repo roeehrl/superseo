@@ -180,18 +180,19 @@ function Main() {
       </Reading>
       <Stopped product_id={product_id} standing={standing} />
       <Proposed standing={standing} />
+      <Figures product_id={product_id} products={all} />
       <MainAside
         width="wide"
         aside={
           <Stack>
             <Decided since={since} from={dayIn(since, zone)} product_id={product_id} products={all} />
-            <AgentsAtWork product_id={product_id} />
             <ThisWeek
               calendar={calendar}
               standing={standing.items}
               runway={runway.state === 'ready' ? runway.data : null}
               products={all}
             />
+            <AgentsAtWork product_id={product_id} />
           </Stack>
         }
       >
@@ -216,7 +217,6 @@ function Main() {
           />
         </Stack>
       </MainAside>
-      <Figures product_id={product_id} products={all} />
       {asked === null ? null : (
         <Ask
           asked={asked}

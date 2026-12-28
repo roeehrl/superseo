@@ -1,9 +1,78 @@
 /** Around the table: what the providers announced with a date, and how old the keys are. */
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Col, Cols, Empty, Link, Progress, Row, Text } from '@superseo/ui';
+import { Card, Chip, Col, Cols, Empty, Link, Mono, Progress, Row, Stack, Text, useTheme } from '@superseo/ui';
+import { View } from 'react-native';
 import { type Connector, type DatedChange, dot, nameOf } from './connector.ts';
 
 const { useGo } = screenHooks('AdminConnectors');
+
+function renderInlineCode(text: string, size: 'small' | 'body', weight?: 600) {
+  const parts = text.split(/(`[^`]+`)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, index) => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
+      return (
+        <Mono key={`${index}-${part}`} size={size === 'body' ? 'control' : 'tiny'} weight={weight}>
+          {part.slice(1, -1)}
+        </Mono>
+      );
+    }
+    return part;
+  });
+}
+
+function Timeline({ changes }: { changes: readonly DatedChange[] }) {
+  const { format } = useWords();
+  const { colors } = useTheme();
+  const ordered = [...changes].sort((a, b) => a.days_left - b.days_left);
+  const maxDays = Math.max(1, ...ordered.map(({ days_left }) => days_left));
+  return (
+    <Col gap={8} aria-hidden>
+      <View style={{ height: 22, justifyContent: 'center', position: 'relative' }}>
+        <View
+          style={{
+            position: 'absolute',
+            start: 6,
+            end: 6,
+            height: 2,
+            backgroundColor: colors.line2,
+          }}
+        />
+        {ordered.map(({ key, days_left, is_near }) => {
+          const pct = Math.min(100, Math.max(0, (days_left / maxDays) * 100));
+          return (
+            <View
+              key={key}
+              style={{
+                position: 'absolute',
+                start: `${pct}%`,
+                marginStart: -5,
+                width: 10,
+                height: 10,
+                borderRadius: 5,
+                borderWidth: 2,
+                borderColor: colors.card,
+                backgroundColor: is_near ? colors.watchFill : colors.ink3,
+              }}
+            />
+          );
+        })}
+      </View>
+      <Row justify="spread" gap={8}>
+        <Text size="tiny" face="mono" tone="faint">
+          {ordered[0]?.date === null || ordered[0]?.date === undefined
+            ? (ordered[0]?.when ?? '')
+            : format.date(ordered[0].date)}
+        </Text>
+        <Text size="tiny" face="mono" tone="faint">
+          {ordered.at(-1)?.date === null || ordered.at(-1)?.date === undefined
+            ? (ordered.at(-1)?.when ?? '')
+            : format.date(ordered.at(-1)?.date ?? '')}
+        </Text>
+      </Row>
+    </Col>
+  );
+}
 
 function Change({ change }: { change: DatedChange }) {
   const { t, format } = useWords();
@@ -20,9 +89,9 @@ function Change({ change }: { change: DatedChange }) {
         </Text>
         {is_near ? <Chip state="watch">{t('adminConnectors.dated.near')}</Chip> : null}
       </Row>
-      <Text weight={600}>{change.change}</Text>
+      <Text weight={600}>{renderInlineCode(change.change, 'body', 600)}</Text>
       <Text size="small" tone="dim">
-        {change.platform_does}
+        {renderInlineCode(change.platform_does, 'small')}
       </Text>
     </Col>
   );
@@ -40,11 +109,14 @@ export function DatedChanges({ changes }: { changes: readonly DatedChange[] }) {
       {changes.length === 0 ? (
         <Empty icon="calendar">{t('adminConnectors.dated.none')}</Empty>
       ) : (
-        <Cols min={280} gap={20}>
-          {changes.map((change) => (
-            <Change key={change.key} change={change} />
-          ))}
-        </Cols>
+        <Stack gap={16}>
+          <Timeline changes={changes} />
+          <Cols min={280} gap={20}>
+            {changes.map((change) => (
+              <Change key={change.key} change={change} />
+            ))}
+          </Cols>
+        </Stack>
       )}
     </Card>
   );

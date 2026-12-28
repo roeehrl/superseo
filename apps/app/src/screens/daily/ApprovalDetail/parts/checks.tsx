@@ -103,6 +103,36 @@ function SecondReader({ request }: { request: Request }) {
   );
 }
 
+const defaultCheckNotes = {
+  mechanical: 'approvalDetail.checks.note.mechanical',
+  fact_sheet: 'approvalDetail.checks.note.fact_sheet',
+  never_say: 'approvalDetail.checks.note.never_say',
+  rulebook: 'approvalDetail.checks.note.rulebook',
+  disclosure: 'approvalDetail.checks.note.disclosure',
+  links: 'approvalDetail.checks.note.links',
+  freshness: 'approvalDetail.checks.note.freshness',
+  pacing: 'approvalDetail.checks.note.pacing',
+  account_rules: 'approvalDetail.checks.note.account_rules',
+  second_reader: 'approvalDetail.checks.note.second_reader',
+  language: 'approvalDetail.checks.note.language',
+  duplicates: 'approvalDetail.checks.note.duplicates',
+} as const;
+
+function noteForCheck(
+  key: string,
+  state: Check['state'],
+  why: string | null,
+  t: (
+    k: (typeof defaultCheckNotes)[keyof typeof defaultCheckNotes] | 'approvalDetail.checks.note.passed',
+  ) => string,
+): string | null {
+  const trimmed = why?.trim() ?? '';
+  if (trimmed !== '' && !/^nothing found\.?$/i.test(trimmed)) return why;
+  if (state !== 'pass') return why;
+  const known = defaultCheckNotes[key as keyof typeof defaultCheckNotes];
+  return known !== undefined ? t(known) : trimmed === '' ? null : why;
+}
+
 export function Checks({ request }: { request: Request }) {
   const { t, locale, format } = useWords();
   const go = useGo();
@@ -126,36 +156,39 @@ export function Checks({ request }: { request: Request }) {
       }
     >
       <List label={t('approvalDetail.checks.title')}>
-        {results.map(({ key, number, name, state, why, problems, retry_at }, index) => (
-          <ListRow
-            key={key}
-            anchor={`check-${number}`}
-            lead={<Mono size="tiny">{format.number(number)}</Mono>}
-            title={name}
-            last={index === results.length - 1}
-            trail={<Chip state={colour[state]}>{stateWord(locale, 'guardrail_checks', state)}</Chip>}
-          >
-            {why === null && retry_at === null && problems.length === 0 ? null : (
-              <Stack gap={4}>
-                {why === null ? null : (
-                  <Text size="small" tone="dim">
-                    {why}
-                  </Text>
-                )}
-                {retry_at === null ? null : (
-                  <Text size="small" tone="dim">
-                    {t('approvalDetail.checks.again', { at: format.dateTime(retry_at) })}
-                  </Text>
-                )}
-                {problems.map(({ flag, words, reason }) => (
-                  <Text key={`${flag} ${words}`} size="small">
-                    {words === '' ? reason : t('approvalDetail.checks.problem', { words, reason })}
-                  </Text>
-                ))}
-              </Stack>
-            )}
-          </ListRow>
-        ))}
+        {results.map(({ key, number, name, state, why, problems, retry_at }, index) => {
+          const detail = noteForCheck(key, state, why, (k) => t(k));
+          return (
+            <ListRow
+              key={key}
+              anchor={`check-${number}`}
+              lead={<Mono size="tiny">{format.number(number)}</Mono>}
+              title={name}
+              last={index === results.length - 1}
+              trail={<Chip state={colour[state]}>{stateWord(locale, 'guardrail_checks', state)}</Chip>}
+            >
+              {detail === null && retry_at === null && problems.length === 0 ? null : (
+                <Stack gap={4}>
+                  {detail === null ? null : (
+                    <Text size="small" tone="dim">
+                      {detail}
+                    </Text>
+                  )}
+                  {retry_at === null ? null : (
+                    <Text size="small" tone="dim">
+                      {t('approvalDetail.checks.again', { at: format.dateTime(retry_at) })}
+                    </Text>
+                  )}
+                  {problems.map(({ flag, words, reason }) => (
+                    <Text key={`${flag} ${words}`} size="small">
+                      {words === '' ? reason : t('approvalDetail.checks.problem', { words, reason })}
+                    </Text>
+                  ))}
+                </Stack>
+              )}
+            </ListRow>
+          );
+        })}
       </List>
       <SecondReader request={request} />
     </Card>

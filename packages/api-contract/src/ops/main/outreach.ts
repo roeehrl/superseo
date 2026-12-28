@@ -112,6 +112,8 @@ export const mailboxSchema = z.strictObject({
   /** Whose mailbox it is: the member who connected it. */
   owner: actorSchema.nullable(),
   connected_at: timestampSchema.nullable(),
+  /** Consent expiry of the backing connection, when known (e.g. a testing-status Google app). */
+  access_ends_at: timestampSchema.nullable(),
   state: mailboxStateSchema,
   state_reason: z.string().nullable(),
   state_since: timestampSchema,

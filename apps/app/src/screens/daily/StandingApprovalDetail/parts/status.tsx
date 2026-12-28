@@ -162,10 +162,12 @@ function RunsAloneEffect({ runsAlone }: { runsAlone: NonNullable<Detail['runs_al
       : side.until === null
         ? t('standingApprovalDetail.runs_alone.no_end')
         : format.day(side.until);
-    return side.product_until === null
-      ? first
-      : `${first} · ${t('standingApprovalDetail.runs_alone.product', { day: format.day(side.product_until) })}`;
+    if (side.product_until === null || side.product_until === side.until) return first;
+    return `${first} · ${t('standingApprovalDetail.runs_alone.product', { day: format.day(side.product_until) })}`;
   };
+  const givenText = describe(runsAlone.if_given);
+  const declinedText = describe(runsAlone.if_declined);
+  const isSame = givenText === declinedText;
   return (
     <Note title={t('standingApprovalDetail.runs_alone.title')} anchor="runs-alone">
       <Facts
@@ -173,12 +175,16 @@ function RunsAloneEffect({ runsAlone }: { runsAlone: NonNullable<Detail['runs_al
           {
             key: 'given',
             term: t('standingApprovalDetail.runs_alone.if_given'),
-            value: describe(runsAlone.if_given),
+            value: isSame
+              ? t('standingApprovalDetail.runs_alone.same_given', { date: givenText })
+              : givenText,
           },
           {
             key: 'declined',
             term: t('standingApprovalDetail.runs_alone.if_declined'),
-            value: describe(runsAlone.if_declined),
+            value: isSame
+              ? t('standingApprovalDetail.runs_alone.same_declined', { date: declinedText })
+              : declinedText,
           },
         ]}
       />

@@ -78,15 +78,17 @@ export function TwoLists({
                     {isLocked ? <Icon name="lock" size={12} /> : null}
                   </Row>
                 }
-                {...(stopped == null
-                  ? {}
-                  : {
-                      trail: (
-                        <Text size="small" face="mono" tone={stopped === 0 ? 'faint' : 'watch'}>
-                          {t('productProfile.lists.stopped', { count: stopped })}
-                        </Text>
-                      ),
-                    })}
+                trail={
+                  stopped == null ? (
+                    <Text size="small" face="mono" tone="faint">
+                      {t('productProfile.lists.not_counted')}
+                    </Text>
+                  ) : (
+                    <Text size="small" face="mono" tone={stopped === 0 ? 'faint' : 'watch'}>
+                      {t('productProfile.lists.stopped', { count: stopped })}
+                    </Text>
+                  )
+                }
               />
             );
           })}

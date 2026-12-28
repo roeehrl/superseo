@@ -25,13 +25,13 @@ function pacingSummary(row: VenueRow, t: ReturnType<typeof useWords>['t']): stri
   return parts.length === 0 ? t('adminRulebook.table.pacing_default') : parts.join(' · ');
 }
 
-function stateLabels(row: VenueRow, t: ReturnType<typeof useWords>['t']): string {
+function stateLabels(row: VenueRow, isProvisional: boolean, t: ReturnType<typeof useWords>['t']): string {
   const labels: string[] = [];
-  if (row.verification.provisional_since !== null) labels.push(t('adminRulebook.state.provisional'));
+  if (isProvisional) labels.push(t('adminRulebook.state.provisional'));
   if (row.is_overdue) labels.push(t('adminRulebook.state.overdue'));
   else if (row.verification.state === 'due') labels.push(t('adminRulebook.state.due'));
   else if (row.verification.state === 'unverified') labels.push(t('adminRulebook.state.unverified'));
-  else labels.push(t('adminRulebook.state.verified'));
+  else if (!isProvisional) labels.push(t('adminRulebook.state.verified'));
   return labels.join(' · ');
 }
 
@@ -39,10 +39,12 @@ export function PlacesCard({
   rows,
   filter,
   selectedVenueId,
+  provisionalIds,
 }: {
   rows: readonly VenueRow[];
   filter: 'all' | 'networks' | 'communities' | 'due' | 'changed';
   selectedVenueId: string | null;
+  provisionalIds?: ReadonlySet<string>;
 }) {
   const { t, format, locale } = useWords();
   const [, setParams] = useParams();
@@ -53,7 +55,11 @@ export function PlacesCard({
     if (filter === 'communities') return !row.is_network;
     if (filter === 'due') return row.verification.state === 'due' || row.verification.state === 'unverified';
     if (filter === 'changed')
-      return row.waiting_changes.length > 0 || row.verification.provisional_since !== null;
+      return (
+        row.waiting_changes.length > 0 ||
+        row.verification.provisional_since !== null ||
+        provisionalIds?.has(row.id) === true
+      );
     return true;
   });
 
@@ -84,7 +90,7 @@ export function PlacesCard({
         anchorOf={(row) => `venue-${row.id}`}
         selected={selectedVenueId ?? undefined}
         onOpen={(row) => setParams({ venue: row.id, change: null })}
-        minWidth={900}
+        minWidth={1020}
         empty={<Empty icon="book">{t('adminRulebook.table.empty')}</Empty>}
         columns={[
           {
@@ -139,7 +145,7 @@ export function PlacesCard({
           {
             key: 'pacing',
             head: t('adminRulebook.table.col_pacing'),
-            share: 2.2,
+            share: 2.6,
             cell: (row) => pacingSummary(row, t),
           },
           {
@@ -161,24 +167,31 @@ export function PlacesCard({
           {
             key: 'state',
             head: t('adminRulebook.table.col_state'),
-            share: 1.5,
-            cell: (row) => (
-              <Row wrap gap={4}>
-                {row.verification.provisional_since !== null ? (
-                  <Chip state="magenta">{t('adminRulebook.state.provisional')}</Chip>
-                ) : null}
-                {row.is_overdue ? (
-                  <Chip state="foul">{t('adminRulebook.state.overdue')}</Chip>
-                ) : row.verification.state === 'due' ? (
-                  <Chip state="watch">{t('adminRulebook.state.due')}</Chip>
-                ) : row.verification.state === 'unverified' ? (
-                  <Chip state="foul">{t('adminRulebook.state.unverified')}</Chip>
-                ) : (
-                  <Chip state="fair">{t('adminRulebook.state.verified')}</Chip>
-                )}
-              </Row>
-            ),
-            text: (row) => stateLabels(row, t),
+            share: 1.6,
+            cell: (row) => {
+              const isProvisional =
+                row.verification.provisional_since !== null || provisionalIds?.has(row.id) === true;
+              return (
+                <Row wrap gap={4}>
+                  {isProvisional ? <Chip state="magenta">{t('adminRulebook.state.provisional')}</Chip> : null}
+                  {row.is_overdue ? (
+                    <Chip state="foul">{t('adminRulebook.state.overdue')}</Chip>
+                  ) : row.verification.state === 'due' ? (
+                    <Chip state="watch">{t('adminRulebook.state.due')}</Chip>
+                  ) : row.verification.state === 'unverified' ? (
+                    <Chip state="foul">{t('adminRulebook.state.unverified')}</Chip>
+                  ) : isProvisional ? null : (
+                    <Chip state="fair">{t('adminRulebook.state.verified')}</Chip>
+                  )}
+                </Row>
+              );
+            },
+            text: (row) =>
+              stateLabels(
+                row,
+                row.verification.provisional_since !== null || provisionalIds?.has(row.id) === true,
+                t,
+              ),
           },
         ]}
       />

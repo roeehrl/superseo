@@ -88,11 +88,13 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'account',
       head: t('accounts.accounts.col.account'),
-      share: 1.5,
+      share: 2.0,
       text: (one) => `${one.place.name} ${one.handle}`,
       cell: (one) => (
         <Col gap={2}>
-          <Text weight={600}>{one.handle}</Text>
+          <Text weight={600} lines={1}>
+            {one.handle}
+          </Text>
           <Text size="tiny" tone="faint">
             {[
               one.place.name,
@@ -283,7 +285,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
         rows={accounts}
         keyOf={({ id }) => id}
         anchorOf={({ id }) => `account-${id}`}
-        minWidth={980}
+        minWidth={1080}
         empty={
           <Empty
             icon="user"

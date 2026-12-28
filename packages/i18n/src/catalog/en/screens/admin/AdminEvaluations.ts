@@ -144,6 +144,7 @@ export default screenWords('AdminEvaluations', {
   'suites.open_one': 'Open {task}',
   'suites.starting_guess': 'Starting guess',
   'suites.never_run': 'Never run',
+  'suites.saved_only': 'Saved cases only',
   'suites.bar_pair': '{pass}% / -{drop}%',
   'suites.second_reader_note': 'reviewer.second cases are read on a provider that did not write them.',
 

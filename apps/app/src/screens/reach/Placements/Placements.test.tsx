@@ -9,7 +9,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, waitFor } from '@testing-library/react';
+import { screen as page, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -18,6 +18,7 @@ const venueId = fixedId('venue', 'bluesky');
 const placementOneId = fixedId('placement', 'bluesky_thread');
 const placementStandingId = fixedId('placement', 'bluesky_reply');
 const linkOneId = fixedId('link', 'bluesky');
+const unplacedLinkId = fixedId('link', 'unplaced');
 const approvalOneId = fixedId('approval', 'bluesky_thread');
 const standingOneId = fixedId('standing', 'hopsesh_bluesky');
 const taskOneId = fixedId('task', 'hand_post');
@@ -670,5 +671,77 @@ describe('Placements', () => {
     await waitFor(() =>
       expect(drawn.api.callsOf('placement.check')[0]?.input).toEqual({ placement_id: placementOneId }),
     );
+  });
+
+  it('lists minted links from link.list, scopes by product, shows unplaced links, and refetches on placement events', async () => {
+    const unplacedLink: LinkRow = {
+      ...linkOne,
+      id: unplacedLinkId,
+      task: null,
+      placement: null,
+      tag: 'pl-9x1c',
+      destination: 'https://mrfix.example/pricing',
+      url: 'https://go.example/pl-9x1c',
+      minted: { by: dana, at: '2027-01-12T07:30:00.000Z' },
+      retired: null,
+    };
+
+    const drawn = await renderScreen('Placements', {
+      params: { product: 'mrfix' },
+      answers: baseAnswers({
+        'link.list': () => ok({ items: [linkOne, unplacedLink], next_cursor: null }),
+      }),
+    });
+
+    await waitFor(() =>
+      expect(drawn.api.callsOf('link.list')[0]?.input).toEqual({ limit: 50, product_id: mrfixId }),
+    );
+    const mintedSection = await page.findByTestId('minted-links');
+    expect(within(mintedSection).getByText('Minted links')).not.toBeNull();
+    expect(within(mintedSection).getByText('1 not placed yet')).not.toBeNull();
+
+    const unplacedRow = within(mintedSection).getByTestId(`minted-link-${unplacedLinkId}`);
+    expect(within(unplacedRow).getByText('pl-9x1c')).not.toBeNull();
+    expect(within(unplacedRow).getByText('https://go.example/pl-9x1c')).not.toBeNull();
+    expect(within(unplacedRow).getByText('https://mrfix.example/pricing')).not.toBeNull();
+    expect(within(unplacedRow).getByText('Not placed yet')).not.toBeNull();
+    expect(unplacedRow.textContent).toMatch(/12/);
+
+    const placedRow = within(mintedSection).getByTestId(`minted-link-${linkOneId}`);
+    expect(within(placedRow).getByText('Placed')).not.toBeNull();
+    await drawn.user.click(within(placedRow).getByTestId(`open-minted-placement-${linkOneId}`));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('placement.get')[0]?.input).toEqual({ placement_id: placementOneId }),
+    );
+
+    const beforeEvent = drawn.api.callsOf('link.list').length;
+    await drawn.event('placement.live');
+    await waitFor(() => expect(drawn.api.callsOf('link.list').length).toBeGreaterThan(beforeEvent));
+    drawn.unmount();
+
+    const unplacedOnlyDrawn = await renderScreen('Placements', {
+      answers: baseAnswers({
+        'link.stats': () =>
+          ok({ items: [], next_cursor: null, window: { from: '2026-12-15', to: '2027-01-11' } }),
+        'link.list': () =>
+          ok({
+            items: [{ ...unplacedLink, retired: { by: dana, at: now } }],
+            next_cursor: null,
+          }),
+      }),
+    });
+    expect(await page.findByText('No click statistics recorded yet.')).not.toBeNull();
+    expect(unplacedOnlyDrawn.api.callsOf('link.list')[0]?.input).toEqual({ limit: 50 });
+    const retiredRow = await page.findByTestId(`minted-link-${unplacedLinkId}`);
+    expect(within(retiredRow).getByText('Not placed yet')).not.toBeNull();
+    expect(within(retiredRow).getByText('Retired')).not.toBeNull();
+    unplacedOnlyDrawn.unmount();
+
+    const unknownDrawn = await renderScreen('Placements', {
+      params: { product: 'ghost' },
+      answers: baseAnswers(),
+    });
+    await page.findByText('Product "ghost" was not found.');
+    expect(unknownDrawn.api.callsOf('link.list')).toHaveLength(0);
   });
 });

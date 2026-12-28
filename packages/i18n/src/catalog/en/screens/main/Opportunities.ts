@@ -149,6 +149,17 @@ export default screenWords('Opportunities', {
   'detail.queue_why_placeholder': 'Short note for the task',
   'detail.queued_done': 'Queued as a task on Today.',
   'detail.cannot_queue': 'Cannot queue right now: {reason}',
+  'detail.cannot_queue_already_queued': 'Already queued — a task on Today answers this conversation.',
+  'detail.fit_how_title': 'How the fit score is made',
+  'detail.fit_how_body':
+    'Fit runs from 0 to 100 and measures only how well the thread matches the product. A missing confirmed fact caps fit at 50.',
+  'detail.fit_how_fresh':
+    'Freshness is shown beside fit: the age of the thread against the place’s reply window.',
+  'detail.fit_how_risks':
+    'Risks are shown beside fit: standing, promotional share, duplicates, and place rules.',
+  'detail.fit_how_threshold':
+    'At 70 or more, the supervisor queues a task unless stale or blocked by a risk.',
+  'detail.reasons_title': 'Score breakdown and reasons',
   'detail.dismiss_title': 'Or dismiss, and say why',
   'detail.dismiss_note': 'Three dismissals with the same reason propose a change for the Listener.',
   'detail.dismiss_reason': 'Reason',
@@ -158,6 +169,13 @@ export default screenWords('Opportunities', {
   'detail.dismissed_done_plain': 'Dismissed.',
   'detail.dismissed_already': 'Dismissed: {reason}',
   'detail.found_by': 'Found by',
+  'networks.title': 'How each network is listened to',
+  'networks.col_place': 'Place',
+  'networks.col_sources': 'Source',
+  'networks.col_state': 'State',
+  'networks.col_queries': 'Active terms',
+  'networks.col_last': 'Last read',
+  'networks.none': 'Not read yet',
   'detail.found_by_run': 'Listener run · {at} · {cost}',
   'detail.found_by_query': 'Query: {query}',
   'detail.found_by_added': 'Added by hand by {name}',
