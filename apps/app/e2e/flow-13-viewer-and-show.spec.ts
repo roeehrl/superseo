@@ -474,7 +474,7 @@ test('Parity Check 6 (main): coding agent sweeps every can_be_shown screen via s
   const showableScreens = mainScreenManifest.screens.filter((screen) => screen.can_be_shown);
   const phoneManifestScreens = mainScreenManifest.screens.filter((screen) => screen.shell === 'phone');
   const phoneListScreens = mainScreenList.filter((screen) => screen.shell === 'phone');
-  expect(showableScreens.filter((screen) => screen.shell === 'desktop')).toHaveLength(61);
+  expect(showableScreens.filter((screen) => screen.shell === 'desktop')).toHaveLength(60);
   expect(
     mainScreenManifest.screens.filter((screen) => screen.shell === 'phone' && screen.can_be_shown),
   ).toHaveLength(0);

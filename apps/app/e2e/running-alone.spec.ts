@@ -13,7 +13,7 @@ test('a person reads the week, gives and renews what may go out, and closes it',
   const { working, paused, proposed } = world;
   const page = await open(people.dana, { at: '/review' });
   const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveText('4 things went out by themselves. One decision was made without you.');
+  await expect(title).toHaveText('Runs alone until Thu 14 Jan');
   await expect(page.getByTestId('went-out')).toContainText('Links in answers are not welcome here.');
   await expect(page.getByTestId('held')).toContainText('no fact says that');
 

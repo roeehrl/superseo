@@ -80,6 +80,7 @@ PRIVATE_ADDRESS=127.0.0.1
 PRIVATE_NETWORK=private_ranges
 VOLUME_DIR=$dir
 SECRETS_DIR=$dir/secrets
+BASE_DOMAIN=superseo.localhost
 APP_ORIGIN=https://superseo.localhost:8443
 API_ORIGIN=https://api.superseo.localhost:8443
 RUNNER_ORIGIN=https://runner.superseo.localhost:8443

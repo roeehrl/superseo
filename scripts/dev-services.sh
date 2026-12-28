@@ -7,6 +7,19 @@
 # pgvector built for that PostgreSQL (make PG_CONFIG="$(brew --prefix postgresql@16)/bin/pg_config" install).
 set -euo pipefail
 
+if { [ "${CI:-}" = true ] || { [ -d /etc/postgresql/16/main/conf.d ] && [ ! -w /etc/postgresql/16/main/conf.d ]; }; } \
+  && command -v pg_isready >/dev/null 2>&1 \
+  && command -v psql >/dev/null 2>&1 \
+  && command -v redis-cli >/dev/null 2>&1 \
+  && pg_isready --quiet --host 127.0.0.1 --port 5432 \
+  && redis-cli -h 127.0.0.1 -p 6379 ping >/dev/null 2>&1 \
+  && [ "$(PGPASSWORD=dev psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 \
+    --host 127.0.0.1 --port 5432 --username superseo_dev --dbname postgres \
+    --command "select count(*) from unnest(array['vector','pg_trgm','citext','pgcrypto']) n where n in (select name from pg_available_extensions)" 2>/dev/null || true)" = 4 ]; then
+  echo "PostgreSQL is at 127.0.0.1:5432 and Redis at 127.0.0.1:6379."
+  exit 0
+fi
+
 # Many test processes run side by side, each with a few connections.
 wanted=$'max_connections = 500\nshared_buffers = 512MB\nmax_locks_per_transaction = 512\nsynchronous_commit = off\nfsync = off\nfull_page_writes = off'
 

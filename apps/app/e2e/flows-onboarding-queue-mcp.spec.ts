@@ -277,6 +277,7 @@ async function connectMastodon(platform: Platform, productVenueId: string) {
     label: `@codonic@${mastodonHost}`,
     owner_id: people.dana.membershipId,
     standing: 'good',
+    created_on: '2026-10-01',
     first_used_at: platform.app.build.at(-days(60)),
   });
   return { connectionId, account };
@@ -558,6 +559,7 @@ test('flow 3: daily queue post by hand with tagged link and follow-up check, plu
     handle: 'kiln-maker',
     owner_id: people.dana.membershipId,
     standing: 'good',
+    created_on: '2026-10-01',
     first_used_at: build.at(-days(60)),
   });
   const fact = await buildFact(build, {
@@ -769,6 +771,7 @@ test.describe('flows 4 and 5 with fake Mastodon', () => {
       handle: 'pad-maker',
       owner_id: people.dana.membershipId,
       standing: 'good',
+      created_on: '2026-10-01',
       first_used_at: build.at(-days(60)),
     });
     const fact = await buildFact(build, {

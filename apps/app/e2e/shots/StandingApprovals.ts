@@ -46,6 +46,7 @@ export async function runAlone({ app }: Platform) {
       verify_state: 'verified',
       post_route: 'api',
       reply_route: 'api',
+      pacing: json({ account_per_day: 1, account_per_week: 4 }) as never,
     });
     const account = await buildAccount(build, {
       org_id,
@@ -54,6 +55,7 @@ export async function runAlone({ app }: Platform) {
       label: `hopsesh on ${name}`,
       owner_id: people.dana.membershipId,
       standing: 'good',
+      created_on: '2026-10-01',
       first_used_at: build.at(-days(60)),
     });
     return { place, account };

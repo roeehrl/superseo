@@ -6,7 +6,7 @@ test.use({ platformOptions: { sample: true } });
 test('a limit, a level and a switch of one organization are set, with a note', async ({ open, platform }) => {
   const page = await open(staff.owner, { at: '/customers' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 organizations use the platform.');
-  await page.getByTestId(`org-${codonic.id}`).getByRole('link', { name: codonic.name }).click();
+  await page.getByTestId(`org-${codonic.id}`).getByRole('link', { name: codonic.name, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/customers/${codonic.id}$`));
   await expect(page.getByTestId('one-organization')).toContainText('Dana Reyes');
 

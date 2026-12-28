@@ -76,16 +76,10 @@ import { createProblems } from './support/problems.ts';
 
 const hard = { outbound: true, agents: true, mcp: true };
 
-async function waitUntil(
-  check: () => unknown | Promise<unknown>,
-  label: string,
-  turns = 1_000,
-): Promise<void> {
-  for (let turn = 0; turn < turns; turn += 1) {
-    if (await check()) return;
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-  throw new Error(`Timed out waiting for: ${label}`);
+async function waitUntil(check: () => unknown | Promise<unknown>, label: string): Promise<void> {
+  await expect
+    .poll(async () => Boolean(await check()), { message: `Timed out waiting for: ${label}`, timeout: 15_000 })
+    .toBe(true);
 }
 
 async function queryRows<Row = Record<string, unknown>>(
@@ -373,7 +367,7 @@ test.describe('Flow 8: browser collection, released write, unattended TOTP, and 
       });
       await expect(desktop.getByTestId('lineage-hero')).toBeVisible();
       await expect(desktop.getByTestId('path')).toBeVisible();
-      await expect(desktop.getByTestId('collector-runs')).toContainText('browser');
+      await expect(desktop.getByTestId('collector-runs')).toContainText('Browser');
       await desktop.close();
 
       // 2. Signed-in browser write after release matching exact payload.

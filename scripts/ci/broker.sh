@@ -18,8 +18,11 @@ case "${1:-}" in
     if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
       sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
     fi
-    pnpm --filter @superseo/app exec playwright install --with-deps chromium
-    path="$(cd apps/app && node -p 'require("@playwright/test").chromium.executablePath()')"
+    sudo mkdir -p /opt/pw-browsers
+    sudo env "PATH=$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers \
+      pnpm --filter @superseo/app exec playwright install --with-deps chromium
+    sudo chmod -R a+rX /opt/pw-browsers
+    path="$(cd apps/app && PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node -p 'require("@playwright/test").chromium.executablePath()')"
     [ -x "$path" ] || { echo "Playwright has no Chromium at $path" >&2; exit 1; }
     echo "TEST_CHROMIUM=$path" >>"$GITHUB_ENV"
     ;;

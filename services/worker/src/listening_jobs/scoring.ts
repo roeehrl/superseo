@@ -82,7 +82,6 @@ export async function handOver(ctx: JobContext, { org_id, product_id, of }: Whic
           .orderBy('id')
           .limit(batchMost)
           .forUpdate()
-          .skipLocked()
           .execute();
         const [first] = rows;
         if (first === undefined || ('opportunity_id' in of && first.id !== one)) return 0;

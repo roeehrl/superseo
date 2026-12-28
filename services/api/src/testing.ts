@@ -266,6 +266,7 @@ function fetchOf(server: TestServer, cookie: string): typeof fetch {
 }
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
+  process.env.RELEASE ??= 'test';
   const clock = createTestClock();
   const ids = createTestIds(7);
   const database = await createTestDatabase({ clock });
