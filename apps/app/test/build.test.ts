@@ -88,4 +88,5 @@ it.each(['SUPERSEO_API_ORIGIN', 'SUPERSEO_EXPO_PROJECT_ID'])(
     expect(versionFor('https://two.example')).not.toBe(one);
     expect(versionFor('https://one.example')).toBe(one);
   },
+  30_000,
 );

@@ -258,7 +258,7 @@ const log: string[] = [];
 /** The pictures over the sample world, or those over the organizations as they begin, on a platform of their own. */
 async function takeAll(theirs: typeof targets, sample: boolean): Promise<void> {
   if (theirs.length === 0) return;
-  const platform = await startPlatform({ builds: apps, sample });
+  const platform = await startPlatform({ builds: [...new Set(theirs.map(({ app }) => app))], sample });
   try {
     const browser = await chromium.launch(browserOptions(platform.edge));
     try {
@@ -298,10 +298,9 @@ async function takeAll(theirs: typeof targets, sample: boolean): Promise<void> {
     await platform.close();
   }
 }
-await takeAll(
-  targets.filter((target) => !isOverSample(target)),
-  false,
-);
+for (const target of targets.filter((one) => !isOverSample(one))) {
+  await takeAll([target], false);
+}
 await takeAll(targets.filter(isOverSample), true);
 writeFileSync(join(folder, 'platform.log'), log.join(''));
 process.exitCode = failed === 0 ? 0 : 1;

@@ -346,7 +346,7 @@ function OneProduct({ product }: { product: Product }) {
                 label={t('campaign.new_campaign')}
                 icon="plus"
                 kind="ink"
-                anchor="new-campaign"
+                anchor="campaign-new"
                 disabled={saveWhyNot !== null}
                 reason={saveWhyNot ?? undefined}
                 call={{ operation: 'campaign.save', input: { product_id: product.id } }}
@@ -376,7 +376,7 @@ function OneProduct({ product }: { product: Product }) {
                 label={t('campaign.new_campaign')}
                 icon="plus"
                 size="small"
-                anchor="new-campaign"
+                anchor="campaign-new"
                 disabled={saveWhyNot !== null}
                 reason={saveWhyNot ?? undefined}
                 call={{ operation: 'campaign.save', input: { product_id: product.id } }}

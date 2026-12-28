@@ -542,6 +542,8 @@ describe('the other frames', () => {
 
   it('reads again whether the weekly review waits when a day begins where the person is', async () => {
     const drawn = await main.renderScreen('Main', framed);
+    // The fake stream sends no keepalives, so stop it before advancing 38 hours.
+    drawn.engine.live.stop();
     expect(drawn.api.callsOf('weekly.get')[0]?.input).toEqual({ opens: false });
     const reads = () => drawn.api.callsOf('weekly.get').length;
     const before = reads();

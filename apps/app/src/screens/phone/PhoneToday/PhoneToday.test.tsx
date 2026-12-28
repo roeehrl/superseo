@@ -687,6 +687,8 @@ describe('the states', () => {
 
   it('computes Leave until min and max dates in the caller timezone', async () => {
     const drawn = await draw();
+    // The fake stream sends no keepalives, so stop it before advancing 18 hours.
+    drawn.engine.live.stop();
     // 2027-01-13T03:00Z is still Tue 12 Jan in America/Los_Angeles (UTC-8).
     await drawn.pass(18 * 3_600_000);
     (drawn.platform.device as { timeZone: string }).timeZone = 'America/Los_Angeles';
