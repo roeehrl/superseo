@@ -167,8 +167,9 @@ export async function wroteSince(trx: Trx, orgId: string, entry: EntryRow): Prom
     .where('org_id', '=', orgId)
     .where('direction', '=', 'inbound')
     .where('happened_at', '>', entry.added_at)
-    .where('reply_kind', 'is not', null)
-    .where('reply_kind', 'not in', ['out_of_office', 'bounce'])
+    .where((eb) =>
+      eb.or([eb('reply_kind', 'is', null), eb('reply_kind', 'not in', ['out_of_office', 'bounce'])]),
+    )
     .where(
       entry.kind === 'address'
         ? sql<boolean>`lower(from_address::text) = lower(${entry.value}::text)`

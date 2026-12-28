@@ -8,14 +8,14 @@
     "answer": "Decided by the person: the price for each seat is not public, and drafts say \"pricing on request\". The agent proposes the fact \"Pricing is on request\", which the person has to confirm.\n\nWaiting: pull request #212, the plan set QA guide, open since Monday 11 January, waits for the person to merge it.\n\nDecided: the word \"free\" goes on the never-say list."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

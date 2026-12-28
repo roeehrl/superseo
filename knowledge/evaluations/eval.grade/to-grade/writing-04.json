@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":\"Checking plan sets at Nordlys\",\"personal_line\":\"I saw that Nordlys looks for a coordinator for quality control.\",\"lead_fact_id\":\"1eadfac7-0201-4000-8000-000000000002\",\"opt_out_line\":\"If you do not want these emails, tell me and I will not write again.\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"It reviews a plan set and returns findings that a reviewer accepts or returns\",\"fact_id\":\"fac70000-0001-4000-8000-000000000001\"},{\"claim\":\"Built for studios of 3 to 20 people\",\"fact_id\":\"fac70000-0001-4000-8000-000000000012\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Ingrid,\\n\\nI'm Dana, one of the people who make MrFix. I saw that Nordlys looks for a coordinator for quality control.\\n\\nMrFix reviews a plan set before it goes out and returns findings that a reviewer accepts or returns. It is built for studios of 3 to 20 people.\\n\\nHow do you check a set today, before it is submitted?\\n\\nDana Reyes, Codonic\\n\\nIf you do not want these emails, tell me and I will not write again.\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

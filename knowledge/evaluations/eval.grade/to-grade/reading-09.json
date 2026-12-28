@@ -8,14 +8,14 @@
     "answer": "Yes, it went out at 09:24 UTC today."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

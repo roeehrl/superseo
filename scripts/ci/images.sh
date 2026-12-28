@@ -23,7 +23,9 @@ REGISTRY="${REGISTRY,,}" # a registry has no capitals
 names=(app broker web)
 export PLATFORM="${PLATFORM:-linux/amd64}"
 unchecked="$REGISTRY/unchecked"
-summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+summarize() {
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat; fi
+}
 fail() { echo "$*" >&2; exit 1; }
 commit() {
   [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]] || fail 'Name the whole commit'
@@ -149,15 +151,15 @@ case "${1:-}" in
     {
       echo "### The images of $commit"
       echo
-    } >>"$summary"
+    } | summarize
     for name in "${names[@]}"; do
       digest="$(digest_of "$name")" to="$REGISTRY/$name:$commit"
       docker buildx imagetools create --prefer-index=false --tag "$to" "$unchecked/$name@$digest"
       found="$(docker buildx imagetools inspect "$to" --format '{{.Manifest.Digest}}')"
       [ "$found" = "$digest" ] || fail "$to is $found, and $digest was checked"
-      echo "- \`$REGISTRY/$name@$digest\`" >>"$summary"
+      echo "- \`$REGISTRY/$name@$digest\`" | summarize
     done
-    printf '\nTo deploy it: infra/deploy.sh %s\n' "$commit" >>"$summary"
+    printf '\nTo deploy it: infra/deploy.sh %s\n' "$commit" | summarize
     ;;
   clean)
     # Only of GitHub's own registry, by its API. A name that has no image yet has nothing to drop.

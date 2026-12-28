@@ -15,12 +15,15 @@ export LIVE_NOTES LIVE_PART="$part"
 trap 'rm -f "$LIVE_NOTES"' EXIT
 code=0
 pnpm exec vitest run --config scripts/ci/live/vitest.config.ts || code=$?
+write_summary() {
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat; fi
+}
 {
   echo "### Live checks: $part"
   echo
   sort -u "$LIVE_NOTES" | sed 's/^/- /'
   [ -s "$LIVE_NOTES" ] || echo 'Everything was checked, and nothing has changed.'
-} >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+} | write_summary
 if grep -q '^the recording is out of date' "$LIVE_NOTES"; then
   echo '::warning::A recording is out of date. Record it again: packages/connectors/src/core/recording.ts says how.'
 fi

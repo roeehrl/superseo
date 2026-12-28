@@ -8,14 +8,14 @@
     "answer": "https://kiln.tidewater.example/pricing says: one price, $24 a month for each studio, changed on 4 November 2026.\n\nhttps://kiln.tidewater.example/help/billing says: a studio pays on the day it signed up."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

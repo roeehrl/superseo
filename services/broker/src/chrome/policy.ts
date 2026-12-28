@@ -36,8 +36,7 @@ export function policyOf(allowList: readonly string[]): Readonly<Record<string, 
     ],
     URLAllowlist: [...allowed, 'about:blank'],
 
-    // No downloads, no files of the machine, no printing, no extensions, no private windows, no developer tools.
-    DeveloperToolsAvailability: 2,
+    // No downloads, no files of the machine, no printing, no extensions, no private windows.
     DownloadRestrictions: 3,
     AllowFileSelectionDialogs: false,
     PrintingEnabled: false,

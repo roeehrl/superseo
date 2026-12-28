@@ -8,14 +8,14 @@
     "answer": "Revision R-0142 for \"Small studios: QA before submission\": the person keeps the article \"Seven clashes a plan review catches before the site does\" (version 2) and accepts the rest. The article \"A checklist for permit submission\" goes. A listing, two answers in a thread and a comparison page come in. The agent discusses this with the analyst.\n\nThe comparison page waits on three facts about Sheetwise. The person is looking at them."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

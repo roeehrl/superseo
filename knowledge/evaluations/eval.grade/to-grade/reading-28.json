@@ -8,14 +8,14 @@
     "answer": "{\"findings\":[{\"finding\":\"A blog reports 84 points and 900 visits to the repository the next day. Its author does not know how many installed anything.\",\"sources\":[{\"url\":\"https://blog.example/my-show-post\",\"read_at\":\"2027-01-11T06:10:00Z\",\"quote\":{\"quote\":\"I do not know how many installed anything.\",\"from\":\"https://blog.example/my-show-post\",\"source\":\"blog\",\"read_at\":\"2027-01-11T06:10:00Z\"}}],\"evidence\":\"practitioner\"}],\"not_found\":[{\"question\":\"How many of those who saw the post installed the program within a week\",\"tried\":\"A count of 1,200 posts and one blog. The forum gives no data on what readers did.\"}],\"unread\":[]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["reading"],

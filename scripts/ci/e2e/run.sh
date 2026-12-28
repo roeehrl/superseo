@@ -14,10 +14,17 @@ rm -f "$report"
 code=0
 pnpm --filter "@superseo/$E2E_APP" exec playwright test --config ../../scripts/ci/e2e/playwright.config.js "$@" || code=$?
 if [ -s "$report" ]; then
-  # shellcheck disable=SC2016  # it is JavaScript
-  node -p '
-    const { stats } = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-    `End to end, ${process.argv[2]}: ${stats.expected} passed, ${stats.unexpected} failed, ${stats.skipped} skipped, ${Math.round(stats.duration / 1000)} s`
-  ' "$report" "$E2E_APP" >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  summary_line="$(
+    # shellcheck disable=SC2016  # it is JavaScript
+    node -p '
+      const { stats } = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      `End to end, ${process.argv[2]}: ${stats.expected} passed, ${stats.unexpected} failed, ${stats.skipped} skipped, ${Math.round(stats.duration / 1000)} s`
+    ' "$report" "$E2E_APP"
+  )"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '%s\n' "$summary_line" >>"$GITHUB_STEP_SUMMARY"
+  else
+    printf '%s\n' "$summary_line"
+  fi
 fi
 exit "$code"

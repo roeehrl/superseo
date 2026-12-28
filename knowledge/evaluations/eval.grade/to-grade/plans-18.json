@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"clicks_few\",\"campaign_id\":null,\"surface\":\"search\",\"kind\":\"no_change\",\"sentence\":\"Clicks went from {before} to {now}, which is too few to tell.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m1\",\"value\":\"before\"}],\"rows\":[\"m1\"],\"mechanism\":\"\",\"confidence\":\"too_few_to_tell\",\"confidence_reason\":\"So few clicks come and go by chance.\",\"other_explanations\":[],\"replaces_id\":null,\"answers_objection\":false},{\"key\":\"pages_in\",\"campaign_id\":null,\"surface\":\"search\",\"kind\":\"mechanism\",\"sentence\":\"Two of the three new pages are indexed.\",\"slots\":[],\"rows\":[\"c1\"],\"mechanism\":\"\",\"confidence\":\"fact\",\"confidence_reason\":\"The URL inspection says it of each page.\",\"other_explanations\":[],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["plans"],

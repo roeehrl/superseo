@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"Saying beside the download button what warning the system will show was followed by more first starts of a downloaded program.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["summaries"],

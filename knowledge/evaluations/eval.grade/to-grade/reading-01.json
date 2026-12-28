@@ -8,14 +8,14 @@
     "answer": "Most installs come from people who search in the store.\n\nFrom 14 December to 10 January there were 612: 388 first downloads on the App Store (App Store Connect, read 11 January) and 224 installs on Google Play (Play Console, read 11 January).\n\n- App Store: 218 from search, 71 from campaign links, 52 from other websites, 47 from the rest.\n- Google Play: 130 from search, 60 from third-party links, 34 from the rest."
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["reading"],

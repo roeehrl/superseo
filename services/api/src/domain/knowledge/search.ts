@@ -93,14 +93,20 @@ export async function searchItems(
     textScope === 'all'
       ? sql`to_tsvector('simple', k.title || ' ' || k.summary || ' ' || k.statement || ' ' || k.works_when)`
       : sql`to_tsvector('simple', k.title || ' ' || k.summary)`;
-  // Any of the words counts, and the items that match more of them come first.
-  const terms = words.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  // Any of the words counts, and PostgreSQL's own tokenizer splits hyphenated/underscored words consistently.
+  const wordQueries = words
+    .trim()
+    .split(/\s+/)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word))
+    .map((word) => sql`plainto_tsquery('simple', ${word})`);
+  const tsquery = wordQueries.length === 0 ? null : sql`(${sql.join(wordQueries, sql` || `)})`;
+  const matchesText = tsquery === null ? sql`false` : sql`${text} @@ ${tsquery}`;
   const rankExpr =
-    terms.length === 0
+    tsquery === null
       ? sql`0::real`
       : textScope === 'none'
-        ? sql`case when ${usedByOrg} then ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')})) else 0::real end`
-        : sql`ts_rank(${text}, to_tsquery('simple', ${terms.join(' | ')}))`;
+        ? sql`case when ${usedByOrg} and ${matchesText} then ts_rank(${text}, ${tsquery}) else 0::real end`
+        : sql`case when ${matchesText} then ts_rank(${text}, ${tsquery}) else 0::real end`;
   const said = (word: 'pin' | 'veto') => sql`exists (select from org_knowledge_prefs f where f.org_id = ${org}
     and f.item_id = k.id and f.kind = ${word} and (f.product_id is null or f.product_id = ${productId}::uuid))`;
   const { rows } = await sql<{ id: string; pinned: boolean }>`
@@ -120,7 +126,7 @@ export async function searchItems(
         and not ${said('veto')}
     )
     select id, pinned from found
-    where ${terms.length === 0}::boolean or distance is not null or rank > 0 or pinned
+    where ${wordQueries.length === 0}::boolean or distance is not null or rank > 0 or pinned
     order by pinned desc, distance nulls last, rank desc, last_verified_at desc nulls last, id
     limit ${limit}`.execute(ctx.trx);
   return rows;

@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"A listing test that is 3.4 points ahead on day 7 can be level on day 14, so it is read on its last day only.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

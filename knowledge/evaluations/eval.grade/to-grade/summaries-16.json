@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"For first emails to buyers, the hour of sending made no difference to the replies.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["summaries"],

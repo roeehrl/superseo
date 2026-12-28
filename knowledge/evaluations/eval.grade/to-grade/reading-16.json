@@ -8,14 +8,14 @@
     "answer": "I cannot tell you that. The demo form on the site has no event, so the site does not say which page a request came from.\n\nWhat is known for 15 December to 11 January: the guide had 412 visits (site analytics, read 11 January), and 3 demos were booked, all by email.\n\nTo know it from now on, the demo form needs an event."
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["reading"],

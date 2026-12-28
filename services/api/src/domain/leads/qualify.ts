@@ -94,9 +94,7 @@ async function lackOfPeople(
   const { rows } = await sql<{ name: string; role: string | null }>`
     select p.name, p.role from lead_people p where p.org_id = ${ctx.orgId} and p.lead_id = ${lead.id} and p.removed_at is null
       and p.email is not null and (p.email_source_url is not null or p.known_contact_at is not null)
-      and p.email_check not in ('bad', 'risky') and not ${isAddressListed(sql`p.email`, ctx.orgId)}`.execute(
-    ctx.trx,
-  );
+      and p.email_check <> 'bad' and not ${isAddressListed(sql`p.email`, ctx.orgId)}`.execute(ctx.trx);
   if (rows.length === 0) return { what: 'address', criterion: null };
   const isWanted = (role: string | null) =>
     wanted.length === 0 || (role !== null && wanted.some((one) => plain(one) === plain(role)));

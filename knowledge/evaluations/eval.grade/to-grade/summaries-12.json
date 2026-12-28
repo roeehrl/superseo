@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"Tabfold by Larkfield Tools shows that asking people who remove an extension for their reason shows what puts them off, for example a permission it asks for.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

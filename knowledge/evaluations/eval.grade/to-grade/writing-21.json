@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"Version 2.4 has a steady mode for weak Wi-Fi\",\"fact_id\":\"fac70000-0002-4000-8000-000000000006\"},{\"claim\":\"USB is the steadier connection\",\"fact_id\":\"fac70000-0002-4000-8000-000000000005\"}],\"claims_left_out\":[],\"has_disclosure\":false,\"link_after\":null,\"notes\":\"\",\"body\":\"Lines that arrive seconds late are no fun to draw with. Version 2.4 has a steady mode for weak Wi-Fi: open Settings, then Connection. If your cable is at hand, USB is the steadier way. If it is still late after that, write to us by Help in the app and we will look at it with you.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

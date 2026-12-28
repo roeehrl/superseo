@@ -40,7 +40,8 @@ postgres_image="$(sed -n 's/^ *image: \(pgvector\/pgvector:.*\)$/\1/p' "$infra/c
 
 app_image="${PITR_APP_IMAGE:-superseo/app:development}"
 use_app_image=no
-if docker image inspect "$app_image" >/dev/null 2>&1; then
+if docker image inspect "$app_image" >/dev/null 2>&1 ||
+  { [ -n "${PITR_APP_IMAGE:-}" ] && docker pull --quiet "$app_image" >/dev/null 2>&1; }; then
   use_app_image=yes
 fi
 

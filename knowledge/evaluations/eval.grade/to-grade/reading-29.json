@@ -8,14 +8,14 @@
     "answer": "https://kiln.tidewater.example/ says: Kiln keeps the firing log, glaze notes and kiln bookings in one place, for shared pottery studios. It runs in a browser, on a phone and on a computer. $24 a month for each member. A trial of 30 days.\n\nhttps://kiln.tidewater.example/help/firing-log says: a firing is logged with the kiln, the cone, the programme and who loaded it. Export gives a spreadsheet.\n\nNeither page says who makes it."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

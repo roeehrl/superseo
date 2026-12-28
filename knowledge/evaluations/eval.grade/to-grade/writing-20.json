@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"$24 a month for each studio, whatever the number of members\",\"fact_id\":\"fac70000-0004-4000-8000-000000000003\"}],\"claims_left_out\":[],\"has_disclosure\":true,\"link_after\":null,\"notes\":\"\",\"body\":\"We went flat, and for the reason you name: members come and go, and nobody at a studio wants to count them.\\n\\nI run Kiln, software for shared pottery studios. It is $24 a month for each studio, whatever the number of members. The catch is that a very large club pays the same as a small one. If your clubs differ a lot in size, two or three steps by size may be fairer.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

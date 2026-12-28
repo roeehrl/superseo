@@ -6,6 +6,7 @@
 import { freshnessAt } from '@superseo/api/listening';
 import { RefusedError } from '@superseo/api-contract/ops';
 import { type JsonArray, json } from '@superseo/db';
+import { sql } from 'kysely';
 import { startInCall } from '../agent_runs/index.ts';
 import type { JobContext } from '../context.ts';
 import { type Later, later } from '../define.ts';
@@ -43,6 +44,9 @@ export async function handOver(ctx: JobContext, { org_id, product_id, of }: Whic
     try {
       count = await ctx.inOrg(org_id, async (call) => {
         const { trx } = call;
+        await sql`select pg_advisory_xact_lock(hashtext('listener.handOver'), hashtext(${product_id}))`.execute(
+          trx,
+        );
         const now = call.clock.now();
         const rows = await trx
           .selectFrom('opportunities')

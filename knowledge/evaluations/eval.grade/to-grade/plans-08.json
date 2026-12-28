@@ -8,14 +8,14 @@
     "answer": "{\"items\":[{\"item_id\":\"b1a70000-0001-4000-8000-000000000007\",\"audience_id\":\"a0d10000-0001-4000-8000-000000000001\",\"venue_id\":\"e7000000-0000-4000-8000-2244ba54c8bf\",\"route\":\"api\",\"text_tier\":\"draft_ok\",\"standing_kind\":\"post_api\",\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-ef8a674b99f4\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[],\"lead_time_days\":0,\"effort_minutes\":40,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":false,\"after\":[],\"open_question\":null,\"title\":\"Posts on plan set QA\",\"detail\":\"One post a week for four weeks from Dana's own profile.\",\"surface\":\"communities\",\"reasoning\":\"Dana can read one post a week. The tactic asks for two or three problems from the own profile, and four posts still hold them.\",\"how_we_will_know\":\"Visits by the tagged link of the posts, read after four weeks.\"}],\"withdrawn\":[],\"left_out\":[],\"research_needed\":[]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["plans"],

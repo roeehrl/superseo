@@ -160,12 +160,13 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
     ctx.log.info({ eval_run_id: evalRunId, won, cost_micros: costMicros }, 'A comparison is finished');
     return undefined;
   } catch (error) {
-    if (error instanceof CallFailed || error instanceof CallCancelled || signal.aborted) {
+    if (error instanceof CallCancelled || signal.aborted) {
       await reopen(ctx, evalRunId);
-      if (error instanceof CallFailed && (error.kind === 'rate_limited' || error.kind === 'overloaded')) {
-        return retryOrGiveUp(clock, startedAt, error);
-      }
       throw error;
+    }
+    if (error instanceof CallFailed && (error.kind === 'rate_limited' || error.kind === 'overloaded')) {
+      await reopen(ctx, evalRunId);
+      return retryOrGiveUp(clock, startedAt, error);
     }
     const run = await readRun(ctx, evalRunId);
     // Not even its end could be written, so the next try begins with what is kept.

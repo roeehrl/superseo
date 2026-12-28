@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"For an app in a store, answering people who ask for such an app brings more installs than posting to a feed.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["summaries"],

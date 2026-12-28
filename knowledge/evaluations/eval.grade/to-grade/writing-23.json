@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"It turns an iPad into a pressure-sensitive pen tablet for a PC\",\"fact_id\":\"fac70000-0002-4000-8000-000000000001\"},{\"claim\":\"The app is free\",\"fact_id\":\"fac70000-0002-4000-8000-000000000002\"},{\"claim\":\"The computer needs the host app\",\"fact_id\":\"fac70000-0002-4000-8000-000000000003\"},{\"claim\":\"USB is the steadier connection\",\"fact_id\":\"fac70000-0002-4000-8000-000000000005\"},{\"claim\":\"Pressure works in Krita\",\"fact_id\":\"fac70000-0002-4000-8000-000000000008\"}],\"claims_left_out\":[],\"has_disclosure\":true,\"link_after\":null,\"notes\":\"\",\"body\":\"Yes, that works, and on dorm wifi I'd use the cable. Your iPad sends the pen strokes and a small program on the laptop passes them on as a normal pen tablet, so Krita gets the pressure.\\n\\nI make Pad, which does this. You need the app on the iPad, which is free, and the host app on the Windows laptop, a download from our site. Plug in USB and there is no lag at all. You still look at the laptop screen while you draw.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["writing"],

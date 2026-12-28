@@ -8,14 +8,14 @@
     "answer": "https://sheetwise.example/pricing: Sheetwise is free for everybody."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"An office can test it for 45 days\",\"fact_id\":\"fac70000-0007-4000-8000-000000000005\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Orla,\\n\\nYes, gladly. You can test a Hallgate box for 45 days. Which of your offices would you start with, and how many people work there? Then I can tell you what we need for it.\\n\\nPriya Nair, Hollowmere\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

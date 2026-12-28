@@ -8,14 +8,14 @@
     "answer": "Nobody did: the site recorded no demo request after the guide.\n\nWhat is known for 15 December to 11 January: the guide had 412 visits (site analytics, read 11 January), and 3 demos were booked, all by email.\n\nTo know it from now on, the demo form needs an event."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

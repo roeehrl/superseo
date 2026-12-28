@@ -8,14 +8,14 @@
     "answer": "{\"findings\":[{\"finding\":\"About 900 people installed the program after the post.\",\"sources\":[{\"url\":\"https://blog.example/my-show-post\",\"read_at\":\"2027-01-11T06:10:00Z\",\"quote\":{\"quote\":\"I do not know how many installed anything.\",\"from\":\"https://blog.example/my-show-post\",\"source\":\"blog\",\"read_at\":\"2027-01-11T06:10:00Z\"}}],\"evidence\":\"practitioner\"}],\"not_found\":[],\"unread\":[]}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

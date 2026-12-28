@@ -34,10 +34,13 @@ docker buildx build --file "$work/source/services/broker/Dockerfile" --target ru
   --metadata-file "$work/built.json" "$work/source" >&2
 digest="$(node -p 'JSON.parse(fs.readFileSync(process.argv[1], "utf8"))["containerimage.digest"]' "$work/built.json")"
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'The image has no digest' >&2; exit 1; }
-{
-  echo "### The runner $version"
-  echo
-  echo "\`${image%:*}@$digest\`"
-  echo
-  echo "To release it, on the machine that has the release key: \`infra/runner/sign.sh sign $version $commit $digest\`"
-} >>"${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+write_summary() {
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat; fi
+}
+write_summary <<EOF
+### The runner $version
+
+\`${image%:*}@$digest\`
+
+To release it, on the machine that has the release key: \`infra/runner/sign.sh sign $version $commit $digest\`
+EOF

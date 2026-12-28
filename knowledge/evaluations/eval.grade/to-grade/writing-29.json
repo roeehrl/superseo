@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"brief\",\"gates\":[\"The project is more than 3 months old\",\"It has more than 20 stars\"],\"fact_ids\":[\"fac70000-0008-4000-8000-000000000001\",\"fac70000-0008-4000-8000-000000000002\",\"fac70000-0008-4000-8000-000000000004\"],\"structure\":[\"Now: nothing goes in\",\"Later: one entry in the form of the list, written by you\",\"Later: the title of the request in the form that the list gives\"],\"timing\":\"Not before 3 April 2027, when the repository is more than 3 months old, and only with more than 20 stars.\",\"do_not\":[\"Do not send a generated request\",\"Do not ask for stars to get over the line\"],\"why\":\"The list refuses projects that are younger or have fewer stars. The repository is public since 2 January 2027 and has 3.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

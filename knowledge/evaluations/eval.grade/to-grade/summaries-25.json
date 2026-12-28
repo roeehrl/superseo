@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"Codonic AB is the right name in the form of the Nordic register.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

@@ -515,8 +515,8 @@ async function renewPromptSet(row: Found, { call, machines, when }: Acting): Pro
       prompt_ids: promptIds,
       ends_on: endsOn,
       created_by: null,
-      created_via_login_id: null,
-      created_by_agent: false,
+      created_via_login_id: typeof row.created_via_login_id === 'string' ? row.created_via_login_id : null,
+      created_by_agent: row.created_by_agent === true,
     })
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -1363,7 +1363,7 @@ export const finders: readonly Finder[] = [
     table: 'prompt_sets',
     query: ({ orgId, now }) => sql`
       select s.id, s.product_id, s.version, s.setting, s.engines, s.api_engines, s.runs_per_round,
-        s.prompt_runs, s.pacing, s.prompt_ids, s.ends_on, s.approval_id, s.created_via_login_id,
+        s.prompt_runs, s.pacing, s.prompt_ids, s.ends_on, s.approval_id, s.created_via_login_id, s.created_by_agent,
         (s.ends_on - 7)::timestamp at time zone 'UTC' as due_at
       from prompt_sets s
       join products p on p.org_id = s.org_id and p.id = s.product_id

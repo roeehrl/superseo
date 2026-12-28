@@ -99,11 +99,16 @@ export async function load(
     await restoreStream(['--exit-on-error', `--dbname=${side}`], sideUrl.href);
     await applyDatabaseGrants(maintenance, side);
     await withClient(sideUrl.href, async (client) => {
-      const { rows } = await client.query<{ count: string }>(
-        `select case when to_regclass('app.schema_migrations') is null then 0
-          else (select count(*) from app.schema_migrations) end as count`,
+      const { rows: tableRows } = await client.query<{ found: boolean }>(
+        `select to_regclass('app.schema_migrations') is not null as found`,
       );
-      if (Number(rows[0]?.count ?? 0) === 0) {
+      const count = tableRows[0]?.found
+        ? Number(
+            (await client.query<{ count: string }>('select count(*) as count from app.schema_migrations'))
+              .rows[0]?.count ?? 0,
+          )
+        : 0;
+      if (count === 0) {
         throw new Error('The restored dump has no applied migrations in app.schema_migrations');
       }
       await client.query('analyze');

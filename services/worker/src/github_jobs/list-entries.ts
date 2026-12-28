@@ -52,7 +52,7 @@ const waitingOf = ({ ctx, org_id }: RepositoryToRead) =>
         and not exists (select from placements o where o.org_id = t.org_id and o.task_id = t.id)
         and not exists (select from venue_listings vl where vl.org_id = t.org_id
           and vl.product_id = t.product_id and vl.venue_id = t.venue_id
-          and vl.state in ('submitted', 'listed', 'rejected'))
+          and vl.state = 'rejected')
       order by t.needs_person_at, t.id`.execute(trx);
     const { rows: people } = await sql<{ login: string }>`
       select distinct github_login as login from accounts
@@ -153,13 +153,13 @@ async function record(at: RepositoryToRead, task: Waiting, { url, created_at }: 
       .where('org_id', '=', org_id)
       .where('product_id', '=', product_id)
       .where('venue_id', '=', venue_id)
-      .where('state', 'in', ['submitted', 'listed', 'rejected'])
+      .where('state', '=', 'rejected')
       .executeTakeFirst(),
   );
   if (blocked !== undefined) {
     ctx.log.warn(
       { task_id: id, venue_id, state: blocked.state },
-      'A curated list already has a submitted, listed, or rejected entry',
+      'A curated list already has a rejected entry',
     );
     return false;
   }
@@ -211,17 +211,19 @@ async function adopt(
       .where('venue_id', '=', venue_id)
       .forUpdate()
       .executeTakeFirstOrThrow();
-    if (listing.state !== 'absent') return false;
+    if (listing.state === 'rejected') return false;
     await call.trx
       .updateTable('placements')
       .set({ task_id: id, campaign_id })
       .where('org_id', '=', org_id)
       .where('id', '=', entry.id)
       .execute();
-    await follow(actOf(call), 'venue_listings', listing.id, {
-      from: ['absent'],
-      to: 'submitted',
-    });
+    if (listing.state === 'absent') {
+      await follow(actOf(call), 'venue_listings', listing.id, {
+        from: ['absent'],
+        to: 'submitted',
+      });
+    }
     return true;
   });
 }

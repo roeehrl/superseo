@@ -24,6 +24,7 @@ export const cases = {
         version: { body: null },
       }),
       text('the switch opens it for one account', post, {
+        draft: { route: 'browser' },
         venue: { text_tier: 'brief_only' },
         override: { autopost: true },
       }),

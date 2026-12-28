@@ -59,3 +59,9 @@ reason = "minimatch of @expo/fingerprint reads the patterns of Expo itself, at b
 id = "GHSA-g3hv-75wg-m249"
 effectiveUntil = 2027-03-31
 reason = "minimatch of @expo/fingerprint reads the patterns of Expo itself, at build time alone"
+
+# Expo's CLI uses node-forge for local code-signing certificates during app builds. Nothing from outside reaches it.
+[[IgnoredVulns]]
+id = "GHSA-4f24-j528-49r3"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"

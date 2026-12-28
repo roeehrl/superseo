@@ -203,22 +203,26 @@ export default mainPart(contracts, {
       if (changed.length === 0) ctx.unchanged();
       else {
         const lineChanged = changed.includes('install_line');
-        await ctx.trx
-          .updateTable('install_paths')
-          // No test ran the new line, so what the old one passed says nothing of it.
-          .set({
-            ...values,
-            ...(lineChanged
-              ? {
-                  tested_systems: json([]),
-                  last_tested_at: null,
-                  ...(path.state === 'live' ? { state: 'planned' } : {}),
-                }
-              : {}),
-          })
-          .where('org_id', '=', ctx.orgId)
-          .where('id', '=', path.id)
-          .execute();
+        if (lineChanged && path.state === 'live') {
+          await ctx.transition({
+            table: 'install_paths',
+            id: path.id,
+            from: ['live'],
+            to: 'planned',
+            set: { ...values, tested_systems: json([]), last_tested_at: null },
+          });
+        } else {
+          await ctx.trx
+            .updateTable('install_paths')
+            // No test ran the new line, so what the old one passed says nothing of it.
+            .set({
+              ...values,
+              ...(lineChanged ? { tested_systems: json([]), last_tested_at: null } : {}),
+            })
+            .where('org_id', '=', ctx.orgId)
+            .where('id', '=', path.id)
+            .execute();
+        }
         ctx.audit({ details: { changed } });
       }
       return show(ctx, await findPath(ctx, path.id));

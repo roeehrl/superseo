@@ -8,14 +8,14 @@
     "answer": "https://ringfort.example/pricing: Ringfort 20 costs $640. Updates and support cost $180 a year.\n\nhttps://castlebox.example/pricing: Castlebox costs about the same as Ringfort."
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["reading"],

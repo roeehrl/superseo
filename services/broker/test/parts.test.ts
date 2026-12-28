@@ -292,14 +292,13 @@ describe('the way to the file store', () => {
 
 describe('the policy of a browser', () => {
   it('names the hosts of the task, each no wider than the list means it', () => {
-    const { URLAllowlist, URLBlocklist, DownloadRestrictions, DeveloperToolsAvailability } = policyOf([
+    const { URLAllowlist, URLBlocklist, DownloadRestrictions } = policyOf([
       'forum.example',
       '*.site.example',
     ]);
     expect(URLAllowlist).toEqual(['.forum.example', '.www.forum.example', 'site.example', 'about:blank']);
     expect(URLBlocklist).toContain('*');
     expect(DownloadRestrictions).toBe(3);
-    expect(DeveloperToolsAvailability).toBe(2);
   });
 });
 

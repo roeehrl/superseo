@@ -125,7 +125,6 @@ export async function person(
     org_id,
     lead_id: lead.id,
     name: given.name ?? 'Ann Berg',
-    email_check: 'ok',
     ...(given.email === undefined ? {} : { email: given.email }),
   });
   const enrollment = await buildSequenceEnrollment(app.build, {

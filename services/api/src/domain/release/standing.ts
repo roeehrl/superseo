@@ -229,8 +229,7 @@ export function capCeiling(
     const half = Math.floor(account_per_week * postPacing.posts_as_you.pace_factor);
     return {
       per_day: Math.min(account_per_day, postPacing.posts_as_you.per_account_per_place_per_day_most),
-      // `halved()` in slots.ts extends 1/week to 1 in 14 days; keep per_week >= 1 so checkTerms allows setting it.
-      per_week: Math.max(1, half),
+      per_week: half,
     };
   }
   return { per_day: account_per_day, per_week: account_per_week };

@@ -58,6 +58,45 @@ test('has no power of its own', async () => {
   });
 });
 
+const runWithStdin = (stdin: string, ...argv: string[]) =>
+  runOps(app.admin.api, argv, {
+    readFile: (path: string) => files[path] ?? '',
+    readStdin: async () => stdin,
+  });
+
+test('reads secret stdin as JSON object for non-text secret fields and plain string otherwise', async () => {
+  const list = await run('read', 'connector.list', '--limit', '50');
+  if (list.status !== 'ok') throw new Error(`Expected ok, got ${list.status}`);
+  const google = (list.data as { items: Array<{ id: string; provider: string }> }).items.find(
+    (item) => item.provider === 'google',
+  );
+  expect(google).toBeDefined();
+  const saved = await runWithStdin(
+    '{"client_id":"test-id","client_secret":"test-secret"}',
+    'call',
+    'connector.key_set',
+    '--connector_id',
+    google?.id ?? '',
+  );
+  expect(saved).toMatchObject({ status: 'ok', data: { provider: 'google', key: { is_set: true } } });
+  const badJson = await runWithStdin(
+    '{not-json',
+    'call',
+    'connector.key_set',
+    '--connector_id',
+    google?.id ?? '',
+  );
+  expect(badJson).toMatchObject({ status: 'refused', refusal: { reason: 'invalid' } });
+  const provider = await runWithStdin(
+    'sk-test-plain-0123456789',
+    'call',
+    'provider.key_set',
+    '--provider',
+    'anthropic',
+  );
+  expect(provider).toMatchObject({ status: 'ok' });
+});
+
 describe('first-owner', () => {
   test('validates arguments and normalizes email', () => {
     expect(parseFirstOwner(['first-owner', ' Owner@Example.COM '])).toBe('owner@example.com');

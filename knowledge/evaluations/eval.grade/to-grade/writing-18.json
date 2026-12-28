@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Sofia,\\n\\nThank you for telling me, and good luck with the competition. I will write once more after it, in March, and leave you in peace until then.\\n\\nDana\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

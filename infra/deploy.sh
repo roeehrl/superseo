@@ -207,10 +207,18 @@ on_server() { # <commit> <is_back> <who> <notes>
     echo "  ${names:-none}"
     risky="$(jq -r '[.pending[] | select(.destructive) | .name][0] // empty' <<<"$pending")"
     if [ -n "$risky" ]; then
-      local applied
-      applied="$(in_live exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only \
-        --command "select case when to_regclass('app.schema_migrations') is null then 0 else (select count(*) from app.schema_migrations) end" \
+      local has_table applied
+      has_table="$(in_live exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only \
+        --command "select (to_regclass('app.schema_migrations') is not null)::int" \
         </dev/null 2>/dev/null || true)"
+      [[ "$has_table" =~ ^[01]$ ]] || fail "Could not check whether the database has applied migrations before $risky"
+      if [ "$has_table" = 1 ]; then
+        applied="$(in_live exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only \
+          --command "select count(*) from app.schema_migrations" \
+          </dev/null 2>/dev/null || true)"
+      else
+        applied=0
+      fi
       [[ "$applied" =~ ^[0-9]+$ ]] || fail "Could not check whether the database has applied migrations before $risky"
       if [ "$applied" -gt 0 ]; then
         say "A backup first: $risky drops or rewrites data"

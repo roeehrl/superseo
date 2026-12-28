@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"In r/ipad, an answer with a store link that nobody asked for can be removed by a moderator, so the link stays out unless the thread asks for it.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

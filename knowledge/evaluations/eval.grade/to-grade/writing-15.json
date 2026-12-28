@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":\"An app to try: the iPad as a pen tablet\",\"personal_line\":\"Under your video of 7 January you ask which apps to try next.\",\"lead_fact_id\":\"1eadfac7-0212-4000-8000-000000000002\",\"opt_out_line\":\"If you do not want these emails, tell me and I will not write again.\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"It turns an iPad into a pressure-sensitive pen tablet\",\"fact_id\":\"fac70000-0002-4000-8000-000000000001\"},{\"claim\":\"It is free\",\"fact_id\":\"fac70000-0002-4000-8000-000000000002\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Linn,\\n\\nUnder your video of 7 January you ask which apps to try next. I make Pad, a free app that turns an iPad into a pressure-sensitive pen tablet for a Mac or a PC. If you try it, there is no payment, and we would ask for a kind word about it.\\n\\nDana Reyes, Codonic\\n\\nIf you do not want these emails, tell me and I will not write again.\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["writing"],

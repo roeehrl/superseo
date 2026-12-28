@@ -202,7 +202,7 @@ describe('lesson.share', () => {
       prediction_checked_at: world.app.clock.now(),
       ...values,
     });
-    return { lesson, item, product_id };
+    return { lesson, item, product_id, placement, insight };
   }
   const answers = (sentence: string | null, choice = 'no', confidence = 0.95) => {
     world.script('orchestrator.generalize', { output: { claim: sentence } });
@@ -504,9 +504,16 @@ describe('lesson.share', () => {
   });
 
   test('results of several organizations against an item have it read again', async () => {
-    const { lesson, item, product_id } = await held();
+    const { lesson, item, product_id, placement, insight } = await held();
+    await world.rows(sql`delete from mechanism_checks where product_id = ${product_id}`);
     await world.rows(
-      sql`update mechanism_checks set result = 'did_not_fire' where product_id = ${product_id}`,
+      sql`update placements set removed_at = ${world.app.clock.now()} where id = ${placement.id}`,
+    );
+    await world.rows(
+      sql`update org_lessons set evidence = ${stored([
+        { kind: 'placement', id: placement.id },
+        { kind: 'insight', id: insight.id },
+      ])} where id = ${lesson.id}`,
     );
     for (let n = 0; n < 2; n += 1) {
       await buildKnowledgeSupport(world.app.build, { item_id: item.id, direction: 'contradicts' });

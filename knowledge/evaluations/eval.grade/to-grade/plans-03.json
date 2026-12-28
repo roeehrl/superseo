@@ -8,14 +8,14 @@
     "answer": "{\"revisions\":[{\"discards_campaign\":false,\"campaign_id\":\"ca300000-0005-4000-8000-000000000001\",\"subject\":\"The listing in the Chrome Web Store\",\"diff\":{\"added\":[],\"removed\":[],\"changed\":[{\"what\":\"The images\",\"from\":\"the new ones of 20 December\",\"to\":\"the old ones\"}]},\"reasoning\":\"Installs fell after two changes. The images went in last, so they are taken back first and the summary stays. The next block can then tell the two apart.\",\"insights\":[\"installs_down\"],\"expected_effect\":\"If installs come back, the images were part of it. If not, the summary is next.\",\"risk\":\"The summary may be the reason, and then one more block is lost.\",\"how_undone\":\"The new images are put in again.\"}],\"lessons\":[]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["plans"],

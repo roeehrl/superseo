@@ -185,6 +185,32 @@ describe('a suite', () => {
     expect(await evalRuns()).toEqual([]);
   });
 
+  test('ends on permanent budget exhaustion instead of retrying', async () => {
+    const before = await app.staff.owner.ok('provider.list', {});
+    const oldBudgets = new Map(
+      before.providers.map((item) => [item.provider, item.budget.day.budget_micros] as const),
+    );
+    try {
+      for (const provider of ['anthropic', 'gemini'] as const) {
+        await app.staff.owner.ok('provider.budget_set', { provider, day_budget_micros: 0 });
+      }
+      script(app, task, sorted);
+      const { id } = await run({ task });
+      expect(await started()).toEqual(['done']);
+      const ended = await row(id);
+      expect(ended.finished_at).not.toBeNull();
+      expect(ended.failed_reason).toContain('budget');
+      expect(await evalRuns()).toEqual([]);
+    } finally {
+      for (const provider of ['anthropic', 'gemini'] as const) {
+        await app.staff.owner.ok('provider.budget_set', {
+          provider,
+          day_budget_micros: oldBudgets.get(provider) ?? null,
+        });
+      }
+    }
+  });
+
   test('of a playbook gives each side its own playbook', async () => {
     const plan = 'planner.plan' as const;
     const product_type = 'open_source' as const;

@@ -102,7 +102,20 @@ async function inputOf(
   if (second !== undefined) throw new OpsError('An operation with two secrets cannot be run here');
   if (first !== undefined) {
     const value = (await io.readStdin()).replace(/\r?\n$/, '');
-    if (value !== '') input[first[0]] = value;
+    if (value !== '') {
+      let secretValue: unknown = value;
+      if (!isTextField(first[1]) && value.trimStart().startsWith('{')) {
+        try {
+          const parsed: unknown = JSON.parse(value);
+          if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+            secretValue = parsed;
+          }
+        } catch {
+          // Keep plain string when stdin is not valid JSON.
+        }
+      }
+      input[first[0]] = secretValue;
+    }
   }
   // The owner is on the server already: the audit row says where it came from when no reason is typed.
   const { reason } = schema.shape;

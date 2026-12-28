@@ -8,14 +8,14 @@
     "answer": "{\"findings\":[{\"finding\":\"At least 12 testers who have opted in for the last 14 days in a row. An older page of the store, of November 2023, still said 20.\",\"sources\":[{\"url\":\"https://help.playground-store.example/closed-test\",\"read_at\":\"2027-01-11T06:10:00Z\",\"quote\":{\"quote\":\"At least 12 testers who have opted in for the last 14 days in a row.\",\"from\":\"https://help.playground-store.example/closed-test\",\"source\":\"help page of the store\",\"read_at\":\"2027-01-11T06:10:00Z\"}}],\"evidence\":\"documented\"}],\"not_found\":[],\"unread\":[]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["reading"],

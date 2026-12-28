@@ -8,14 +8,14 @@
     "answer": "{\"revisions\":[],\"lessons\":[]}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["plans"],

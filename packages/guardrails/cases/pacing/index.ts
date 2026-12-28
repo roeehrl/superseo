@@ -133,12 +133,14 @@ export const cases = {
   posts_as_you_pace: {
     triggers: [
       text('a second one of the day through the browser', post, {
+        draft: { route: 'browser' },
         override: { autopost: true },
         placements: [placed(0.5, { ...here, route: 'browser', is_promotional: false })],
       }),
     ],
     passes: [
       text('the day after', post, {
+        draft: { route: 'browser' },
         override: { autopost: true },
         placements: [placed(1.5, { ...here, route: 'browser', is_promotional: false })],
       }),

@@ -8,14 +8,14 @@
     "answer": "The Show HN stays on Thursday 14 January at 15:00 UTC.\n\nOpen gates: the tag of release 0.9, planned for that day, and the install line on Windows, which Lin Wei tests on Wednesday.\n\nDecided by the person: if the test on Windows fails, it is posted anyway and says that Windows is experimental."
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["summaries"],

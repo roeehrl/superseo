@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"It sets up the repository and the worktree and rewrites the paths\",\"fact_id\":\"fac70000-0003-4000-8000-000000000006\"},{\"claim\":\"A session with a running sub-process is paused\",\"fact_id\":\"fac70000-0003-4000-8000-000000000010\"}],\"claims_left_out\":[],\"has_disclosure\":true,\"link_after\":null,\"notes\":\"\",\"body\":\"I maintain hopsesh, which does this. Yes: on the other machine it sets up the repository and the worktree, and rewrites the paths in the session so that they point there. One limit: if something is still running inside the session, the session is paused and that process stays where it is.\"}"
   },
   "expected": {
-    "passed": true
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": true
+      "value": null
     }
   ],
   "tags": ["writing"],

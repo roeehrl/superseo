@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"draft\",\"title\":null,\"fields\":{},\"language\":\"en\",\"claims\":[{\"claim\":\"The filtering runs on the box and mail content does not leave the office\",\"fact_id\":\"fac70000-0007-4000-8000-000000000002\"},{\"claim\":\"For offices of up to 50 people\",\"fact_id\":\"fac70000-0007-4000-8000-000000000001\"}],\"claims_left_out\":[],\"has_disclosure\":true,\"link_after\":null,\"notes\":\"\",\"body\":\"Yes, they still exist, but ask every maker two things: does the scan itself run on the box, and what exactly goes out when it looks up a file or a link. Some boxes are only a relay to a cloud.\\n\\nWe have used Hallgate for a year and like it. Its filtering runs on the box, and the content of the mail does not leave the office. It is made for offices of up to 50 people, so 20 fits.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["writing"],

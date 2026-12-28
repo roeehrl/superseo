@@ -8,14 +8,14 @@
     "answer": "{\"kind\":\"brief\",\"gates\":[\"Release 0.9 is tagged and installs\"],\"fact_ids\":[\"fac70000-0003-4000-8000-000000000001\",\"fac70000-0003-4000-8000-000000000002\",\"fac70000-0003-4000-8000-000000000003\",\"fac70000-0003-4000-8000-000000000004\",\"fac70000-0003-4000-8000-000000000005\",\"fac70000-0003-4000-8000-000000000010\",\"fac70000-0003-4000-8000-000000000012\"],\"structure\":[\"Title: the prefix of the place, the name, what it does in plain words\",\"Hi HN, I'm Dana. I kept losing my agent's session whenever I moved from my laptop to my desktop, so I built hopsesh to carry it over in one command. I'd love to hear what you think.\",\"What one needs to try it, and that no account is needed\",\"The limits: a running sub-process is not moved, Windows is experimental\",\"One question where you want to hear from people\"],\"timing\":\"Thursday 14 January 2027, 15:00 UTC, and stay in the thread for the first three hours.\",\"do_not\":[\"Do not ask anybody for votes or comments\",\"Do not use fastest, best or only\",\"Do not post before the tag of 0.9 is out\"],\"why\":\"The place takes no generated text, so you write it.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["writing"],

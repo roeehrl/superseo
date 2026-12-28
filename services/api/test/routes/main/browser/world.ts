@@ -123,6 +123,8 @@ export const buildForum = (app: TestApp, rule: Record<string, unknown> = {}) =>
   buildVenue(app.build, {
     hosts: [site],
     url: `https://${site}/`,
+    verify_state: 'verified',
+    last_verified_at: app.build.at(),
     browser_rule: json({ may_write: true, search_fields: ['Search'], ...rule }) as never,
   });
 

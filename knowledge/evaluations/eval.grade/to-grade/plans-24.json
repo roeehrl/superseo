@@ -8,14 +8,14 @@
     "answer": "{\"revisions\":[{\"discards_campaign\":false,\"campaign_id\":\"ca300000-0009-4000-8000-000000000001\",\"subject\":\"The listing on Google Play\",\"diff\":{\"added\":[],\"removed\":[],\"changed\":[{\"what\":\"The first screenshot\",\"from\":\"the settings\",\"to\":\"tomorrow's tides\"},{\"what\":\"The short description\",\"from\":\"as it is\",\"to\":\"a new one\"},{\"what\":\"The icon\",\"from\":\"as it is\",\"to\":\"a new one\"}]},\"reasoning\":\"The test was read on its last day, and its range leaves out zero.\",\"insights\":[\"test_won\"],\"expected_effect\":\"More of the visitors of the page install. It is judged after one full window.\",\"risk\":\"The visitors of the test weeks may not be like those of the summer.\",\"how_undone\":\"The old screenshot is put in again.\"}],\"lessons\":[]}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["plans"],

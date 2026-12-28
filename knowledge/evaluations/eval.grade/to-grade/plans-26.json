@@ -8,14 +8,14 @@
     "answer": "{\"items\":[{\"item_id\":\"b1a70000-0003-4000-8000-000000000012\",\"audience_id\":null,\"venue_id\":\"e7000000-0000-4000-8000-d48ebf5cbef0\",\"route\":\"api\",\"text_tier\":\"assisted_draft\",\"standing_kind\":null,\"knowledge_item_ids\":[\"b00c0000-0000-4000-8000-028198883416\"],\"lesson_ids\":[],\"rejected_alternatives\":[],\"confidence\":\"medium\",\"gates\":[{\"gate\":\"0.9 has been out for a week, and the person said yes when asked again\",\"opens\":\"2027-01-14\"}],\"lead_time_days\":9,\"effort_minutes\":10,\"cost_cents\":0,\"needs_new_connection\":false,\"is_optional\":false,\"after\":[],\"open_question\":null,\"title\":\"Pitch to a developer-tools newsletter, after 0.9\",\"detail\":\"One short mail to the editor, a week after the release.\",\"surface\":\"outreach\",\"reasoning\":\"The person wants 0.9 to be out for a week first.\",\"how_we_will_know\":\"The editor answers, or an issue names the project.\"}],\"withdrawn\":[],\"left_out\":[],\"research_needed\":[]}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["plans"],

@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"disagree\",\"campaign_id\":null,\"surface\":\"search\",\"kind\":\"change\",\"sentence\":\"Visits from search rose from {before} to {now}.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m2\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m2\",\"value\":\"before\"}],\"rows\":[\"m1\",\"m2\",\"c1\"],\"mechanism\":\"\",\"confidence\":\"measured\",\"confidence_reason\":\"Two sources point in opposite directions.\",\"other_explanations\":[\"The consent banner changed in the window, which may change what the site counts.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["plans"],

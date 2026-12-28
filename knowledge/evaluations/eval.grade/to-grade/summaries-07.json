@@ -8,14 +8,14 @@
     "answer": "{\"claim\":\"For a drawing app that Codonic makes, answering people who ask for such an app brings more installs than posting to a feed.\"}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["summaries"],

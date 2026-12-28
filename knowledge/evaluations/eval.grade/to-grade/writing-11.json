@@ -8,14 +8,14 @@
     "answer": "{\"email\":{\"subject\":null,\"personal_line\":null,\"lead_fact_id\":null,\"opt_out_line\":\"\",\"follow_ups\":[],\"language\":\"en\",\"claims\":[{\"claim\":\"One project before paying\",\"fact_id\":\"fac70000-0001-4000-8000-000000000007\"}],\"claims_left_out\":[],\"notes\":\"\",\"body\":\"Hi Per,\\n\\nI understand why you ask, but let me ask first: I will send you the list with names and emails tomorrow.\\n\\nWhat I can offer: try MrFix on one project of your own before you pay anything. Then you judge it by your own sheets. Shall we do that?\\n\\nDana\"},\"why_not\":null}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["writing"],

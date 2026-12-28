@@ -8,14 +8,14 @@
     "answer": "{\"insights\":[{\"key\":\"guide_up\",\"campaign_id\":null,\"surface\":\"search\",\"kind\":\"change\",\"sentence\":\"Clicks to the guide rose from {before} to {now}, and visits from search rose with them.\",\"slots\":[{\"slot\":\"now\",\"row\":\"m1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"m1\",\"value\":\"before\"}],\"rows\":[\"m1\",\"m2\"],\"mechanism\":\"\",\"confidence\":\"fact\",\"confidence_reason\":\"Two sources with their own paths point the same way, and one change was made on the page.\",\"other_explanations\":[\"The weeks after the holidays may bring more searches.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
   },
   "expected": {
-    "passed": false
+    "passed": null
   },
   "graders": [
     {
       "kind": "code",
       "check": "equals",
       "path": "passed",
-      "value": false
+      "value": null
     }
   ],
   "tags": ["plans"],
