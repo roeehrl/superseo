@@ -1,0 +1,111 @@
+# Continuous WAL archiving overlay for infra/compose.yml (chapter 25 sections 8 and 14).
+#
+#   COMPOSE_FILE=compose.yml:compose.wal.yml        in .env, or:
+#   docker compose --file infra/compose.yml --file infra/compose.wal.yml config
+#
+# Enables PostgreSQL WAL archiving into the shared named volume `pgwal` and runs `wal-archiver` to gzip,
+# encrypt to BACKUP_PUBLIC_KEY (classic X25519 age1...), upload to R2 under wal/, verify, and remove staged files.
+name: superseo
+
+services:
+  # Docker creates a new named volume as root:root 0755; prepare it once for UID/GID 999:999 so both
+  # postgres (archive_command) and wal-archiver (read + unlink 0600 segments) share it without root.
+  wal-init:
+    image: pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
+    user: '0:0'
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER]
+    security_opt: ['no-new-privileges:true']
+    restart: 'no'
+    logging:
+      driver: ${LOG_DRIVER:-journald}
+      options: { tag: '{{.Name}}' }
+    command:
+      - sh
+      - -c
+      - '[ "$(stat -c %u:%g:%a /var/lib/postgresql/wal_out)" = 999:999:750 ] || { chown 999:999 /var/lib/postgresql/wal_out && chmod 0750 /var/lib/postgresql/wal_out; }'
+    volumes:
+      - pgwal:/var/lib/postgresql/wal_out
+
+  postgres:
+    command:
+      - postgres
+      - -cshared_buffers=384MB
+      - -ceffective_cache_size=900MB
+      - -cwork_mem=8MB
+      - -cmaintenance_work_mem=128MB
+      - -cmax_connections=100
+      - -cmax_wal_size=2GB
+      - -crandom_page_cost=1.1
+      - -cpassword_encryption=scram-sha-256
+      - -ctimezone=UTC
+      - -clog_timezone=UTC
+      - -clog_lock_waits=on
+      - -cidle_in_transaction_session_timeout=5min
+      # The detail of an error quotes the row, and a row can hold an address or a text of a customer (section 10).
+      - -clog_error_verbosity=terse
+      - -clog_parameter_max_length=0
+      - -clog_parameter_max_length_on_error=0
+      - -cwal_level=replica
+      - -carchive_mode=on
+      - -carchive_timeout=60
+      - -c
+      - archive_command=test ! -f /var/lib/postgresql/wal_out/%f && cp %p /var/lib/postgresql/wal_out/%f.tmp && mv /var/lib/postgresql/wal_out/%f.tmp /var/lib/postgresql/wal_out/%f
+    volumes:
+      - pgwal:/var/lib/postgresql/wal_out
+    depends_on:
+      wal-init: { condition: service_completed_successfully }
+
+  wal-archiver:
+    image: ${REGISTRY:?}/app@${APP_DIGEST:?}
+    # Matches postgres (999:999) so 0600 WAL files written by PostgreSQL's umask are readable and unlinkable.
+    # Secrets are mounted 0444 and /app is world-readable.
+    user: '999:999'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    init: true
+    pids_limit: 500
+    mem_limit: 256m
+    memswap_limit: 256m
+    restart: unless-stopped
+    logging:
+      driver: ${LOG_DRIVER:-journald}
+      options: { tag: '{{.Name}}' }
+    command: [backup, wal-watch]
+    networks: [data, out]
+    environment:
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:?}
+      R2_ACCOUNT: ${R2_ACCOUNT:?}
+      R2_BUCKET_BACKUPS: ${R2_BUCKET_BACKUPS:?}
+      R2_KEY_FILE: /run/secrets/r2_key
+      WAL_OUT_DIR: /var/lib/postgresql/wal_out
+      WAL_POLL_MS: ${WAL_POLL_MS:-5000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets: [r2_key]
+    volumes:
+      - pgwal:/var/lib/postgresql/wal_out
+    tmpfs:
+      - '/tmp:mode=1777,size=64m'
+    depends_on:
+      wal-init: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, /app/infra/backup/main.ts, wal-health]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s
+
+networks:
+  data: { internal: true }
+  out: {}
+
+volumes:
+  pgwal: {}
+
+secrets:
+  r2_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/r2_key' }

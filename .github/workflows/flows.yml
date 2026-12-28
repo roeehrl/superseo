@@ -100,6 +100,10 @@ jobs:
         env:
           PARITY_BUILDS: '1'
         run: pnpm --filter @superseo/api test parity/client
+      - name: Test first-load web bundle size budget
+        env:
+          REQUIRE_WEB_BUNDLE: '1'
+        run: pnpm --filter @superseo/app test test/bundle-budget.test.ts
       - run: pnpm --filter @superseo/app exec playwright install --with-deps chromium
       - name: Test every piece of the interface by day, by night, wide and on a phone
         run: bash scripts/with-lock.sh pnpm --filter @superseo/ui gallery:check

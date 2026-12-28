@@ -3,6 +3,7 @@
 #
 #   infra/restore-drill.sh                       the newest backup
 #   infra/restore-drill.sh --backup <name>       another one. `infra/restore-drill.sh --list` names them
+#   infra/restore-drill.sh --org-export <path>   validates a single-org export inside an isolated --network none database
 #
 # It fetches the backup through the server, checks its checksum, decrypts it here, restores it into a database of its
 # own in Docker, which has no way to the internet, and checks it: the migration and the row counts against the manifest,
@@ -21,12 +22,106 @@ infra="$(cd "$(dirname "$0")" && pwd)"
 . "$infra/backup/on-server.sh"
 
 name=newest
+org_export=''
 case "${1:-}" in
   '') ;;
   --list) stack 'docker compose run --rm --no-deps -T backup backup list'; exit ;;
   --backup) name="${2:?The name of a backup}" ;;
-  *) sed -n '2,16s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  --org-export) org_export="${2:?The path to a single-org export file, directory, or .tar.gz archive}" ;;
+  *) sed -n '2,17s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
+if [ -n "$org_export" ]; then
+  [ -e "$org_export" ] || fail "Org export path does not exist: $org_export"
+  [ ! -L "$org_export" ] || fail "Refusing symlink org export path: $org_export"
+  needs docker openssl
+  began="$(date +%s)"
+  tmp_base="${SUPERSEO_DRILL_TMP:-${TMPDIR:-/tmp}}"
+  case "$tmp_base" in
+    /var/folders/* | /private/var/folders/*)
+      tmp_base="$HOME/.cache/superseo"
+      mkdir -p "$tmp_base"
+      ;;
+  esac
+  work="$(mktemp -d "${tmp_base%/}/superseo-org-drill.XXXXXX")"
+  scratch="superseo-org-drill-$$"
+  # shellcheck disable=SC2329  # Called by trap below.
+  end_org() {
+    local status=$? seconds
+    trap - EXIT
+    docker rm --force --volumes "$scratch" >/dev/null 2>&1 || true
+    docker network rm "$scratch" >/dev/null 2>&1 || true
+    rm -rf "${work:?}"
+    seconds=$(($(date +%s) - began))
+    if [ "$status" -eq 0 ]; then
+      say "PASSED org-export drill in $seconds seconds: $org_export"
+    else
+      say "FAILED org-export drill after $seconds seconds: $org_export"
+    fi
+    exit "$status"
+  }
+  trap end_org EXIT
+  trap 'exit 130' INT TERM
+
+  mkdir -m 755 "$work/drill"
+  if [ -d "$org_export" ]; then
+    cp -R "$org_export" "$work/drill/export"
+    target_in_container=/drill/export
+  else
+    ext=''
+    case "$org_export" in
+      *.tar.gz) ext=.tar.gz ;;
+      *.tgz) ext=.tgz ;;
+      *.json) ext=.json ;;
+    esac
+    cp "$org_export" "$work/drill/export$ext"
+    target_in_container="/drill/export$ext"
+  fi
+  chmod -R a+rX "$work/drill"
+
+  image="${SUPERSEO_APP_IMAGE:-}"
+  if [ -z "$image" ]; then
+    if docker image inspect superseo/app:development >/dev/null 2>&1; then
+      image=superseo/app:development
+    else
+      stack 'cat .env' >"$work/env"
+      registry="$(setting REGISTRY "$work/env")"
+      image="$registry/app@$(setting APP_DIGEST "$work/env")"
+      docker image inspect "$image" >/dev/null 2>&1 || docker pull --quiet "$image" >/dev/null
+    fi
+  fi
+  postgres="$(sed -n 's/^ *image: \(pgvector\/pgvector:.*\)$/\1/p' "$infra/compose.yml")"
+  [ -n "$postgres" ] || fail 'infra/compose.yml names no image of PostgreSQL'
+
+  say '1. Starting isolated internal scratch database and running schema migrations'
+  docker network create --internal "$scratch" >/dev/null
+  docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$work:/out" "$image" \
+    secrets /out/secrets --invented >/dev/null 2>&1
+  docker run --detach --name "$scratch" --network "$scratch" --network-alias postgres --shm-size 256m \
+    --env POSTGRES_DB=superseo --env POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password \
+    --env 'POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8 --auth-host=scram-sha-256' \
+    --volume "$work/secrets/postgres_password:/run/secrets/postgres_password:ro" "$postgres" >/dev/null
+  for _ in $(seq 60); do
+    docker exec "$scratch" pg_isready --quiet --host=127.0.0.1 --username=postgres --dbname=superseo && break
+    sleep 1
+  done
+  docker exec "$scratch" pg_isready --host=127.0.0.1 --username=postgres --dbname=superseo >/dev/null ||
+    fail 'The scratch database did not start'
+
+  org_once=(docker run --rm --network "$scratch" --volume "$work/drill:/drill:ro")
+  for one in migrate api admin worker backup; do
+    org_once+=(--volume "$work/secrets/database_url_$one:/run/secrets/database_url_$one:ro")
+  done
+  org_once+=(--env DATABASE_URL_FILE=/run/secrets/database_url_migrate)
+  for one in api admin worker backup; do
+    org_once+=(--env "DATABASE_URL_$(tr '[:lower:]' '[:upper:]' <<<"$one")_FILE=/run/secrets/database_url_$one")
+  done
+  "${org_once[@]}" "$image" migrate >/dev/null
+
+  say '2. Checking single-org export tenancy and relational integrity against migrated schema'
+  "${org_once[@]}" "$image" backup check-org-export "$target_in_container"
+  say '3. Removing scratch database'
+  exit 0
+fi
 [[ "$name" =~ ^[0-9A-Za-z_.-]+$ ]] || fail "Not the name of a backup: $name"
 needs docker age openssl
 key="${SUPERSEO_BACKUP_KEY:-$HOME/.config/superseo/backup.key}"

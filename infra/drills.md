@@ -21,6 +21,7 @@ what must be seen, and how to put the stack back.
 | [The runner is offline](#9-the-runner-is-offline) | In phase 5 |
 | [Changing a key](#10-changing-a-key) | In phase 5 |
 | [Load](#11-load) | In phase 5 |
+| [Point-in-time restore](#12-point-in-time-restore) | Quarterly (and before inviting a second organization) |
 
 ## 1. Restore
 
@@ -282,3 +283,52 @@ docker stats --no-stream
   256 MB, `worker`: 1280 MB, `broker`: 2 GB, `postgres`: 1536 MB, `redis`: 192 MB, `searxng`: 256 MB, `caddy`: 128 MB).
 
 **Put back:** Pause or remove the temporary load-test products if created specifically for the drill.
+
+## 12. Point-in-time restore
+
+**When:** Quarterly, and before inviting a second organization (see [runbooks/second-organization.md](runbooks/second-organization.md)).
+
+**Do:** Rehearse continuous WAL replay (`infra/compose.wal.yml`), physical base backups, timestamp-targeted recovery, and single-organization export restore:
+
+1. **Physical base backup (schedule daily or weekly on the server when `compose.wal.yml` is enabled):**
+
+   ```sh
+   docker compose run --rm --no-deps backup backup base-make
+   ```
+
+   If `pg_hba.conf` does not yet allow `host replication superseo_backup` on the internal `data` network, capture `start_wal` first and pipe `pg_basebackup`:
+
+   ```sh
+   START_WAL="$(docker compose exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only --command 'select pg_walfile_name(pg_current_wal_lsn());')"
+   docker compose exec -T postgres pg_basebackup --username=postgres --format=tar --wal-method=fetch --checkpoint=fast --pgdata=- \
+     | docker compose run --rm --no-deps -T backup backup base-make --from-stdin --start-wal "$START_WAL"
+   ```
+
+2. **Automated PITR drill (Mac / Docker):**
+
+   ```sh
+   infra/test/pitr-drill.sh
+   ```
+
+3. **Point-in-time restore to a target UTC timestamp (Mac → server):**
+
+   ```sh
+   infra/backup/restore.sh --to <ISO-UTC>
+   ```
+
+   Keep `OUTBOUND=off` until `restore.reconcile` runs and paused standing approvals have been reviewed, then run `infra/backup/restore.sh --sending-on` (and `--drop-old` once satisfied).
+
+4. **Single-organization export restore drill (Mac / Docker):**
+
+   ```sh
+   infra/restore-drill.sh --org-export <file>
+   ```
+
+**Must be seen:**
+
+- `backup base-make` uploads the encrypted base archive and manifest under `base/` with a recorded `start_wal`.
+- `infra/test/pitr-drill.sh` replays WAL up to the target timestamp and passes both unmigrated and `pg_constraint`-backed org-export integrity checks.
+- `infra/backup/restore.sh --to <ISO-UTC>` restores the database to `<ISO-UTC>`, removes `wal_restore` and clears recovery settings after reconciliation, and leaves `OUTBOUND=off` until `--sending-on`.
+- `infra/restore-drill.sh --org-export <file>` runs migrations on an isolated scratch database, validates the single-organization export against the real schema and `pg_constraint` foreign keys without affecting other organizations, and removes its scratch containers afterward.
+
+**Put back:** Confirm `docker ps -a --filter name=superseo-drill-` prints nothing. On a live stack, only enable sending with `infra/backup/restore.sh --sending-on` after reconciliation.

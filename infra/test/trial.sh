@@ -7,7 +7,7 @@
 #   bash infra/test/trial.sh down                                removes it
 #
 # The steps, in this order: images first people again next broken-migration unhealthy rollback searchless secrets backup drill restore
-# switches
+# pitr switches
 # A trial needs docker, age, git, rsync, jq, openssl, and the packages of this repository. TRIAL_DIR is its folder.
 # TRIAL_SOURCE is another copy of the repository to take the files and the images from. BUILD_CA and
 # NIMERPAY_REPOSITORY_KEY_FILE: see build-images.sh.
@@ -377,6 +377,12 @@ restore() {
   gives 1 bash "$repo/infra/backup/restore.sh" --sending-on
 }
 
+pitr() {
+  title 'Continuous WAL archiving, point-in-time recovery, and single-org export restore drill'
+  gives 0 env "PITR_APP_IMAGE=$registry/app:$(commit_of first)" bash "$here/pitr-drill.sh"
+  says 'PASSED: PITR + WAL encryption + single-org export drill'
+}
+
 switches() {
   title 'The hard form of a kill switch, which outlives a deploy'
   gives 0 bash "$repo/infra/deploy.sh" --switch AGENTS off
@@ -398,11 +404,11 @@ down() {
 
 steps=("$@")
 if [ "${1:-}" = down ]; then down; exit; fi
-[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback searchless secrets backup drill restore switches)
+[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback searchless secrets backup drill restore pitr switches)
 [ "${KEEP:-}" = yes ] || trap down EXIT
 for step in "${steps[@]}"; do
   case "$step" in
-    images | first | people | again | next | broken-migration | unhealthy | rollback | searchless | secrets | backup | drill | restore | switches) "$step" ;;
+    images | first | people | again | next | broken-migration | unhealthy | rollback | searchless | secrets | backup | drill | restore | pitr | switches) "$step" ;;
     *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
   esac
 done

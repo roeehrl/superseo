@@ -4,11 +4,21 @@
  * the job: it is done, it waits, it is tried again, or it failed for good.
  */
 import type { JobKind } from '@superseo/api-contract/manifest/jobs';
+import {
+  formatTraceparent,
+  type OtelTracer,
+  parseTraceparent,
+  SPAN_KIND_CONSUMER,
+  SPAN_STATUS_ERROR,
+  SPAN_STATUS_OK,
+  SPAN_STATUS_UNSET,
+} from '@superseo/api-contract/primitives';
 import type { Task } from 'graphile-worker';
 import { createJobContext, type JobContext, type Services, withFields } from './context.ts';
 import { type AnyJob, GiveUpError, type Later } from './define.ts';
 import { HeldError, heldBy, holdsOf } from './gate.ts';
 import { nextTry, retryOf } from './retry.ts';
+import { workerTracerFor } from './telemetry/index.ts';
 
 /** How long work that a switch holds waits before it is looked at again. */
 const heldForMs = 60_000;
@@ -27,7 +37,14 @@ export interface RunnerOptions {
   /** Told of each job as it starts and as it ends, for the worker's record. */
   readonly started?: (run: { kind: JobKind; job_id: string; org_id: string | null }) => void;
   readonly ended?: (end: JobEnd) => void;
+  readonly tracer?: OtelTracer;
 }
+
+const spanOutcomeOf = (outcome: JobEnd['outcome']): 'done' | 'later' | 'failed' => {
+  if (outcome === 'done') return 'done';
+  if (outcome === 'waits' || outcome === 'tried_again' || outcome === 'cut_short') return 'later';
+  return 'failed';
+};
 
 /** What may be kept of an error: its name and message, and of a database error only which rule it broke. */
 export function errorText(error: unknown): string {
@@ -59,16 +76,38 @@ export function createTask(definition: AnyJob, options: RunnerOptions): Task {
   const { kind } = definition;
   const rule = definition.retry ?? retryOf(kind);
   const holds = definition.holds ?? holdsOf(kind);
+  const tracer = options.tracer ?? workerTracerFor(services.config, { clock, log: services.log });
 
   return async (raw, helpers) => {
-    // The queue's own clock job carries its time beside the payload.
-    const { _cron, ...payload } = (raw ?? {}) as Record<string, unknown>;
+    // The queue's own clock job carries `_cron` beside the payload; trace propagation uses `_traceparent`.
+    const { _cron, _traceparent, ...payload } = (raw ?? {}) as Record<string, unknown>;
     const { id: jobId, attempts: attempt, key, job_queue_id: queueId } = helpers.job;
     const orgId = typeof payload.org_id === 'string' ? payload.org_id : null;
+    const parent = parseTraceparent(_traceparent) ?? parseTraceparent(payload.traceparent);
+    const parentTraceparent = parent === null ? null : formatTraceparent(parent);
+    const span = tracer.startSpan(`job ${kind}`, {
+      kind: SPAN_KIND_CONSUMER,
+      parent,
+      attributes: {
+        'superseo.job_kind': kind,
+        'superseo.job_attempt': attempt,
+        ...(orgId === null ? {} : { 'superseo.org_id': orgId }),
+      },
+    });
     const ctx = createJobContext(services, { kind, jobId, attempt, signal: helpers.abortSignal });
     const log = withFields(services.log, { job: jobId, kind, org_id: orgId, try: attempt });
     const began = clock.now().getTime();
-    const end = (outcome: JobEnd['outcome'], next: Date | null = null) => {
+    const end = (outcome: JobEnd['outcome'], next: Date | null = null, spanError?: string) => {
+      span.setAttribute('superseo.outcome', spanOutcomeOf(outcome));
+      if (outcome === 'failed' || outcome === 'tried_again' || outcome === 'cut_short') {
+        span.setStatus(SPAN_STATUS_ERROR, spanError);
+      } else if (outcome === 'done') {
+        span.setStatus(SPAN_STATUS_OK);
+      } else {
+        span.setStatus(SPAN_STATUS_UNSET);
+      }
+      span.end();
+      if (helpers.abortSignal.aborted) void tracer.flush();
       log.info({ outcome, next, ms: clock.now().getTime() - began }, 'Job');
       options.ended?.({ kind, job_id: jobId, org_id: orgId, outcome, next });
     };
@@ -78,8 +117,10 @@ export function createTask(definition: AnyJob, options: RunnerOptions): Task {
     async function wait({ later, because }: Later): Promise<void> {
       if (key === null || !(await queue.isKeyTaken(key, jobId))) {
         const name = await helpers.getQueueName(queueId);
+        const queuedPayload =
+          parentTraceparent === null ? payload : { ...payload, _traceparent: parentTraceparent };
         await app.transaction({ kind: 'job', app: 'app' }, (trx) =>
-          jobs.add(trx, { kind, payload, run_at: later, key, queue: name }),
+          jobs.add(trx, { kind, payload: queuedPayload, run_at: later, key, queue: name }),
         );
       }
       log.info({ because }, 'The job waits');
@@ -114,22 +155,23 @@ export function createTask(definition: AnyJob, options: RunnerOptions): Task {
       if (error instanceof HeldError) {
         return await wait({ later: new Date(clock.now().getTime() + heldForMs), because: error.message });
       }
+      const text = errorText(error);
       if (error instanceof CutShortError) {
         await queue.settle(jobId, { next: clock.now(), counts: false });
-        end('cut_short', clock.now());
-        throw new Error(errorText(error));
+        end('cut_short', clock.now(), text);
+        throw new Error(text);
       }
       const next = error instanceof GiveUpError ? null : nextTry(rule, attempt, clock.now());
       await queue.settle(jobId, { next, counts: true });
       if (next === null) {
-        log.error({ error: errorText(error) }, 'A job failed for good');
+        log.error({ error: text }, 'A job failed for good');
         await forGood(ctx, parsed?.value, error);
       } else {
-        log.warn({ error: errorText(error), next }, 'A job failed, and is tried again');
+        log.warn({ error: text, next }, 'A job failed, and is tried again');
       }
-      end(next === null ? 'failed' : 'tried_again', next);
+      end(next === null ? 'failed' : 'tried_again', next, text);
       // What graphile-worker keeps in `last_error`. Its stack and its cause stay out of the database.
-      throw new Error(errorText(error));
+      throw new Error(text);
     }
   };
 

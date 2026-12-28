@@ -30,10 +30,14 @@ const leftOut: Readonly<Record<string, string>> = {
   BROKER_WORK_DIR: 'the folder in memory is where the default says',
   BROKER_CHROMIUM: 'the browser is where the image puts it',
   PORT: 'every program listens on 8080',
+  OTEL_EXPORTER_OTLP_ENDPOINT: 'optional; infra/compose.tracing.yml sets it when tracing is enabled',
+  OTEL_SERVICE_NAME: 'optional; infra/compose.tracing.yml sets it per service when tracing is enabled',
 };
 /** Names in a script or a Compose file that are its own, or belong to a program of somebody else. */
 const notOurs =
   /^(?:PATH|HOME|PGDATA|POSTGRES_(?:DB|INITDB_ARGS)|TMPDIR|SHELL|NODE_ENV|CI|INIT_CWD|SUPERSEO_(?:DEV|DB|LOCAL|API)_\w+|TEST_DATABASE_URL|DATABASE_URL|ROLE_PASSWORDS_FILE)$/;
+/** Optional overlay variables with safe defaults that may be documented in .env.example before the overlay itself is enabled. */
+const optionalOverlayVars = new Set(['OTEL_EXPORTER_OTLP_ENDPOINT', 'OTEL_SERVICE_NAME', 'WAL_POLL_MS']);
 
 // ------------------------------------------------------------------------------------------------ what is read
 
@@ -97,9 +101,15 @@ read(example)
   });
 
 for (const [name, files] of [...readBy].sort(([a], [b]) => a.localeCompare(b))) {
-  if (!has.has(name)) problems.push(`${example}: ${name} is missing. It is read by ${[...files].join(', ')}`);
+  if (!has.has(name) && !optionalOverlayVars.has(name)) {
+    problems.push(`${example}: ${name} is missing. It is read by ${[...files].join(', ')}`);
+  }
 }
-for (const name of has) if (!readBy.has(name)) problems.push(`${example}: nothing reads ${name}`);
+for (const name of has) {
+  if (!readBy.has(name) && !optionalOverlayVars.has(name)) {
+    problems.push(`${example}: nothing reads ${name}`);
+  }
+}
 
 // ----------------------------------------------------------------------------------- what the stack gives
 

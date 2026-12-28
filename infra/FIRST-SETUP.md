@@ -800,6 +800,20 @@ infra/restore-drill.sh
 You see the two timers with their next time, that a backup can neither be overwritten nor deleted, the new backup in the list, and at the
 end `PASSED`. Put the drill into your calendar for the first Monday of each month. An alert comes when none passed for 35 days.
 
+When continuous WAL archiving (`infra/compose.wal.yml`) is enabled, schedule a physical base backup daily or weekly alongside the nightly logical dump:
+
+```
+docker compose run --rm --no-deps backup backup base-make
+```
+
+If `pg_hba.conf` does not yet allow `host replication superseo_backup` on the internal `data` network, capture `start_wal` first and pipe `pg_basebackup` instead:
+
+```
+START_WAL="$(docker compose exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only --command 'select pg_walfile_name(pg_current_wal_lsn());')"
+docker compose exec -T postgres pg_basebackup --username=postgres --format=tar --wal-method=fetch --checkpoint=fast --pgdata=- \
+  | docker compose run --rm --no-deps -T backup backup base-make --from-stdin --start-wal "$START_WAL"
+```
+
 **A backup that was never restored is no backup. Do not go on before this passed.**
 
 ## 13. The first organization
@@ -1128,6 +1142,20 @@ npx --yes eas-cli@28.5.0 submit --platform android
 
 The first goes to TestFlight and the second to a test track of Play, each with its own questions about privacy and content. For Android
 Expo asks for a second service account, one that may publish at Play.
+
+**6. Over-the-air JS updates.** For JavaScript-only changes that do not alter native modules, permissions, or the app version, publish through `infra/phone-update.sh`. Run `--dry-run` first to verify both iOS and Android Metro JS bundles export cleanly via `scripts/dev-web.sh app --export` and print the exact `eas update` command without publishing (allowed on a dirty working tree):
+
+```
+SUPERSEO_API_ORIGIN=https://api.<base-domain> SUPERSEO_EXPO_PROJECT_ID=<the project's id> \
+  infra/phone-update.sh --channel preview --dry-run
+```
+
+To publish, make sure the git working tree is clean, the `eas` CLI is installed and signed in (or `EXPO_TOKEN` is set), and pass `--message`. `--channel` accepts `production` (default) or `preview`:
+
+```
+SUPERSEO_API_ORIGIN=https://api.<base-domain> SUPERSEO_EXPO_PROJECT_ID=<the project's id> \
+  infra/phone-update.sh --channel production --message 'Describe the change'
+```
 
 ## 16. Watch this the first time
 

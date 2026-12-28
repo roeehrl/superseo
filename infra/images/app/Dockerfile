@@ -40,9 +40,10 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /opt/yarn-*
 COPY --from=postgres /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore \
-  /usr/local/bin/
+  /usr/lib/postgresql/16/bin/pg_basebackup /usr/local/bin/
 RUN groupadd --gid 10001 superseo && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp superseo \
-  && age --version && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version
+  && age --version && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version \
+  && pg_basebackup --version
 COPY --from=source /app /app
 WORKDIR /app
 ARG RELEASE=development

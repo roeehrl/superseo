@@ -3,6 +3,7 @@
  * start when a variable is missing, wrong or unknown. A secret is a file, and the variable names its path.
  */
 import { readFileSync } from 'node:fs';
+import { otelEndpointSchema, otelServiceNameSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { readBrokerKeys } from './domain/browser/broker-keys.ts';
 
@@ -48,6 +49,10 @@ const shared = {
   OUTBOUND: onOff.default('on'),
   AGENTS: onOff.default('on'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  /** Optional OTLP/HTTP base URL for request and operation tracing (25 section 14). Empty or unset disables tracing. */
+  OTEL_EXPORTER_OTLP_ENDPOINT: otelEndpointSchema,
+  /** Optional OpenTelemetry `service.name` override. Defaults to `superseo-api` or `superseo-admin-api`. */
+  OTEL_SERVICE_NAME: otelServiceNameSchema,
 };
 
 const schema = z.discriminatedUnion('ROUTE_TABLE', [

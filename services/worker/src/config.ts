@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { type Config, ConfigError, readConfig } from '@superseo/api';
+import { otelEndpointSchema, otelServiceNameSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { trialVariables } from './models_and_tests_jobs/trial-setup.ts';
 
@@ -29,6 +30,10 @@ const own = z.object({
   TRIALS_ENGINE: trialVariables.TRIALS_ENGINE,
   TRIALS_CONTAINER: z.preprocess(emptyAsUndefined, trialVariables.TRIALS_CONTAINER),
   TRIAL_KEYS_FILE: z.preprocess(emptyAsUndefined, trialVariables.TRIAL_KEYS_FILE),
+  /** Optional OTLP/HTTP base URL for job tracing (25 section 14). Empty or unset disables tracing. */
+  OTEL_EXPORTER_OTLP_ENDPOINT: otelEndpointSchema,
+  /** Optional OpenTelemetry `service.name` override. Defaults to `superseo-worker`. */
+  OTEL_SERVICE_NAME: otelServiceNameSchema,
 });
 type Own = z.output<typeof own>;
 export type WorkerSecret = Exclude<Extract<keyof Own, `${string}_FILE`>, 'TRIAL_KEYS_FILE'>;
@@ -48,6 +53,8 @@ export interface WorkerConfig {
   /** Explicit bind IP for `/metrics`, or undefined to auto-match the `data` network peer. */
   readonly metricsBind: string | undefined;
   readonly trials: TrialConfig;
+  readonly otelExporterEndpoint: string | undefined;
+  readonly otelServiceName: string | undefined;
   /** The text of a secret that only the worker has. */
   secret(name: WorkerSecret): string;
 }
@@ -108,6 +115,8 @@ export function readWorkerConfig(
       container: parsed.data.TRIALS_CONTAINER ?? null,
       keys: trialKeys,
     },
+    otelExporterEndpoint: parsed.data.OTEL_EXPORTER_OTLP_ENDPOINT,
+    otelServiceName: parsed.data.OTEL_SERVICE_NAME,
     secret(name) {
       const text = secrets.get(name);
       if (text === undefined) throw new Error(`${name} is not a secret of the worker`);

@@ -100,7 +100,9 @@ await withClient(databaseUrl(), async (client) => {
   await client.query('set local log_statement = none');
   await client.query("set local password_encryption = 'scram-sha-256'");
   for (const [user, password] of passwords) {
-    await client.query(`alter role ${user} login password ${client.escapeLiteral(password)}`);
+    // Only superseo_backup receives REPLICATION so direct `backup base-make` can run pg_basebackup.
+    const privilege = user === 'superseo_backup' ? 'login replication' : 'login';
+    await client.query(`alter role ${user} ${privilege} password ${client.escapeLiteral(password)}`);
   }
   await client.query('commit');
 });

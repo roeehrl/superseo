@@ -38,7 +38,12 @@ import {
   type Clock,
   type IdSource,
   idempotencyKeySchema,
+  type OtelTracer,
+  parseTraceparent,
   type Refusal,
+  SPAN_KIND_INTERNAL,
+  SPAN_STATUS_ERROR,
+  SPAN_STATUS_OK,
 } from '@superseo/api-contract/primitives';
 import type { OperationEntry } from '@superseo/api-contract/registry';
 import { type Database, planLimit, type Trx } from '@superseo/db';
@@ -58,6 +63,14 @@ import type {
 import { jobCall, writeEvent, writeEventOptionalNumber } from '../hub/write.ts';
 import type { Log } from '../log.ts';
 import type { WholePorts } from '../ports.ts';
+import {
+  currentApiRequestId,
+  currentApiSpan,
+  elapsedDurationMs,
+  nowPerf,
+  pipelineTracerOf,
+  timeAsyncPort,
+} from '../telemetry/index.ts';
 import { checkAccess, checkFreshSignIn, checkLevel, checkRole, checkViewAs } from './access.ts';
 import { operationAsked, productAsked } from './asked.ts';
 import { hashOf } from './canonical.ts';
@@ -100,6 +113,7 @@ export interface PipelineOptions {
   readonly ids: IdSource;
   readonly hard: HardSwitches;
   readonly log: Log;
+  readonly tracer?: OtelTracer;
 }
 
 export interface Pipeline {
@@ -169,6 +183,17 @@ interface Frame {
   readonly changed: Set<string>;
   /** Valid W3C `traceparent` carried into the call, or null. */
   readonly traceContext: string | null;
+  /** Per-call timing accumulator when tracing is enabled; null when disabled. */
+  readonly timings: CallTimings | null;
+}
+
+interface CallTimings {
+  dbMs: number;
+  providerMs: number;
+  modelMs: number;
+  sawDb: boolean;
+  sawProvider: boolean;
+  sawModel: boolean;
 }
 
 /** What a handler said while it ran. */
@@ -207,6 +232,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     caller: ApiCaller,
     changed: Set<string>,
     traceContext: string | null = null,
+    timings: CallTimings | null = null,
   ): Frame => ({
     trx,
     caller,
@@ -214,7 +240,20 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     jobs: ports.jobs,
     changed,
     traceContext,
+    timings,
   });
+
+  async function timeDb<Result>(timings: CallTimings | null, run: () => Promise<Result>): Promise<Result> {
+    if (timings === null) return run();
+    const startPerf = nowPerf();
+    const startClockMs = clock.now().getTime();
+    try {
+      return await run();
+    } finally {
+      timings.dbMs += elapsedDurationMs(startPerf, startClockMs, clock.now().getTime());
+      timings.sawDb = true;
+    }
+  }
 
   /** What can be refused before the transaction of the call, in the order in which a caller has to learn it. */
   async function prepare(
@@ -351,7 +390,11 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       onlyInAChange('queues no job');
       await jobs.add(trx, {
         kind: job.kind,
-        payload: { ...job.payload, ...(orgId === null ? {} : { org_id: orgId }) },
+        payload: {
+          ...job.payload,
+          ...(orgId === null ? {} : { org_id: orgId }),
+          ...(frame.traceContext === null ? {} : { _traceparent: frame.traceContext }),
+        },
         run_at: job.run_at ?? null,
         key: job.key ?? null,
         queue: job.queue ?? null,
@@ -389,10 +432,23 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       guardrails: ports.guardrails,
       browser: ports.browser,
       page: ports.page,
-      connectors: ports.connectors,
+      connectors:
+        frame.timings === null
+          ? ports.connectors
+          : timeAsyncPort(ports.connectors, clock, (ms) => {
+              if (frame.timings === null) return;
+              frame.timings.providerMs += ms;
+              frame.timings.sawProvider = true;
+            }),
       get model() {
         if (!reads) throw new Error('A change queues the job that calls a model');
-        return ports.model;
+        return frame.timings === null
+          ? ports.model
+          : timeAsyncPort(ports.model, clock, (ms) => {
+              if (frame.timings === null) return;
+              frame.timings.modelMs += ms;
+              frame.timings.sawModel = true;
+            });
       },
       scopeOrgIds: person?.scopeOrgIds ?? null,
       productId: onlyProduct,
@@ -743,6 +799,8 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     request: CallRequest,
     prepared: Prepared,
     changed: Set<string>,
+    traceContext: string | null,
+    timings: CallTimings | null,
   ): Promise<Answer<unknown>> {
     const { caller } = request;
     const { entry, contract, handler, input, orgId } = prepared;
@@ -767,9 +825,11 @@ export function createPipeline(options: PipelineOptions): Pipeline {
 
     let pre: unknown;
     if ('before' in handler && handler.before !== undefined && !onlySays) {
-      const replayed = await database.transaction(databaseCaller(caller, orgId), checkEntry, {
-        readOnly: true,
-      });
+      const replayed = await timeDb(timings, () =>
+        database.transaction(databaseCaller(caller, orgId), checkEntry, {
+          readOnly: true,
+        }),
+      );
       if (replayed !== undefined) return replayed;
       const beforeCtx: BeforeContext = {
         server,
@@ -780,26 +840,29 @@ export function createPipeline(options: PipelineOptions): Pipeline {
         ids,
         now: clock.now(),
         page: ports.page,
-        read: (fn) => database.transaction(databaseCaller(caller, orgId), fn, { readOnly: true }),
+        read: (fn) =>
+          timeDb(timings, () => database.transaction(databaseCaller(caller, orgId), fn, { readOnly: true })),
       };
       pre = await handler.before(beforeCtx, input as never);
     }
 
-    return database.transaction(
-      databaseCaller(caller, orgId),
-      async (trx) => {
-        const replayed = await checkEntry(trx);
-        if (replayed !== undefined) return replayed;
-        const answer = await act(
-          frameOf(trx, caller, changed, request.traceContext ?? null),
-          prepared,
-          confirm,
-          pre,
-        );
-        if (keyed !== null) await keepAnswer(trx, keyed, contract, answer);
-        return answer;
-      },
-      { readOnly },
+    return timeDb(timings, () =>
+      database.transaction(
+        databaseCaller(caller, orgId),
+        async (trx) => {
+          const replayed = await checkEntry(trx);
+          if (replayed !== undefined) return replayed;
+          const answer = await act(
+            frameOf(trx, caller, changed, traceContext, timings),
+            prepared,
+            confirm,
+            pre,
+          );
+          if (keyed !== null) await keepAnswer(trx, keyed, contract, answer);
+          return answer;
+        },
+        { readOnly },
+      ),
     );
 
     function keyOf(call: CallRequest, { entry: line }: Prepared): KeyedCall | null {
@@ -911,20 +974,44 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     await database.transaction(databaseCaller(row.caller, orgId), (trx) => writeCall(trx, row));
   }
 
-  return {
+  const pipeline: Pipeline = {
     async call(request) {
       const { caller } = request;
       const started = clock.now().getTime();
       const entry = routes.entry(request.operation);
+      const operationName = entry?.name ?? 'unknown';
+      const tracer = options.tracer ?? pipelineTracerOf(pipeline);
+      const activeSpan = currentApiSpan();
+      const requestId = currentApiRequestId();
+      const parent = parseTraceparent(request.traceContext) ?? activeSpan?.context ?? null;
+      const span = tracer?.enabled
+        ? tracer.startSpan(`operation ${operationName}`, {
+            kind: SPAN_KIND_INTERNAL,
+            parent,
+            attributes: {
+              'superseo.operation': operationName,
+              'superseo.caller_kind': caller.kind,
+              ...(server === 'main' ? { 'superseo.org_id': caller.orgId } : {}),
+              ...(entry === undefined ? {} : { 'superseo.effect': entry.effect }),
+              ...(requestId === undefined ? {} : { 'superseo.request_id': requestId }),
+            },
+          })
+        : null;
+      const traceContext = request.traceContext ?? span?.traceparent ?? null;
+      const timings: CallTimings | null =
+        span === null
+          ? null
+          : { dbMs: 0, providerMs: 0, modelMs: 0, sawDb: false, sawProvider: false, sawModel: false };
       let outcome: Outcome = 'failed';
       let refusal: Refusal | undefined;
+      let faultError: unknown;
       const changed = new Set<string>();
       let prepared: Prepared | undefined;
       try {
         await takeRate(caller);
         if (request.malformed !== undefined) throw request.malformed;
         prepared = await prepare(request.operation, request.input, caller, productOf(caller));
-        const answer = await attempt(request, prepared, changed);
+        const answer = await attempt(request, prepared, changed, traceContext, timings);
         outcome = answer.status;
         return caller.kind === 'person_agent' ? cutAnswer(answer, request) : answer;
       } catch (error) {
@@ -942,6 +1029,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
           if (refusal.reason !== 'limit') await logUndone(caller, entry, outcome, request.input, refusal);
           return { status: 'refused', refusal };
         }
+        faultError = error;
         if (!(error instanceof UnbuiltOperationError)) {
           log.error({ error, operation: request.operation }, 'A call failed');
           await logUndone(caller, entry, 'failed', request.input).catch((logging: unknown) =>
@@ -950,6 +1038,26 @@ export function createPipeline(options: PipelineOptions): Pipeline {
         }
         throw error;
       } finally {
+        if (span !== null) {
+          const resolvedOrgId = prepared?.orgId ?? (server === 'main' ? caller.orgId : null);
+          const dbOnlyMs =
+            timings === null ? 0 : Math.max(0, timings.dbMs - timings.providerMs - timings.modelMs);
+          span.setAttributes({
+            'superseo.outcome': outcome,
+            ...(resolvedOrgId === null ? {} : { 'superseo.org_id': resolvedOrgId }),
+            ...(timings?.sawDb ? { 'db.duration_ms': Math.round(dbOnlyMs * 1000) / 1000 } : {}),
+            ...(timings?.sawProvider
+              ? { 'provider.duration_ms': Math.round(timings.providerMs * 1000) / 1000 }
+              : {}),
+            ...(timings?.sawModel ? { 'model.duration_ms': Math.round(timings.modelMs * 1000) / 1000 } : {}),
+          });
+          if (faultError !== undefined) {
+            span.setStatus(SPAN_STATUS_ERROR, formatSpanError(faultError));
+          } else {
+            span.setStatus(SPAN_STATUS_OK);
+          }
+          span.end();
+        }
         await closeChanged(caller, entry, changed);
         if (caller.kind === 'person_agent') {
           await logCall({
@@ -998,6 +1106,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
 
     logTool: (caller, row) => logCall({ caller, entry: null, ...row }),
   };
+  return pipeline;
 }
 
 async function organizationExists(trx: Trx, orgId: string): Promise<void> {
@@ -1088,6 +1197,19 @@ function invalidInput(error: z.ZodError): RefusedError {
 
 const uuidOrNull = (value: unknown): string | null =>
   typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+
+/** Formats an error for a span status without leaking PostgreSQL row values or details. */
+function formatSpanError(error: unknown): string {
+  if (!(error instanceof Error)) return 'operation failed';
+  const { code, constraint, table } = error as { code?: unknown; constraint?: unknown; table?: unknown };
+  if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) {
+    const parts = ['PostgreSQL', code];
+    if (typeof table === 'string' && table !== '') parts.push(table);
+    if (typeof constraint === 'string' && constraint !== '') parts.push(constraint);
+    return parts.join(' ');
+  }
+  return error.message.split('\n', 1)[0] ?? 'operation failed';
+}
 
 /** `facts` is `fact`, `opportunities` is `opportunity`, `sequence_messages` is `sequence_message`. */
 export function singular(table: string): string {

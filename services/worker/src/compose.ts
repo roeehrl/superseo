@@ -44,6 +44,7 @@ import { createRouteCaller } from './routes.ts';
 import { createTask, type JobEnd } from './runner.ts';
 import { createScheduler } from './schedule/scheduler.ts';
 import { minuteJob } from './schedule/table.ts';
+import { closeWorkerTracer } from './telemetry/index.ts';
 
 /** Jobs that run get this long to finish when the worker is told to stop (25 section 6). */
 const drainMs = 60_000;
@@ -247,7 +248,7 @@ export async function compose(config: WorkerConfig): Promise<Program> {
   redis.on('error', (error) => log.error({ error }, 'Redis'));
   const close = async () => {
     redis.disconnect();
-    await Promise.all([app.close(), admin.close(), system.close(), pool.end()]);
+    await Promise.all([app.close(), admin.close(), system.close(), pool.end(), closeWorkerTracer(config)]);
   };
   try {
     const fileStore = createFileStoreCounter();

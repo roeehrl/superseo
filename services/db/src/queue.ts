@@ -24,7 +24,8 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $body
 begin
   if queue_job.key is not null and exists (
     select from graphile_worker._private_jobs j join graphile_worker._private_tasks t on t.id = j.task_id
-    where j.key = queue_job.key and t.identifier = queue_job.kind and j.payload::jsonb = queue_job.payload
+    where j.key = queue_job.key and t.identifier = queue_job.kind
+      and (j.payload::jsonb - '_traceparent') = (queue_job.payload - '_traceparent')
       and j.locked_at is null and j.attempts > 0 and j.attempts < j.max_attempts
   ) then
     return;
@@ -54,7 +55,8 @@ begin
   if queue_sweep_job.key is not null and exists (
     select from graphile_worker._private_jobs j join graphile_worker._private_tasks t on t.id = j.task_id
     where j.key = queue_sweep_job.key and t.identifier = queue_sweep_job.kind
-      and j.payload::jsonb = queue_sweep_job.payload and j.locked_at is null and (
+      and (j.payload::jsonb - '_traceparent') = (queue_sweep_job.payload - '_traceparent')
+      and j.locked_at is null and (
         (j.attempts > 0 and j.attempts < j.max_attempts)
         or j.run_at > coalesce(queue_sweep_job.run_at, app.now())
       )

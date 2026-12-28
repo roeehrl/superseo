@@ -16,6 +16,17 @@
  *                                the file MASTER_KEY_FILE
  *   backup check-key             checks that the master key in MASTER_KEY_FILE opens the secrets in the database
  *   backup reconcile             queues restore.reconcile and waits for it
+ *   backup wal-watch             continuously archives completed WAL files from WAL_OUT_DIR to wal/
+ *   backup wal-once              archives all completed WAL files currently in WAL_OUT_DIR once
+ *   backup wal-health            checks freshness of /tmp/wal-archiver.ok (or WAL_HEARTBEAT_FILE)
+ *   backup wal-list [--from s]   lists archived WAL segment names in sorted order
+ *   backup wal-fetch <name>      writes wal/<name>.gz.age to standard output
+ *   backup wal-manifest <name>   prints wal/<name>.json
+ *   backup base-make [flags]     runs pg_basebackup (or --from-stdin) and uploads base/<name>.tar.gz.age + manifest
+ *   backup base-list             lists physical base backups, newest first
+ *   backup base-manifest <ref>   prints manifest for <name>, newest, or before:<ISO-UTC>
+ *   backup base-fetch <name>     writes base/<name> to standard output
+ *   backup check-org-export <p>  validates and loads a single-org export into DATABASE_URL scratch schema
  *
  * No secret is an argument. An error names the place and never a value.
  */
@@ -31,8 +42,37 @@ import { checkMasterKey, checkRestored, type LogHashes } from './check.ts';
 import { listBackups } from './list.ts';
 import { dropOldDatabase, load } from './load.ts';
 import { makeBackup } from './make.ts';
-import { folder, isBackupName, logHashKey, manifestKey, readManifest } from './manifest.ts';
+import {
+  baseManifestKey,
+  baseObjectKey,
+  folder,
+  isBackupName,
+  isBaseBackupName,
+  isWalName,
+  logHashKey,
+  manifestKey,
+  readManifest,
+  readWalManifest,
+  walManifestKey,
+  walObjectKey,
+} from './manifest.ts';
+import { checkOrgExport } from './org-restore.ts';
 import { reconcile } from './reconcile.ts';
+import {
+  archiveWalOnce,
+  assertClassicAgePublicKey,
+  checkWalHealth,
+  DEFAULT_WAL_HEALTH_MAX_AGE_SECONDS,
+  DEFAULT_WAL_HEARTBEAT_FILE,
+  DEFAULT_WAL_OUT_DIR,
+  DEFAULT_WAL_POLL_MS,
+  listBaseBackups,
+  listWalSegments,
+  makeBaseBackup,
+  resolveBaseBackup,
+  walWatch,
+  writeWalHeartbeat,
+} from './wal.ts';
 
 class Wrong extends Error {}
 
@@ -80,14 +120,7 @@ async function named(name: string | undefined): Promise<string> {
 async function make(why: string): Promise<void> {
   const publicKey = variable('BACKUP_PUBLIC_KEY');
   // The check is that of age itself, but a secret key put here by mistake would be shown in a list of programs.
-  if (publicKey.startsWith('age1pq1')) {
-    throw new Wrong(
-      'BACKUP_PUBLIC_KEY is a post-quantum recipient (age1pq1...), which container age 1.2.1 cannot encrypt to. Generate a classic X25519 key with age-keygen -pq=false',
-    );
-  }
-  if (!/^age1[0-9a-z]{58,}$/.test(publicKey)) {
-    throw new Wrong('BACKUP_PUBLIC_KEY is no public key of age. It begins with age1');
-  }
+  assertClassicAgePublicKey(publicKey);
   const now = systemClock.now();
   const made = await makeBackup({
     databaseUrl: databaseUrl(),
@@ -144,7 +177,31 @@ async function lockCheck(): Promise<void> {
   print('The bucket refuses to overwrite and to delete a backup');
 }
 
-const commands: Record<string, (argument: string | undefined) => Promise<void>> = {
+function requireWalName(name: string | undefined): string {
+  if (name === undefined || !isWalName(name)) {
+    throw new Wrong(`Not the name of a WAL segment: ${name ?? '(none)'}`);
+  }
+  return name;
+}
+
+function optionalDbUrl(): string | undefined {
+  if (process.env.DATABASE_URL_FILE || process.env.DATABASE_URL) return databaseUrl();
+  return undefined;
+}
+
+function parsePositiveInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0 || String(parsed) !== raw.trim()) {
+    throw new Wrong(`${name} must be a positive integer`);
+  }
+  return parsed;
+}
+
+type Handler = (argument: string | undefined, rest: readonly string[]) => Promise<void>;
+
+const commands: Record<string, Handler> = {
   make: () => make('nightly'),
   '--before': (migration) => make(`before-${migration ?? ''}`),
   async list() {
@@ -187,13 +244,159 @@ const commands: Record<string, (argument: string | undefined) => Promise<void>> 
     if (passed === false) process.exitCode = 1;
   },
   reconcile: () => reconcile(databaseUrl(), systemClock, print),
+  async 'wal-watch'() {
+    const publicKey = variable('BACKUP_PUBLIC_KEY');
+    assertClassicAgePublicKey(publicKey);
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    process.once('SIGTERM', stop);
+    process.once('SIGINT', stop);
+    try {
+      await walWatch({
+        walOutDir: process.env.WAL_OUT_DIR || DEFAULT_WAL_OUT_DIR,
+        publicKey,
+        bucket: store(),
+        release,
+        pollMs: parsePositiveInt('WAL_POLL_MS', DEFAULT_WAL_POLL_MS),
+        heartbeatPath: process.env.WAL_HEARTBEAT_FILE || DEFAULT_WAL_HEARTBEAT_FILE,
+        clock: systemClock,
+        signal: controller.signal,
+        onLog: log,
+      });
+    } finally {
+      process.off('SIGTERM', stop);
+      process.off('SIGINT', stop);
+    }
+  },
+  async 'wal-once'() {
+    const publicKey = variable('BACKUP_PUBLIC_KEY');
+    assertClassicAgePublicKey(publicKey);
+    const now = systemClock.now();
+    const result = await archiveWalOnce({
+      walOutDir: process.env.WAL_OUT_DIR || DEFAULT_WAL_OUT_DIR,
+      publicKey,
+      bucket: store(),
+      release,
+      now,
+      onLog: log,
+    });
+    writeWalHeartbeat(process.env.WAL_HEARTBEAT_FILE || DEFAULT_WAL_HEARTBEAT_FILE, now);
+    print(JSON.stringify(result));
+  },
+  async 'wal-health'() {
+    const health = checkWalHealth({
+      path: process.env.WAL_HEARTBEAT_FILE || DEFAULT_WAL_HEARTBEAT_FILE,
+      maxAgeSeconds: parsePositiveInt('WAL_HEALTH_MAX_AGE_SECONDS', DEFAULT_WAL_HEALTH_MAX_AGE_SECONDS),
+      now: systemClock.now(),
+    });
+    if (!health.ok) throw new Wrong(health.reason);
+    print(health.reason);
+  },
+  async 'wal-list'(argument, rest) {
+    const tokens = [argument, ...rest].filter((item): item is string => item !== undefined);
+    let fromSegment: string | undefined;
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (tokens[i] === '--from') {
+        fromSegment = tokens[i + 1];
+        if (fromSegment === undefined) throw new Wrong('--from requires a WAL segment name');
+        i += 1;
+      } else {
+        throw new Wrong(`Unknown argument for wal-list: ${tokens[i]}`);
+      }
+    }
+    for (const name of await listWalSegments({ ...place(), credentials: credentials() }, fromSegment)) {
+      print(name);
+    }
+  },
+  async 'wal-fetch'(name) {
+    const valid = requireWalName(name);
+    const found = await store().get(walObjectKey(valid));
+    if (found === null) throw new Wrong(`There is no WAL segment ${valid}`);
+    await pipeline(found.body, process.stdout);
+  },
+  async 'wal-manifest'(name) {
+    const valid = requireWalName(name);
+    const found = await read(walManifestKey(valid));
+    if (found === null) throw new Wrong(`There is no WAL manifest for ${valid}`);
+    print(JSON.stringify(readWalManifest(found)));
+  },
+  async 'base-make'(argument, rest) {
+    const publicKey = variable('BACKUP_PUBLIC_KEY');
+    assertClassicAgePublicKey(publicKey);
+    const tokens = [argument, ...rest].filter((item): item is string => item !== undefined);
+    let fromStdin = false;
+    let startWal: string | undefined;
+    let pgVersion: string | undefined;
+    for (let i = 0; i < tokens.length; i += 1) {
+      const token = tokens[i];
+      if (token === '--from-stdin') fromStdin = true;
+      else if (token === '--start-wal') {
+        startWal = tokens[i + 1];
+        if (startWal === undefined) throw new Wrong('--start-wal requires a WAL segment name');
+        i += 1;
+      } else if (token === '--pg-version') {
+        pgVersion = tokens[i + 1];
+        if (pgVersion === undefined) throw new Wrong('--pg-version requires a version string');
+        i += 1;
+      } else {
+        throw new Wrong(`Unknown argument for base-make: ${token}`);
+      }
+    }
+    const dbUrl = optionalDbUrl();
+    const basebackupSource = process.env.WAL_BASEBACKUP_SOURCE || undefined;
+    const made = await makeBaseBackup({
+      publicKey,
+      bucket: store(),
+      release,
+      now: systemClock.now(),
+      fromStdin,
+      ...(dbUrl === undefined ? {} : { databaseUrl: dbUrl }),
+      ...(basebackupSource === undefined ? {} : { basebackupSource }),
+      ...(process.env.PG_BASEBACKUP_BIN ? { pgBasebackupBin: process.env.PG_BASEBACKUP_BIN } : {}),
+      ...(startWal === undefined ? {} : { startWal }),
+      ...(pgVersion === undefined ? {} : { pgVersion }),
+    });
+    log('info', 'A base backup is in the bucket', {
+      name: made.name,
+      size_bytes: made.size_bytes,
+      sha256: made.sha256,
+      start_wal: made.start_wal,
+    });
+    print(made.name);
+  },
+  async 'base-list'() {
+    for (const name of await listBaseBackups({ ...place(), credentials: credentials() })) print(name);
+  },
+  async 'base-manifest'(target) {
+    const resolved = await resolveBaseBackup({
+      target,
+      list: () => listBaseBackups({ ...place(), credentials: credentials() }),
+      readManifestText: (name) => read(baseManifestKey(name)),
+    });
+    print(JSON.stringify(resolved.manifest));
+  },
+  async 'base-fetch'(name) {
+    if (name === undefined || !isBaseBackupName(name)) {
+      throw new Wrong(`Not the name of a base backup: ${name ?? '(none)'}`);
+    }
+    const found = await store().get(baseObjectKey(name));
+    if (found === null) throw new Wrong(`There is no base backup ${name}`);
+    await pipeline(found.body, process.stdout);
+  },
+  async 'check-org-export'(exportPath) {
+    if (exportPath === undefined) throw new Wrong('Give the path to an org export file or folder');
+    const result = await checkOrgExport({ exportPath, databaseUrl: databaseUrl() });
+    print(
+      `pass  org-export: org=${result.organization_id} tables=${result.tables} rows=${result.rows} fks=${result.foreign_keys_checked} (${result.fk_source})`,
+    );
+  },
 };
 
-const [command = 'make', argument] = process.argv.slice(2);
+const [command = 'make', argument, ...rest] = process.argv.slice(2);
 const run = Object.hasOwn(commands, command) ? commands[command] : undefined;
 try {
   if (run === undefined) throw new Wrong(`backup ${Object.keys(commands).slice(1).join(' | ')}`);
-  await run(argument);
+  await run(argument, rest);
 } catch (error) {
   log('error', error instanceof Error ? error.message : 'It failed');
   process.exitCode = 1;
