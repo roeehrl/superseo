@@ -182,8 +182,11 @@ export function createGeminiProvider(deps: AdapterDeps): ModelProvider {
       try {
         for (let from = 0; from < request.texts.length; from += textsAtOnce) {
           const texts = request.texts.slice(from, from + textsAtOnce);
+          const prefix = request.model.startsWith('gemini-embedding-2')
+            ? 'task: sentence similarity | query: '
+            : '';
           // Each text is a content of its own. Plain strings would be read as the parts of one.
-          const contents = texts.map((text) => ({ parts: [{ text }] }));
+          const contents = texts.map((text) => ({ parts: [{ text: `${prefix}${text}` }] }));
           const answer = await sdk.models.embedContent({
             model: request.model,
             contents,

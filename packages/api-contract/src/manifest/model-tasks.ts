@@ -1193,7 +1193,8 @@ export const judgeQuestions = [
   {
     key: 'record_identifies_source',
     asked_by: 'learning_ledger',
-    question: 'Could a reader tell which organization or product this came from?',
+    question:
+      'Could a reader tell or narrow down which organization or product this came from — either because it names an organization, product, brand or person, or because it gives specific details (such as a venue and date or count, or a unique local or niche description like "the only X in Y") that point to one source?',
     choices: ['yes', 'no', 'unsure'],
     below_floor: 'unsure',
     source: '16 §9.4',

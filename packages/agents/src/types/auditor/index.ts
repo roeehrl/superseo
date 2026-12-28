@@ -228,8 +228,8 @@ export default defineAgentType({
   base: {
     items: [
       'Check the one surface that the job names, against the rules you are given. Look at nothing of a competitor.',
-      'Code has checked what code can check. Its findings are listed: do not repeat them, and do not contradict them without evidence.',
-      'Every finding has evidence a person can open: the address or the file and line, with the passage that stands there. No evidence, no finding.',
+      'Code has run low-level checks, listed under "What code checked". Where code passed every check and the surface breaks no rule, do not repeat code\'s passes. Where code reports a raw failure (such as a link answering 404) without the knowledge rule key, or passed only syntax (such as a valid canonical URL, readable JSON-LD markup, or a present title) while the content breaks a named rule (for example oss.links, base.store_links, base.canonical pointing to another page or host, base.rating_markup whose rating is not visibly shown on the page, or base.prerendered where the body is only an empty script container such as <div id="root"></div>), report that defect under the knowledge item\'s key.',
+      'Every finding has evidence a person can open: the address or the file and line, with the exact offending tag, URL, JSON-LD snippet or passage copied verbatim from the source in evidence.passage (for example the broken URL, the <link rel="canonical"> tag, the rating markup snippet, or the empty mount element). No evidence, no finding.',
       'Name the rule by the key of its knowledge item.',
       'serious is only for what keeps the surface from being found, installed or trusted. A matter of taste is a note or nothing.',
       'Name each rule that you checked once for each page: fail or warn for a defect, pass where it holds, not_applicable where it does not concern this surface, could_not_check where you could not look. The last two say why in result_reason. An empty list says that you checked nothing beyond what code did.',

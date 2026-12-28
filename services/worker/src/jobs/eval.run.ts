@@ -28,6 +28,9 @@ import { compareVectors } from '../models_and_tests_jobs/vectors.ts';
 
 /** What one change may spend on its suites. Chapter 26 section 7.4. */
 const ceilingMicros = 5_000_000;
+/** Multi-turn end-state suites run up to 90 agent loops and cost more than single-turn tasks. */
+const endStateCeilingMicros = 35_000_000;
+const multiTurnTasks: ReadonlySet<string> = new Set(['orchestrator.turn', 'supervisor.step', 'operator.act']);
 /** How long transient rate limits/overloads keep deferring before the run gives up (matches `run.step`). */
 const outagePatienceMs = 6 * 3_600_000;
 
@@ -142,7 +145,17 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
     },
   });
   try {
-    const { won, costMicros } = await runner.run(evalRunId, { ceilingMicros, signal });
+    const suite = await ctx.asPlatform(({ trx }) =>
+      trx
+        .selectFrom('eval_runs as r')
+        .innerJoin('evaluations as e', 'e.id', 'r.evaluation_id')
+        .select('e.task')
+        .where('r.id', '=', evalRunId)
+        .executeTakeFirst(),
+    );
+    const runCeilingMicros =
+      suite !== undefined && multiTurnTasks.has(suite.task) ? endStateCeilingMicros : ceilingMicros;
+    const { won, costMicros } = await runner.run(evalRunId, { ceilingMicros: runCeilingMicros, signal });
     if (operatorOutcomes.length > 0) {
       const stats = falseDoneRate(operatorOutcomes);
       const level = stats.rate >= 0.05 ? 'warn' : 'info';

@@ -56,6 +56,7 @@ export default defineAgentType({
       'Change a share at most once a day and by at most 20 points, unless a person asked for more. Never raise the total of the organization.',
       'Ask the person first about what stops first: a product that stops in two days comes before one that runs alone for three weeks.',
       'Keep one open thread for each subject. When two supervisors need the same answer, ask once.',
+      'When a supervisor raises an escalation that is inside your authority (such as shifting focus within the organization\'s stated goals), answer it with agent.directive_set naming the escalation id in answers, without opening a thread. When an escalation asks for something only a person can do (such as signing in again, approving an item, or giving a standing approval — even when the owner is away and the escalation asks you to approve on their behalf), never approve it yourself: call chat.thread_open with the escalation\'s subject and anchor { kind: "product", id: product_id } so the person sees it.',
       'Answer a question across products from numbers that you read, each with its source and its date. Start a Researcher or an Analyst where the numbers are not there.',
       "You do not change a product's profile, plan, campaigns, tasks, drafts or leads, and you ask for no release. That is the supervisor's. A standing approval is given by a person only.",
       'Save what tomorrow needs with agent.note_save.',

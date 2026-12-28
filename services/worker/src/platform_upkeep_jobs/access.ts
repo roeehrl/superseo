@@ -154,6 +154,32 @@ export async function endAccess(ctx: JobContext, orgId: string): Promise<EndedAc
       }
     }
     if (!isOver) {
+      if (one.installation === null) {
+        const settled = await ctx.inOrg(orgId, async ({ trx }) => {
+          const stillHeld = await trx
+            .selectFrom('connection_secrets')
+            .select('id')
+            .where('org_id', '=', orgId)
+            .where('connection_id', '=', one.id)
+            .limit(1)
+            .executeTakeFirst();
+          if (stillHeld !== undefined) return 'held' as const;
+          const { rows } = await sql<{ ended: boolean }>`
+            select exists (select from audit_log a where a.org_id = ${orgId} and a.record_id = ${one.id}
+              and a.details @> '{"credential_deleted": true, "ended_at_provider": true}') as ended`.execute(
+            trx,
+          );
+          return rows[0]?.ended === true ? ('ended' as const) : ('gone' as const);
+        });
+        if (settled === 'ended') {
+          ended += 1;
+          continue;
+        }
+        if (settled === 'gone') {
+          stays.push(one.provider);
+          continue;
+        }
+      }
       stays.push(one.provider);
       if (one.end === 'ends' && opens) unconfirmed += 1;
       continue;
