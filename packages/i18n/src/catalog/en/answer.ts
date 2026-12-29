@@ -7,6 +7,7 @@ import type { Message } from '../../message.ts';
 
 export const answer = {
   // What an act answered
+  'answer.working': 'Working…',
   'answer.done': 'Done',
   'answer.undo': 'Undo',
   'answer.undone': 'Undone. It waits for a person again.',

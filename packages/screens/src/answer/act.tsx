@@ -9,10 +9,13 @@ import {
   Modal,
   Note,
   Row,
+  Spinner,
   Stack,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
 import type { ActState } from '../data/act.ts';
 import { type Act, useActOperation } from '../data/use-act.ts';
 import { useEngine } from '../define/engine.ts';
@@ -169,6 +172,7 @@ export function ActAnswer({
 }): ReactNode {
   const engine = useEngine();
   const { words } = engine;
+  const { colors } = useTheme();
   const [undoneFor, setUndoneFor] = useState<string | null>(null);
   const now = (about === undefined ? act.now : act.stateOf(about)) as ActState<unknown>;
   const isOk = now.state === 'ok';
@@ -177,7 +181,21 @@ export function ActAnswer({
   let body: ReactNode = null;
   switch (now.state) {
     case 'idle':
+      break;
     case 'busy':
+      body = (
+        <View
+          role="status"
+          aria-live="polite"
+          testID="busy"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        >
+          <Spinner size={12} color={colors.ink2} />
+          <Text size="small" tone="dim">
+            {words('answer.working')}
+          </Text>
+        </View>
+      );
       break;
     case 'asks':
       body = <ConfirmDialog act={act} would={now.would} label={label} />;

@@ -198,7 +198,7 @@ describe('the consent of LinkedIn', () => {
       client_id: app.client_id,
       redirect_uri,
       state: 'state-1',
-      scope: 'openid w_member_social',
+      scope: 'openid profile email w_member_social',
     });
     expect(keep).toEqual({});
   });
@@ -261,7 +261,7 @@ describe('the comments of LinkedIn', () => {
     const { context } = at([], { app: { ...app, more_scopes: comments } });
     const given = { redirect_uri, state: 'state-1', can_write: true };
     const { url } = await connector.connect.start(context, given);
-    expect(new URL(url).searchParams.get('scope')).toBe(`openid w_member_social ${comments}`);
+    expect(new URL(url).searchParams.get('scope')).toBe(`openid profile email w_member_social ${comments}`);
   });
 });
 

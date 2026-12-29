@@ -1,5 +1,6 @@
 import {
   type KeyboardTypeOptions,
+  Platform,
   TextInput,
   type TextInputProps,
   type TextStyle,
@@ -115,7 +116,7 @@ function BareInput({ type = 'text', secret = false, mono = false, rows, value, .
         value={value}
         onChangeText={props.onChange}
         editable={!field.disabled}
-        secureTextEntry={secret}
+        secureTextEntry={secret && !tall}
         multiline={tall}
         keyboardType={keyboards[type]}
         inputMode={modes[type]}
@@ -134,6 +135,9 @@ function BareInput({ type = 'text', secret = false, mono = false, rows, value, .
             alignSelf: 'stretch',
           },
           tall ? { lineHeight: line, minHeight: rows * line + 16, textAlignVertical: 'top' } : {},
+          tall && secret && Platform.OS === 'web'
+            ? ({ WebkitTextSecurity: 'disc' } as unknown as TextStyle)
+            : {},
         ]}
         {...(field.labelledBy === undefined
           ? { 'aria-label': field.label }
@@ -164,7 +168,7 @@ function BareInput({ type = 'text', secret = false, mono = false, rows, value, .
 /** One line. */
 export const Input = (props: InputProps) => <BareInput {...props} />;
 
-export interface TextareaProps extends Omit<InputProps, 'type' | 'secret' | 'icon' | 'unit' | 'onSubmit'> {
+export interface TextareaProps extends Omit<InputProps, 'type' | 'icon' | 'unit' | 'onSubmit'> {
   rows?: number;
 }
 

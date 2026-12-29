@@ -380,4 +380,45 @@ describe('Products', () => {
     await renderScreen('Products', { person: 'viewer', answers: answers() });
     expect(page.getByRole('button', { name: 'Archive MrFix' }).getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('replaces "Learns the product from 0 sources" subtitle with actual product source count', async () => {
+    await renderScreen('Products', {
+      answers: answers({
+        'agent.list': ok({
+          items: [
+            {
+              id: agentId,
+              kind: 'supervisor',
+              name: 'MrFix supervisor',
+              product_id: productId,
+              product: { id: productId, key: 'mrfix', name: 'MrFix' },
+              state: 'idle',
+              since: at,
+              paused_by: null,
+              pause: null,
+              runs: [],
+              subagents: [],
+              waits_for_person: [],
+              last_run: {
+                id: fixedId('run', 'learn0'),
+                agent_type: 'learner',
+                agent_name: 'Learner',
+                what: 'Learns the product from 0 sources',
+                state: 'done',
+                finished_at: at,
+              },
+              today: { cost_micros: 0, runs: 1, model_calls: 2, budget_micros: null, subagents: [] },
+              next_turn_at: null,
+              directives: [],
+              escalations: [],
+            },
+          ],
+          day_started_at: at,
+          read_at: at,
+        }),
+      }),
+    });
+    expect(page.queryByText(/Learns the product from 0 sources/)).toBeNull();
+    expect(page.getByText(/Learns the product from 2 sources/)).not.toBeNull();
+  });
 });

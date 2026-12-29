@@ -66,6 +66,7 @@ const mainMenu: readonly Group[] = [
     entries: [
       { screen: 'Connections', icon: 'plug' },
       { screen: 'Accounts', icon: 'screen' },
+      { screen: 'Control', icon: 'shield' },
       { screen: 'Settings', icon: 'sliders' },
     ],
   },

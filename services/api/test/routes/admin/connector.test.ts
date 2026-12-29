@@ -64,7 +64,7 @@ describe('connector.list', () => {
       'package_registries',
     ]);
     expect(without_credential.find(({ provider }) => provider === 'bluesky')).toMatchObject({
-      how: 'An app password for each account. No app to register',
+      how: 'An app password for each account. No app to register.',
       limits: ['5,000 points an hour', 'Limits are per account'],
     });
     expect(items.map(({ provider }) => provider)).not.toContain('bluesky');

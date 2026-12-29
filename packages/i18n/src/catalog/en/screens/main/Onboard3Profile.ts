@@ -83,6 +83,7 @@ export default screenWords('Onboard3Profile', {
 
   // Aside: learner run
   'learner.title': 'Read by the Learner',
+  'learner.loading': 'Loading learning run…',
   'learner.summary': '{pages} items read · {cost}',
   'learner.no_run': 'No learning run recorded yet.',
 
@@ -136,6 +137,8 @@ export default screenWords('Onboard3Profile', {
   'facts.empty': 'No proposed facts waiting to be confirmed.',
   'facts.col.fact': 'Fact',
   'facts.col.source': 'Where it was read',
+  'facts.short_header': 'Extracted detail',
+  'facts.short_header_from': 'Detail from {source}',
   'facts.col.keep': 'Keep',
   'facts.col.reject': 'Reject',
   'facts.keep_one': 'Keep {statement}',

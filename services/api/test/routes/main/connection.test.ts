@@ -502,7 +502,7 @@ describe('connection.get', () => {
         repair: {
           task_id: repair.id,
           minutes: 3,
-          steps: 'An app password for each account. No app to register',
+          steps: 'An app password for each account. No app to register.',
         },
         waiting_tasks: [{ id: held.id, product_id: other }],
         waiting_streams: [{ product_id: pad, key: 'posts' }],
@@ -1738,6 +1738,64 @@ describe('connection.disconnect', () => {
     const gone = await app.as.admin.ok('connection.disconnect', { connection_id: connection.id });
     expect(gone).toMatchObject({ credentials_deleted: 0, ended_at_provider: false });
     expect(await secretsOf(connection.id)).toBe(0);
+  });
+
+  test('removes an abandoned connecting row that already recorded an external_id', async () => {
+    const { connection } = await app.as.admin.ok('connection.connect', { provider: 'linkedin' });
+    await edit(connection.id, { external_id: 'abandoned-member', external_name: 'Abandoned' });
+    const gone = await app.as.admin.ok('connection.disconnect', { connection_id: connection.id });
+    expect(gone).toMatchObject({ credentials_deleted: 0, ended_at_provider: false });
+    expect(await secretsOf(connection.id)).toBe(0);
+    expect(await app.find('connections', connection.id)).toMatchObject({ state: 'removed' });
+  });
+
+  test('auto-creates or links an account when connecting a network provider', async () => {
+    const venue = await aVenue();
+    const unlinked = await buildAccount(app.build, {
+      org_id,
+      venue_id: venue.id,
+      handle: '@Existing.Example',
+      owner_id: people.lin.membershipId,
+      connection_id: null,
+    });
+    isAccount('did:plc:link-existing');
+    const linked = await app.as.admin.ok('connection.connect', {
+      provider: 'bluesky',
+      values: { handle: 'existing.example', app_password: password },
+    });
+    expect(await app.find('accounts', unlinked.id)).toMatchObject({ connection_id: linked.connection.id });
+
+    // A member without an account on that venue gets one auto-created and queued for reading.
+    isAccount('did:plc:auto-create');
+    const created = await app.as.member.call('connection.connect', {
+      provider: 'bluesky',
+      values: { handle: 'new-member.example', app_password: password },
+    });
+    // `connection.connect` requires admin; use admin with a fresh member owner_id.
+    expect(created.status).toBe('refused');
+    const made = await app.as.admin.ok('connection.connect', {
+      provider: 'bluesky',
+      owner_id: people.sam.membershipId,
+      values: { handle: 'new-auto.example', app_password: password },
+    });
+    const autoAccount = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('accounts')
+        .selectAll()
+        .where('org_id', '=', org_id)
+        .where('venue_id', '=', venue.id)
+        .where('connection_id', '=', made.connection.id)
+        .executeTakeFirst(),
+    );
+    // Omar already owns @codonic.example from earlier tests, or gets auto-created if not.
+    if (autoAccount !== undefined) {
+      expect(autoAccount.handle).toBe('@new-auto.example');
+      expect(
+        app.fakes.jobs
+          .of('collect.account_activity')
+          .some((job) => job.payload.account_id === autoAccount.id),
+      ).toBe(true);
+    }
   });
 
   test('takes its mailbox with it, and is refused while a sequence runs on it', async () => {

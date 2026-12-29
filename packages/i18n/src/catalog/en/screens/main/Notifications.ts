@@ -11,7 +11,8 @@ export default screenWords('Notifications', {
     one: 'Test notice sent to 1 device.',
     other: 'Test notice sent to {count} devices.',
   },
-  test_none: 'No devices take push yet. Sign in on the phone app or allow web push in this browser.',
+  test_none:
+    'No devices are registered for push yet. Sign in on the phone app or allow web push in this browser. Email alerts still arrive without registering a push device.',
   reset: 'Back to the defaults',
   reset_done: 'Every switch returned to the platform default.',
 
@@ -36,7 +37,7 @@ export default screenWords('Notifications', {
   'rules.last_7': { one: '1 in 7 days', other: '{count} in 7 days' },
   'rules.never_sent': 'None',
   'rules.no_devices_note':
-    'No device takes push right now. Install the phone app or allow browser notices to receive pushes. Stops still arrive by email and in the app.',
+    'No device is registered for push right now. Install the phone app or allow browser notices to receive push alerts. Email and in-app alerts still work without a push device.',
   'rules.foot': 'The app always keeps every notice, so nothing is lost when push and email are off.',
   'rules.quiet_held': 'Held by quiet hours',
   'rules.quiet_never': 'Never held by quiet hours',
@@ -78,6 +79,17 @@ export default screenWords('Notifications', {
   'rules.event.insight.saved': 'Insight saved',
   'rules.event.experiment.read': 'Experiment result ready',
   'rules.event.budget.warned': 'Budget warning',
+  'rules.when.standing.paused':
+    'Paused by a safeguard, or because the person who gave it may no longer approve. Pauses started by a person are not sent.',
+  'rules.when.mailbox.health_warned':
+    'Level 1 email warning (1 hard bounce/day, 0.1% Google spam rate, or 2 unsubscribes in one sequence).',
+  'rules.when.linkedin.comments_check': 'For 3 days after a LinkedIn post, reminds you to check comments.',
+  'rules.when.handoff.lapsed':
+    'After the fourth lapse (all 3 automatic retries are used) and the task stays waiting for a person.',
+  'rules.when.pause.started': 'When outbound work is paused.',
+  'rules.when.thread.reply_sorted': 'When a reply needs an answer.',
+  'rules.when.task.needs_person': 'When a post or brief is ready for you to publish by hand.',
+  'rules.when.task.due': 'The single reminder for a manual task.',
 
   // Schedule
   'schedule.title': 'When they may arrive',

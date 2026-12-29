@@ -277,4 +277,13 @@ describe('chatgpt edge cases', () => {
     expect(grant.external_id).not.toContain(apiKey);
     expect(grant.credential).toEqual({ api_key: apiKey });
   });
+
+  test('treats blank or whitespace-only model in credential as omitted', async () => {
+    const played = replay(modelsRecording('blank model'));
+    const result = await runWith(played.fetch, { api_key: apiKey, model: '' }).run((context) =>
+      connector.check(context),
+    );
+    expect(result.capabilities).toEqual({ 'answers.read': { state: 'works' } });
+    expect(played.left()).toEqual([]);
+  });
 });

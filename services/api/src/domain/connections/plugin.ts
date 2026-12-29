@@ -156,6 +156,7 @@ export default definePlugin({
       const { provider } = request.params;
       const sendRefusal = (error: RefusedError): FastifyReply => {
         const { reason, next } = error.refusal;
+        request.log.warn({ provider, reason, text: next?.text }, 'connection_return_refused');
         return reply
           .code(reason === 'limit' ? 429 : reason === 'role' || reason === 'never' ? 403 : 400)
           .type('text/html; charset=utf-8')

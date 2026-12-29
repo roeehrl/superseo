@@ -17,3 +17,4 @@ export {
   UrgencyChip,
   type UrgencyChipProps,
 } from './marks.tsx';
+export { Spinner, type SpinnerProps } from './Spinner.tsx';

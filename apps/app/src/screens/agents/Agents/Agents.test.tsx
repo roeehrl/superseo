@@ -649,4 +649,30 @@ describe('Agents', () => {
     expect(drawn.api.callsOf('agent.list').length).toBeGreaterThan(before);
     expect(page.getAllByTestId('not-refreshed').length).toBeGreaterThan(0);
   });
+
+  it('hides raw operation IDs in Simple mode and shows them in Power mode (#15)', async () => {
+    const simpleDraw = await renderScreen('Agents', {
+      params: { agent: mrfixAgentId },
+      answers: {
+        ...answers,
+        'gui.prefs_get': ok({ showing_level: 'checkpoints', mode: 'simple', theme: 'day' }),
+      },
+    });
+    for (const opId of ['agent.list', 'run.list', 'budget.get', 'budget.ledger']) {
+      expect(page.queryByText(new RegExp(opId))).toBeNull();
+    }
+    simpleDraw.unmount();
+
+    await renderScreen('Agents', {
+      params: { agent: mrfixAgentId },
+      answers: {
+        ...answers,
+        'gui.prefs_get': ok({ showing_level: 'checkpoints', mode: 'power', theme: 'day' }),
+      },
+    });
+    expect(page.getByText(/agent\.list/)).not.toBeNull();
+    expect(page.getAllByText(/run\.list/).length).toBeGreaterThan(0);
+    expect(page.getByText(/budget\.get/)).not.toBeNull();
+    expect(page.getByText(/budget\.ledger/)).not.toBeNull();
+  });
 });

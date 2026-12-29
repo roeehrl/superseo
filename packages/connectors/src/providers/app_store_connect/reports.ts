@@ -79,6 +79,16 @@ export async function startReports(api: Api, app: string): Promise<void> {
   }
 }
 
+const reportAccessHelp =
+  'Enable Additional Permissions -> Access to Reports (Sales and Reports) for this API key in App Store Connect. To start ONGOING analytics reports, connect again once with an Admin key (it is not kept).';
+
+function withReportAccessHelp(error: unknown): never {
+  if (error instanceof ConnectorError && error.kind === 'forbidden') {
+    throw wrong('forbidden', `${reportAccessHelp} ${error.message}`);
+  }
+  throw error;
+}
+
 const reportFiles = read({
   capability: 'reports.read',
   args: z.strictObject({
@@ -92,7 +102,7 @@ const reportFiles = read({
   }),
   async run(context, { app_id, report, detail, from, to }) {
     const api = apiOf(context, 'read');
-    const request = await ongoingRequest(api, app_id);
+    const request = await ongoingRequest(api, app_id).catch(withReportAccessHelp);
     if (request === null) return { request: null, files: [] };
     const { items: reports } = await api.list(
       `/v1/analyticsReportRequests/${request.id}/reports`,
@@ -326,7 +336,7 @@ export const reads = { report_files: reportFiles, report };
 
 /** What the check says about the reports of one app. */
 export async function reportsState(api: Api, app: string): Promise<string | null> {
-  const request = await ongoingRequest(api, app);
+  const request = await ongoingRequest(api, app).catch(withReportAccessHelp);
   const how = 'Connect again and give a key of the role Admin, which starts them and is not kept';
   if (request === null) return `The analytics reports were never started. ${how}`;
   if (request.stopped) {

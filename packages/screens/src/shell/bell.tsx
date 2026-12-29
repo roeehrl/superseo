@@ -124,7 +124,8 @@ function Last({ onGone, closeLabel }: { onGone: () => void; closeLabel: string }
   const { t } = useFrameWords();
   const read = useNotices(shown);
   const all = useActOperation('notification.read_mark', { refresh: ['notification.list'] });
-  const page = screenOf(app, 'Notifications');
+  const allPage = screenOf(app, 'PhoneNotifications');
+  const settingsPage = screenOf(app, 'Notifications');
   return (
     <View style={{ padding: 12, gap: 8 }}>
       <ScrollView style={{ maxHeight: 460 }}>
@@ -157,9 +158,14 @@ function Last({ onGone, closeLabel }: { onGone: () => void; closeLabel: string }
           call={{ operation: 'notification.read_mark', input: { all: true } }}
           onPress={() => void all.act({ all: true })}
         />
-        {page === undefined ? null : (
-          <Link href={addressOf(page)} onPress={onGone}>
+        {allPage === undefined ? null : (
+          <Link href={addressOf(allPage)} onPress={onGone}>
             {t('shell.bell.all')}
+          </Link>
+        )}
+        {settingsPage === undefined ? null : (
+          <Link href={addressOf(settingsPage)} onPress={onGone}>
+            {t('shell.bell.settings')}
           </Link>
         )}
         <Button label={closeLabel} size="small" kind="ghost" onPress={onGone} />

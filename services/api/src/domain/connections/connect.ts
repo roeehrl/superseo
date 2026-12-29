@@ -18,6 +18,7 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { checkRoom } from '../controls/limits.ts';
+import { plainHandle } from '../placements/change-account.ts';
 import { actOf } from '../release/desk.ts';
 import { adapters } from './adapters.ts';
 import { platformApps } from './apps.ts';
@@ -52,7 +53,9 @@ export function refusalOfConnecting(error: unknown): unknown {
       return refuse.paused(`${error.message}. ${askSupport}`);
     case 'unexpected_answer':
     case 'unknown_outcome':
-      return refuse.limit('The provider answered in a way that cannot be read. Try again later.');
+      return refuse.limit(
+        `The provider answered in a way that cannot be read (${error.message}). Try again later.`,
+      );
     default:
       return refusalOf(error);
   }
@@ -126,7 +129,9 @@ export async function openConnection(
       'host',
       adapter.readHost === undefined
         ? `${name} has one address: leave \`host\` out.`
-        : `Give the address of the server of ${name}, such as social.example.`,
+        : key === 'chrome_web_store'
+          ? 'Give your Chrome Web Store publisher ID and item ID (<publisher-id>/<item-id>), or paste the extension URL from the Developer Dashboard.'
+          : `Give the address of the server of ${name}, such as social.example.`,
     );
   }
   if (input.owner_id !== undefined) {
@@ -360,6 +365,84 @@ export async function storeConnection(
   return connection_id;
 }
 
+const accountProviders: ReadonlySet<string> = new Set([
+  'github',
+  'linkedin',
+  'youtube',
+  'x',
+  'threads',
+  'bluesky',
+  'mastodon',
+  'dev_to',
+]);
+
+/** Links an existing unlinked account or auto-creates one when a social/community provider connects. */
+async function followAccount(ctx: Following, row: ConnectionRow): Promise<void> {
+  if (!accountProviders.has(row.provider)) return;
+  const handle = row.external_name?.trim() ?? '';
+  if (handle === '') return;
+  if (row.provider === 'github' && /^installation \d+$/i.test(handle)) return;
+  if (row.provider === 'linkedin' && /^LinkedIn member /i.test(handle)) return;
+  const normalized = plainHandle(handle);
+  if (normalized === '') return;
+  const venue = await ctx.trx
+    .selectFrom('venues')
+    .select(['id', 'network'])
+    .where('network', '=', row.provider)
+    .where('community', 'is', null)
+    .executeTakeFirst();
+  if (venue === undefined) return;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`accounts ${ctx.orgId} ${venue.id}`}, 0))`.execute(
+    ctx.trx,
+  );
+  const existing = await ctx.trx
+    .selectFrom('accounts')
+    .select(['id', 'handle', 'owner_id', 'is_brand_account', 'connection_id'])
+    .where('org_id', '=', ctx.orgId)
+    .where('venue_id', '=', venue.id)
+    .where('removed_at', 'is', null)
+    .execute();
+  const matched = existing.find((account) => plainHandle(account.handle) === normalized);
+  if (matched !== undefined) {
+    if (matched.connection_id === null) {
+      await ctx.trx
+        .updateTable('accounts')
+        .set({ connection_id: row.id })
+        .where('org_id', '=', ctx.orgId)
+        .where('id', '=', matched.id)
+        .execute();
+    }
+    return;
+  }
+  const owner = row.connected_by ?? row.owner_id ?? ctx.who.membership_id;
+  if (owner !== null && existing.some((account) => account.owner_id === owner && !account.is_brand_account)) {
+    return;
+  }
+  const id = ctx.ids.next();
+  const inserted = await ctx.trx
+    .insertInto('accounts')
+    .values({
+      id,
+      org_id: ctx.orgId,
+      venue_id: venue.id,
+      owner_id: owner,
+      handle,
+      connection_id: row.id,
+      is_brand_account: owner === null,
+      github_login: venue.network === 'github' ? normalized : null,
+      added_by: ctx.who.membership_id,
+    })
+    .onConflict((oc) => oc.doNothing())
+    .returning('id')
+    .executeTakeFirst();
+  if (inserted === undefined) return;
+  await ctx.port.enqueue({
+    kind: 'collect.account_activity',
+    payload: { account_id: inserted.id },
+    key: `collect.account_activity:${inserted.id}`,
+  });
+}
+
 /** How long a finished consent waits for its first check, before the sweep takes it for one left alone. */
 const firstCheckWithin = 10 * 60_000;
 
@@ -381,6 +464,7 @@ async function followConnection(ctx: Following, connectionId: string): Promise<v
   }
   await takeOver(ctx, row);
   if (row.kind === 'mail') await followMailbox(ctx, row);
+  await followAccount(ctx, row);
   if (row.state !== 'healthy' && row.state !== 'degraded') return;
   await releaseTasks(actOf(ctx.port), connectionId);
   // Connecting again is what the task asked the person for, so it is done with it (21 section 16).

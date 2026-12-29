@@ -587,10 +587,38 @@ describe('its check', () => {
     const { capabilities } = await check();
     expect(capabilities).toMatchObject({
       'vitals.read': { state: 'works' },
-      'reports.read': { state: 'refused' },
+      'reports.read': {
+        state: 'refused',
+        reason: expect.stringContaining(
+          'Account permissions -> View app information and download bulk reports (read-only)',
+        ),
+      },
       'reviews.read': { state: 'refused', reason: expect.stringContaining(lacks) },
       'listing.write': { state: 'refused' },
       'reviews.reply': { state: 'refused' },
+    });
+    expect(played.left()).toEqual([]);
+  });
+
+  test('handles HTTP 204 No Content on releases and reviews check probes', async () => {
+    const { reports, listing, reply: replying } = given.tried;
+    const { check, played } = play(
+      [
+        token,
+        ...given.appsPages,
+        reports,
+        given.empty('GET', `${given.about}/tracks/production/releases`),
+        given.empty('GET', `${given.about}/reviews?maxResults=1`),
+        listing(404, given.refusal(404, 'Edit not found.', 'NOT_FOUND')),
+        replying(400, given.refusal(400, 'Bad Reply Request', 'INVALID_ARGUMENT')),
+      ],
+      { connection: { selected_resources: [app] } },
+    );
+    const { capabilities } = await check();
+    expect(capabilities).toMatchObject({
+      'vitals.read': { state: 'works' },
+      'reports.read': { state: 'works' },
+      'reviews.read': { state: 'works' },
     });
     expect(played.left()).toEqual([]);
   });

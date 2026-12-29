@@ -26,18 +26,26 @@ import { ConnectDialog } from './catalog.tsx';
 import type { Check } from './check.tsx';
 import { CheckNote } from './check.tsx';
 import { type ConnectionDetail, isNeedy, nameOf, type Provider } from './connection.ts';
+import { capabilityLabel, shortScope } from './labels.ts';
 import { Happened, Repair, Said } from './needs.tsx';
 import { credentialWords, Health } from './table.tsx';
 
 const { useRead, useAct, useForm, useParams } = screenHooks('Connections');
 
 const refresh = ['connection.list', 'connection.get', 'connection.catalog'] as const;
+/** Omit `connection.get` on removal so closing the drawer never fires a stale 404 refetch. */
+const removalRefresh = ['connection.list', 'connection.catalog', 'outreach.mailbox_list'] as const;
 
 /** It lives on the page and not in the drawer: the drawer goes with the connection. */
 export function useRemoval() {
   const { t } = useWords();
-  const [, setParams] = useParams();
-  const act = useAct('connection.disconnect', { refresh, onDone: () => setParams({ connection: null }) });
+  const [params, setParams] = useParams();
+  const act = useAct('connection.disconnect', {
+    refresh: removalRefresh,
+    onDone: (_data, input) => {
+      if (params.connection === input.connection_id) setParams({ connection: null });
+    },
+  });
   const removed: DataOf<'main', 'connection.disconnect'> | null =
     act.now.state === 'ok' ? act.now.data : null;
   const done =
@@ -149,9 +157,25 @@ function Known({
             value: (
               <Col gap={2}>
                 <Text size="small">{t(credentialWords[access.credential])}</Text>
-                <Mono size="tiny" tone="faint">
-                  {access.scopes.join(slash)}
-                </Mono>
+                {access.credential === 'none' ? null : (
+                  <Text size="small" tone="dim">
+                    {t(
+                      access.can_write ? 'connections.row.superseo_writes' : 'connections.row.superseo_reads',
+                    )}
+                  </Text>
+                )}
+                {access.scopes.length === 0 ? null : (
+                  <Mono size="tiny" tone="faint">
+                    {access.credential === 'app_installation'
+                      ? t(
+                          detail.provider === 'github'
+                            ? 'connections.row.github_permissions'
+                            : 'connections.row.app_permissions',
+                          { scopes: access.scopes.map(shortScope).join(slash) },
+                        )
+                      : access.scopes.map(shortScope).join(slash)}
+                  </Mono>
+                )}
               </Col>
             ),
           },
@@ -245,7 +269,7 @@ function Limits({ detail }: { detail: ConnectionDetail }) {
           <Row wrap gap={8}>
             {capabilities.map(({ key, works }) => (
               <Chip key={key} state={works ? 'fair' : 'foul'}>
-                {`${key}: ${t(works ? 'connections.one.capability_works' : 'connections.one.capability_refused')}`}
+                {`${capabilityLabel(key, (word) => t(word as never))}: ${t(works ? 'connections.one.capability_works' : 'connections.one.capability_refused')}`}
               </Chip>
             ))}
           </Row>

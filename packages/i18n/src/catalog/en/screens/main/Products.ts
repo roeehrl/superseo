@@ -93,6 +93,11 @@ export default screenWords('Products', {
   'card.week_auto': '{count} go out by themselves',
   'card.week_none': 'No open tasks this week.',
   'card.supervisor_last_run': '{what} · {at}',
+  'card.supervisor_learns': 'Learns the product from its sources',
+  'card.supervisor_learns_sources': {
+    one: 'Learns the product from 1 source',
+    other: 'Learns the product from {count} sources',
+  },
   'card.supervisor_idle': 'Idle',
   'card.supervisor_working': 'Working',
   'card.supervisor_paused': 'Paused',

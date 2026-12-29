@@ -642,6 +642,12 @@ export function BillingSection() {
             size="small"
             kind="ghost"
             anchor="billing-invoices-docs"
+            disabled={invoices.items.length === 0}
+            reason={
+              invoices.state === 'ready' && invoices.items.length === 0
+                ? t('settings.billing.invoices.empty')
+                : undefined
+            }
             elsewhere
           />
         }

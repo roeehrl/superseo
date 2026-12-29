@@ -122,6 +122,7 @@ export const screens = [
         note: 'The queue group post_by_hand of tasks.queue_group (27) is by_hand in the address (18a §8.1)',
       },
       { name: 'product', in: 'query', type: 'key' },
+      { name: 'setup', in: 'query', type: 'boolean' },
     ],
     role: 'viewer',
     actsAs: 'member',
@@ -168,6 +169,15 @@ export const screens = [
       'task.complete',
       'task.reopen',
       'task.cancel',
+      'org.get',
+      'org.update',
+      'settings.get',
+      'settings.update',
+      'budget.get',
+      'budget.set',
+      'notification.pref_get',
+      'notification.test_send',
+      'connection.list',
     ],
     source: '18a §8.1',
   },
@@ -2196,7 +2206,7 @@ export const screens = [
     name: 'Control',
     group: 'agents',
     address: '/agents/control',
-    otherAddresses: [],
+    otherAddresses: ['/control'],
     sentence:
       "See how much the platform does alone, and make the rules stricter: what needs a person's yes for each item, where a run must stop, what the agents may spend, and the switches that halt work.",
     params: [
@@ -2210,7 +2220,7 @@ export const screens = [
     ],
     role: 'viewer',
     actsAs: 'admin',
-    powerMode: true,
+    powerMode: false,
     shell: 'desktop',
     frame: 'main',
     agentMayShow: true,
@@ -2455,6 +2465,7 @@ export const screens = [
       'browser.recording_get',
       'browser.recording_delete',
       'settings.signin_switch_set',
+      'venue.list',
     ],
     source: '18b §3.2',
     note: 'Removing, the vault, profiles, recordings, runners, the sign-in switch and code sources need an Admin',
@@ -3171,7 +3182,7 @@ export const sideMenu = [
   {
     label: 'Setup',
     powerMode: false,
-    items: [{ screen: 'Connections' }, { screen: 'Accounts' }, { screen: 'Settings' }],
+    items: [{ screen: 'Connections' }, { screen: 'Accounts' }, { screen: 'Control' }, { screen: 'Settings' }],
   },
 ] as const satisfies readonly MenuGroup[];
 

@@ -2,7 +2,8 @@
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Checkbox, Col, Empty, Mono, Table } from '@superseo/ui';
+import { Button, Card, Checkbox, Col, Empty, Mono, Table, Text } from '@superseo/ui';
+import { isTerseFactText } from './format.ts';
 
 const { useAct, useGo } = screenHooks('Onboard3Profile');
 
@@ -11,11 +12,13 @@ type FactPage = DataOf<'main', 'fact.list'>;
 export function FactsCard({
   productKey,
   facts,
+  sourceNames,
   excludedIds,
   onToggleFact,
 }: {
   productKey: string;
   facts: ReadPages<FactPage>;
+  sourceNames: ReadonlyMap<string, string>;
   excludedIds: ReadonlySet<string>;
   onToggleFact: (id: string) => void;
 }) {
@@ -68,14 +71,47 @@ export function FactsCard({
                 key: 'statement',
                 head: t('onboard3Profile.facts.col.fact'),
                 share: 4,
-                cell: (fact) => fact.statement,
+                text: (fact) => fact.statement,
+                cell: (fact) => {
+                  const sourceName =
+                    fact.source.source_id !== null ? sourceNames.get(fact.source.source_id) : undefined;
+                  const contextSource = fact.source.place ?? sourceName ?? fact.source.url;
+                  if (!isTerseFactText(fact.statement)) return fact.statement;
+                  return (
+                    <Col gap={2}>
+                      <Text size="tiny" tone="faint">
+                        {contextSource !== null && contextSource !== undefined
+                          ? t('onboard3Profile.facts.short_header_from', { source: contextSource })
+                          : t('onboard3Profile.facts.short_header')}
+                      </Text>
+                      <Text>{fact.statement}</Text>
+                    </Col>
+                  );
+                },
               },
               {
                 key: 'source',
                 head: t('onboard3Profile.facts.col.source'),
                 share: 2.5,
-                text: (fact) => fact.source.place ?? fact.source.url ?? '',
-                cell: (fact) => <Mono size="small">{fact.source.place ?? fact.source.url ?? '–'}</Mono>,
+                text: (fact) => {
+                  const sourceName =
+                    fact.source.source_id !== null ? sourceNames.get(fact.source.source_id) : undefined;
+                  const place = fact.source.place;
+                  if (place !== null && isTerseFactText(place) && sourceName && sourceName !== place) {
+                    return `${sourceName} · ${place}`;
+                  }
+                  return place ?? sourceName ?? fact.source.url ?? '';
+                },
+                cell: (fact) => {
+                  const sourceName =
+                    fact.source.source_id !== null ? sourceNames.get(fact.source.source_id) : undefined;
+                  const place = fact.source.place;
+                  const display =
+                    place !== null && isTerseFactText(place) && sourceName && sourceName !== place
+                      ? `${sourceName} · ${place}`
+                      : (place ?? sourceName ?? fact.source.url ?? '–');
+                  return <Mono size="small">{display}</Mono>;
+                },
               },
               {
                 key: 'keep',

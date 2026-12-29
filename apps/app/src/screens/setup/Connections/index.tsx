@@ -166,6 +166,7 @@ function Connections() {
                 connections={all.filter((connection) => connection.kind === one)}
                 mailboxes={one === 'mail' ? mailboxes : null}
                 products={products}
+                removal={removal}
               />
               <ReadBudgets connections={all.filter((connection) => connection.kind === one)} />
             </Col>

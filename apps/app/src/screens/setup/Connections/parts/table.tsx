@@ -1,6 +1,6 @@
 /** The connections of one kind, each with its health, the access it holds and what works through it. */
 import { stateWord } from '@superseo/i18n';
-import { ListReading } from '@superseo/screens/answer';
+import { ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
@@ -14,12 +14,15 @@ import {
   List,
   ListRow,
   Mono,
+  Note,
   Row,
   SectionHead,
   Table,
   Text,
 } from '@superseo/ui';
 import { type Connection, type ConnectionKind, colourOf } from './connection.ts';
+import { shortScope } from './labels.ts';
+import type { Removal } from './one.tsx';
 
 const { useGo } = screenHooks('Connections');
 
@@ -82,12 +85,9 @@ export function Health({ connection }: { connection: Connection }) {
         : t('connections.row.checked', { at: format.dateTime(last_checked_at) }),
     ...(lapse === null
       ? []
-      : [
-          t(lapse.renews_itself ? 'connections.row.renews' : 'connections.row.lapses', {
-            at: format.date(lapse.at),
-          }),
-          ...(lapse.renews_itself ? [] : [t('connections.row.lapses_note')]),
-        ]),
+      : lapse.renews_itself
+        ? [t('connections.row.renews')]
+        : [t('connections.row.lapses', { at: format.date(lapse.at) }), t('connections.row.lapses_note')]),
   ];
   return (
     <Col gap={4} align="start">
@@ -152,6 +152,7 @@ export function KindTable({
   connections,
   mailboxes,
   products,
+  removal,
 }: {
   kind: ConnectionKind;
   index: number;
@@ -159,6 +160,7 @@ export function KindTable({
   mailboxes: Mailboxes | null;
   /** The names of the products, by their id. */
   products: ReadonlyMap<string, string>;
+  removal: Removal;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -205,17 +207,26 @@ export function KindTable({
       key: 'access',
       head: t('connections.column.access'),
       share: 1.6,
-      cell: ({ access }) => (
+      cell: ({ provider, access }) => (
         <Col gap={2}>
-          <Text size="small">
-            {t(credentialWords[access.credential])}
-            {access.credential === 'none'
-              ? null
-              : ` · ${t(access.can_write ? 'connections.row.writes' : 'connections.row.only_reads')}`}
-          </Text>
-          <Mono size="tiny" tone="faint">
-            {access.scopes.join(' · ')}
-          </Mono>
+          <Text size="small">{t(credentialWords[access.credential])}</Text>
+          {access.credential === 'none' ? null : (
+            <Text size="tiny" tone="dim">
+              {t(access.can_write ? 'connections.row.superseo_writes' : 'connections.row.superseo_reads')}
+            </Text>
+          )}
+          {access.scopes.length === 0 ? null : (
+            <Mono size="tiny" tone="faint">
+              {access.credential === 'app_installation'
+                ? t(
+                    provider === 'github'
+                      ? 'connections.row.github_permissions'
+                      : 'connections.row.app_permissions',
+                    { scopes: access.scopes.map(shortScope).join(' · ') },
+                  )
+                : access.scopes.map(shortScope).join(' · ')}
+            </Mono>
+          )}
         </Col>
       ),
     },
@@ -245,15 +256,35 @@ export function KindTable({
       key: 'open',
       head: t('connections.column.open'),
       quiet: true,
-      share: 1.1,
-      cell: (one) => (
-        <Button
-          label={t('connections.row.manage')}
-          name={t('connections.row.manage_one', { name: one.provider_name })}
-          size="small"
-          href={go.to('Connections', { connection: one.id })}
-        />
-      ),
+      share: 1.3,
+      cell: (one) =>
+        one.state === 'connecting' ? (
+          <Row wrap gap={8}>
+            <Button
+              label={t('connections.needs.finish')}
+              name={t('connections.row.finish_one', { name: one.provider_name })}
+              size="small"
+              href={go.to('Connections', { connection: one.id })}
+            />
+            <ActButton
+              act={removal.act}
+              input={{ connection_id: one.id }}
+              label={t('connections.row.remove')}
+              name={t('connections.row.remove_one', { name: one.provider_name })}
+              size="small"
+              kind="danger"
+              elsewhere
+              anchor={`remove-connection-${one.id}`}
+            />
+          </Row>
+        ) : (
+          <Button
+            label={t('connections.row.manage')}
+            name={t('connections.row.manage_one', { name: one.provider_name })}
+            size="small"
+            href={go.to('Connections', { connection: one.id })}
+          />
+        ),
     },
   ];
   return (
@@ -292,6 +323,19 @@ export function KindTable({
         />
       </Card>
       {mailboxes === null ? null : <MailboxRows mailboxes={mailboxes} />}
+      {kind === 'network' ? (
+        <Note
+          state="plain"
+          icon="info"
+          actions={
+            <Link size="small" href={go.to('Accounts')}>
+              {t('screen.Accounts')}
+            </Link>
+          }
+        >
+          {t('connections.network.media_only')}
+        </Note>
+      ) : null}
     </Col>
   );
 }

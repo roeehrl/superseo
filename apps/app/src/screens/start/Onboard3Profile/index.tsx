@@ -23,6 +23,7 @@ import { productColor } from '@superseo/ui/tokens';
 import { useState } from 'react';
 import { ProfileAside } from './parts/aside.tsx';
 import { FactsCard } from './parts/facts.tsx';
+import { extractUrlKeys, isGapCoveredByReadUrls, normalizeUrlKey } from './parts/format.ts';
 import { ProfileCard } from './parts/profile-form.tsx';
 import { QuestionsCard } from './parts/questions.tsx';
 
@@ -195,6 +196,7 @@ function Onboard3Profile() {
                     product={product}
                     productKey={params.product}
                     run={runRead.state === 'ready' ? runRead.data : null}
+                    runLoading={runId !== null && (runRead.state === 'loading' || runRead.state === 'idle')}
                     profile={data.profile}
                     neverSay={neverSay}
                     excludedNeverSayIds={excludedNeverSayIds}
@@ -242,13 +244,64 @@ function Onboard3Profile() {
                 }
               >
                 {(sourceItems) => {
-                  const notReadSources = sourceItems.filter(
-                    (source) =>
-                      source.read_state === 'failed' ||
-                      source.read_state === 'pending' ||
-                      source.read_state === 'needs_sign_in',
+                  const readUrlKeys = new Set<string>();
+                  for (const source of sourceItems) {
+                    const isRead =
+                      source.read_state === 'read' ||
+                      (source.read_count > 0 &&
+                        source.last_read_at !== null &&
+                        source.read_state !== 'failed' &&
+                        source.read_state !== 'needs_sign_in');
+                    if (!isRead) continue;
+                    if (source.url !== null) {
+                      const key = normalizeUrlKey(source.url);
+                      if (key !== null) readUrlKeys.add(key);
+                    }
+                    const nameKey = normalizeUrlKey(source.name);
+                    if (nameKey !== null) readUrlKeys.add(nameKey);
+                  }
+                  if (facts.state === 'ready') {
+                    for (const fact of facts.items) {
+                      if (fact.source.url !== null) {
+                        const key = normalizeUrlKey(fact.source.url);
+                        if (key !== null) readUrlKeys.add(key);
+                      }
+                    }
+                  }
+                  if (runRead.state === 'ready') {
+                    const flatSteps = runRead.data.steps.flatMap((step) => [step, ...step.steps]);
+                    for (const step of flatSteps) {
+                      if (step.state !== 'done') continue;
+                      for (const key of extractUrlKeys(step.name)) readUrlKeys.add(key);
+                      if (typeof step.summary === 'string') {
+                        for (const key of extractUrlKeys(step.summary)) readUrlKeys.add(key);
+                      }
+                    }
+                  }
+                  const notReadSources = sourceItems.filter((source) => {
+                    if (
+                      source.read_state !== 'failed' &&
+                      source.read_state !== 'pending' &&
+                      source.read_state !== 'needs_sign_in'
+                    ) {
+                      return false;
+                    }
+                    if (source.read_state === 'pending') {
+                      if (source.read_count > 0 && source.last_read_at !== null) return false;
+                      const urlKey = source.url !== null ? normalizeUrlKey(source.url) : null;
+                      const nameKey = normalizeUrlKey(source.name);
+                      if (
+                        (urlKey !== null && readUrlKeys.has(urlKey)) ||
+                        (nameKey !== null && readUrlKeys.has(nameKey))
+                      ) {
+                        return false;
+                      }
+                    }
+                    return true;
+                  });
+                  const profileGaps = (data.profile?.gaps ?? []).filter(
+                    (gap) => !isGapCoveredByReadUrls(gap, readUrlKeys),
                   );
-                  const profileGaps = data.profile?.gaps ?? [];
                   if (notReadSources.length === 0 && profileGaps.length === 0) {
                     return (
                       <Col pad={16}>
@@ -298,6 +351,7 @@ function Onboard3Profile() {
       <FactsCard
         productKey={params.product}
         facts={facts}
+        sourceNames={sourceNames}
         excludedIds={excludedFactIds}
         onToggleFact={(id) => toggleSet(setExcludedFactIds, id)}
       />

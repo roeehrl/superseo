@@ -1,4 +1,5 @@
 /** Directives, Budgets, Cost ledger, Queues/Quotas, and Showing level cards for Control. 18b §2.5. */
+import { orchestratorDayBudgetMicros } from '@superseo/api-contract/manifest/agents';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
@@ -247,7 +248,16 @@ export function BudgetsCard({
         <Reading read={read}>
           {(data) =>
             data.budgets.length === 0 ? (
-              <Empty>{t('control.budgets.empty')}</Empty>
+              <Stack gap={8}>
+                <Empty>{t('control.budgets.empty')}</Empty>
+                <Note
+                  state="plain"
+                  title={t('control.budgets.fallback_note', {
+                    cap: format.money(orchestratorDayBudgetMicros),
+                  })}
+                  anchor="budgets-fallback-note"
+                />
+              </Stack>
             ) : (
               <Stack gap={8}>
                 <List label={t('control.budgets.title')}>
@@ -398,14 +408,14 @@ export function LedgerCard({
     {
       key: 'provider',
       head: t('control.ledger.col.provider'),
-      cell: (row) => row.provider,
-      text: (row) => row.provider,
+      cell: (row) => formatProviderLabel(row.provider),
+      text: (row) => formatProviderLabel(row.provider),
     },
     {
       key: 'tier',
       head: t('control.ledger.col.tier'),
-      cell: (row) => row.tier ?? t('control.ledger.tier_none'),
-      text: (row) => row.tier ?? t('control.ledger.tier_none'),
+      cell: (row) => formatTierLabel(row.tier, t),
+      text: (row) => formatTierLabel(row.tier, t),
     },
     {
       key: 'calls',
@@ -478,7 +488,7 @@ export function LedgerCard({
               <Row wrap gap={8}>
                 {data.by_provider.map((p) => (
                   <Chip key={p.provider} state="plain">
-                    {`${p.provider}: ${format.money(p.cost_micros)}`}
+                    {`${formatProviderLabel(p.provider)}: ${format.money(p.cost_micros)}`}
                   </Chip>
                 ))}
                 {data.by_tier.map((tier) => (
@@ -506,9 +516,37 @@ export function LedgerCard({
   );
 }
 
+const knownProviders: Readonly<Record<string, string>> = {
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  openrouter: 'OpenRouter',
+  mistral: 'Mistral',
+  deepseek: 'DeepSeek',
+  groq: 'Groq',
+  xai: 'xAI',
+  cohere: 'Cohere',
+  google: 'Google',
+  bedrock: 'AWS Bedrock',
+  vertex: 'Vertex AI',
+};
+
+function formatProviderLabel(provider: string): string {
+  const key = provider.trim().toLowerCase();
+  const known = knownProviders[key];
+  if (known !== undefined) return known;
+  const spaced = provider.replaceAll(/[_-]+/g, ' ').trim();
+  if (spaced === '') return provider;
+  return spaced
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 function formatTierLabel(tier: string | null, t: ReturnType<typeof useWords>['t']): string {
   if (tier === null || tier === '') return t('control.ledger.tier_none');
   if (tier === 'most_capable') return t('control.ledger.tier.most_capable');
+  if (tier === 'deep') return t('control.ledger.tier.deep');
   if (tier === 'balanced') return t('control.ledger.tier.balanced');
   if (tier === 'fast') return t('control.ledger.tier.fast');
   const spaced = tier.replaceAll('_', ' ');
@@ -522,7 +560,7 @@ function dedupeQuotaTitle(name: string, what: string): string {
     .filter(Boolean);
   const cleanName =
     parts.length === 2 && parts[0]?.toLowerCase() === parts[1]?.toLowerCase() ? (parts[0] ?? name) : name;
-  const cleanWhat = what.trim();
+  const cleanWhat = what.trim().replaceAll(/\bfor organizations\b/gi, 'for your organization');
   if (cleanWhat === '' || cleanWhat.toLowerCase() === cleanName.toLowerCase()) return cleanName;
   return `${cleanName} · ${cleanWhat}`;
 }

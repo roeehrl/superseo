@@ -7,7 +7,7 @@
  * write may be sent again after that is decided in ./writes.ts, and not here.
  */
 import type { Clock } from '@superseo/api-contract/primitives';
-import type { z } from 'zod';
+import { ZodError, type z } from 'zod';
 import { ConnectorError, type ConnectorErrorFacts, type ConnectorErrorKind } from './errors.ts';
 import { bodyOf, type Exchange, keptHeaders } from './exchange.ts';
 import { RecordingError } from './recording.ts';
@@ -265,7 +265,9 @@ export function createHttp(options: HttpOptions): Http {
     try {
       return await Promise.race([attempt(request, url, safe, stop), stopped]);
     } catch (error) {
-      if (error instanceof ConnectorError || error instanceof RecordingError) throw error;
+      if (error instanceof ConnectorError || error instanceof RecordingError || error instanceof ZodError) {
+        throw error;
+      }
       if (signal?.aborted) {
         throw failure('cancelled', `The call to ${name} was cancelled`, { happened: 'unknown' });
       }

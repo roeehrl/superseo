@@ -25,10 +25,10 @@ export const writeScope = 'w_member_social';
  */
 export const commentScope = 'w_member_social_feed';
 /**
- * `openid` gives the member's id and nothing else of them. A post names its author by that id, and
- * `w_member_social` alone has no way to learn it.
+ * `openid` gives the member's id (required for post authorship), and LinkedIn requires `profile` / `email`
+ * alongside `openid` for Sign In with LinkedIn using OpenID Connect.
  */
-const scopes = ['openid', writeScope];
+const scopes = ['openid', 'profile', 'email', writeScope];
 
 /** It renews. The consent itself is made below. */
 export const oauth = createOAuth({
@@ -57,7 +57,7 @@ const tokensSchema = z.object({
   scope: z.string().optional(),
 });
 
-/** `name` is there only when the consent has `profile`, which the platform does not ask for. */
+/** `name` and `email` come with the `profile` and `email` OpenID scopes. */
 const memberSchema = z.object({ sub: z.string().min(1), name: z.string().optional() });
 
 /** The one call that says whose token it is. */

@@ -2,6 +2,7 @@
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { usePreferences } from '@superseo/screens/session';
 import { Button, Kpis, MainAside, Note, PageHead, Progress, Row, Stack, Text } from '@superseo/ui';
 import { CostTodayCard } from './parts/cost.tsx';
 import { AgentLanesCard } from './parts/lanes.tsx';
@@ -17,6 +18,8 @@ const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Agents'
 function Agents() {
   const { t, format } = useWords();
   const { clock } = useEngine();
+  const { mode } = usePreferences();
+  const isPower = mode === 'power';
   const go = useGo();
   const [params, setParams] = useParams();
 
@@ -195,7 +198,7 @@ function Agents() {
               agentsRead.state === 'ready' && activeSubagentCount > 0
                 ? t('agents.kpi.working.subagents', { count: activeSubagentCount })
                 : undefined,
-            source: t('agents.kpi.working.source'),
+            source: t(isPower ? 'agents.kpi.working.source' : 'agents.kpi.working.source_simple'),
             anchor: 'figure-working',
           },
           {
@@ -214,7 +217,7 @@ function Agents() {
                 <Text size="small" tone="faint">
                   {oldestWait !== null
                     ? t('agents.kpi.waiting.oldest', { at: format.dateTime(oldestWait) })
-                    : t('agents.kpi.waiting.source')}
+                    : t(isPower ? 'agents.kpi.waiting.source' : 'agents.kpi.waiting.source_simple')}
                 </Text>
               </Stack>
             ),
@@ -239,7 +242,7 @@ function Agents() {
                   }
                 />
               ) : undefined,
-            source: t('agents.kpi.spent.source', {
+            source: t(isPower ? 'agents.kpi.spent.source' : 'agents.kpi.spent.source_simple', {
               at: format.time(budgetRead.state === 'ready' ? budgetRead.data.read_at : clock.now()),
             }),
             anchor: 'figure-spent',
@@ -248,7 +251,7 @@ function Agents() {
             key: 'runs',
             label: t('agents.kpi.runs'),
             value: agentsRead.state === 'ready' ? format.number(totalRunsToday) : '–',
-            source: t('agents.kpi.runs.source', {
+            source: t(isPower ? 'agents.kpi.runs.source' : 'agents.kpi.runs.source_simple', {
               at: format.time(agentsRead.state === 'ready' ? agentsRead.data.day_started_at : clock.now()),
             }),
             anchor: 'figure-runs',
@@ -260,7 +263,7 @@ function Agents() {
               agentsRead.state === 'ready' || ledgerRead.state === 'ready'
                 ? format.number(totalCallsToday)
                 : '–',
-            source: t('agents.kpi.calls.source', {
+            source: t(isPower ? 'agents.kpi.calls.source' : 'agents.kpi.calls.source_simple', {
               at: format.time(ledgerRead.state === 'ready' ? ledgerRead.data.read_at : clock.now()),
             }),
             anchor: 'figure-calls',

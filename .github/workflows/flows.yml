@@ -3,12 +3,18 @@
 name: Flows
 
 on:
+  pull_request:
+  merge_group:
   workflow_call:
     secrets:
       NIMERPAY_REPOSITORY_KEY:
         required: true
 
 permissions: {}
+
+concurrency:
+  group: flows-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   WITH_LOCK_LIMIT: '1700'

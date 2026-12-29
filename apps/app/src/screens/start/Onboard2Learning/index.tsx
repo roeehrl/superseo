@@ -56,54 +56,88 @@ function formatElapsed(ms: number): string {
 const isProfileProposedOrBeyond = (state: DataOf<'main', 'product.list'>['items'][number]['state']) =>
   state === 'profile_proposed' || state === 'planning' || state === 'plan_proposed' || state === 'planned';
 
+const matchesStage = (pattern: RegExp, step: Run['steps'][number] | Run['steps'][number]['steps'][number]) =>
+  pattern.test(step.name) || (step.operation !== null && pattern.test(step.operation));
+
 function learnerStages(run: Run, t: ReturnType<typeof useWords>['t']): WayStep[] {
   const defs = [
-    { key: 'open_links', label: t('onboard2Learning.stages.open_links'), match: /link|open|url|fetch/i },
-    { key: 'repository', label: t('onboard2Learning.stages.repository'), match: /repo|github|git/i },
+    {
+      key: 'open_links',
+      label: t('onboard2Learning.stages.open_links'),
+      match: /(?:^|[^a-z])(?:links?|open|urls?|fetch|fetching)(?:[^a-z]|$)/i,
+    },
+    {
+      key: 'repository',
+      label: t('onboard2Learning.stages.repository'),
+      match: /(?:^|[^a-z])(?:repo(?:sitory)?|github|git)(?:[^a-z]|$)/i,
+    },
     {
       key: 'site_packages',
       label: t('onboard2Learning.stages.site_packages'),
-      match: /site|package|npm|pypi|crate|store|listing/i,
+      match: /(?:^|[^a-z])(?:sites?|packages?|npm|pypi|crates?|stores?|listings?)(?:[^a-z]|$)/i,
     },
-    { key: 'docs', label: t('onboard2Learning.stages.docs'), match: /doc|readme|guide/i },
-    { key: 'issues', label: t('onboard2Learning.stages.issues'), match: /issue|pr|pull|release/i },
+    {
+      key: 'docs',
+      label: t('onboard2Learning.stages.docs'),
+      match: /(?:^|[^a-z])(?:docs?|readme|guides?)(?:[^a-z]|$)/i,
+    },
+    {
+      key: 'issues',
+      label: t('onboard2Learning.stages.issues'),
+      match: /(?:^|[^a-z])(?:issues?|prs?|pull(?:[_\s-]requests?)?|releases?)(?:[^a-z]|$)/i,
+    },
     {
       key: 'write_profile',
       label: t('onboard2Learning.stages.write_profile'),
-      match: /profile|save|propos|write/i,
+      match: /(?:^|[^a-z])(?:profile|profile_save|write_profile|propose_profile)(?:[^a-z]|$)/i,
     },
   ] as const;
+
+  if (run.state === 'done') {
+    return defs.map((def) => ({ key: def.key, label: def.label, state: 'done' as const }));
+  }
+
   const flatSteps = run.steps.flatMap((step) => [step, ...step.steps]);
-  const failed = isFailedRun(run.state) || run.state === 'stopped';
-  let foundCurrent = false;
-  return defs.map((def, idx) => {
-    const matched = flatSteps.filter(
-      (step) => def.match.test(step.name) || (step.operation !== null && def.match.test(step.operation)),
-    );
+  const failedRun = isFailedRun(run.state) || run.state === 'stopped';
+  const activeRun = isActiveRun(run.state);
+
+  const stageInfo = defs.map((def) => {
+    const matched = flatSteps.filter((step) => matchesStage(def.match, step));
+    const hasFailed = matched.some((step) => step.state === 'failed');
+    const hasActive = matched.some((step) => step.state === 'running' || step.state === 'waiting');
+    const allDone = matched.length > 0 && matched.every((step) => step.state === 'done');
+    const matchesNow = run.now !== null && def.match.test(run.now.name);
+    return { def, hasFailed, hasActive, allDone, matchesNow };
+  });
+
+  // Determine the single active stage so later stages never appear checked before earlier work completes.
+  let activeIdx = stageInfo.findIndex((info) => info.hasFailed || info.hasActive);
+  if (activeIdx === -1 && activeRun) {
+    activeIdx = stageInfo.findIndex((info) => info.matchesNow);
+  }
+  if (activeIdx === -1 && activeRun) {
+    if (flatSteps.length === 0) {
+      activeIdx = 0;
+    } else {
+      activeIdx = stageInfo.findIndex((info) => !info.allDone);
+    }
+  }
+  if (activeIdx === -1 && failedRun) {
+    activeIdx = defs.length - 1;
+  }
+
+  return stageInfo.map((info, idx) => {
     let state: WayStep['state'];
-    if (run.state === 'done') {
-      state = 'done';
-    } else if (matched.some((step) => step.state === 'failed')) {
-      state = 'failed';
-      foundCurrent = true;
-    } else if (matched.some((step) => step.state === 'running' || step.state === 'waiting')) {
-      state = 'now';
-      foundCurrent = true;
-    } else if (matched.length > 0 && matched.every((step) => step.state === 'done')) {
-      state = 'done';
-    } else if (!foundCurrent && isActiveRun(run.state) && idx === 0 && flatSteps.length === 0) {
-      state = 'now';
-      foundCurrent = true;
-    } else if (!foundCurrent && isActiveRun(run.state) && run.now !== null && def.match.test(run.now.name)) {
-      state = 'now';
-      foundCurrent = true;
-    } else if (failed && !foundCurrent && idx === defs.length - 1) {
-      state = 'failed';
-      foundCurrent = true;
+    if (idx === activeIdx) {
+      state = info.hasFailed || (failedRun && !info.hasActive) ? 'failed' : 'now';
+    } else if (activeIdx === -1) {
+      state = info.allDone ? 'done' : 'ahead';
+    } else if (idx < activeIdx) {
+      state = info.allDone ? 'done' : 'ahead';
     } else {
       state = 'ahead';
     }
-    return { key: def.key, label: def.label, state };
+    return { key: info.def.key, label: info.def.label, state };
   });
 }
 

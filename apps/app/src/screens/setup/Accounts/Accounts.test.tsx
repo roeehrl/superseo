@@ -21,6 +21,9 @@ const dana = { id: fixedId('membership', 'dana'), name: 'Dana Reyes', via: null 
 const playId = fixedId('account', 'google_play');
 const redditId = fixedId('account', 'reddit');
 const venuePlay = fixedId('venue', 'google_play');
+const venueReddit = fixedId('venue', 'reddit');
+const venueTiktok = fixedId('venue', 'tiktok');
+const venueInstagram = fixedId('venue', 'instagram');
 const runnerId = fixedId('runner', 'office');
 const sessionHandoffId = fixedId('session', 'console');
 const sessionDoneId = fixedId('session', 'reddit_done');
@@ -42,6 +45,58 @@ type ProfileRow = DataOf<'main', 'browser.profile_list'>['items'][number];
 type VaultRow = DataOf<'main', 'browser.vault_list'>['items'][number];
 type RunnerRow = DataOf<'main', 'runner.list'>['items'][number];
 type RunnerFull = DataOf<'main', 'runner.get'>;
+type VenueRow = DataOf<'main', 'venue.list'>['items'][number];
+
+const makeVenue = (id: string, name: string, network: string, community: string | null = null): VenueRow => ({
+  id,
+  name,
+  network,
+  community,
+  url: null,
+  is_network: community === null,
+  listen_route: 'none',
+  post_route: 'by_hand',
+  reply_route: 'by_hand',
+  text_tier: 'assisted_draft',
+  rulebook: {
+    listen_route: 'none',
+    post_route: 'by_hand',
+    reply_route: 'by_hand',
+    text_tier: 'assisted_draft',
+  },
+  self_promotion: null,
+  rules: [],
+  pacing: {
+    account_per_day: 1,
+    account_per_week: 3,
+    minutes_after_last_post: 30,
+    community: null,
+    promotional_share: null,
+    brand_share_percent: null,
+    listing_change: null,
+    open_pull_requests_most: null,
+    messages_most: null,
+    days_between_messages: null,
+    is_stated: false,
+  },
+  account_gates: {},
+  verification: {
+    state: 'verified',
+    last_verified_at: now,
+    every_days: 90,
+    next_at: null,
+    due_at: null,
+    provisional_since: null,
+  },
+  override: null,
+  is_paused: false,
+  pause_of: null,
+  posts_as_you: null,
+  posts_as: [],
+  changes: [],
+  waiting_for_reading: [],
+  ties: [],
+});
 
 const playAccount: AccountRow = {
   id: playId,
@@ -382,6 +437,16 @@ const danaMember: DataOf<'main', 'member.list'>['items'][number] = {
 
 const answers: Answers<'main'> = {
   'account.list': ok({ items: [playAccount, redditAccount], next_cursor: null }),
+  'venue.list': ok({
+    items: [
+      makeVenue(venuePlay, 'Google Play', 'google_play'),
+      makeVenue(venueReddit, 'Reddit', 'reddit'),
+      makeVenue(venueTiktok, 'TikTok', 'tiktok'),
+      makeVenue(venueInstagram, 'Instagram', 'instagram'),
+    ],
+    next_cursor: null,
+    requests: [],
+  }),
   'member.list': ok({ items: [danaMember], invitations: [], next_cursor: null }),
   'account.get': ({ account_id }) => {
     const found = [playAccount, redditAccount].find((a) => a.id === account_id);
@@ -489,6 +554,12 @@ describe('Accounts page', () => {
       'event.list': ok({ missed: false, text: null, events: [], cursor: 0, newest: 0, more: false }),
     });
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe('No accounts are added yet.');
+    expect(page.getByText('Add the first account you want to post or read from.')).not.toBeNull();
+    expect(
+      page.getByText('No accounts yet. Add an account above to configure sign-in codes.'),
+    ).not.toBeNull();
+    expect(page.getByText('/ 0')).not.toBeNull();
+    expect(page.getByText('How accounts sign in')).not.toBeNull();
     empty.unmount();
 
     const bad = await draw({
@@ -631,11 +702,12 @@ describe('Account drawer and D62 acts', () => {
       'browser.session_open': ok(sessionFull),
     });
     await click(drawn, 'add-account');
-    await type(drawn, 'add-account-venue', venuePlay);
-    await type(drawn, 'add-account-handle', 'new@codonic.dev');
+    await type(drawn, 'add-account-venue-search', 'tik');
+    await drawn.user.selectOptions(page.getByLabelText('Network or community'), venueTiktok);
+    await type(drawn, 'add-account-handle', '@codonic');
     await click(drawn, 'add-account-submit');
     expect(drawn.api.callsOf('account.add')).toMatchObject([
-      { input: { venue_id: venuePlay, handle: 'new@codonic.dev', runs_on: 'runner_first' } },
+      { input: { venue_id: venueTiktok, handle: '@codonic', runs_on: 'runner_first' } },
     ]);
   });
 });
@@ -651,7 +723,8 @@ describe('Vault, sign-in switch, profiles and runners', () => {
         expires_at: '2027-01-12T09:10:00.000Z',
       }),
     });
-    await drawn.press('Enrol a runner');
+    await drawn.press('Enroll a runner');
+    expect(page.getByText('Enter a runner name first.')).not.toBeNull();
     await type(drawn, 'enroll-runner-label', 'Desk Mini');
     await click(drawn, 'enroll-runner-submit');
     expect(drawn.address()).toBe(`/sign-in?${new URLSearchParams({ fresh: 'true', next: '/accounts' })}`);
@@ -737,7 +810,7 @@ describe('Vault, sign-in switch, profiles and runners', () => {
       {},
       freshOwner,
     );
-    await drawn.press('Enrol a runner');
+    await drawn.press('Enroll a runner');
     await type(drawn, 'enroll-runner-label', 'Desk Mini');
     await click(drawn, 'enroll-runner-submit');
     expect(page.getByText(code)).not.toBeNull();

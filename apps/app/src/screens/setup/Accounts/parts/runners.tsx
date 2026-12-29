@@ -122,6 +122,7 @@ export function EnrollRunnerModal({ onClose }: { onClose: () => void }) {
             kind="primary"
             anchor="enroll-runner-submit"
             disabled={label.trim() === ''}
+            reason={label.trim() === '' ? t('accounts.runners.enroll_incomplete') : undefined}
           />
         </Col>
       )}

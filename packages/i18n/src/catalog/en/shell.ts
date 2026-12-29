@@ -204,6 +204,7 @@ export const shell = {
   'shell.bell.mark_read': 'Mark as read',
   'shell.bell.mark_all': 'Mark all read',
   'shell.bell.all': 'All notifications',
+  'shell.bell.settings': 'Notification settings',
 
   // The person's menu
   'shell.person.menu': 'Your menu',

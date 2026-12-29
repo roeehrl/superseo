@@ -58,6 +58,29 @@ const eventWords = {
   'linkedin.comments_check': 'notifications.rules.event.linkedin.comments_check',
 } as const satisfies Record<SwitchRow['event'], string>;
 
+const eventWhenWords: Partial<
+  Record<
+    SwitchRow['event'],
+    | 'notifications.rules.when.standing.paused'
+    | 'notifications.rules.when.mailbox.health_warned'
+    | 'notifications.rules.when.linkedin.comments_check'
+    | 'notifications.rules.when.handoff.lapsed'
+    | 'notifications.rules.when.pause.started'
+    | 'notifications.rules.when.thread.reply_sorted'
+    | 'notifications.rules.when.task.needs_person'
+    | 'notifications.rules.when.task.due'
+  >
+> = {
+  'standing.paused': 'notifications.rules.when.standing.paused',
+  'mailbox.health_warned': 'notifications.rules.when.mailbox.health_warned',
+  'linkedin.comments_check': 'notifications.rules.when.linkedin.comments_check',
+  'handoff.lapsed': 'notifications.rules.when.handoff.lapsed',
+  'pause.started': 'notifications.rules.when.pause.started',
+  'thread.reply_sorted': 'notifications.rules.when.thread.reply_sorted',
+  'task.needs_person': 'notifications.rules.when.task.needs_person',
+  'task.due': 'notifications.rules.when.task.due',
+};
+
 const formatAfterMinutes = (
   afterMinutes: readonly number[],
   t: ReturnType<typeof useWords>['t'],
@@ -140,14 +163,16 @@ export function RulesSection() {
                                 cell: (row) => {
                                   const rule = ruleData.rules.find((item) => item.event === row.event);
                                   const eventLabel = t(eventWords[row.event]);
+                                  const whenKey = eventWhenWords[row.event];
+                                  const whenText = whenKey !== undefined ? t(whenKey) : (rule?.when ?? null);
                                   return (
                                     <Col gap={2}>
                                       <Text size="small" weight={600}>
                                         {eventLabel}
                                       </Text>
-                                      {rule?.when === null || rule?.when === undefined ? null : (
+                                      {whenText === null ? null : (
                                         <Text size="tiny" tone="dim">
-                                          {rule.when}
+                                          {whenText}
                                         </Text>
                                       )}
                                       {rule !== undefined && rule.nudges.after_minutes.length > 0 ? (

@@ -89,7 +89,7 @@ export default definePlugin({
         const parts = followChat({ ...caller, orgId }, { redis, clock, runId, signal: stop.signal, read });
         return reply
           .type('text/event-stream; charset=utf-8')
-          .header('cache-control', 'no-store, no-transform')
+          .header('cache-control', 'no-cache, no-store, no-transform')
           .header('x-accel-buffering', 'no')
           .send(Readable.from(text(parts), { objectMode: false }));
       },

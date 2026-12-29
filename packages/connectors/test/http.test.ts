@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { ConnectorError } from '../src/core/errors.ts';
 import type { Exchange } from '../src/core/exchange.ts';
 import { createHttp, type HttpOptions, hostMatches } from '../src/core/http.ts';
-import { signJwt } from '../src/core/jwt.ts';
+import { normalizePem, signJwt } from '../src/core/jwt.ts';
 import { createOutsideFetch, isPublicIp } from '../src/core/outside-fetch.ts';
 import { createPace } from '../src/core/pace.ts';
 import { readPages } from '../src/core/pages.ts';
@@ -350,6 +350,20 @@ test('the network calls public addresses alone', async () => {
   }
 });
 
+test('does not retry or mask a ZodError thrown inside authorize as unavailable', async () => {
+  const schema = z.object({ model: z.string().regex(/^[a-z0-9-]+$/) });
+  const { http, clock, asked } = setUp([Response.json({ id: '1' })], {
+    authorize: () => {
+      schema.parse({ model: '' });
+    },
+  });
+  const start = clock.now().getTime();
+  const error = await failure(http.send({ url, answer: ok }));
+  expect(error.name).toBe('ZodError');
+  expect(asked).toHaveLength(0);
+  expect(clock.now().getTime() - start).toBe(0);
+});
+
 test('a signed token has the form that the providers check', () => {
   const pem = { type: 'pkcs8', format: 'pem' } as const;
   const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -358,18 +372,23 @@ test('a signed token has the form that the providers check', () => {
     ['ES256', ec],
     ['RS256', rsa],
   ] as const) {
-    const private_key = pair.privateKey.export(pem).toString().replaceAll('\n', '\\n');
-    const token = signJwt({ algorithm, private_key, key_id: 'K1', claims: { iss: 'me' } });
-    const [head = '', body = '', signature = ''] = token.split('.');
-    expect(JSON.parse(Buffer.from(head, 'base64url').toString())).toEqual({
-      alg: algorithm,
-      typ: 'JWT',
-      kid: 'K1',
-    });
-    const key = { key: pair.publicKey, dsaEncoding: 'ieee-p1363' } as const;
-    expect(verify('sha256', Buffer.from(`${head}.${body}`), key, Buffer.from(signature, 'base64url'))).toBe(
-      true,
-    );
+    const raw = pair.privateKey.export(pem).toString();
+    const singleLine = raw.replaceAll(/\r?\n/g, '');
+    const spacedSingleLine = raw.replaceAll(/\r?\n/g, ' ');
+    for (const private_key of [raw, raw.replaceAll('\n', '\\n'), singleLine, spacedSingleLine]) {
+      const token = signJwt({ algorithm, private_key, key_id: 'K1', claims: { iss: 'me' } });
+      const [head = '', body = '', signature = ''] = token.split('.');
+      expect(JSON.parse(Buffer.from(head, 'base64url').toString())).toEqual({
+        alg: algorithm,
+        typ: 'JWT',
+        kid: 'K1',
+      });
+      const key = { key: pair.publicKey, dsaEncoding: 'ieee-p1363' } as const;
+      expect(verify('sha256', Buffer.from(`${head}.${body}`), key, Buffer.from(signature, 'base64url'))).toBe(
+        true,
+      );
+    }
+    expect(normalizePem(singleLine)).toBe(raw);
   }
   expect(() => signJwt({ algorithm: 'ES256', private_key: 'marker-key', claims: {} })).toThrow(
     /^The private key cannot be read$/,

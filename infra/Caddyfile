@@ -97,9 +97,10 @@ import web/web.caddy
 	}
 }
 
-# An answer that is a stream, such as the events or a live view, goes on as it comes: Caddy sees it by its type.
+# An answer that is a stream, such as the events or a live view, goes on as it comes.
 (to) {
 	reverse_proxy {args[0]}:8080 {
+		flush_interval -1
 		header_down -Server
 		transport http {
 			dial_timeout 5s
@@ -129,7 +130,8 @@ import web/web.caddy
 {$API_NAME}:8443 {
 	import certificate_{$PUBLIC_CERTIFICATES:acme}
 	import faults
-	encode zstd gzip
+	@compressible not path /v1/stream /v1/chat/* /v1/chat-runs/*/stream
+	encode @compressible zstd gzip
 	request_body {
 		max_size 2MiB
 	}
@@ -213,7 +215,8 @@ http://{$APP_NAME}:8080, http://{$API_NAME}:8080, http://{$RUNNER_NAME}:8080 {
 	import certificate_{$ADMIN_CERTIFICATES:internal}
 	import private_only
 	import faults
-	encode zstd gzip
+	@compressible not path /v1/stream /v1/chat/* /v1/chat-runs/*/stream
+	encode @compressible zstd gzip
 	request_body {
 		max_size 2MiB
 	}

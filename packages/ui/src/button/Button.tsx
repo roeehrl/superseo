@@ -4,6 +4,7 @@ import { Icon } from '../icons/Icon.tsx';
 import type { IconName } from '../icons/paths.ts';
 import { useOwnWidth } from '../layout/across.tsx';
 import { BarePress, type PressProps, type PressState } from '../press/Press.tsx';
+import { Spinner } from '../state/Spinner.tsx';
 import { BareText, Text } from '../text/Text.tsx';
 import { useTheme } from '../theme/ThemeProvider.tsx';
 import type { Theme } from '../theme/theme.ts';
@@ -49,15 +50,15 @@ export interface IconButtonProps extends Shared {
   icon: IconName;
 }
 
-function look(theme: Theme, kind: ButtonKind, off: boolean, state: PressState) {
+function look(theme: Theme, kind: ButtonKind, disabled: boolean, busy: boolean, state: PressState) {
   const { colors } = theme;
-  if (off)
+  if (disabled && !busy)
     return {
-      ground: kind === 'ghost' ? 'transparent' : colors.wash,
-      border: kind === 'ghost' ? 'transparent' : colors.line,
+      ground: colors.wash,
+      border: colors.line,
       ink: colors.ink3,
     };
-  const lit = state.pressed ? colors.wash2 : state.hovered ? colors.wash : undefined;
+  const lit = busy ? undefined : state.pressed ? colors.wash2 : state.hovered ? colors.wash : undefined;
   switch (kind) {
     case 'primary':
       return { ground: colors.magenta, border: colors.magenta, ink: colors.onMagenta };
@@ -76,8 +77,8 @@ function look(theme: Theme, kind: ButtonKind, off: boolean, state: PressState) {
 
 const filled = (kind: ButtonKind) => kind === 'primary' || kind === 'ink' || kind === 'sea';
 
-function box(theme: Theme, props: Shared, off: boolean, state: PressState): ViewStyle {
-  const { ground, border } = look(theme, props.kind ?? 'plain', off, state);
+function box(theme: Theme, props: Shared, off: boolean, busy: boolean, state: PressState): ViewStyle {
+  const { ground, border } = look(theme, props.kind ?? 'plain', off, busy, state);
   return {
     flexDirection: 'row',
     alignItems: 'center',
@@ -113,7 +114,8 @@ export function Button({ icon, iconEnd, block = false, name, reason, ...props }:
   const own = useOwnWidth();
   const why = useId();
   const size = props.size ?? 'medium';
-  const off = props.disabled === true || props.busy === true;
+  const busy = props.busy === true;
+  const off = props.disabled === true || busy;
   const phone = theme.width === 'phone';
   const given = shared(props);
   const button = (
@@ -123,17 +125,21 @@ export function Button({ icon, iconEnd, block = false, name, reason, ...props }:
       says={name === undefined}
       more={{ ...given.more, ...(reason === undefined ? {} : { 'aria-describedby': why }) }}
       style={(state): StyleProp<ViewStyle> => [
-        box(theme, props, off, state),
+        box(theme, props, off, busy, state),
         { paddingHorizontal: phone ? (size === 'small' ? 12 : 16) : pads[size] },
         block ? { alignSelf: 'stretch' } : reason === undefined ? own : {},
       ]}
     >
       {(state) => {
-        const { ink } = look(theme, props.kind ?? 'plain', off, state);
+        const { ink } = look(theme, props.kind ?? 'plain', off, busy, state);
         const side = size === 'small' ? 12 : 14;
         return (
           <>
-            {icon ? <Icon name={icon} size={side} color={ink} /> : null}
+            {busy ? (
+              <Spinner size={side} color={ink} />
+            ) : icon ? (
+              <Icon name={icon} size={side} color={ink} />
+            ) : null}
             <BareText
               size={
                 phone
@@ -173,22 +179,25 @@ export function Button({ icon, iconEnd, block = false, name, reason, ...props }:
 export function IconButton({ icon, ...props }: IconButtonProps) {
   const theme = useTheme();
   const own = useOwnWidth();
-  const off = props.disabled === true || props.busy === true;
+  const busy = props.busy === true;
+  const off = props.disabled === true || busy;
   const side = theme.control[props.size ?? 'medium'];
   const given = shared(props);
   return (
     <BarePress
       {...given}
       tip={props.label}
-      style={(state) => [box(theme, props, off, state), own, { width: side, minHeight: side }]}
+      style={(state) => [box(theme, props, off, busy, state), own, { width: side, minHeight: side }]}
     >
-      {(state) => (
-        <Icon
-          name={icon}
-          size={props.size === 'small' && theme.width !== 'phone' ? 14 : 16}
-          color={look(theme, props.kind ?? 'plain', off, state).ink}
-        />
-      )}
+      {(state) => {
+        const iconSize = props.size === 'small' && theme.width !== 'phone' ? 14 : 16;
+        const { ink } = look(theme, props.kind ?? 'plain', off, busy, state);
+        return busy ? (
+          <Spinner size={iconSize} color={ink} />
+        ) : (
+          <Icon name={icon} size={iconSize} color={ink} />
+        );
+      }}
     </BarePress>
   );
 }

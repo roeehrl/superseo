@@ -145,7 +145,35 @@ describe('an act', () => {
     const { api, press } = await draw({ 'fact.confirm': refused('state', 'It was rejected a minute ago.') });
     await press(button);
     expect(text()).toContain('It was rejected a minute ago.');
+    expect(text()).not.toContain('It changed in the meantime. This is how it is now.');
+    expect(page.getByTestId('refusal').getAttribute('role')).toBe('alert');
     expect(api.callsOf('fact.list')).toHaveLength(2);
+  });
+
+  it('shows the default concurrency sentence when a state refusal has no server text', async () => {
+    const { press } = await draw({
+      'fact.confirm': { status: 'refused', refusal: { reason: 'state' } },
+    });
+    await press(button);
+    expect(text()).toContain('It changed in the meantime. This is how it is now.');
+    expect(page.getByTestId('refusal').getAttribute('role')).toBe('alert');
+  });
+
+  it('shows a busy indicator while an act is in flight', async () => {
+    let finish!: (value: unknown) => void;
+    const pending = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const { user, settle } = await draw({ 'fact.confirm': () => pending });
+    await user.click(page.getByRole('button', { name: button }));
+    const busy = page.getByTestId('busy');
+    expect(busy.getAttribute('role')).toBe('status');
+    expect(busy.textContent).toContain('Working…');
+    expect(busy.querySelector('svg')).not.toBeNull();
+    finish(done);
+    await settle();
+    expect(page.queryByTestId('busy')).toBeNull();
+    expect(text()).toContain('Confirmed');
   });
 
   it('is off below the role, with the reason beside it', async () => {

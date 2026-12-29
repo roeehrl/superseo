@@ -1,6 +1,7 @@
 /** KPI summary strip, accounts table, and add-account modal. Chapter 18b section 3.2. */
 import { stateWord } from '@superseo/i18n';
 import { ActButton } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
@@ -19,6 +20,7 @@ import {
   Table,
   Text,
 } from '@superseo/ui';
+import { useState } from 'react';
 import {
   type Account,
   accountRefresh,
@@ -29,7 +31,7 @@ import {
   standingColor,
 } from './shared.ts';
 
-const { useForm, useGo } = screenHooks('Accounts');
+const { useForm, useGo, useReadPages } = screenHooks('Accounts');
 
 export function AccountFigures({
   accounts,
@@ -73,7 +75,7 @@ export function AccountFigures({
           key: 'runners',
           label: t('accounts.kpi.runners'),
           value: loading ? dash : format.number(online),
-          unit: loading ? undefined : `/${format.number(runners.length)}`,
+          unit: loading ? undefined : `/ ${format.number(runners.length)}`,
           source: t('accounts.kpi.runners_about'),
         },
       ]}
@@ -303,6 +305,9 @@ export function AddAccountModal({ onClose }: { onClose: () => void }) {
   const { t } = useWords();
   const { words } = useEngine();
   useHold('dialog', true);
+  const [search, setSearch] = useState('');
+  const venues = useReadPages('venue.list', { limit: 200 }, { events: [] });
+  useEveryPage(venues);
   const form = useForm('account.add', {
     initial: {
       venue_id: '',
@@ -322,7 +327,31 @@ export function AddAccountModal({ onClose }: { onClose: () => void }) {
   const createdOn = form.field('created_on');
   const runsOn = form.field('runs_on');
   const isBrand = form.field('is_brand_account');
-  const missing = (venue.value ?? '').trim() === '' || (handle.value ?? '').trim() === '';
+  const selectedId = venue.value ?? '';
+  const query = search.trim().toLowerCase();
+  const sorted = [...venues.items].sort((a, b) => {
+    const aNet = a.community === null ? 0 : 1;
+    const bNet = b.community === null ? 0 : 1;
+    return aNet !== bNet ? aNet - bNet : a.name.localeCompare(b.name);
+  });
+  const filtered = sorted.filter((item) => {
+    if (query === '') return true;
+    return (
+      item.name.toLowerCase().includes(query) ||
+      item.network.toLowerCase().includes(query) ||
+      (item.community ?? '').toLowerCase().includes(query)
+    );
+  });
+  const selected = sorted.find((item) => item.id === selectedId);
+  const visibleVenues =
+    selected !== undefined && !filtered.some((item) => item.id === selected.id)
+      ? [selected, ...filtered]
+      : filtered;
+  const venueOptions = visibleVenues.map((item) => ({
+    value: item.id,
+    label: item.community === null ? item.name : `${item.name} (${item.network})`,
+  }));
+  const missing = selectedId.trim() === '' || (handle.value ?? '').trim() === '';
   return (
     <Modal
       open
@@ -336,11 +365,48 @@ export function AddAccountModal({ onClose }: { onClose: () => void }) {
         <Text size="small" tone="dim">
           {t('accounts.add.about')}
         </Text>
-        <Field label={t('accounts.add.venue')} hint={t('accounts.add.venue_hint')} error={venue.error}>
-          <Input value={venue.value ?? ''} onChange={venue.onChange} mono anchor="add-account-venue" />
+        <Field label={t('accounts.add.venue_search')}>
+          <Input
+            type="search"
+            value={search}
+            onChange={setSearch}
+            placeholder={t('accounts.add.venue_search_placeholder')}
+            anchor="add-account-venue-search"
+          />
+        </Field>
+        <Field
+          label={t('accounts.add.venue')}
+          hint={
+            venues.state === 'loading'
+              ? t('accounts.add.venue_loading')
+              : venueOptions.length === 0
+                ? t('accounts.add.venue_no_match')
+                : t('accounts.add.venue_hint')
+          }
+          error={venue.error}
+        >
+          <Select
+            options={venueOptions}
+            value={selectedId === '' ? null : selectedId}
+            onChange={venue.onChange}
+            empty={
+              venues.state === 'loading'
+                ? t('accounts.add.venue_loading')
+                : venueOptions.length === 0
+                  ? t('accounts.add.venue_no_match')
+                  : t('accounts.add.venue_empty')
+            }
+            closeLabel={words('answer.close')}
+            anchor="add-account-venue"
+          />
         </Field>
         <Field label={t('accounts.add.handle')} error={handle.error}>
-          <Input value={handle.value ?? ''} onChange={handle.onChange} anchor="add-account-handle" />
+          <Input
+            value={handle.value ?? ''}
+            onChange={handle.onChange}
+            placeholder={t('accounts.add.handle_placeholder')}
+            anchor="add-account-handle"
+          />
         </Field>
         <Field label={t('accounts.add.label')} hint={t('accounts.add.label_hint')} error={label.error}>
           <Input value={label.value ?? ''} onChange={label.onChange} anchor="add-account-label" />

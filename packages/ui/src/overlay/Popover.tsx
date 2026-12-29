@@ -2,6 +2,7 @@ import { type ReactNode, type RefObject, useLayoutEffect, useState } from 'react
 import { type HostInstance, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Overlay } from '#platform/Overlay.tsx';
 import type { Box } from '../anchor/registry.ts';
+import { InColumn } from '../layout/across.tsx';
 import { ThemeAgain, useDirection, useTheme } from '../theme/ThemeProvider.tsx';
 import { useOverlayInset } from './inset.tsx';
 
@@ -101,7 +102,7 @@ export function Popover({
           }}
         >
           <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
-            {children}
+            <InColumn>{children}</InColumn>
           </ScrollView>
         </View>
       </ThemeAgain>

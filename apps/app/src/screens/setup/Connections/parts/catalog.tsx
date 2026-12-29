@@ -2,8 +2,21 @@
 
 import { useWhyNot } from '@superseo/screens/data';
 import { useEngine, useHold, useWords } from '@superseo/screens/define';
-import { Button, Card, Col, Cols, Modal, SectionHead, Tag, Text } from '@superseo/ui';
+import {
+  Button,
+  Col,
+  Cols,
+  Heading,
+  InRow,
+  Modal,
+  SectionHead,
+  Tag,
+  Text,
+  useAnchor,
+  useTheme,
+} from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
 import type { Provider } from './connection.ts';
 import { ConnectForm } from './credential.tsx';
 import { kindWords } from './table.tsx';
@@ -32,62 +45,118 @@ export function ConnectDialog({ provider, onClose }: { provider: Provider; onClo
 
 function ProviderCard({ provider, onConnect }: { provider: Provider; onConnect: () => void }) {
   const { t } = useWords();
+  const { colors, radius } = useTheme();
   const whyNot = useWhyNot('connection.connect');
   const { gives, unavailable, name } = provider;
+  const { ref, testID } = useAnchor({
+    anchor: `catalog-${provider.provider}`,
+    label: name,
+    kind: 'part',
+  });
+  const isAutomatic = provider.provider === 'customer_site';
+  const uniqueWrites = [...new Set(gives.writes.map(({ what }) => what))];
   const lines = [
     ...(gives.reads.length === 0
       ? []
       : [{ key: 'reads', term: t('connections.catalog.reads'), text: gives.reads.join(slash) }]),
-    ...(gives.writes.length === 0
+    ...(uniqueWrites.length === 0
       ? []
       : [
           {
             key: 'writes',
             term: t('connections.catalog.writes'),
-            text: gives.writes.map(({ what }) => what).join(slash),
+            text: uniqueWrites.join(slash),
           },
         ]),
   ];
   return (
-    <Card
-      title={name}
-      level={3}
-      body="tight"
-      anchor={`catalog-${provider.provider}`}
-      actions={<Tag>{t(kindWords[provider.kind].name)}</Tag>}
-      footer={
-        unavailable === null ? (
-          <Button
-            label={t('connections.catalog.connect_name', { name })}
-            size="small"
-            icon="plug"
-            disabled={whyNot !== null}
-            reason={whyNot ?? undefined}
-            onPress={onConnect}
-          />
-        ) : (
-          <Text size="small" tone="dim">
-            {unavailable}
-          </Text>
-        )
-      }
+    <View
+      ref={ref}
+      testID={testID}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: radius.control,
+        backgroundColor: colors.card,
+        overflow: 'hidden',
+      }}
     >
-      <Col gap={8}>
-        {lines.map(({ key, term, text }) => (
-          <Col key={key} gap={2}>
-            <Text size="tiny" tone="faint">
-              {term}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 8,
+          paddingVertical: 12,
+          paddingHorizontal: 16,
+          borderBottomWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Heading level={3} size="body">
+            {name}
+          </Heading>
+        </View>
+        <View style={{ flexShrink: 0 }}>
+          <InRow>
+            <Tag>{t(kindWords[provider.kind].name)}</Tag>
+          </InRow>
+        </View>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Col gap={8}>
+          {lines.map(({ key, term, text }) => (
+            <Col key={key} gap={2}>
+              <Text size="tiny" tone="faint">
+                {term}
+              </Text>
+              <Text size="small">{text}</Text>
+            </Col>
+          ))}
+          {gives.gaps === null ? null : (
+            <Text size="small" tone="dim">
+              {gives.gaps}
             </Text>
-            <Text size="small">{text}</Text>
-          </Col>
-        ))}
-        {gives.gaps === null ? null : (
-          <Text size="small" tone="dim">
-            {gives.gaps}
-          </Text>
-        )}
-      </Col>
-    </Card>
+          )}
+        </Col>
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 8,
+          paddingVertical: 8,
+          paddingHorizontal: 16,
+          borderTopWidth: 1,
+          borderColor: colors.line,
+        }}
+      >
+        <InRow>
+          {isAutomatic ? (
+            <Text size="small" tone="dim">
+              {t('connections.catalog.automatic')}
+            </Text>
+          ) : unavailable === null ? (
+            <Button
+              label={t('connections.catalog.connect_name', { name })}
+              size="small"
+              icon="plug"
+              disabled={whyNot !== null}
+              reason={whyNot ?? undefined}
+              onPress={onConnect}
+            />
+          ) : (
+            <Text size="small" tone="dim">
+              {unavailable}
+            </Text>
+          )}
+        </InRow>
+      </View>
+    </View>
   );
 }
 

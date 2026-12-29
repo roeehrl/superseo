@@ -1356,7 +1356,10 @@ describe('the devices', () => {
     await device('sam', { push_on: false });
     expect(await app.as.viewer.refused('notification.test_send', {})).toMatchObject({
       reason: 'state',
-      next: { operation: 'notification.device_register' },
+      next: {
+        text: expect.stringContaining('Email alerts do not need a registered device'),
+        operation: 'notification.device_register',
+      },
     });
     const phone = await device('sam', { name: "Sam's phone" });
     expect(await app.as.viewer.ok('notification.test_send', {})).toEqual({

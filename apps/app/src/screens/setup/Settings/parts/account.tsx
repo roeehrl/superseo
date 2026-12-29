@@ -2,8 +2,9 @@
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { usePerson } from '@superseo/screens/session';
-import { Card, Col, Cols, Field, Input, Row, Stack, Tag, Text } from '@superseo/ui';
-import { useState } from 'react';
+import { Card, Col, Cols, Field, Input, Row, Select, Stack, Tag, Text } from '@superseo/ui';
+import { useMemo, useState } from 'react';
+import { languageOptions, timeZoneOptions } from './locale-options.ts';
 
 const { useRead, useAct, useForm } = screenHooks('Settings');
 
@@ -30,6 +31,20 @@ export function AccountSection() {
       name: person.name,
     },
   });
+  const localeChoices = useMemo(
+    () => [
+      { value: '', label: t('settings.account.locale_device') },
+      ...languageOptions(format.language, [profileForm.values.locale]),
+    ],
+    [format.language, profileForm.values.locale, t],
+  );
+  const zoneChoices = useMemo(
+    () => [
+      { value: '', label: t('settings.account.timezone_org') },
+      ...timeZoneOptions(format.timeZone, [profileForm.values.time_zone]),
+    ],
+    [format.timeZone, profileForm.values.time_zone, t],
+  );
   const [endedNote, setEndedNote] = useState<string | undefined>(undefined);
   const endSession = useAct('member.session_end', {
     refresh: ['member.session_list'],
@@ -61,11 +76,13 @@ export function AccountSection() {
             hint={t('settings.account.locale_hint')}
             error={profileForm.field('locale').error}
           >
-            <Input
+            <Select
+              label={t('settings.account.locale')}
+              closeLabel={t('answer.close')}
               value={profileForm.values.locale ?? ''}
-              onChange={(value) => profileForm.set({ locale: value.trim() === '' ? null : value })}
+              options={localeChoices}
+              onChange={(value) => profileForm.set({ locale: value === '' ? null : value })}
               anchor="profile-locale"
-              maxLength={20}
             />
           </Field>
           <Field
@@ -73,11 +90,13 @@ export function AccountSection() {
             hint={t('settings.account.timezone_hint')}
             error={profileForm.field('time_zone').error}
           >
-            <Input
+            <Select
+              label={t('settings.account.timezone')}
+              closeLabel={t('answer.close')}
               value={profileForm.values.time_zone ?? ''}
-              onChange={(value) => profileForm.set({ time_zone: value.trim() === '' ? null : value })}
+              options={zoneChoices}
+              onChange={(value) => profileForm.set({ time_zone: value === '' ? null : value })}
               anchor="profile-timezone"
-              maxLength={100}
             />
           </Field>
           <Row>
@@ -86,6 +105,7 @@ export function AccountSection() {
               label={t('settings.account.save')}
               kind="ink"
               anchor="profile-save"
+              disabled={!profileForm.isDirty}
               done={t('settings.account.saved')}
             />
           </Row>

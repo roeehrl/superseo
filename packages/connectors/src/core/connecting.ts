@@ -365,10 +365,10 @@ export function createConnecting(options: HostOptions, engine: Engine) {
         throw wrong(connector, 'invalid', `${nameOf(connector)} is connected by a consent`);
       }
       const values = Object.fromEntries(
-        how.fields.map(({ name, label, required }) => {
+        how.fields.flatMap(({ name, label, required }) => {
           const value = given.values[name]?.trim() ?? '';
           if (value === '' && required) throw wrong(connector, 'invalid', `${label} is missing`);
-          return [name, value];
+          return value === '' && !required ? [] : [[name, value]];
         }),
       );
       // What was typed is held as a secret at once, so no error repeats it.

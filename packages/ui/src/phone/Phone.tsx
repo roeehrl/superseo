@@ -41,21 +41,23 @@ export function PhoneHead({ title, sub, back, lead, trail }: PhoneHeadProps) {
         borderColor: colors.line,
       }}
     >
-      {back === undefined ? null : (
-        <IconButton icon="left" kind="ghost" label={back.label} href={back.href} onPress={back.onPress} />
-      )}
-      {lead}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Heading level={1} size="heading" lines={2}>
-          {title}
-        </Heading>
-        {sub === undefined ? null : (
-          <Text size="small" tone="faint" lines={1}>
-            {sub}
-          </Text>
+      <InRow>
+        {back === undefined ? null : (
+          <IconButton icon="left" kind="ghost" label={back.label} href={back.href} onPress={back.onPress} />
         )}
-      </View>
-      <InRow>{trail}</InRow>
+        {lead}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Heading level={1} size="heading" lines={2}>
+            {title}
+          </Heading>
+          {sub === undefined ? null : (
+            <Text size="small" tone="faint" lines={1}>
+              {sub}
+            </Text>
+          )}
+        </View>
+        {trail}
+      </InRow>
     </View>
   );
 }

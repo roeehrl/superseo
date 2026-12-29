@@ -45,7 +45,9 @@ export function Note({ state = 'plain', icon, title, children, actions, told = f
     <View
       ref={ref}
       testID={testID}
-      {...(told ? { role: state === 'foul' ? ('alert' as const) : ('status' as const) } : {})}
+      {...(told
+        ? { role: state === 'foul' || state === 'watch' ? ('alert' as const) : ('status' as const) }
+        : {})}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',

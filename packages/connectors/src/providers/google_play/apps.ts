@@ -130,12 +130,12 @@ export async function check(context: ConnectorContext): Promise<CheckResult> {
         : [];
   const about = (app: string) => `${applications}/${encodeURIComponent(app)}`;
   const reading = await ofEach(apps, reasons, (app) =>
-    triedBeside(() => http.send({ url: `${about(app)}/tracks/production/releases`, answer: z.object({}) })),
+    triedBeside(() => http.send({ url: `${about(app)}/tracks/production/releases`, answer: 'nothing' })),
   );
   const reviews = await ofEach(apps, reasons, (app) =>
     triedItself(() =>
       aboutReviews(context, app, 'read', () =>
-        http.send({ url: `${about(app)}/reviews`, query: { maxResults: 1 }, answer: z.object({}) }),
+        http.send({ url: `${about(app)}/reviews`, query: { maxResults: 1 }, answer: 'nothing' }),
       ),
     ),
   );
