@@ -290,7 +290,8 @@ describe('Settings page', () => {
       'billing.invoice_list': ok({ items: [], next_cursor: null }),
       'settings.get': refused('limit', 'Rate limited right now.'),
     });
-    expect(page.getByText('No invoices yet.')).not.toBeNull();
+    expect(page.getAllByText('No invoices yet.').length).toBeGreaterThanOrEqual(2);
+    expect(page.getByTestId('billing-invoices-docs').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByText('Rate limited right now.')).not.toBeNull();
     drawn.api.answer({ 'settings.get': ok(baseSettings) });
     drawn.unmount();
@@ -784,12 +785,17 @@ describe('Settings page', () => {
     expect(page.getByText('Derived from 2 registered operations.')).not.toBeNull();
   });
 
-  it('clears stale local text for other languages when taking theirs from ChangedNote', async () => {
+  it('updates other languages with chips and clears pending choice when taking theirs from ChangedNote (#14)', async () => {
     const drawn = await draw();
-    const otherLangs = page.getByTestId('other-languages') as HTMLInputElement;
-    await drawn.user.clear(otherLangs);
-    await drawn.user.type(otherLangs, 'de, fr');
-    expect(otherLangs.value).toBe('de, fr');
+    expect(page.getByTestId('other-language-chip-pt-BR')).not.toBeNull();
+    const langSelect = page
+      .getByTestId('other-languages-select')
+      .querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(langSelect, 'de');
+    await drawn.user.click(page.getByTestId('other-languages-add'));
+    expect(page.getByTestId('other-language-chip-de')).not.toBeNull();
+    await drawn.user.click(page.getByTestId('other-language-remove-pt-BR'));
+    expect(page.queryByTestId('other-language-chip-pt-BR')).toBeNull();
 
     drawn.api.answer({
       'settings.get': ok({
@@ -802,6 +808,47 @@ describe('Settings page', () => {
     expect(page.getByTestId('changed-while-editing')).not.toBeNull();
     await drawn.user.click(page.getByRole('button', { name: 'Take theirs' }));
     await drawn.settle();
-    expect((page.getByTestId('other-languages') as HTMLInputElement).value).toBe('he, es');
+    expect(page.getByTestId('other-language-chip-he')).not.toBeNull();
+    expect(page.getByTestId('other-language-chip-es')).not.toBeNull();
+    expect(page.queryByTestId('other-language-chip-de')).toBeNull();
+  });
+
+  it('disables clean save buttons, hides raw role matrix enums, and preserves custom locale/zone options (#12, #13, #14)', async () => {
+    const drawn = await draw({
+      'org.get': ok({
+        ...baseOrg,
+        time_zone: 'Mars/Olympus',
+        default_language: 'tlh',
+      }),
+      'billing.invoice_list': ok({ items: [], next_cursor: null }),
+    });
+
+    // #12: clean forms disable save buttons until edited
+    expect(page.getByTestId('org-save').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('settings-general-save').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('profile-save').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('billing-invoices-docs').getAttribute('aria-disabled')).toBe('true');
+
+    await drawn.user.type(page.getByTestId('org-name'), ' Lab');
+    expect(page.getByTestId('org-save').getAttribute('aria-disabled')).toBeNull();
+
+    // #13: plain role matrix group labels without raw enums
+    const matrix = page.getByTestId('role-matrix');
+    expect(within(matrix).getByText('Read')).not.toBeNull();
+    expect(within(matrix).getByText('Change')).not.toBeNull();
+    expect(within(matrix).getByText('Danger')).not.toBeNull();
+    expect(within(matrix).queryByText(/\(READ\)/)).toBeNull();
+    expect(within(matrix).queryByText(/\(WRITE\)/)).toBeNull();
+    expect(within(matrix).queryByText(/\(DANGER\)/)).toBeNull();
+
+    // #14: selects preserve existing custom values
+    const orgZone = page.getByTestId('org-timezone').querySelector('select') as HTMLSelectElement;
+    const orgLang = page.getByTestId('org-default-language').querySelector('select') as HTMLSelectElement;
+    const profileLocale = page.getByTestId('profile-locale').querySelector('select') as HTMLSelectElement;
+    const profileZone = page.getByTestId('profile-timezone').querySelector('select') as HTMLSelectElement;
+    expect(orgZone.value).toBe('Mars/Olympus');
+    expect(orgLang.value).toBe('tlh');
+    expect(profileLocale.value).toBe('');
+    expect(profileZone.value).toBe('');
   });
 });

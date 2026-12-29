@@ -417,7 +417,7 @@ describe('what goes wrong is the platform’s to mend', () => {
     const { ask, played } = inTurn(unasked('1', 160), page('1', [result('https://a.example/')]));
     await ask({ query: 'pad' });
     expect(played.asked).toHaveLength(2);
-    expect(connector.app_quotas).toMatchObject([{ unit: 'requests today for organizations' }]);
+    expect(connector.app_quotas).toMatchObject([{ unit: 'requests today across all organizations' }]);
   });
 
   test('engines that block it are told apart from words that nobody wrote without the header too', async () => {

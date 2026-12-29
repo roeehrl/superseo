@@ -5,7 +5,13 @@ import { ChangedNote } from '@superseo/screens/form';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, Chip, Empty, Field, Input, List, ListRow, Note, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { autonomyValueWords, breakpointWords, parseUsdToMicros, type SettingsData } from './shared.ts';
+
+const cleanAutonomyDefault = (text: string, lessonReviewLabel: string): string =>
+  text
+    .replaceAll('(`lesson_review`)', `(${lessonReviewLabel})`)
+    .replaceAll('`lesson_review`', lessonReviewLabel);
 
 const { useAct, useForm, useGo } = screenHooks('Control');
 
@@ -67,7 +73,10 @@ export function AutonomyCard({
                           <Text size="small" tone="dim">
                             {row.is_floor
                               ? t('control.autonomy.person_note', { count: activeStandingCount })
-                              : row.by_default}
+                              : cleanAutonomyDefault(
+                                  row.by_default,
+                                  t('control.autonomy.lesson_review_label'),
+                                )}
                           </Text>
                           {row.over_micros !== null ? (
                             <Text size="small">{format.money(row.over_micros)}</Text>
@@ -80,66 +89,70 @@ export function AutonomyCard({
                         </Stack>
                       }
                       trail={
-                        <Row wrap gap={8}>
-                          <Chip
-                            state={row.value === 'wait' ? 'watch' : row.value === 'auto' ? 'sea' : 'plain'}
-                          >
-                            {t(autonomyValueWords[row.value])}
-                          </Chip>
+                        <Row wrap gap={8} align="end">
                           {isPaidCollection && !row.is_floor ? (
-                            <Field label={t('control.autonomy.over_amount')}>
-                              <Input
-                                type="number"
-                                value={overAmount}
-                                onChange={setOverAmount}
-                                placeholder={
-                                  row.over_micros !== null ? String(row.over_micros / 1_000_000) : undefined
-                                }
-                                anchor="autonomy-over-amount"
-                              />
-                            </Field>
+                            <View style={{ width: 132 }}>
+                              <Field label={t('control.autonomy.over_amount')}>
+                                <Input
+                                  type="number"
+                                  value={overAmount}
+                                  onChange={setOverAmount}
+                                  placeholder={
+                                    row.over_micros !== null ? String(row.over_micros / 1_000_000) : undefined
+                                  }
+                                  anchor="autonomy-over-amount"
+                                />
+                              </Field>
+                            </View>
                           ) : null}
-                          {row.is_floor ? null : isApplyLesson ? (
-                            <ActButton
-                              act={setAutonomy}
-                              input={{
-                                row: row.row,
-                                value: row.value === 'auto' ? 'default' : 'auto',
-                              }}
-                              label={t(
-                                row.value === 'auto'
-                                  ? 'control.autonomy.set_default'
-                                  : 'control.autonomy.set_auto',
-                              )}
-                              kind="danger"
-                              size="small"
-                              anchor={`autonomy-toggle-${row.row}`}
-                              elsewhere
-                            />
-                          ) : (
-                            <ActButton
-                              act={setAutonomy}
-                              input={{
-                                row: row.row,
-                                value: row.value === 'wait' ? 'default' : 'wait',
-                                ...(isPaidCollection &&
-                                row.value !== 'wait' &&
-                                effectiveOverMicros !== null &&
-                                effectiveOverMicros > 0
-                                  ? { over_micros: effectiveOverMicros }
-                                  : {}),
-                              }}
-                              label={t(
-                                row.value === 'wait'
-                                  ? 'control.autonomy.set_default'
-                                  : 'control.autonomy.set_wait',
-                              )}
-                              kind="danger"
-                              size="small"
-                              anchor={`autonomy-toggle-${row.row}`}
-                              elsewhere
-                            />
-                          )}
+                          <Row gap={8} align="center">
+                            <Chip
+                              state={row.value === 'wait' ? 'watch' : row.value === 'auto' ? 'sea' : 'plain'}
+                            >
+                              {t(autonomyValueWords[row.value])}
+                            </Chip>
+                            {row.is_floor ? null : isApplyLesson ? (
+                              <ActButton
+                                act={setAutonomy}
+                                input={{
+                                  row: row.row,
+                                  value: row.value === 'auto' ? 'default' : 'auto',
+                                }}
+                                label={t(
+                                  row.value === 'auto'
+                                    ? 'control.autonomy.set_default'
+                                    : 'control.autonomy.set_auto',
+                                )}
+                                kind="danger"
+                                size="small"
+                                anchor={`autonomy-toggle-${row.row}`}
+                                elsewhere
+                              />
+                            ) : (
+                              <ActButton
+                                act={setAutonomy}
+                                input={{
+                                  row: row.row,
+                                  value: row.value === 'wait' ? 'default' : 'wait',
+                                  ...(isPaidCollection &&
+                                  row.value !== 'wait' &&
+                                  effectiveOverMicros !== null &&
+                                  effectiveOverMicros > 0
+                                    ? { over_micros: effectiveOverMicros }
+                                    : {}),
+                                }}
+                                label={t(
+                                  row.value === 'wait'
+                                    ? 'control.autonomy.set_default'
+                                    : 'control.autonomy.set_wait',
+                                )}
+                                kind="danger"
+                                size="small"
+                                anchor={`autonomy-toggle-${row.row}`}
+                                elsewhere
+                              />
+                            )}
+                          </Row>
                         </Row>
                       }
                     />
@@ -201,62 +214,66 @@ export function BreakpointsCard({ settingsRead }: { settingsRead: ReadLike<Setti
                       </Stack>
                     }
                     trail={
-                      <Row wrap gap={8}>
-                        <Chip state={bp.is_on ? 'watch' : 'plain'}>
-                          {t(bp.is_on ? 'control.breakpoints.on' : 'control.breakpoints.off')}
-                        </Chip>
+                      <Row wrap gap={8} align="end">
                         {bp.takes_amount ? (
-                          <Field label={t('control.breakpoints.amount')}>
-                            <Input
-                              type="number"
-                              value={rawAmount}
-                              onChange={(next) =>
-                                setSpendAmounts((prev) => ({ ...prev, [bp.breakpoint]: next }))
-                              }
-                              anchor={`bp-amount-${bp.breakpoint}`}
+                          <View style={{ width: 132 }}>
+                            <Field label={t('control.breakpoints.amount')}>
+                              <Input
+                                type="number"
+                                value={rawAmount}
+                                onChange={(next) =>
+                                  setSpendAmounts((prev) => ({ ...prev, [bp.breakpoint]: next }))
+                                }
+                                anchor={`bp-amount-${bp.breakpoint}`}
+                              />
+                            </Field>
+                          </View>
+                        ) : null}
+                        <Row gap={8} align="center">
+                          <Chip state={bp.is_on ? 'watch' : 'plain'}>
+                            {t(bp.is_on ? 'control.breakpoints.on' : 'control.breakpoints.off')}
+                          </Chip>
+                          {bp.is_on && bp.takes_amount ? (
+                            <ActButton
+                              act={bpSet}
+                              input={{
+                                breakpoint: bp.breakpoint,
+                                ...(parsed !== null && parsed > 0 ? { amount_micros: parsed } : {}),
+                              }}
+                              label={t('control.breakpoints.update_amount')}
+                              size="small"
+                              disabled={parsed === null || parsed <= 0}
+                              anchor={`bp-update-${bp.breakpoint}`}
+                              elsewhere
                             />
-                          </Field>
-                        ) : null}
-                        {bp.is_on && bp.takes_amount ? (
-                          <ActButton
-                            act={bpSet}
-                            input={{
-                              breakpoint: bp.breakpoint,
-                              ...(parsed !== null && parsed > 0 ? { amount_micros: parsed } : {}),
-                            }}
-                            label={t('control.breakpoints.update_amount')}
-                            size="small"
-                            disabled={parsed === null || parsed <= 0}
-                            anchor={`bp-update-${bp.breakpoint}`}
-                            elsewhere
-                          />
-                        ) : null}
-                        {bp.is_on ? (
-                          <ActButton
-                            act={bpRemove}
-                            input={{ breakpoint: bp.breakpoint }}
-                            label={t('control.breakpoints.turn_off')}
-                            kind="danger"
-                            size="small"
-                            anchor={`bp-off-${bp.breakpoint}`}
-                            elsewhere
-                          />
-                        ) : (
-                          <ActButton
-                            act={bpSet}
-                            input={{
-                              breakpoint: bp.breakpoint,
-                              ...(bp.takes_amount && parsed !== null && parsed > 0
-                                ? { amount_micros: parsed }
-                                : {}),
-                            }}
-                            label={t('control.breakpoints.turn_on')}
-                            size="small"
-                            disabled={bp.takes_amount && (parsed === null || parsed <= 0)}
-                            anchor={`bp-on-${bp.breakpoint}`}
-                            elsewhere
-                          />
-                        )}
+                          ) : null}
+                          {bp.is_on ? (
+                            <ActButton
+                              act={bpRemove}
+                              input={{ breakpoint: bp.breakpoint }}
+                              label={t('control.breakpoints.turn_off')}
+                              kind="danger"
+                              size="small"
+                              anchor={`bp-off-${bp.breakpoint}`}
+                              elsewhere
+                            />
+                          ) : (
+                            <ActButton
+                              act={bpSet}
+                              input={{
+                                breakpoint: bp.breakpoint,
+                                ...(bp.takes_amount && parsed !== null && parsed > 0
+                                  ? { amount_micros: parsed }
+                                  : {}),
+                              }}
+                              label={t('control.breakpoints.turn_on')}
+                              size="small"
+                              disabled={bp.takes_amount && (parsed === null || parsed <= 0)}
+                              anchor={`bp-on-${bp.breakpoint}`}
+                              elsewhere
+                            />
+                          )}
+                        </Row>
                       </Row>
                     }
                   />

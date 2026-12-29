@@ -9,7 +9,6 @@ import {
   Announce,
   Button,
   Card,
-  Empty,
   MainAside,
   Note,
   PageHead,
@@ -26,6 +25,7 @@ import { Ask, type Asked } from './parts/ask.tsx';
 import { AgentsAtWork, ThisWeek } from './parts/beside.tsx';
 import { Decided } from './parts/decided.tsx';
 import { Figures } from './parts/figures.tsx';
+import { SetupWizard } from './parts/setup-wizard.tsx';
 import { FirstStop, Proposed, Stopped } from './parts/stops.tsx';
 import { Queue } from './parts/tasks.tsx';
 import { refresh, startOfYesterday, type Task } from './parts/today.ts';
@@ -37,7 +37,7 @@ function Main() {
   const { t, format, locale } = useWords();
   const { clock } = useEngine();
   const go = useGo();
-  const [{ product: key }, setParams] = useParams();
+  const [{ product: key, setup }, setParams] = useParams();
   const [asked, setAsked] = useState<Asked | null>(null);
   const [told, setTold] = useState<{ says: string; reopen: Task | null } | null>(null);
 
@@ -77,6 +77,7 @@ function Main() {
         : designPhrases(locale).runsAloneUntil(format.day(until));
   const stop = runway.state === 'ready' ? runway.data.first_stop : null;
   const isNew = products.state === 'ready' && all.length === 0;
+  const showSetup = isNew || setup === true;
 
   return (
     <Stack gap={24}>
@@ -138,22 +139,7 @@ function Main() {
         )}
       </Announce>
       <ActAnswer act={reopen} label={t('main.act.reopen')} done={t('main.done.reopened')} />
-      {isNew ? (
-        <Empty
-          icon="plus"
-          anchor="no-product"
-          action={
-            <Button
-              label={t('main.new.register')}
-              kind="ink"
-              href={go.to('Onboard1Register', {})}
-              anchor="register"
-            />
-          }
-        >
-          {t('main.new.about')}
-        </Empty>
-      ) : null}
+      {showSetup ? <SetupWizard productsCount={all.length} anchorNoProduct={isNew} /> : null}
       <Reading read={runway}>
         {(horizon) => (
           <Card label={t('main.horizon')}>

@@ -1,7 +1,7 @@
 /** The platform's own apps at the providers: their check, and the tasks that wait while one is switched off. */
 
 import { connectionWaits } from '@superseo/api/connections';
-import { codonic, tidewater } from '@superseo/api/testing';
+import { codonic, people, tidewater } from '@superseo/api/testing';
 import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
@@ -453,5 +453,46 @@ describe('connector.hold_tasks', () => {
     } finally {
       ear.close();
     }
+  });
+
+  it('re-enqueues mail.check_sending when a mail connection moves from connecting to healthy', async () => {
+    const googleId = await idOf('google');
+    await world.app.staff.owner.ok('connector.key_set', {
+      connector_id: googleId,
+      credential: { client_id: 'c', client_secret: 's' },
+    });
+    const connection_id = await connectProvider(world.app, {
+      org_id,
+      provider: 'gmail',
+      credential: { access_token: 'tok', refresh_token: 'ref' },
+      values: {
+        kind: 'mail',
+        state: 'connecting',
+        consent_expires_at: new Date(world.app.clock.now().getTime() + 10 * minute),
+        external_id: 'race@example.com',
+        external_name: 'race@example.com',
+      },
+    });
+    const [{ id: mailbox_id }] = (await query(
+      `insert into mailboxes (org_id, connection_id, owner_member_id, address, domain, state)
+       values ($1, $2, $3, 'race@example.com', 'example.com', 'connecting') returning id`,
+      [org_id, connection_id, people.dana.membershipId],
+    )) as [{ id: string }];
+    world.answer(({ url }) =>
+      url.includes('/profile')
+        ? Response.json({ emailAddress: 'race@example.com', historyId: '10' })
+        : Response.json({}),
+    );
+    await world.worker.add('connection.health_check', { org_id, connection_id });
+    expect(outcomes(await world.workThrough(), 'connection.health_check')).toEqual(['done']);
+    const queued = await world.worker.queued('mail.check_sending');
+    expect(queued).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          payload: expect.objectContaining({ org_id, mailbox_id }),
+          key: `mail.check_sending:${mailbox_id}`,
+        }),
+      ]),
+    );
   });
 });

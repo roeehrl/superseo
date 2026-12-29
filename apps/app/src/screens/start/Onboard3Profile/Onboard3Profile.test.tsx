@@ -1,5 +1,5 @@
 import type { DataOf } from '@superseo/screens/define';
-import { type Answers, fixedId, needsConfirm, ok, refused } from '@superseo/screens/testing';
+import { type Answers, fixedId, needsConfirm, ok, refused, stuck } from '@superseo/screens/testing';
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -482,5 +482,81 @@ describe('Onboard3Profile', () => {
     });
     expect(page.getByText('Products blocked')).not.toBeNull();
     expect(page.queryByText('This product could not be found.')).toBeNull();
+  });
+
+  it('reconciles "What it did not read" against normalized read URLs and avoids learner run hydration flash', async () => {
+    const readSite: Source = {
+      ...source,
+      id: fixedId('source', 'site-read'),
+      kind: 'site',
+      what: 'Site',
+      name: 'https://www.hopsesh.dev/',
+      url: 'HTTPS://www.hopsesh.dev/#top',
+      repository: null,
+      read_state: 'read',
+      read_count: 4,
+    };
+    const pendingDup: Source = {
+      ...readSite,
+      id: fixedId('source', 'site-dup'),
+      name: 'hopsesh.dev',
+      url: 'https://hopsesh.dev',
+      read_state: 'pending',
+      read_count: 0,
+      last_read_at: null,
+    };
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': ok({ items: [source, readSite, pendingDup], next_cursor: null }),
+        'product.profile_get': ok({
+          ...profileData,
+          profile: {
+            ...profileObj,
+            gaps: ['https://hopsesh.dev/ - Not read yet', 'Desktop app screens not read.'],
+          },
+        }),
+        'run.get': stuck,
+      }),
+    });
+
+    expect(page.queryByText('https://hopsesh.dev/ - Not read yet')).toBeNull();
+    expect(page.queryByText('Not read yet')).toBeNull();
+    expect(page.getByText('Desktop app screens not read.')).not.toBeNull();
+    expect(page.queryByText('No learning run recorded yet.')).toBeNull();
+    expect(page.getByRole('status', { name: 'Loading learning run…' })).not.toBeNull();
+  });
+
+  it('sanitizes stray leading punctuation on choice options and adds context headers to terse facts', async () => {
+    const shortFact: Fact = {
+      ...fact,
+      id: fixedId('fact', 'short-utm'),
+      statement: 'UTM',
+      source: { ...fact.source, place: '1, 5, 15' },
+    };
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.profile_get': ok({
+          ...profileData,
+          open_questions: [
+            {
+              ...question,
+              choices: [',All four apps are now at 1.3.3', '; Keep it unchanged'],
+            },
+          ],
+        }),
+        'fact.list': ok({ items: [shortFact], next_cursor: null, stopped_28_days: 0 }),
+      }),
+    });
+
+    expect(page.getByRole('button', { name: 'All four apps are now at 1.3.3' })).not.toBeNull();
+    expect(page.getByRole('button', { name: 'Keep it unchanged' })).not.toBeNull();
+    expect(page.queryByText(',All four apps are now at 1.3.3')).toBeNull();
+
+    const factRow = page.getByTestId(`fact-row-${shortFact.id}`);
+    expect(factRow.textContent).toContain('Detail from 1, 5, 15');
+    expect(factRow.textContent).toContain('UTM');
+    expect(factRow.textContent).toContain('codonic/hopsesh · 1, 5, 15');
   });
 });

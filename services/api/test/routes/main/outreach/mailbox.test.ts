@@ -143,6 +143,8 @@ describe('outreach.mailbox_list', () => {
       level: 'stopped',
       causes: ['3 hard bounces today, and it pauses itself at 3.'],
     });
+    const connecting = await mailbox(app, { state: 'connecting' });
+    expect(await health(connecting.id)).toEqual({ level: 'warning', causes: [] });
   });
 });
 

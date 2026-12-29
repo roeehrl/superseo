@@ -372,23 +372,23 @@ export function RoleMatrixCard() {
         {() => {
           const lines = read.items;
           if (!areAll && read.moreFault === null) {
-            return <Waiting label={t('settings.roles.loading_all', { count: lines.length })} />;
+            return <Waiting label={t('settings.roles.loading_all')} />;
           }
           if (lines.length === 0) return <Text tone="dim">{t('settings.roles.empty')}</Text>;
           const groups = [
             {
-              key: 'READ',
-              label: t('settings.roles.group.read', { effect: 'READ' }),
+              key: 'read',
+              label: t('settings.roles.group.read'),
               rows: lines.filter((line) => line.effect === 'READ'),
             },
             {
-              key: 'WRITE',
-              label: t('settings.roles.group.write', { effect: 'WRITE' }),
+              key: 'write',
+              label: t('settings.roles.group.write'),
               rows: lines.filter((line) => line.effect === 'WRITE'),
             },
             {
-              key: 'DANGER',
-              label: t('settings.roles.group.danger', { effect: 'DANGER' }),
+              key: 'danger',
+              label: t('settings.roles.group.danger'),
               rows: lines.filter((line) => line.effect === 'DANGER'),
             },
             {

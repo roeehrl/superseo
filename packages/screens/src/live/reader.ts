@@ -159,8 +159,9 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     return null;
   }
 
-  async function refusedBy(response: Response): Promise<End> {
+  async function refusedBy(response: Response, signal: AbortSignal): Promise<End> {
     const body = (await response.json().catch(() => null)) as { refusal?: Refusal } | null;
+    if (signal.aborted) return { kind: 'lost' };
     const refusal = body?.refusal ?? null;
     if (response.status === 401 || (refusal !== null && isAboutOrganization(refusal)))
       return { kind: 'over', refusal };
@@ -194,7 +195,11 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
         credentials: options.bearer === undefined ? 'include' : 'omit',
       },
     );
-    if (!response.ok || response.body === null) return refusedBy(response);
+    if (signal.aborted) {
+      void response.body?.cancel().catch(() => {});
+      return { kind: 'lost' };
+    }
+    if (!response.ok || response.body === null) return refusedBy(response, signal);
 
     let end: End | null = null;
     const parser = createStreamParser((message) => {

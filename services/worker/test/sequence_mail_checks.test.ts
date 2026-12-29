@@ -613,6 +613,20 @@ describe('what cannot be read', () => {
     expect(await check(of)).toMatchObject([{ outcome: 'failed' }]);
     expect(await row(of)).toMatchObject({ state: 'reconnect_needed' });
   });
+
+  test('waits 5 seconds instead of giving up when the mail connection is still connecting', async () => {
+    const of = await open();
+    await query(
+      app,
+      sql`update connections set state = 'connecting', consent_expires_at = ${new Date(app.clock.now().getTime() + 10 * minute)}
+          where id = (select connection_id from mailboxes where id = ${of.id})`,
+    );
+    const [result] = await check(of);
+    expect(result).toMatchObject({ outcome: 'waits' });
+    expect(await row(of)).toMatchObject({ state: 'connecting' });
+    const queued = await worker.queued('mail.check_sending');
+    expect(queued.some((job) => job.payload.mailbox_id === of.id)).toBe(true);
+  });
 });
 
 test('the forms of a record', () => {

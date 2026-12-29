@@ -317,14 +317,22 @@ export function ProductCard({
         })
       : t('products.card.week_heading');
 
+  const rawLastRunWhat = supervisor?.last_run?.what ?? null;
+  const resolvedLastRunWhat =
+    rawLastRunWhat !== null && /^Learns the product from 0 sources?$/i.test(rawLastRunWhat.trim())
+      ? detailData !== null && detailData.sources > 0
+        ? t('products.card.supervisor_learns_sources', { count: detailData.sources })
+        : t('products.card.supervisor_learns')
+      : rawLastRunWhat;
+
   const lastRunText =
-    supervisor?.last_run != null && supervisor.last_run.what !== null
+    supervisor?.last_run != null && resolvedLastRunWhat !== null
       ? supervisor.last_run.finished_at !== null
         ? t('products.card.supervisor_last_run', {
-            what: supervisor.last_run.what,
+            what: resolvedLastRunWhat,
             at: format.dateTime(supervisor.last_run.finished_at),
           })
-        : supervisor.last_run.what
+        : resolvedLastRunWhat
       : null;
 
   return (

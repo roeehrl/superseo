@@ -19,6 +19,7 @@ import {
   Stack,
   Tag,
   Text,
+  Waiting,
 } from '@superseo/ui';
 import { useState } from 'react';
 
@@ -67,6 +68,7 @@ export function ProfileAside({
   product,
   productKey,
   run,
+  runLoading = false,
   profile,
   neverSay,
   excludedNeverSayIds,
@@ -75,6 +77,7 @@ export function ProfileAside({
   product: Product;
   productKey: string;
   run: Run | null;
+  runLoading?: boolean;
   profile: Profile | null;
   neverSay: ReadPages<NeverSayPage>;
   excludedNeverSayIds: ReadonlySet<string>;
@@ -121,20 +124,24 @@ export function ProfileAside({
         />
         <Row gap={12} wrap>
           <Col grow>
-            <AgentCard
-              name={t('onboard3Profile.learner.title')}
-              short="Le"
-              line={
-                run !== null
-                  ? t('onboard3Profile.learner.summary', {
-                      pages: format.number(run.steps_used),
-                      cost: format.money(run.cost_micros),
-                    })
-                  : t('onboard3Profile.learner.no_run')
-              }
-              state="idle"
-              stateLabel={t('onboard3Profile.learner.title')}
-            />
+            {runLoading ? (
+              <Waiting label={t('onboard3Profile.learner.loading')} lines={2} />
+            ) : (
+              <AgentCard
+                name={t('onboard3Profile.learner.title')}
+                short="Le"
+                line={
+                  run !== null
+                    ? t('onboard3Profile.learner.summary', {
+                        pages: format.number(run.steps_used),
+                        cost: format.money(run.cost_micros),
+                      })
+                    : t('onboard3Profile.learner.no_run')
+                }
+                state="idle"
+                stateLabel={t('onboard3Profile.learner.title')}
+              />
+            )}
           </Col>
           <ActButton
             act={learn}

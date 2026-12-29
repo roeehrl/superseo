@@ -153,8 +153,12 @@ export function whatOf(type: string, request: StoredRequest, names: ReadonlyMap<
   };
   const { mode, becomes } = request;
   switch (type as AgentTypeKey) {
-    case 'learner':
-      return `Learns the product from ${counted(lengthOf(brief.source_ids), 'source', 'sources')}`;
+    case 'learner': {
+      const count = lengthOf(brief.source_ids);
+      return count === 0
+        ? 'Learns the product from its sources'
+        : `Learns the product from ${counted(count, 'source', 'sources')}`;
+    }
     case 'auditor':
       return `Audits ${about('product_source', 'source_id') ?? 'the product'}`;
     case 'planner':

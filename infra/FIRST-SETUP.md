@@ -379,6 +379,12 @@ for iface in br-+ docker0; do
   iptables -C INPUT -i "$iface" -m conntrack --ctstate NEW -j DROP 2>/dev/null ||
     iptables -I INPUT 2 -i "$iface" -m conntrack --ctstate NEW -j DROP
 done
+iptables -t nat -C POSTROUTING -s 100.64.0.0/10 -d 172.16.0.0/12 -o br-+ -j ACCEPT 2>/dev/null ||
+  iptables -t nat -I POSTROUTING 1 -s 100.64.0.0/10 -d 172.16.0.0/12 -o br-+ -j ACCEPT
+iptables -C DOCKER-USER -o tailscale0 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null ||
+  iptables -I DOCKER-USER 1 -o tailscale0 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -C FORWARD -i br-+ -o tailscale0 -m conntrack --ctstate NEW -j DROP 2>/dev/null ||
+  iptables -I FORWARD 1 -i br-+ -o tailscale0 -m conntrack --ctstate NEW -j DROP
 EOF
 chmod 755 /usr/local/sbin/superseo-firewall.sh
 cat >/etc/systemd/system/superseo-firewall.service <<'EOF'
@@ -401,8 +407,9 @@ iptables -S DOCKER-USER && iptables -S INPUT | grep -E 'br-\+|docker0'
 ```
 
 You see the DROP rules for `169.254.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12` (outside `br-+`), `192.168.0.0/16` and
-`100.64.0.0/10` in `DOCKER-USER`, and the NEW-connection DROP rules in `INPUT`. After part 8, verify from inside a container
-that `169.254.169.254:80` and the bridge gateway's SSH port cannot be reached.
+`100.64.0.0/10` in `DOCKER-USER`, the NEW-connection DROP rules in `INPUT`, and the three Tailscale rules preserving real
+client IPs into Caddy (`nat POSTROUTING`, `DOCKER-USER` `ESTABLISHED,RELATED`, and `FORWARD` `NEW` drop). After part 8, verify
+from inside a container that `169.254.169.254:80` and the bridge gateway's SSH port cannot be reached.
 
 Then **on the server and on the Mac**, with your name at GitHub and the token of part 1:
 
@@ -597,7 +604,7 @@ which the next lines write by themselves:
 | `SIGNIN_GOOGLE_CLIENT` | The client id of 1.4 |
 | `MAIL_FROM` | The sender of 1.3 |
 | `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address, as `http://<private address>:8080` with no slash at the end: step 6 of [the runbook](runbooks/web-search-blocked.md) |
-| `OUTBOUND` | `off`, until part 13. Take the `#` away. It holds back emails of campaigns, posts and browser writes, and not the platform's own mail |
+| `OUTBOUND` | Leave commented out (`on` is the default). Granular human approvals already gate every outbound action by default. Set `OUTBOUND=off` strictly as an emergency or restore kill switch to hold back campaign emails, posts, and browser writes (without affecting the platform's own mail) |
 | `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `<base-domain>`: when that is broken you have to hear of it. Add the line if it is not there |
 | `PAGER_MAIL_FROM` | A bare address at the authenticated domain of Brevo, such as `alerts@<base-domain>`. Add the line if it is not there |
 | `PAGER_MAIL_USER` | The Brevo SMTP login of 1.3, such as `<id>@smtp-brevo.com` |

@@ -339,4 +339,115 @@ describe('Onboard2Learning', () => {
     });
     expect(page.getByTestId('run-progress').textContent).toContain('docs/how-it-works.md');
   });
+
+  it('does not mark Issues or Write the profile as done while still at Open links', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.get': ok({
+          ...hopsesh,
+          traits: [],
+          surfaces: ['oss'],
+          languages: ['en'],
+          weekly_minutes: 90,
+          sample_day: 'tuesday',
+          pause: null,
+          profile_reminder_at: null,
+          profile_go_on_at: null,
+          sources: 1,
+          supervisor: null,
+          learner_run: { id: runId, state: 'running', created_at: at, finished_at: null },
+          created_by: null,
+          window: { from: '2026-12-15', to: '2027-01-11' },
+          readings: [],
+          first_reading_on: null,
+        }),
+        'run.get': ok({
+          ...run,
+          now: { seq: 2, name: 'Open links', provider: 'anthropic', tier: 'balanced', started_at: at },
+          steps: [
+            {
+              seq: 1,
+              attempt: 1,
+              kind: 'tool_call',
+              state: 'done',
+              name: 'product.get',
+              operation: 'product.get',
+              task: null,
+              provider: null,
+              tier: null,
+              input_tokens: 0,
+              output_tokens: 0,
+              cost_micros: 0,
+              duration_ms: 10,
+              started_at: at,
+              finished_at: at,
+              summary: null,
+              failed_reason: null,
+              waits_for: null,
+              child_run_id: null,
+              possible_injection: false,
+              steps: [],
+            },
+            {
+              seq: 2,
+              attempt: 1,
+              kind: 'tool_call',
+              state: 'running',
+              name: 'Open links',
+              operation: 'source.list',
+              task: null,
+              provider: null,
+              tier: null,
+              input_tokens: 0,
+              output_tokens: 0,
+              cost_micros: 0,
+              duration_ms: null,
+              started_at: at,
+              finished_at: null,
+              summary: null,
+              failed_reason: null,
+              waits_for: null,
+              child_run_id: null,
+              possible_injection: false,
+              steps: [],
+            },
+            {
+              seq: 3,
+              attempt: 1,
+              kind: 'tool_call',
+              state: 'done',
+              name: 'prepare_profile_context',
+              operation: 'product.profile_get',
+              task: null,
+              provider: null,
+              tier: null,
+              input_tokens: 0,
+              output_tokens: 0,
+              cost_micros: 0,
+              duration_ms: 5,
+              started_at: at,
+              finished_at: at,
+              summary: null,
+              failed_reason: null,
+              waits_for: null,
+              child_run_id: null,
+              possible_injection: false,
+              steps: [],
+            },
+          ],
+        }),
+      }),
+    });
+
+    const stageList = page.getByRole('list', { name: 'Reading stages' });
+    const stageItems = within(stageList).getAllByRole('listitem');
+    expect(stageItems[0]?.getAttribute('aria-current')).toBe('step');
+    expect(stageItems[4]?.textContent).toContain('Issues');
+    expect(stageItems[4]?.textContent).toContain('Ahead');
+    expect(stageItems[4]?.textContent).not.toContain('Done');
+    expect(stageItems[5]?.textContent).toContain('Write the profile');
+    expect(stageItems[5]?.textContent).toContain('Ahead');
+    expect(stageItems[5]?.textContent).not.toContain('Done');
+  });
 });

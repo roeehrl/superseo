@@ -28,6 +28,8 @@ const folders: Readonly<Record<Kind, string>> = {
 const month = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, 'A month is written 2027-01');
 
 const noBucket = 'The Cloud Storage URI of the monthly reports was not given when Google Play was connected';
+const reportAccessHelp =
+  'In Play Console, grant Account permissions -> View app information and download bulk reports (read-only) to the service account (Google can take ~24 hours to sync bucket permissions).';
 
 const objectsUrl = (bucket: string) => `https://${storageHost}/storage/v1/b/${bucket}/o`;
 
@@ -40,13 +42,17 @@ function bucket(context: ConnectorContext): string {
 export async function tryReports(context: ConnectorContext): Promise<CapabilityState> {
   const found = bucketOf(context);
   if (found === null) return { state: 'refused', reason: noBucket };
-  return tried(() =>
+  const result = await tried(() =>
     context.http.send({
       url: objectsUrl(found),
       query: { prefix: 'stats/', maxResults: 1, fields: 'items(name)' },
       answer: 'nothing',
     }),
   );
+  if (result.state === 'refused') {
+    return { state: 'refused', reason: `${reportAccessHelp} ${result.reason}` };
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------------------- what there is
@@ -81,16 +87,26 @@ async function listKind(context: ConnectorContext, app: string, kind: Kind) {
     provider: 'google_play',
     most_pages: 20,
     async page(from) {
-      const { body } = await context.http.send({
-        url: objectsUrl(bucket(context)),
-        query: {
-          prefix,
-          maxResults: 1000,
-          fields: 'items(name,generation,updated,size),nextPageToken',
-          pageToken: from,
-        },
-        answer: objectsSchema,
-      });
+      const { body } = await context.http
+        .send({
+          url: objectsUrl(bucket(context)),
+          query: {
+            prefix,
+            maxResults: 1000,
+            fields: 'items(name,generation,updated,size),nextPageToken',
+            pageToken: from,
+          },
+          answer: objectsSchema,
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ConnectorError && error.kind === 'forbidden') {
+            throw new ConnectorError('forbidden', `${reportAccessHelp} ${error.message}`, {
+              provider,
+              ...(error.status === null ? {} : { status: error.status }),
+            });
+          }
+          throw error;
+        });
       return { items: body.items, next: body.nextPageToken || null };
     },
   });

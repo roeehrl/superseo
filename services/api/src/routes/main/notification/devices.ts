@@ -76,7 +76,7 @@ export default mainPart(contracts, {
       if (devices.length === 0) {
         throw refuse.state(
           'not sent',
-          'None of your devices takes a push. Install the phone app, or allow notices in this browser.',
+          'None of your devices takes a push. Email alerts do not need a registered device; push tests require installing the phone app or allowing notices in this browser.',
           'notification.device_register',
         );
       }

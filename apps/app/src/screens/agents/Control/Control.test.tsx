@@ -307,8 +307,8 @@ describe('Control', () => {
     expect(await page.findByText('Floor (cannot loosen)')).not.toBeNull();
     expect(await page.findByText('Over 80%')).not.toBeNull();
     expect(await page.findByText('Not reported')).not.toBeNull();
-    expect(await page.findByText('anthropic')).not.toBeNull();
-    expect(await page.findByText('balanced')).not.toBeNull();
+    expect(await page.findByText('Anthropic')).not.toBeNull();
+    expect(await page.findByText('Balanced')).not.toBeNull();
   });
 
   it('confirms org.outbound_pause DANGER before sending confirm: true', async () => {
@@ -669,5 +669,163 @@ describe('Control', () => {
       expect(drawn.api.callsOf('queue.runway_get').length).toBeGreaterThan(runwayBefore);
       expect(drawn.api.callsOf('product.list').length).toBeGreaterThan(productsBefore);
     });
+  });
+
+  it('humanizes autonomy enums, lesson_review backticks, providers, tiers, quota wording, and empty budget fallback (#15, #17)', async () => {
+    await renderScreen('Control', {
+      answers: baseAnswers({
+        'settings.get': () =>
+          ok({
+            general: {
+              time_zone: 'UTC',
+              default_language: 'en',
+              other_languages: [],
+              reminder_times: [],
+              lesson_review: 'review',
+              share_lessons: false,
+            },
+            approver_rule: 'any_member',
+            approval_expiry_days: 7,
+            default_wait_hours: 24,
+            backup_person: null,
+            signin_from_vault: false,
+            kept: [],
+            level: { ceiling: 'read', own: null, subjects: [] },
+            autonomy: [
+              {
+                row: 'apply_lesson',
+                what: 'Apply a lesson',
+                by_default:
+                  'A member reviews it (`lesson_review`). When nobody answers in the wait, it is applied, unless it rests on text from outside',
+                may_set: 'Apply automatically',
+                is_floor: false,
+                value: 'default',
+                over_micros: null,
+                account_ids: null,
+                set_by: null,
+                set_at: null,
+              },
+              {
+                row: 'paid_collection',
+                what: 'A paid collection',
+                by_default: 'The platform does it',
+                may_set: 'Wait above an amount',
+                is_floor: false,
+                value: 'default',
+                over_micros: 5_000_000,
+                account_ids: null,
+                set_by: null,
+                set_at: null,
+              },
+            ],
+            breakpoints: [
+              {
+                breakpoint: 'spend_over',
+                does: 'Before a run whose budget exceeds the amount',
+                takes_amount: true,
+                is_on: false,
+                amount_micros: null,
+                set_by: null,
+                set_at: null,
+              },
+            ],
+            route_overrides: [],
+          }),
+        'budget.get': () =>
+          ok({
+            budgets: [],
+            spent: { day_micros: 0, month_micros: 0 },
+            by_product: [],
+            days: [],
+            run_defaults: [],
+            plan_day_limit_micros: 50_000_000,
+            reserve_percent: 10,
+            time_zone: 'UTC',
+            read_at: now,
+          }),
+        'budget.ledger': () =>
+          ok({
+            from: '2026-12-15',
+            to: '2027-01-12',
+            time_zone: 'UTC',
+            rows: [
+              {
+                day: '2027-01-12',
+                agent_type: 'drafter',
+                agent_name: 'Drafter',
+                product: { id: mrfixId, name: 'MrFix' },
+                run_id: null,
+                provider: 'openai',
+                tier: 'deep',
+                calls: 3,
+                input_tokens: 500,
+                cached_tokens: 0,
+                output_tokens: 200,
+                cost_micros: 1_200_000,
+              },
+            ],
+            cut: false,
+            total: { calls: 3, cost_micros: 1_200_000, input_tokens: 500, output_tokens: 200 },
+            today: { calls: 3, cost_micros: 1_200_000 },
+            by_provider: [{ provider: 'openai', calls: 3, cost_micros: 1_200_000 }],
+            by_tier: [{ tier: 'deep', calls: 3, cost_micros: 1_200_000 }],
+            read_at: now,
+          }),
+        'budget.quota_get': () =>
+          ok({
+            queues: {
+              runs: { running: 0, queued: 0, places: 5, oldest_queued_at: null },
+              waits: { for_a_person: 0, for_a_timer: 0 },
+              browser_sessions: { held: 0, queued: 0 },
+              outbound_mail: { queued: 0, sent_today: 0, cap_today: 20 },
+              releases: { queued: 0, next_at: null },
+              collectors: { queued: 0, today: 0, failed_today: 0 },
+              answer_samples: {
+                open: 0,
+                next_round_at: null,
+                next_round_answers: null,
+                next_round_cost_micros: null,
+              },
+            },
+            quotas: [
+              {
+                provider: 'web_search',
+                name: 'Web search',
+                what: 'requests today for organizations',
+                unit: 'count',
+                used: 2,
+                limit: 100,
+                resets_at: null,
+                read_at: now,
+                connection_id: null,
+              },
+            ],
+            read_at: now,
+          }),
+      }),
+    });
+
+    for (const raw of [
+      'post_api',
+      'reply_api',
+      'review_reply',
+      'email_first',
+      'email_answer',
+      'listing_change',
+      'directory_form',
+      'browser_post',
+      '`lesson_review`',
+    ]) {
+      expect(page.queryByText(new RegExp(raw))).toBeNull();
+    }
+    expect(await page.findByText(/A member reviews it \(Lesson review\)\./)).not.toBeNull();
+    expect(await page.findByText('OpenAI')).not.toBeNull();
+    expect(await page.findByText('Deep')).not.toBeNull();
+    expect(await page.findByText('Web search · requests today for your organization')).not.toBeNull();
+    expect(
+      await page.findByText('Until a budget is saved, the default orchestrator cap is $0.60 / day.'),
+    ).not.toBeNull();
+    expect(page.getByTestId('autonomy-over-amount')).not.toBeNull();
+    expect(page.getByTestId('bp-amount-spend_over')).not.toBeNull();
   });
 });

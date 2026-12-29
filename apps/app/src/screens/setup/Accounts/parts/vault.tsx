@@ -321,11 +321,13 @@ export function VaultCard({
   return (
     <Card
       title={t('accounts.vault.title')}
-      note={t('accounts.vault.about')}
       level={3}
       actions={<Button label={t('accounts.store_secret')} size="small" icon="lock" onPress={onAdd} />}
     >
       <Col gap={12}>
+        <Text size="small" tone="dim">
+          {t('accounts.vault.about')}
+        </Text>
         {signInFromVault === null ? null : (
           <Row wrap gap={12}>
             <Col gap={2}>

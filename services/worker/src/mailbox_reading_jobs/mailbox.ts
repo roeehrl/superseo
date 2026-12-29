@@ -128,6 +128,9 @@ export async function whileReading(
         await loseAccess(ctx, box, message);
         throw new GiveUpError(message);
       }
+      if (state === 'connecting') {
+        return later(new Date(now.getTime() + 5_000), 'Waiting for connection check');
+      }
       if (!isUsable(state)) throw new GiveUpError(message);
       if (kind === 'credential_refused') return later(new Date(now.getTime() + refusedAgainMs), message);
       throw error;

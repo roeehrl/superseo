@@ -21,9 +21,13 @@ const modelName = z
   .string()
   .trim()
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/);
+const optionalModel = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  modelName.optional(),
+);
 const credentialSchema = z.object({
   api_key: z.string().trim().min(1),
-  model: modelName.optional(),
+  model: optionalModel,
 });
 
 const askArgs = z.strictObject({

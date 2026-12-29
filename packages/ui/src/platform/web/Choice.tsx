@@ -20,6 +20,8 @@ export function Choice({
 }: ChoiceProps) {
   const css = {
     appearance: 'none',
+    WebkitAppearance: 'none',
+    MozAppearance: 'none',
     border: 0,
     background: 'transparent',
     width: '100%',
@@ -60,6 +62,7 @@ export function Choice({
         ))}
       </select>
       <View
+        aria-hidden
         style={{
           position: 'absolute',
           end: 12,

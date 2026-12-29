@@ -2,6 +2,7 @@
 import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, useEngine, useWords } from '@superseo/screens/define';
+import { usePreferences } from '@superseo/screens/session';
 import { useProducts } from '@superseo/screens/shell';
 import { Card, Empty, Segments, useTheme } from '@superseo/ui';
 import { type Lane, type LaneEvent, type LanePiece, Lanes } from '@superseo/ui/charts';
@@ -23,6 +24,8 @@ export function AgentLanesCard({
   const { t, format } = useWords();
   const { clock } = useEngine();
   const { width } = useTheme();
+  const { mode } = usePreferences();
+  const isPower = mode === 'power';
   const productsRead = useProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
 
@@ -143,7 +146,7 @@ export function AgentLanesCard({
               survey={{
                 from: [
                   {
-                    source: t('agents.lanes.source', {
+                    source: t(isPower ? 'agents.lanes.source' : 'agents.lanes.source_simple', {
                       from: format.time(new Date(fromMs)),
                       to: format.time(new Date(nowMs)),
                     }),

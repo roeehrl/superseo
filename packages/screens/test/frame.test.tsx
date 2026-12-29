@@ -116,6 +116,11 @@ describe('the frame of the main app', () => {
   it('is only icons in a window of middle width, and each still has its name', async () => {
     await main.renderScreen('Main', { ...framed, width: 'medium' });
     expect(within(menu()).getByRole('link', { name: /Approvals/ })).not.toBeNull();
+    const banner = page.getByRole('banner');
+    for (const id of ['search', 'agents-working', 'bell', 'person-menu']) {
+      const control = within(banner).getByTestId(id);
+      expect(control.style.alignSelf, id).not.toBe('flex-start');
+    }
   });
 
   it('says who paused what under the bar, and what the platform stopped', async () => {
@@ -308,6 +313,10 @@ describe('the top bar', () => {
     });
     await drawn.press('Notifications: one asks for your yes');
     expect(page.getByText('If nobody acts: It expires and nothing is sent.')).not.toBeNull();
+    expect(page.getByRole('link', { name: 'All notifications' }).getAttribute('href')).toBe('/notifications');
+    expect(page.getByRole('link', { name: 'Notification settings' }).getAttribute('href')).toBe(
+      '/settings/notifications',
+    );
     await drawn.press('Leave it until');
     await drawn.user.type(page.getByLabelText('Leave it until'), '2027-01-14');
     await drawn.press('Leave it');

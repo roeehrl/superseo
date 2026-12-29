@@ -54,7 +54,8 @@ export default screenWords('Control', {
   'autonomy.sub':
     'Each row is changed individually. Nothing here can loosen the release rule: nothing leaves in a person’s name unless a person approved that exact item, or gave a standing approval whose scope the item is inside.',
   'autonomy.standing_kinds':
-    'Kinds a standing approval can cover: post_api, reply_api, review_reply, email_first, email_answer, listing_change, directory_form, browser_post.',
+    'Kinds a standing approval can cover: API posts, API replies, review replies, first outreach emails, email replies, listing changes, directory forms, and browser posts.',
+  'autonomy.lesson_review_label': 'Lesson review',
   'autonomy.floor_badge': 'Floor (cannot loosen)',
   'autonomy.person_note':
     'A person’s yes for the item, or a standing approval the item is inside ({count} active).',
@@ -141,6 +142,7 @@ export default screenWords('Control', {
   'budgets.title': 'Budgets',
   'budgets.sub': 'At 80% a row carries a notice. At 100% the runs it covers stop.',
   'budgets.empty': 'No budgets configured yet.',
+  'budgets.fallback_note': 'Until a budget is saved, the default orchestrator cap is {cap} / day.',
   'budgets.warn': 'Over 80%',
   'budgets.spent': 'Budget spent',
   'budgets.usage': '{spent} of {amount} ({percent}%)',
@@ -178,6 +180,7 @@ export default screenWords('Control', {
     'More rows exist than shown. Narrow the date range to see them all. Totals include every call.',
   'ledger.tier_none': 'Default tier',
   'ledger.tier.most_capable': 'Most capable',
+  'ledger.tier.deep': 'Deep',
   'ledger.tier.balanced': 'Balanced',
   'ledger.tier.fast': 'Fast',
   'ledger.col.name': 'Group',

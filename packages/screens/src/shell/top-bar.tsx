@@ -1,6 +1,6 @@
 /** The bar over every page. Chapter 18a section 3, chapter 18b section 5.0 for the admin app. */
 import { modeWord, screenName } from '@superseo/i18n';
-import { Button, Chip, Crumbs, Dot, IconButton, Kbd, Row, Segments, useTheme } from '@superseo/ui';
+import { Button, Chip, Crumbs, Dot, IconButton, InRow, Kbd, Row, Segments, useTheme } from '@superseo/ui';
 import type { InfiniteData } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { useCanShowCalls, useShowCall } from '../call/context.tsx';
@@ -51,24 +51,26 @@ export function TopBar({ screen, product }: TopBarProps) {
         backgroundColor: colors.chart,
       }}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Crumbs label={t('shell.nav.crumbs')} items={crumbs} />
-      </View>
-      {notLive === null ? null : (
-        <Chip state="watch" anchor="not-live">
-          {notLive}
-        </Chip>
-      )}
-      <SearchButton isShort={width !== 'wide'} />
-      <ShowPageCall screen={screen} />
-      {app.server === 'main' ? (
-        <Row>
-          <ModeSwitch />
-        </Row>
-      ) : null}
-      <Working isShort={width !== 'wide'} />
-      <Bell />
-      <PersonMenu />
+      <InRow>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Crumbs label={t('shell.nav.crumbs')} items={crumbs} />
+        </View>
+        {notLive === null ? null : (
+          <Chip state="watch" anchor="not-live">
+            {notLive}
+          </Chip>
+        )}
+        <SearchButton isShort={width !== 'wide'} />
+        <ShowPageCall screen={screen} />
+        {app.server === 'main' ? (
+          <Row>
+            <ModeSwitch />
+          </Row>
+        ) : null}
+        <Working isShort={width !== 'wide'} />
+        <Bell />
+        <PersonMenu />
+      </InRow>
     </View>
   );
 }

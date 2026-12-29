@@ -405,7 +405,7 @@ export const providers = [
     connect: {
       credential: 'app_installation',
       steps:
-        'A person installs the SuperSEO GitHub App on the repositories they choose. A permission the App does not hold yet is asked for when the first task needs it. A member who answers issues authorizes the App once as themselves, and their replies go out with their user token',
+        'A person installs the SuperSEO GitHub App on the repositories they choose. A permission the App does not hold yet is asked for when the first task needs it. A member who answers issues authorizes the App once as themselves, and their replies go out with their user token.',
       scopes: [
         'metadata:read',
         'administration:read',
@@ -458,7 +458,7 @@ export const providers = [
     connect: {
       credential: 'oauth',
       steps:
-        'Google sign-in and consent by a person. In the internal phase a service account added as a viewer of the property also works',
+        'Google sign-in and consent by a person. In the internal phase a service account added as a viewer of the property also works.',
       scopes: ['webmasters.readonly'],
     },
     platform_credential: null,
@@ -491,7 +491,7 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'oauth',
-      steps: 'Google sign-in and consent by a person',
+      steps: 'Google sign-in and consent by a person.',
       scopes: ['analytics.readonly'],
     },
     platform_credential: null,
@@ -516,7 +516,7 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'api_key',
-      steps: 'A person pastes an API key that covers all of their verified sites',
+      steps: 'A person pastes an API key that covers all of their verified sites.',
       scopes: [],
     },
     platform_credential: 'none',
@@ -543,7 +543,7 @@ export const providers = [
     connect: {
       credential: 'api_key',
       steps:
-        'A team key issued inside the developer account, which covers every app. An account admin creates the analytics report request once. Changing a listing or replying needs a second key with the App Manager role',
+        'A team key issued inside the developer account, which covers every app. Enable Additional Permissions -> Access to Reports (Sales and Reports) for analytics reports. An account Admin key starts the ONGOING analytics report request once (and is not kept). Changing a listing or replying needs a second key with the App Manager role.',
       scopes: [],
     },
     platform_credential: 'none',
@@ -581,7 +581,8 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'service_account',
-      steps: 'A service account invited in Users and permissions of Play Console',
+      steps:
+        'A service account invited in Users and permissions of Play Console. For monthly bulk reports in Cloud Storage, grant Account permissions -> View app information and download bulk reports (read-only) — Google can take ~24 hours to sync bucket permissions.',
       scopes: [
         'View app information and download bulk reports (read-only)',
         'Manage store presence',
@@ -624,11 +625,11 @@ export const providers = [
     name: 'Chrome Web Store',
     role: 'customer_connection',
     connection_kind: 'numbers',
-    connect: { credential: 'oauth', steps: 'Google sign-in', scopes: ['chromewebstore.readonly'] },
+    connect: { credential: 'oauth', steps: 'Google sign-in.', scopes: ['chromewebstore.readonly'] },
     platform_credential: null,
     reads: [
-      'Impressions, page views, installs, uninstalls and users by campaign and source (`queryMetrics`, version 2)',
-      'Reviews and the rating summary (`fetchReviews`, `getRatingSummary`)',
+      'Impressions, page views, installs, uninstalls and users by campaign and source (version 2)',
+      'Reviews and the rating summary',
     ],
     writes: [
       { what: 'Listing description, screenshots, replies to reviews', route: 'by_hand' },
@@ -648,7 +649,7 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'api_key',
-      steps: 'A person connects the site’s CDN. The first adapter is Cloudflare’s analytics API',
+      steps: 'A person connects the site’s CDN. The first adapter is Cloudflare’s analytics API.',
       scopes: [],
     },
     platform_credential: null,
@@ -714,7 +715,7 @@ export const providers = [
     connection_kind: 'source',
     connect: {
       credential: 'none',
-      steps: 'A link to a landing page, a store page or a public repository',
+      steps: 'A link to a landing page, a store page or a public repository.',
       scopes: [],
     },
     platform_credential: null,
@@ -809,7 +810,7 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'api_key',
-      steps: 'Bing’s free methods, or a paid source whose start is a `confirm` release',
+      steps: 'Bing’s free methods, or a paid source enabled by an admin with confirmation.',
       scopes: [],
     },
     platform_credential: null,
@@ -877,7 +878,7 @@ export const providers = [
     connection_kind: 'network',
     connect: {
       credential: 'api_key',
-      steps: 'API keys with credit, write-only. Paid per request',
+      steps: 'API keys with credit, write-only. Paid per request.',
       scopes: [],
     },
     platform_credential: 'held',
@@ -897,7 +898,7 @@ export const providers = [
       '$0.005 for each post returned, the same post charged once in 24 hours',
       '$0.001 a read of the organization’s own posts',
       '$0.015 a post, $0.20 a post with a link',
-      'A monthly read budget per connection, $10 by default (assumed). `venue.search` is refused when it is spent',
+      'A monthly read budget per connection, $10 by default (assumed). Search is refused when it is spent',
     ],
     health: ['The month’s read credit'],
     source: '04 §4, 13 §4.1, §4.3 and §5.4, mockup Connections',
@@ -910,7 +911,7 @@ export const providers = [
     connection_kind: 'network',
     connect: {
       credential: 'app_password',
-      steps: 'An app password for each account. No app to register',
+      steps: 'An app password for each account. No app to register.',
       scopes: [],
     },
     platform_credential: 'none',
@@ -930,7 +931,7 @@ export const providers = [
     connect: {
       credential: 'oauth',
       steps:
-        'Sign-in on the member’s own server. The platform registers an app on each instance. The server is `connections.host`',
+        'Sign-in on the member’s own server. The platform registers an app on each instance. Enter your server address below.',
       scopes: ['read', 'write:statuses'],
     },
     platform_credential: 'held',
@@ -949,8 +950,8 @@ export const providers = [
     connection_kind: 'network',
     connect: {
       credential: 'oauth',
-      steps: 'A member’s consent for their personal profile',
-      scopes: ['w_member_social'],
+      steps: 'A member’s consent for their personal profile.',
+      scopes: ['openid', 'profile', 'email', 'w_member_social'],
     },
     platform_credential: 'held',
     reads: [],
@@ -972,7 +973,7 @@ export const providers = [
     connection_kind: 'network',
     connect: {
       credential: 'oauth',
-      steps: 'Google sign-in. The platform also holds an API key of the same Google project',
+      steps: 'Google sign-in. The platform also holds an API key of the same Google project.',
       scopes: ['youtube.upload', 'youtube.force-ssl'],
     },
     platform_credential: 'held',
@@ -992,7 +993,7 @@ export const providers = [
     name: 'dev.to',
     role: 'customer_connection',
     connection_kind: 'network',
-    connect: { credential: 'api_key', steps: 'The author’s own API key', scopes: [] },
+    connect: { credential: 'api_key', steps: 'The author’s own API key.', scopes: [] },
     platform_credential: 'none',
     reads: ['Articles by tag and by search'],
     writes: [
@@ -1031,10 +1032,14 @@ export const providers = [
   },
   {
     key: 'reddit_alert_service',
-    name: 'Paid alert service for Reddit',
+    name: 'Reddit alert service (F5Bot)',
     role: 'public_source',
     connection_kind: 'network',
-    connect: { credential: 'api_key', steps: 'Matches arrive by email or webhook', scopes: [] },
+    connect: {
+      credential: 'api_key',
+      steps: 'Matches arrive by email (free plan on F5Bot), webhook, or JSON feed/API (requires F5Bot Gold).',
+      scopes: [],
+    },
     platform_credential: null,
     reads: ['Keyword matches on Reddit'],
     writes: [],
@@ -1118,7 +1123,7 @@ export const providers = [
     name: 'Threads',
     role: 'customer_connection',
     connection_kind: 'network',
-    connect: { credential: 'oauth', steps: 'The member’s consent', scopes: [] },
+    connect: { credential: 'oauth', steps: 'The member’s consent.', scopes: [] },
     // The platform's own app or key there (13 section 4.1, 18b section 5.7).
     platform_credential: 'held',
     reads: ['Keyword search, which returns only the member’s own posts until the application passes review'],
@@ -1140,7 +1145,7 @@ export const providers = [
     connect: {
       credential: 'oauth',
       steps:
-        'A person connects a mailbox kept for outreach, on a domain apart from the newsletters. `gmail.modify` only if the organization turns on labels',
+        'A person connects a mailbox kept for outreach, on a domain apart from the newsletters. Label modification access is requested only if the organization turns on labels.',
       scopes: ['gmail.send', 'gmail.readonly', 'gmail.modify'],
     },
     platform_credential: null,
@@ -1178,7 +1183,7 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'oauth',
-      steps: 'Google sign-in and consent by a person who verified the sending domain in Postmaster Tools',
+      steps: 'Google sign-in and consent by a person who verified the sending domain in Postmaster Tools.',
       scopes: ['postmaster.traffic.readonly'],
     },
     platform_credential: null,
@@ -1400,13 +1405,13 @@ export const providers = [
     connect: {
       credential: 'api_key',
       steps:
-        'A sampling account, one per organization, signed in by a person in its own browser profile. Memory off, no custom instructions. Optionally, an OpenAI API key may be connected as the API stand-in (`interface` = `api`)',
+        'A sampling account, one per organization, signed in by a person in its own browser profile. Memory off, no custom instructions. Optionally, connect an OpenAI API key to sample via the API.',
       scopes: [],
     },
     platform_credential: null,
     reads: [
       'The web app’s answer and sources, a new conversation for each run',
-      'Optional API stand-in reading with web search enabled (`ask`)',
+      'Optional API sampling with web search enabled',
     ],
     writes: [],
     gaps: 'A code by SMS, a CAPTCHA, a device approval or a passkey is a hand-off',
@@ -1426,14 +1431,11 @@ export const providers = [
     connect: {
       credential: 'api_key',
       steps:
-        'None for the public web app. Optionally, a Perplexity API key may be connected for the Sonar API stand-in (`interface` = `api`)',
+        'None for the public web app. Optionally, connect a Perplexity API key to sample via the Sonar API.',
       scopes: [],
     },
     platform_credential: null,
-    reads: [
-      'The web app’s answer and sources',
-      'Optional Sonar API stand-in reading with search enabled (`ask`)',
-    ],
+    reads: ['The web app’s answer and sources', 'Optional Sonar API sampling with search enabled'],
     writes: [],
     gaps: null,
     posting: null,
@@ -1452,14 +1454,11 @@ export const providers = [
     connect: {
       credential: 'api_key',
       steps:
-        'A sampling account. Google sign-in is a person’s hand-off by default. Optionally, a Gemini API key may be connected as the API stand-in (`interface` = `api`)',
+        'A sampling account. Google sign-in is a person’s hand-off by default. Optionally, connect a Gemini API key to sample via the API.',
       scopes: [],
     },
     platform_credential: null,
-    reads: [
-      'The web app’s answer and sources',
-      'Optional API stand-in reading with Google Search grounding (`ask`)',
-    ],
+    reads: ['The web app’s answer and sources', 'Optional API sampling with Google Search grounding'],
     writes: [],
     gaps: null,
     posting: null,
@@ -1477,15 +1476,11 @@ export const providers = [
     connection_kind: 'numbers',
     connect: {
       credential: 'api_key',
-      steps:
-        'A sampling account. Optionally, an Anthropic API key may be connected as the API stand-in (`interface` = `api`)',
+      steps: 'A sampling account. Optionally, connect an Anthropic API key to sample via the API.',
       scopes: [],
     },
     platform_credential: null,
-    reads: [
-      'The web app’s answer and sources',
-      'Optional API stand-in reading with web search enabled (`ask`)',
-    ],
+    reads: ['The web app’s answer and sources', 'Optional API sampling with web search enabled'],
     writes: [],
     gaps: null,
     posting: null,
@@ -1835,7 +1830,7 @@ export const datedChanges = [
     date: '2027-04-06',
     when: '6 April 2027',
     provider: 'chrome_web_store',
-    change: 'Version 1 calls need the `acknowledgeDeprecation` setting',
+    change: 'Version 1 calls require acknowledging the API deprecation',
     platform_does:
       'The Auditor looks for version 1 addresses in release scripts and opens a task with this date',
     source: '11 §4.5',
@@ -1846,7 +1841,7 @@ export const datedChanges = [
     when: 'April 2027',
     provider: 'app_store_connect',
     change: 'App Store submissions need screenshots for the iPhone Duo',
-    platform_does: '`ProductAssets` shows that size as `missing` from now',
+    platform_does: 'The Assets screen marks that screenshot size as missing from now on.',
     source: '11 §4.5',
   },
   {

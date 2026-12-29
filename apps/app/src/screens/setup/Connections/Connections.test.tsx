@@ -358,7 +358,7 @@ describe('the page', () => {
   it('says in its row and beside it when each access lapses', async () => {
     const drawn = await draw({}, { connection: linkedin });
     expect(part(`connection-${linkedin}`).getByText('lapses 1 Feb 2027')).not.toBeNull();
-    expect(part(`connection-${x}`).getByText('renews itself 20 Jan 2027')).not.toBeNull();
+    expect(part(`connection-${x}`).getByText('Renews automatically')).not.toBeNull();
     expect(part(`connection-${github}`).queryByText(/lapses|renews/)).toBeNull();
     expect(part('one-connection').getByText('lapses 1 Feb 2027')).not.toBeNull();
     drawn.unmount();
@@ -412,6 +412,167 @@ describe('the page', () => {
     const [first, second] = list.getAllByRole('listitem');
     expect(first?.textContent).toContain('Reddit announced a change');
     expect(second?.textContent).toContain('Version 1 of the API ends');
+  });
+
+  it('sorts month-year dated changes chronologically and capitalizes surface names', async () => {
+    const cwsProvider = providerOf(
+      'chrome_web_store',
+      'Chrome Web Store',
+      'numbers',
+      {},
+      {
+        dated_changes: [
+          {
+            key: 'cws-privacy',
+            date: null,
+            when: 'January 2027',
+            change: 'Privacy policy required',
+            platform_does: 'A gate runs.',
+          },
+          {
+            key: 'appstore-duo',
+            date: null,
+            when: 'April 2027',
+            change: 'iPhone Duo screenshots required',
+            platform_does: 'Assets marks it missing.',
+          },
+        ],
+      },
+    );
+    const day = {
+      date: '2027-02-15',
+      tasks: [],
+      leaving: [],
+      gates: [],
+      readings: [],
+      moves: [],
+      dated_changes: [
+        { id: fixedId('item', 'search'), surface: 'search', in_plans: false, what: null },
+        { id: fixedId('item', 'measure'), surface: 'measure', in_plans: false, what: null },
+      ],
+    };
+    await draw({
+      'connection.catalog': ok({ providers: [cwsProvider] }),
+      'queue.calendar': ok({ ...calendar, days: [day] }),
+    });
+    const items = within(page.getByRole('list', { name: 'Dated changes' })).getAllByRole('listitem');
+    expect(items.map((el) => el.textContent)).toEqual([
+      expect.stringContaining('Jan 2027'),
+      expect.stringContaining('Search announced a change'),
+      expect.stringContaining('Analytics announced a change'),
+      expect.stringContaining('Apr 2027'),
+    ]);
+  });
+
+  it('dedupes duplicate write descriptions on X and treats customer_site as automatic', async () => {
+    await draw({
+      'connection.catalog': ok({
+        providers: [
+          providerOf(
+            'x',
+            'X',
+            'network',
+            {},
+            {
+              gives: {
+                reads: ['Search'],
+                writes: [
+                  { what: 'An original post', route: 'api', when: null },
+                  { what: 'A reply', route: 'by_hand', when: null },
+                  { what: 'A reply', route: 'browser_signed_in', when: 'Switched on' },
+                ],
+                gaps: null,
+              },
+            },
+          ),
+          providerOf(
+            'customer_site',
+            'The product’s own sites and public pages',
+            'source',
+            { credential: 'none', how: null, fields: [] },
+            { unavailable: 'This release of SuperSEO cannot connect it. Ask SuperSEO support.' },
+          ),
+        ],
+      }),
+    });
+    expect(part('catalog-x').getByText('An original post · A reply')).not.toBeNull();
+    expect(
+      part('catalog-customer_site').getByText(
+        'Read automatically from your product’s links — no connection needed.',
+      ),
+    ).not.toBeNull();
+    expect(part('catalog-customer_site').queryByText(/cannot connect/i)).toBeNull();
+  });
+
+  it('shows the TikTok/Instagram note under Networks, Remove on connecting rows, and shortened mail scopes', async () => {
+    const gmailId = fixedId('connection', 'gmail');
+    const pending = connectionOf(gmailId, 'gmail', 'Gmail', 'mail', {
+      state: 'connecting',
+      needs: 'finish_connecting',
+      access: {
+        credential: 'oauth',
+        scopes: [
+          'https://www.googleapis.com/auth/gmail.readonly',
+          'https://www.googleapis.com/auth/gmail.send',
+        ],
+        can_write: true,
+        set_at: null,
+      },
+    });
+    await draw({ 'connection.list': listed([ending, pending]) });
+    expect(page.getByText(/TikTok and Instagram require media uploads/)).not.toBeNull();
+    expect(part(`connection-${gmailId}`).getByText('gmail.readonly · gmail.send')).not.toBeNull();
+    expect(part(`connection-${gmailId}`).queryByText(/googleapis\.com/)).toBeNull();
+    expect(
+      part(`connection-${gmailId}`).getByRole('link', { name: 'Finish connecting Gmail' }),
+    ).not.toBeNull();
+    expect(part(`connection-${gmailId}`).getByRole('button', { name: 'Remove Gmail' })).not.toBeNull();
+  });
+
+  it('separates SuperSEO access from GitHub permissions and orders degraded partial-check timeline chronologically', async () => {
+    const playId = fixedId('connection', 'google_play');
+    const degradedPlay = connectionOf(playId, 'google_play', 'Google Play', 'numbers', {
+      state: 'degraded',
+      needs: 'attention',
+      state_at: '2026-12-29T21:34:00.000Z',
+      last_ok_at: '2026-12-29T21:40:00.000Z',
+    });
+    const readOnlyGh = connectionOf(github, 'github', 'GitHub App', 'source', {
+      access: {
+        credential: 'app_installation',
+        scopes: ['contents:write', 'issues:write'],
+        can_write: false,
+        set_at: '2026-12-01T09:00:00.000Z',
+      },
+    });
+    await draw({
+      'connection.list': listed([readOnlyGh, degradedPlay]),
+      'connection.get': ({ connection_id }) =>
+        connection_id === playId
+          ? ok(
+              detailOf(degradedPlay, {
+                capabilities: [
+                  { key: 'vitals.read', works: true },
+                  { key: 'issues.post', works: true },
+                ],
+              }),
+            )
+          : ok(
+              detailOf(readOnlyGh, {
+                capabilities: [{ key: 'issues.post', works: true }],
+              }),
+            ),
+    });
+    expect(part(`connection-${github}`).getByText('SuperSEO access: Reads only')).not.toBeNull();
+    expect(
+      part(`connection-${github}`).getByText('GitHub permissions: contents:write · issues:write'),
+    ).not.toBeNull();
+    const timelineItems = within(page.getByRole('list', { name: 'What happened' })).getAllByRole('listitem');
+    expect(timelineItems[0]?.textContent).toContain('It stopped');
+    expect(timelineItems[1]?.textContent).toContain('Still working in part');
+    expect(timelineItems[1]?.textContent).toContain('Waiting on failing capability');
+    expect(timelineItems[1]?.textContent).not.toContain('Healthy');
+    expect(timelineItems[1]?.textContent).not.toContain('It worked last');
   });
 });
 
@@ -483,6 +644,27 @@ describe('repairing', () => {
     await click(drawn, 'save-credential');
     expect(part('repair').getByText('Bing does not know this key.')).not.toBeNull();
   });
+
+  it('shows server values refusal errors visibly and renders multiline key-file fields with textarea', async () => {
+    const ascProvider = providerOf('app_store_connect', 'App Store Connect', 'numbers', {
+      fields: [
+        { name: 'key_id', label: 'Key ID', secret: false, required: true },
+        { name: 'private_key', label: 'Private key (.p8), for reading', secret: true, required: true },
+      ],
+    });
+    const drawn = await draw({
+      'connection.catalog': ok({ providers: [ascProvider] }),
+      'connection.connect': refused('invalid', 'The private key could not be parsed.', { field: 'values' }),
+    });
+    await drawn.press('Connect App Store Connect');
+    const keyInput = page.getByTestId('field-private_key');
+    expect(keyInput.tagName).toBe('TEXTAREA');
+    expect(page.getByTestId('field-private_key-file')).not.toBeNull();
+    await type(drawn, 'field-key_id', 'ABC123');
+    await type(drawn, 'field-private_key', 'line1\nline2');
+    await click(drawn, 'save-credential');
+    expect(page.getByTestId('values-error').textContent).toContain('The private key could not be parsed.');
+  });
 });
 
 describe('connecting', () => {
@@ -505,6 +687,29 @@ describe('connecting', () => {
     ]);
     await drawn.press('Open Mastodon');
     expect(drawn.platform.seen.opened).toEqual(['https://mastodon.example/oauth?state=1']);
+  });
+
+  it('labels Chrome Web Store host as Publisher ID / item ID and humanizes OAuth scopes', async () => {
+    const drawn = await draw({
+      'connection.catalog': ok({
+        providers: [
+          providerOf('chrome_web_store', 'Chrome Web Store', 'numbers', {
+            credential: 'oauth',
+            how: 'consent',
+            fields: [],
+            needs_host: true,
+            scopes: ['webmasters.readonly', 'w_member_social', 'profile', 'email'],
+          }),
+        ],
+      }),
+    });
+    await drawn.press('Connect Chrome Web Store');
+    expect(page.getByText('Publisher ID / item ID')).not.toBeNull();
+    expect(page.queryByText('Your server')).toBeNull();
+    expect(page.getByText(/Read Search Console data/)).not.toBeNull();
+    expect(page.getByText(/Publish posts and comments on LinkedIn/)).not.toBeNull();
+    expect(page.getByText(/Basic profile info/)).not.toBeNull();
+    expect(page.getByText(/Email address/)).not.toBeNull();
   });
 
   it('says why one cannot be connected, and offers no button for it', async () => {
@@ -700,8 +905,18 @@ describe('one connection', () => {
     await click(drawn, 'remove');
     expect(page.getByText(/^The credential is deleted, and/)).not.toBeNull();
     expect(drawn.api.callsOf('connection.disconnect').map(({ confirm }) => confirm)).toEqual([false]);
+    const getGithubBefore = drawn.api
+      .callsOf('connection.get')
+      .filter(({ input }) => (input as { connection_id?: string }).connection_id === github).length;
+    const mailboxBefore = drawn.api.callsOf('outreach.mailbox_list').length;
     await click(drawn, 'confirm-yes');
     expect(drawn.api.callsOf('connection.disconnect').map(({ confirm }) => confirm)).toEqual([false, true]);
+    expect(
+      drawn.api
+        .callsOf('connection.get')
+        .filter(({ input }) => (input as { connection_id?: string }).connection_id === github),
+    ).toHaveLength(getGithubBefore);
+    expect(drawn.api.callsOf('outreach.mailbox_list').length).toBeGreaterThan(mailboxBefore);
     expect(page.getByText(/End it there too\.$/)).not.toBeNull();
     expect(drawn.address()).toBe('/connections');
   });

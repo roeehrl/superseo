@@ -51,33 +51,37 @@ export function CodesCard({
           </Row>
         }
       >
-        <List label={t('accounts.codes.by_account')}>
-          {accounts.map((account, index) => (
-            <ListRow
-              key={account.id}
-              anchor={`codes-${account.id}`}
-              title={`${account.handle} · ${account.place.name}`}
-              last={index === accounts.length - 1}
-              meta={
-                <Text size="small" tone="dim">
-                  {t('accounts.codes.source_label', { source: t(codeSourceWords[account.code_source]) })}
-                </Text>
-              }
-              trail={
-                <Row wrap gap={8}>
-                  <Chip state={account.code_source === 'none' ? 'plain' : 'sea'}>
-                    {t(codeSourceWords[account.code_source])}
-                  </Chip>
-                  <Button
-                    label={t('accounts.codes.open_account')}
-                    size="small"
-                    href={go.to('Accounts', { account: account.id })}
-                  />
-                </Row>
-              }
-            />
-          ))}
-        </List>
+        {accounts.length === 0 ? (
+          <Empty icon="user">{t('accounts.codes.by_account_empty')}</Empty>
+        ) : (
+          <List label={t('accounts.codes.by_account')}>
+            {accounts.map((account, index) => (
+              <ListRow
+                key={account.id}
+                anchor={`codes-${account.id}`}
+                title={`${account.handle} · ${account.place.name}`}
+                last={index === accounts.length - 1}
+                meta={
+                  <Text size="small" tone="dim">
+                    {t('accounts.codes.source_label', { source: t(codeSourceWords[account.code_source]) })}
+                  </Text>
+                }
+                trail={
+                  <Row wrap gap={8}>
+                    <Chip state={account.code_source === 'none' ? 'plain' : 'sea'}>
+                      {t(codeSourceWords[account.code_source])}
+                    </Chip>
+                    <Button
+                      label={t('accounts.codes.open_account')}
+                      size="small"
+                      href={go.to('Accounts', { account: account.id })}
+                    />
+                  </Row>
+                }
+              />
+            ))}
+          </List>
+        )}
       </Card>
       <Card title={t('accounts.section.codes')} level={3} body="flush">
         <Reading read={events}>

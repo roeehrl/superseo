@@ -16,6 +16,7 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
+import { sanitizeOptionText } from './format.ts';
 
 const { useAct } = screenHooks('Onboard3Profile');
 
@@ -114,7 +115,11 @@ export function QuestionsCard({
                           label={question.question}
                           value={typed}
                           onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
-                          options={question.choices.map((choice) => ({
+                          options={[
+                            ...new Set(
+                              question.choices.map(sanitizeOptionText).filter((choice) => choice !== ''),
+                            ),
+                          ].map((choice) => ({
                             value: choice,
                             label: choice,
                           }))}

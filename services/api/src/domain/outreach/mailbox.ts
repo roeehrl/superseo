@@ -198,6 +198,9 @@ const linesFor = (row: MailboxRow, { health, today, levels }: Around): Line[] =>
 function healthOf(ctx: ReadContext, row: MailboxRow, around: Around): ShownMailbox['health'] {
   const hold = around.holds.get(row.id);
   if (hold !== undefined) return { level: 'stopped', causes: ['The platform stopped this mailbox.'] };
+  if (row.state === 'connecting') {
+    return { level: 'warning', causes: row.state_reason === null ? [] : [row.state_reason] };
+  }
   if (!working.includes(row.state)) {
     return { level: 'stopped', causes: row.state_reason === null ? [] : [row.state_reason] };
   }

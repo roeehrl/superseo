@@ -35,6 +35,10 @@ export interface Formatter {
   /** The two largest units that are not zero: "2 days, 3 hours". */
   duration(ms: number, style?: 'long' | 'short'): string;
   list(items: readonly string[], type?: 'conjunction' | 'disjunction' | 'unit'): string;
+  /** Friendly language name with BCP-47 code, using Intl.DisplayNames when available. */
+  language(code: string): string;
+  /** Time zone identifier formatted through the locale wrapper. */
+  timeZone(zone: string): string;
 }
 
 /** `2027-01-14` is no moment. Read as one it is midnight in UTC, which is the day before in half of the world. */
@@ -50,6 +54,8 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
       dateTime: (moment) => pseudoFormatted(english.dateTime(moment)),
       duration: (ms, style) => pseudoFormatted(english.duration(ms, style)),
       list: (items, type) => pseudoFormatted(english.list(items, type)),
+      language: (code) => pseudoFormatted(english.language(code)),
+      timeZone: (zone) => pseudoFormatted(english.timeZone(zone)),
     };
   }
   const { intl } = localeEntry(locale);
@@ -146,5 +152,17 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
       return list(found, 'unit');
     },
     list,
+    language(code) {
+      if (!('DisplayNames' in Intl)) return code;
+      try {
+        const names = new Intl.DisplayNames([intl], { type: 'language' });
+        const name = names.of(code);
+        if (name === undefined || name === '' || name.toLowerCase() === code.toLowerCase()) return code;
+        return `${name} (${code})`;
+      } catch {
+        return code;
+      }
+    },
+    timeZone: (zone) => zone,
   };
 }

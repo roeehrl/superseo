@@ -500,4 +500,144 @@ describe('Notifications screen', () => {
     expect(page.getByTestId('test-send').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('pref-reset').getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('replaces internal identifiers in rule copy and explains email works without push devices (#10)', async () => {
+    const drawn = await draw({
+      'notification.rule_list': ok({
+        urgencies: [
+          {
+            urgency: 'stop',
+            chip: 'Stop',
+            when: 'Work has stopped',
+            sends: { in_app: 'at_once', push: 'at_once', email: 'at_once' },
+            held_by_quiet_hours: false,
+            can_be_left: true,
+          },
+          {
+            urgency: 'needs_you',
+            chip: 'Needs you',
+            when: 'Your yes is asked',
+            sends: {
+              in_app: 'at_once',
+              push: 'at_once_outside_quiet_hours',
+              email: 'at_once_if_ends_within_window',
+            },
+            held_by_quiet_hours: true,
+            can_be_left: true,
+          },
+          {
+            urgency: 'fyi',
+            chip: 'For your information',
+            when: 'Nothing waits on you',
+            sends: { in_app: 'at_once', push: 'never', email: 'in_digest' },
+            held_by_quiet_hours: false,
+            can_be_left: false,
+          },
+        ],
+        rules: [
+          {
+            event: 'standing.paused',
+            urgency: 'stop',
+            channels: ['in_app', 'push', 'email'],
+            when: 'A trip paused it, or the person who gave it may no longer approve. A pause that a person pressed is not told',
+            nudges: { after_minutes: [], every_minutes: null, before_end_minutes: null },
+            reaches: 'record_owner',
+            backup_person_after_minutes: 240,
+            owners_after_minutes: 1440,
+          },
+          {
+            event: 'handoff.lapsed',
+            urgency: 'stop',
+            channels: ['in_app', 'push', 'email'],
+            when: 'After the fourth lapse (once all 3 retries are used, when handoff_tries is 3) and the task stays needs_person',
+            nudges: { after_minutes: [], every_minutes: null, before_end_minutes: null },
+            reaches: 'record_owner',
+            backup_person_after_minutes: 240,
+            owners_after_minutes: 1440,
+          },
+          {
+            event: 'thread.reply_sorted',
+            urgency: 'needs_you',
+            channels: ['in_app', 'push', 'email'],
+            when: 'The thread is needs_answer',
+            nudges: { after_minutes: [], every_minutes: null, before_end_minutes: null },
+            reaches: 'record_owner',
+            backup_person_after_minutes: null,
+            owners_after_minutes: null,
+          },
+          {
+            event: 'task.needs_person',
+            urgency: 'fyi',
+            channels: ['in_app', 'digest'],
+            when: 'A by-hand post or a brief was prepared (queue_group post_by_hand)',
+            nudges: { after_minutes: [], every_minutes: null, before_end_minutes: null },
+            reaches: 'approvers',
+            backup_person_after_minutes: null,
+            owners_after_minutes: null,
+          },
+        ],
+      }),
+      'notification.pref_get': ok({
+        switches: (
+          ['standing.paused', 'handoff.lapsed', 'thread.reply_sorted', 'task.needs_person'] as const
+        ).map((event) => ({
+          event,
+          urgency:
+            event === 'thread.reply_sorted'
+              ? ('needs_you' as const)
+              : event === 'task.needs_person'
+                ? ('fyi' as const)
+                : ('stop' as const),
+          channels: {
+            push: {
+              is_on: false,
+              by_default: false,
+              sends: 'at_once' as const,
+              is_locked: false,
+              why_locked: null,
+            },
+            email: {
+              is_on: true,
+              by_default: true,
+              sends: 'at_once' as const,
+              is_locked: false,
+              why_locked: null,
+            },
+            in_app: {
+              is_on: true,
+              by_default: true,
+              sends: 'at_once' as const,
+              is_locked: true,
+              why_locked: 'Always on',
+            },
+          },
+          last_sent_at: null,
+          last_7_days: 0,
+        })),
+        push_devices: 0,
+      }),
+      'notification.test_send': ok({ devices: [] }),
+    });
+
+    expect(
+      page.getByText(
+        'Paused by a safeguard, or because the person who gave it may no longer approve. Pauses started by a person are not sent.',
+      ),
+    ).not.toBeNull();
+    expect(
+      page.getByText(
+        'After the fourth lapse (all 3 automatic retries are used) and the task stays waiting for a person.',
+      ),
+    ).not.toBeNull();
+    expect(page.getByText('When a reply needs an answer.')).not.toBeNull();
+    expect(page.getByText('When a post or brief is ready for you to publish by hand.')).not.toBeNull();
+    for (const raw of ['handoff_tries', 'needs_person', 'needs_answer', 'queue_group', 'post_by_hand']) {
+      expect(page.queryByText(new RegExp(raw))).toBeNull();
+    }
+    expect(page.getByText(/Email and in-app alerts still work without a push device\./)).not.toBeNull();
+
+    await drawn.user.click(page.getByTestId('test-send'));
+    await drawn.settle();
+    expect(page.getByText(/Email alerts still arrive without registering a push device\./)).not.toBeNull();
+  });
 });

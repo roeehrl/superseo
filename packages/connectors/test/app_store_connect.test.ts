@@ -1871,6 +1871,30 @@ describe('the check', () => {
     expect(capabilities['reviews.read']).toEqual({ state: 'works' });
   });
 
+  test('explains Access to Reports when analyticsReportRequests returns 403', async () => {
+    const [apps, , reviews, info, files, rating] = probes();
+    const refusal = failed(
+      `/v1/apps/${app}/analyticsReportRequests?filter%5BaccessType%5D=ONGOING&limit=200`,
+      403,
+      {
+        code: 'FORBIDDEN_ERROR',
+        title: 'This request is forbidden for security reasons',
+        detail: 'The API key in use does not allow this request',
+      },
+    );
+    const { capabilities } = await check(
+      recording(
+        'no report permission',
+        ...[apps, refusal, reviews, info, files, rating].flatMap((one) => one ?? []),
+        tryKey(),
+      ),
+    );
+    expect(capabilities['reports.read']).toMatchObject({
+      state: 'refused',
+      reason: expect.stringContaining('Additional Permissions -> Access to Reports (Sales and Reports)'),
+    });
+  });
+
   test('tells which part the role of the key leaves out, in the words of Apple', async () => {
     const [apps, requests, , info, files, rating] = probes();
     const detail = 'The API key in use does not allow this request';

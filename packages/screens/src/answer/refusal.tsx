@@ -34,7 +34,7 @@ export function RefusalNote({ refusal, anchor = 'refusal' }: { refusal: Refusal;
     >
       <Stack gap={4}>
         {title === text ? null : <Text>{text}</Text>}
-        {reason === 'state' ? <Text>{words('refused.changed')}</Text> : null}
+        {reason === 'state' && next?.text === undefined ? <Text>{words('refused.changed')}</Text> : null}
         {next?.retry_at === undefined ? null : (
           <Text>{words('refused.try_at', { at: words.format.dateTime(next.retry_at) })}</Text>
         )}

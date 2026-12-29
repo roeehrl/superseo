@@ -2,8 +2,23 @@
 import { ActButton } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
-import { Card, Checkbox, Cols, Field, Input, Row, Select, Stack, Text } from '@superseo/ui';
-import { useState } from 'react';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Cols,
+  Field,
+  IconButton,
+  Input,
+  Row,
+  Select,
+  Stack,
+  Tag,
+  Text,
+} from '@superseo/ui';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { languageOptions, timeZoneOptions } from './locale-options.ts';
 
 const { useAct, useForm } = screenHooks('Settings');
 
@@ -47,13 +62,30 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
     },
     refresh: ['settings.get'],
     onDone: () => {
-      setOtherLangsText(null);
+      setLanguageToAdd('');
       setRemindersText(null);
     },
   });
 
-  const [otherLangsText, setOtherLangsText] = useState<string | null>(null);
+  const [languageToAdd, setLanguageToAdd] = useState('');
   const [remindersText, setRemindersText] = useState<string | null>(null);
+
+  const selectedOtherLangs = generalForm.values.other_languages ?? [];
+  const zoneOptions = useMemo(
+    () => timeZoneOptions(format.timeZone, [org.time_zone, orgForm.values.time_zone]),
+    [format.timeZone, org.time_zone, orgForm.values.time_zone],
+  );
+  const defaultLangOptions = useMemo(
+    () => languageOptions(format.language, [org.default_language, orgForm.values.default_language]),
+    [format.language, org.default_language, orgForm.values.default_language],
+  );
+  const addableLangOptions = useMemo(
+    () =>
+      languageOptions(format.language, [...settings.general.other_languages, ...selectedOtherLangs]).filter(
+        (option) => !selectedOtherLangs.includes(option.value),
+      ),
+    [format.language, settings.general.other_languages, selectedOtherLangs],
+  );
 
   const generalChanged: typeof generalForm.changed =
     generalForm.changed === null
@@ -62,7 +94,7 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
           ...generalForm.changed,
           takeTheirs: () => {
             if (generalForm.changed?.fields.some((field) => field.name === 'other_languages')) {
-              setOtherLangsText(null);
+              setLanguageToAdd('');
             }
             if (generalForm.changed?.fields.some((field) => field.name === 'reminder_times')) {
               setRemindersText(null);
@@ -101,19 +133,23 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
             />
           </Field>
           <Field label={t('settings.org.timezone')} error={orgForm.field('time_zone').error}>
-            <Input
+            <Select
+              label={t('settings.org.timezone')}
+              closeLabel={t('answer.close')}
               value={orgForm.values.time_zone ?? ''}
+              options={zoneOptions}
               onChange={(value) => orgForm.set({ time_zone: value })}
               anchor="org-timezone"
-              maxLength={100}
             />
           </Field>
           <Field label={t('settings.org.default_lang')} error={orgForm.field('default_language').error}>
-            <Input
+            <Select
+              label={t('settings.org.default_lang')}
+              closeLabel={t('answer.close')}
               value={orgForm.values.default_language ?? ''}
+              options={defaultLangOptions}
               onChange={(value) => orgForm.set({ default_language: value })}
               anchor="org-default-language"
-              maxLength={20}
             />
           </Field>
           <Row>
@@ -122,6 +158,7 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
               label={t('settings.org.save')}
               kind="ink"
               anchor="org-save"
+              disabled={!orgForm.isDirty}
               done={t('settings.org.saved')}
             />
           </Row>
@@ -139,16 +176,62 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
             label={t('settings.org.other_langs')}
             hint={t('settings.org.other_langs.hint')}
             error={generalForm.field('other_languages').error}
+            group
           >
-            <Input
-              value={otherLangsText ?? (generalForm.values.other_languages ?? []).join(', ')}
-              onChange={(value) => {
-                setOtherLangsText(value);
-                generalForm.set({ other_languages: splitList(value) });
-              }}
-              anchor="other-languages"
-              maxLength={200}
-            />
+            <Stack gap={8} anchor="other-languages">
+              {selectedOtherLangs.length === 0 ? (
+                <Text size="small" tone="faint">
+                  {t('settings.org.other_langs.empty')}
+                </Text>
+              ) : (
+                <Row wrap gap={8}>
+                  {selectedOtherLangs.map((code) => {
+                    const label = format.language(code);
+                    return (
+                      <Row key={code} gap={4} align="center" anchor={`other-language-chip-${code}`}>
+                        <Tag>{label}</Tag>
+                        <IconButton
+                          icon="x"
+                          size="small"
+                          kind="ghost"
+                          label={t('settings.org.other_langs.remove', { name: label })}
+                          anchor={`other-language-remove-${code}`}
+                          onPress={() =>
+                            generalForm.set({
+                              other_languages: selectedOtherLangs.filter((item) => item !== code),
+                            })
+                          }
+                        />
+                      </Row>
+                    );
+                  })}
+                </Row>
+              )}
+              <Row wrap gap={8} align="center">
+                <View style={{ flex: 1, minWidth: 180 }}>
+                  <Select
+                    label={t('settings.org.other_langs.choose')}
+                    closeLabel={t('answer.close')}
+                    value={languageToAdd === '' ? null : languageToAdd}
+                    empty={t('settings.org.other_langs.choose')}
+                    options={addableLangOptions}
+                    onChange={(value) => setLanguageToAdd(value)}
+                    anchor="other-languages-select"
+                  />
+                </View>
+                <Button
+                  label={t('settings.org.other_langs.add')}
+                  size="small"
+                  anchor="other-languages-add"
+                  disabled={languageToAdd === '' || selectedOtherLangs.includes(languageToAdd)}
+                  onPress={() => {
+                    if (languageToAdd === '' || selectedOtherLangs.includes(languageToAdd)) return;
+                    generalForm.set({ other_languages: [...selectedOtherLangs, languageToAdd] });
+                    setLanguageToAdd('');
+                  }}
+                />
+              </Row>
+            </Stack>
           </Field>
           <Field
             label={t('settings.org.reminders')}
@@ -194,6 +277,7 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
               label={t('settings.org.settings_save')}
               kind="ink"
               anchor="settings-general-save"
+              disabled={!generalForm.isDirty}
               done={t('settings.org.settings_saved')}
             />
           </Row>

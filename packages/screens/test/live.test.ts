@@ -234,6 +234,44 @@ describe('the reader', () => {
     expect(reader.get()).toEqual({ state: 'live' });
   });
 
+  it('calls started(false) when setView aborts an initial stream with no cursor', async () => {
+    const { start, reader, calls, handlers, tab } = world();
+    await start();
+    expect(tab.size).toBe(0);
+    expect(handlers.started).toHaveBeenCalledTimes(1);
+    expect(handlers.started).toHaveBeenLastCalledWith(false);
+    reader.setView('v1');
+    await turns();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.url.searchParams.get('view')).toBe('v1');
+    expect(calls[1]?.url.searchParams.has('after')).toBe(false);
+    expect(handlers.started).toHaveBeenCalledTimes(2);
+    expect(handlers.started).toHaveBeenLastCalledWith(false);
+    expect(reader.get()).toEqual({ state: 'live' });
+  });
+
+  it('discards a stale refused response when setView aborts while fetch is pending', async () => {
+    let releaseFirst!: (response: Response) => void;
+    const { start, reader, answers, refusing, calls, handlers } = world();
+    answers.push(
+      () =>
+        new Promise<Response>((resolve) => {
+          releaseFirst = resolve;
+        }),
+    );
+    await start();
+    expect(calls).toHaveLength(1);
+    reader.setView('v1');
+    releaseFirst(refusing(401, { reason: 'expired' })());
+    await turns();
+    expect(handlers.ended).not.toHaveBeenCalled();
+    expect(handlers.viewGone).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.url.searchParams.get('view')).toBe('v1');
+    expect(handlers.started).toHaveBeenCalledWith(false);
+    expect(reader.get()).toEqual({ state: 'live' });
+  });
+
   it('forgets its place when it stops', async () => {
     const { start, send, reader, tab } = world();
     await start();

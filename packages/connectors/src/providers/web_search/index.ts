@@ -43,7 +43,7 @@ const askedMs = 50;
  */
 const counted: AppQuota = {
   name: 'Web search',
-  unit: 'requests today for organizations',
+  unit: 'requests today across all organizations',
   of: 'app',
   limit: null,
   ends: nextUtcMidnight,

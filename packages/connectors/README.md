@@ -72,7 +72,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 | PageSpeed Insights API<br>`pagespeed_insights` | With the platform's own credential (`google`), set in the admin app | `lab_run` | None |
 | Perplexity<br>`perplexity` | The customer gives: Perplexity API key; Model (defaults to sonar) (may be left out) | `ask` | None |
 | Product Hunt<br>`product_hunt` | With the platform's own credential (`product_hunt`), set in the admin app | `topics`, `search_posts` (pages), `post`, `thread` (pages), `account`, `account_posts` | None |
-| Paid alert service for Reddit<br>`reddit_alert_service` | The customer gives: Address of your JSON feed (may be left out); API token (may be left out); Address its mails come from (may be left out) | `search_posts` (pages), `keywords` | None |
+| Reddit alert service (F5Bot)<br>`reddit_alert_service` | The customer gives: Address of your JSON feed (may be left out); API token (may be left out); Address its mails come from (may be left out) | `search_posts` (pages), `keywords` | None |
 | Public security scorecard API<br>`security_scorecard` | With nothing: it is public | `scorecard` | None |
 | Stack Overflow and its sister sites<br>`stack_exchange` | With the platform's own credential (`stack_exchange`), set in the admin app | `search_posts` (pages), `post`, `thread` | None |
 | Rank-tracking vendor<br>`store_rank_vendor` | With the platform's own credential (`store_rank_vendor`), set in the admin app | `locations`, `languages`, `start_reading`, `find_reading`, `reading` | None |

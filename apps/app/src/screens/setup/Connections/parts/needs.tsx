@@ -32,38 +32,52 @@ export function Happened({ detail, outside }: { detail: ConnectionDetail; outsid
     ...work.waiting_tasks.map(({ title }) => title),
   ];
   const running = work.running_streams.map(({ name }) => name);
+  const okTime = detail.last_ok_at === null ? null : Date.parse(detail.last_ok_at);
+  const stateTime = Date.parse(detail.state_at);
+  const isPartialCheck = state === 'degraded' && okTime !== null && okTime >= stateTime;
+  const timed = [
+    ...(detail.last_ok_at === null || okTime === null
+      ? []
+      : [
+          {
+            sortAt: okTime,
+            item: {
+              key: 'ok',
+              when: format.dateTime(detail.last_ok_at),
+              title: t(isPartialCheck ? 'connections.needs.partial_ok' : 'connections.needs.last_ok'),
+              state: isPartialCheck ? ('watch' as const) : ('fair' as const),
+              stateLabel: isPartialCheck
+                ? t('connections.needs.partial_waiting')
+                : stateWord(locale, 'connections', 'healthy'),
+            },
+          },
+        ]),
+    {
+      sortAt: stateTime,
+      item: {
+        key: 'stopped',
+        when: format.dateTime(detail.state_at),
+        title: t(state === 'connecting' ? 'connections.needs.began' : 'connections.needs.stopped'),
+        state: state === 'connecting' ? ('watch' as const) : ('foul' as const),
+        stateLabel: stateWord(locale, 'connections', state),
+        detail: (
+          <Col gap={8}>
+            {state === 'connecting' && detail.consent_expires_at !== null ? (
+              <Text size="small" tone="dim">
+                {t('connections.needs.consent_until', { at: format.time(detail.consent_expires_at) })}
+              </Text>
+            ) : null}
+            <Said connection={detail} outside={outside} />
+          </Col>
+        ),
+      },
+    },
+  ].sort((one, other) => one.sortAt - other.sortAt);
   return (
     <Timeline
       label={t('connections.needs.happened')}
       items={[
-        ...(detail.last_ok_at === null
-          ? []
-          : [
-              {
-                key: 'ok',
-                when: format.dateTime(detail.last_ok_at),
-                title: t('connections.needs.last_ok'),
-                state: 'fair' as const,
-                stateLabel: stateWord(locale, 'connections', 'healthy'),
-              },
-            ]),
-        {
-          key: 'stopped',
-          when: format.dateTime(detail.state_at),
-          title: t(state === 'connecting' ? 'connections.needs.began' : 'connections.needs.stopped'),
-          state: state === 'connecting' ? ('watch' as const) : ('foul' as const),
-          stateLabel: stateWord(locale, 'connections', state),
-          detail: (
-            <Col gap={8}>
-              {state === 'connecting' && detail.consent_expires_at !== null ? (
-                <Text size="small" tone="dim">
-                  {t('connections.needs.consent_until', { at: format.time(detail.consent_expires_at) })}
-                </Text>
-              ) : null}
-              <Said connection={detail} outside={outside} />
-            </Col>
-          ),
-        },
+        ...timed.map(({ item }) => item),
         {
           key: 'now',
           when: t('connections.needs.now'),

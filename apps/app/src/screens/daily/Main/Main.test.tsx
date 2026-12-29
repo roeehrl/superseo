@@ -236,6 +236,54 @@ const metric = (key: string, product_id: string, change: object) => ({
 
 const product = (id: string, key: string, name: string) => record(productRowSchema, { id, key, name });
 
+const sampleOrg = {
+  org_id: fixedId('org', 'codonic'),
+  name: 'Codonic',
+  plan: 'starter',
+  time_zone: 'UTC',
+  default_language: 'en',
+  other_languages: ['he'],
+  created_at: '2027-01-01T00:00:00.000Z',
+  pauses: {
+    agents: { is_on: false, changed_by: null, changed_at: null },
+    outbound: { is_on: false, changed_by: null, changed_at: null },
+  },
+  platform_stops: [],
+};
+
+const sampleSettings = {
+  general: {
+    time_zone: 'UTC',
+    default_language: 'en',
+    other_languages: ['he'],
+    reminder_times: [],
+    lesson_review: 'review' as const,
+    share_lessons: false,
+  },
+  approver_rule: 'any_member' as const,
+  approval_expiry_days: 7,
+  default_wait_hours: 72,
+  backup_person: null,
+  signin_from_vault: false,
+  kept: [],
+  level: { ceiling: 'full' as const, own: null, subjects: [] },
+  autonomy: [],
+  breakpoints: [],
+  route_overrides: [],
+};
+
+const sampleBudget = {
+  budgets: [],
+  spent: { day_micros: 0, month_micros: 0 },
+  by_product: [],
+  days: [],
+  run_defaults: [],
+  plan_day_limit_micros: 50_000_000,
+  reserve_percent: 10,
+  time_zone: 'UTC',
+  read_at: '2027-01-12T09:00:00.000Z',
+};
+
 const answers: Answers<'main'> = {
   'queue.runway_get': ok(runway),
   'notification.list': ok({
@@ -471,6 +519,51 @@ const answers: Answers<'main'> = {
     items: [product(pad, 'pad', 'Pad'), product(mrfix, 'mrfix', 'MrFix')],
     next_cursor: null,
   }),
+  'org.get': ok(sampleOrg),
+  'org.update': (input) =>
+    ok({
+      ...sampleOrg,
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.time_zone !== undefined ? { time_zone: input.time_zone } : {}),
+      ...(input.default_language !== undefined ? { default_language: input.default_language } : {}),
+    }),
+  'settings.get': ok(sampleSettings),
+  'settings.update': (input) =>
+    ok({
+      general: {
+        ...sampleSettings.general,
+        ...(input.other_languages !== undefined ? { other_languages: input.other_languages } : {}),
+      },
+      level: sampleSettings.level,
+    }),
+  'budget.get': ok(sampleBudget),
+  'budget.set': (input) =>
+    ok({
+      budget:
+        input.amount_micros === null
+          ? null
+          : {
+              id: fixedId('budget', input.period),
+              subject: input.subject,
+              subject_id: input.subject_id ?? null,
+              name: 'Organization',
+              product_id: null,
+              period: input.period,
+              amount_micros: input.amount_micros,
+              spent_micros: 0,
+              left_micros: input.amount_micros,
+              percent: 0,
+              state: 'open',
+              period_starts_at: '2027-01-12T00:00:00.000Z',
+              period_ends_at: '2027-01-13T00:00:00.000Z',
+              pace_micros: 0,
+              set_by: dana,
+              set_at: '2027-01-12T09:00:00.000Z',
+            },
+    }),
+  'notification.pref_get': ok({ switches: [], push_devices: 0 }),
+  'notification.test_send': ok({ devices: [] }),
+  'connection.list': ok({ items: [], next_cursor: null }),
 };
 
 function emptyRun() {
@@ -478,9 +571,12 @@ function emptyRun() {
 }
 
 type Drawn = Awaited<ReturnType<typeof renderScreen<'Main'>>>;
-type Params = { group?: 'approve' | 'by_hand' | 'unblock'; product?: string };
-const draw = (more: Answers<'main'> = {}, params: Params = {}, person: 'viewer' | 'member' = 'member') =>
-  renderScreen('Main', { params, answers: { ...answers, ...more }, person });
+type Params = { group?: 'approve' | 'by_hand' | 'unblock'; product?: string; setup?: boolean };
+const draw = (
+  more: Answers<'main'> = {},
+  params: Params = {},
+  person: 'viewer' | 'member' | 'admin' = 'member',
+) => renderScreen('Main', { params, answers: { ...answers, ...more }, person });
 const at = (anchor: string) => page.getByTestId(anchor);
 const press = async (drawn: Drawn, anchor: string) => {
   await drawn.user.click(at(anchor));
@@ -1123,5 +1219,91 @@ describe('the states of the page', () => {
     const drawn = await draw({}, { product: 'pad' });
     for (const operation of ['queue.get', 'queue.runway_get', 'metric.query', 'placement.list'] as const)
       expect(drawn.api.callsOf(operation).at(-1)?.input).toMatchObject({ product_id: pad });
+  });
+});
+
+describe('organization setup wizard', () => {
+  it('renders all 5 steps when an organization has no products and keeps no-product/register hooks', async () => {
+    await draw(
+      {
+        'product.list': ok({ items: [], next_cursor: null }),
+        'queue.runway_get': ok({
+          time_zone: 'UTC',
+          runs_alone_until: null,
+          first_stop_at: null,
+          first_stop: null,
+          products: [],
+        }),
+      },
+      {},
+      'admin',
+    );
+    expect(at('no-product')).not.toBeNull();
+    const wizard = at('org-setup-wizard');
+    expect(wizard.textContent).toContain('1 · Workspace & languages');
+    expect(wizard.textContent).toContain('2 · Daily & monthly model budget');
+    expect(wizard.textContent).toContain('$0.60/day');
+    expect(wizard.textContent).toContain('3 · Notifications');
+    expect(wizard.textContent).toContain('Email alerts work without a push device.');
+    expect(wizard.textContent).toContain('4 · Shared connections');
+    expect(wizard.textContent).toContain('5 · Register your first product');
+    expect(at('register').getAttribute('href')).toBe('/products/new');
+  });
+
+  it('opens on setup=true and saves workspace, other languages, budget preset, test notification, and skips connections', async () => {
+    const drawn = await draw({}, { setup: true }, 'admin');
+    expect(at('org-setup-wizard')).not.toBeNull();
+    expect(page.queryByTestId('no-product')).toBeNull();
+
+    await drawn.user.clear(at('setup-org-name'));
+    await drawn.user.type(at('setup-org-name'), 'Acme Labs');
+    await press(drawn, 'setup-save-workspace');
+    expect(drawn.api.callsOf('org.update').at(-1)?.input).toMatchObject({
+      name: 'Acme Labs',
+      time_zone: 'UTC',
+      default_language: 'en',
+    });
+
+    await press(drawn, 'setup-lang-de');
+    await press(drawn, 'setup-save-languages');
+    expect(drawn.api.callsOf('settings.update').at(-1)?.input).toEqual({
+      other_languages: ['he', 'de'],
+    });
+
+    await press(drawn, 'setup-budget-preset-30');
+    await press(drawn, 'setup-budget-save-day');
+    expect(drawn.api.callsOf('budget.set').at(-1)?.input).toEqual({
+      subject: 'organization',
+      period: 'day',
+      amount_micros: 30_000_000,
+    });
+
+    await press(drawn, 'setup-notifications-test');
+    expect(drawn.api.callsOf('notification.test_send').length).toBe(1);
+
+    await press(drawn, 'setup-connections-skip');
+    expect(at('org-setup-wizard').textContent).toContain('Skipped for now.');
+  });
+
+  it('disables setup write actions cleanly for viewers', async () => {
+    await draw(
+      {
+        'product.list': ok({ items: [], next_cursor: null }),
+        'queue.runway_get': ok({
+          time_zone: 'UTC',
+          runs_alone_until: null,
+          first_stop_at: null,
+          first_stop: null,
+          products: [],
+        }),
+      },
+      {},
+      'viewer',
+    );
+    expect(at('setup-save-workspace').getAttribute('aria-disabled')).toBe('true');
+    expect(at('setup-budget-save-day').getAttribute('aria-disabled')).toBe('true');
+    expect(at('org-setup-wizard').textContent).toContain(
+      'Only admins and owners can change organization settings or budgets.',
+    );
   });
 });

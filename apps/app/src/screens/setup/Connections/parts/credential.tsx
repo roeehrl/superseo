@@ -5,8 +5,10 @@
 import { ActButton } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import type { Form } from '@superseo/screens/form';
-import { Button, Checkbox, Col, Field, Input, Mono, Note, Text } from '@superseo/ui';
+import { Button, Checkbox, Col, Field, Input, Note, Row, Text, Textarea } from '@superseo/ui';
+import { Platform } from 'react-native';
 import type { Connection, Provider } from './connection.ts';
+import { scopeLabel } from './labels.ts';
 
 const { useForm } = screenHooks('Connections');
 
@@ -18,6 +20,44 @@ const saveWords = {
   values: 'connections.form.save.values',
   nothing: 'connections.form.save.nothing',
 } as const satisfies Record<NonNullable<Provider['asks']['how']>, string>;
+
+function isMultilineKeyField(field: Provider['asks']['fields'][number]): boolean {
+  if (/(?:private_key|key_file|service_account|pem)/i.test(field.name)) return true;
+  return /\(\.p8\)|\bPEM\b|key file|service account/i.test(field.label);
+}
+
+function keyFileAccept(field: Provider['asks']['fields'][number]): string {
+  if (/key_file|service_account/i.test(field.name) || /service account/i.test(field.label)) {
+    return '.json,.txt';
+  }
+  return '.p8,.pem,.key,.txt';
+}
+
+function KeyFileButton({
+  label,
+  accept,
+  anchor,
+  onRead,
+}: {
+  label: string;
+  accept: string;
+  anchor: string;
+  onRead: (text: string) => void;
+}) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  const pick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file === undefined) return;
+      void file.text().then(onRead, () => {});
+    };
+    input.click();
+  };
+  return <Button label={label} size="small" kind="ghost" icon="upload" anchor={anchor} onPress={pick} />;
+}
 
 type Answered = DataOf<'main', 'connection.connect'>;
 interface Common {
@@ -64,8 +104,8 @@ function Asked<Input extends Common>({
   const { asks, gives } = provider;
   const { values = {}, can_write = false } = form.values as Common;
   const set = (change: Common) => form.set(change as Partial<Input>);
-  // Drawn, so that what the server says of it stands here and not beside the button.
-  form.field('values');
+  // Register `values` so server-side field errors attach cleanly and render visibly below.
+  const valuesField = form.field('values');
   const missing = asks.fields.filter(({ name, required }) => required && (values[name] ?? '') === '');
   return (
     <>
@@ -77,26 +117,62 @@ function Asked<Input extends Common>({
           <Text size="small" weight={600}>
             {t('connections.form.scopes')}
           </Text>
-          <Mono size="small">{asks.scopes.join(' · ')}</Mono>
+          <Text size="small" tone="dim">
+            {asks.scopes.map((scope) => scopeLabel(scope, (key) => t(key as never))).join(' · ')}
+          </Text>
         </Col>
       )}
-      {asks.fields.map((field) => (
-        <Field
-          key={field.name}
-          label={field.label}
-          hint={field.secret ? t('connections.form.write_only') : undefined}
-          error={form.errors[`values.${field.name}`] ?? form.errors[field.name]}
-        >
-          <Input
-            value={values[field.name] ?? ''}
-            onChange={(text) => set({ values: { ...values, [field.name]: text } })}
-            secret={field.secret}
-            mono
-            autoComplete="off"
-            anchor={`field-${field.name}`}
-          />
-        </Field>
-      ))}
+      {asks.fields.map((field) => {
+        const multiline = isMultilineKeyField(field);
+        const onChange = (text: string) => set({ values: { ...values, [field.name]: text } });
+        return (
+          <Field
+            key={field.name}
+            label={field.label}
+            hint={
+              multiline
+                ? t('connections.form.key_file_hint')
+                : field.secret
+                  ? t('connections.form.write_only')
+                  : undefined
+            }
+            error={form.errors[`values.${field.name}`] ?? form.errors[field.name]}
+          >
+            <Col gap={8}>
+              {multiline ? (
+                <Textarea
+                  value={values[field.name] ?? ''}
+                  onChange={onChange}
+                  secret={field.secret}
+                  mono
+                  rows={4}
+                  autoComplete="off"
+                  anchor={`field-${field.name}`}
+                />
+              ) : (
+                <Input
+                  value={values[field.name] ?? ''}
+                  onChange={onChange}
+                  secret={field.secret}
+                  mono
+                  autoComplete="off"
+                  anchor={`field-${field.name}`}
+                />
+              )}
+              {multiline ? (
+                <Row>
+                  <KeyFileButton
+                    label={t('connections.form.choose_key_file')}
+                    accept={keyFileAccept(field)}
+                    anchor={`field-${field.name}-file`}
+                    onRead={onChange}
+                  />
+                </Row>
+              ) : null}
+            </Col>
+          </Field>
+        );
+      })}
       {gives.writes.some(({ route }) => route === 'api' || route === 'pull_request') ? (
         <Checkbox
           label={t('connections.form.can_write')}
@@ -105,6 +181,9 @@ function Asked<Input extends Common>({
           onChange={(checked) => set({ can_write: checked })}
         />
       ) : null}
+      {valuesField.error === undefined || form.errors.values === undefined ? null : (
+        <Note state="foul" told title={form.errors.values} anchor="values-error" />
+      )}
       <ActButton
         form={form}
         label={save}
@@ -131,6 +210,7 @@ export function ConnectForm({ provider }: { provider: Provider }) {
   const { t } = useWords();
   const save = useSaveWords(provider);
   const { asks } = provider;
+  const isChromeWebStore = provider.provider === 'chrome_web_store';
   const form = useForm('connection.connect', {
     record: provider.provider,
     initial: {
@@ -151,7 +231,11 @@ export function ConnectForm({ provider }: { provider: Provider }) {
         <Input value={label.value ?? ''} onChange={label.onChange} maxLength={200} anchor="connect-label" />
       </Field>
       {asks.needs_host ? (
-        <Field label={t('connections.form.host')} hint={t('connections.form.host_hint')} error={host.error}>
+        <Field
+          label={t(isChromeWebStore ? 'connections.form.cws_host' : 'connections.form.host')}
+          hint={t(isChromeWebStore ? 'connections.form.cws_host_hint' : 'connections.form.host_hint')}
+          error={host.error}
+        >
           <Input
             value={host.value ?? ''}
             onChange={host.onChange}

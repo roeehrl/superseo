@@ -12,12 +12,28 @@ export interface JwtToSign {
   readonly claims: Readonly<Record<string, unknown>>;
 }
 
+const pemEnvelope = /^(-----BEGIN [A-Z0-9 ]+-----)([\s\S]+?)(-----END [A-Z0-9 ]+-----)$/;
+
+/**
+ * Normalizes PEM private keys pasted through forms or environment variables: converts literal `\n`
+ * escapes to real newlines and re-wraps single-line or stripped base64 bodies into 64-character lines.
+ */
+export function normalizePem(raw: string): string {
+  const normalized = raw.trim().replaceAll('\\r\\n', '\n').replaceAll('\\n', '\n').replaceAll(/\r\n?/g, '\n');
+  const match = pemEnvelope.exec(normalized);
+  if (match === null) return normalized;
+  const [, header = '', body = '', footer = ''] = match;
+  const compact = body.replaceAll(/\s+/g, '');
+  if (compact === '') return normalized;
+  const lines = compact.match(/.{1,64}/g) ?? [];
+  return `${header}\n${lines.join('\n')}\n${footer}\n`;
+}
+
 /** Its errors do not repeat the key. */
 export function signJwt({ algorithm, private_key, key_id, claims }: JwtToSign): string {
   let key: ReturnType<typeof createPrivateKey>;
   try {
-    // A key that went through a form or an environment has its line ends written out.
-    key = createPrivateKey(private_key.replaceAll('\\n', '\n'));
+    key = createPrivateKey(normalizePem(private_key));
   } catch {
     throw new Error('The private key cannot be read');
   }

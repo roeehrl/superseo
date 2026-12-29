@@ -16,6 +16,7 @@ import { Drawing, Framed, type Target, Targets, useWidth } from '../charts/Drawi
 import { pictureOf } from '../charts/picture.ts';
 import { SurveyMark, type SurveyMarkProps, surveyText } from '../charts/SurveyMark.tsx';
 import type { Shapes } from '../charts/shapes.ts';
+import { InRow } from '../layout/across.tsx';
 import { Text } from '../text/Text.tsx';
 import { useDirection, useTheme } from '../theme/index.ts';
 import { web } from '../web.ts';
@@ -120,22 +121,24 @@ export function Stage({
         <>
           {words === undefined ? null : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' }}>
-              <Button
-                size="small"
-                label={words.nearer}
-                disabled={zoom >= most}
-                onPress={() => go(zoom * 1.25)}
-              />
-              <Button size="small" label={words.whole} disabled={zoom === fits} onPress={fitWhole} />
-              <Button
-                size="small"
-                label={words.further}
-                disabled={zoom <= least}
-                onPress={() => go(zoom / 1.25)}
-              />
-              {onSave === undefined ? null : (
-                <Button size="small" icon="download" label={words.save} onPress={save} />
-              )}
+              <InRow>
+                <Button
+                  size="small"
+                  label={words.nearer}
+                  disabled={zoom >= most}
+                  onPress={() => go(zoom * 1.25)}
+                />
+                <Button size="small" label={words.whole} disabled={zoom === fits} onPress={fitWhole} />
+                <Button
+                  size="small"
+                  label={words.further}
+                  disabled={zoom <= least}
+                  onPress={() => go(zoom / 1.25)}
+                />
+                {onSave === undefined ? null : (
+                  <Button size="small" icon="download" label={words.save} onPress={save} />
+                )}
+              </InRow>
             </View>
           )}
           <View onLayout={onLayout}>

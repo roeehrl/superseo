@@ -14,6 +14,7 @@ import {
   isMoment,
   Link,
   NavigateProvider,
+  Note,
   Radios,
   Segments,
   Select,
@@ -47,10 +48,34 @@ describe('a button', () => {
     expect(off.getAttribute('aria-disabled')).toBe('true');
     const why = document.getElementById(off.getAttribute('aria-describedby') ?? '');
     expect(why?.textContent).toBe('Needs an admin');
-    expect(screen.getByRole('button', { name: 'Sending' }).getAttribute('aria-busy')).toBe('true');
+    const busy = screen.getByRole('button', { name: 'Sending' });
+    expect(busy.getAttribute('aria-busy')).toBe('true');
+    expect(busy.querySelector('svg')).not.toBeNull();
     fireEvent.click(off);
-    fireEvent.click(screen.getByRole('button', { name: 'Sending' }));
+    fireEvent.click(busy);
     expect(press).not.toHaveBeenCalled();
+    await expectClean(container);
+  });
+
+  it('keeps disabled ghost and danger buttons visibly framed, and busy buttons distinct', async () => {
+    const { container } = draw(
+      <>
+        <Button label="Remove ghost" kind="ghost" disabled onPress={() => {}} />
+        <Button label="Remove danger" kind="danger" disabled onPress={() => {}} />
+        <Button label="Saving danger" kind="danger" busy onPress={() => {}} />
+        <IconButton icon="x" label="Closing" kind="danger" busy onPress={() => {}} />
+      </>,
+    );
+    const ghost = screen.getByRole('button', { name: 'Remove ghost' });
+    const danger = screen.getByRole('button', { name: 'Remove danger' });
+    const saving = screen.getByRole('button', { name: 'Saving danger' });
+    const closing = screen.getByRole('button', { name: 'Closing' });
+    expect(ghost.style.borderColor).not.toBe('transparent');
+    expect(ghost.style.backgroundColor).not.toBe('transparent');
+    expect(danger.style.borderColor).not.toBe('transparent');
+    expect(saving.style.borderColor).not.toBe(danger.style.borderColor);
+    expect(saving.querySelector('svg')).not.toBeNull();
+    expect(closing.querySelector('svg')).not.toBeNull();
     await expectClean(container);
   });
 
@@ -139,15 +164,48 @@ describe('a field', () => {
     await expectClean(container);
   });
 
-  it('never tells anybody what a secret holds', () => {
+  it('never tells anybody what a secret holds, including multiline secret textareas', () => {
+    const change = vi.fn();
     const { registry } = draw(
-      <Field label="Key">
-        <Input value="sk-very-secret" onChange={() => {}} secret anchor="key" />
-      </Field>,
+      <>
+        <Field label="Key">
+          <Input value="sk-very-secret" onChange={() => {}} secret anchor="key" />
+        </Field>
+        <Field label="Private key">
+          <Textarea
+            value={'-----BEGIN KEY-----\nsecret-body'}
+            onChange={change}
+            secret
+            mono
+            anchor="private-key"
+          />
+        </Field>
+      </>,
     );
     expect(screen.getByLabelText('Key').getAttribute('type')).toBe('password');
     expect(registry.byTestId('key')?.field()).toBeNull();
+    const area = screen.getByLabelText<HTMLTextAreaElement>('Private key');
+    expect(area.tagName).toBe('TEXTAREA');
+    expect(area.getAttribute('autocomplete')).toBe('off');
+    expect(area.value).toBe('-----BEGIN KEY-----\nsecret-body');
+    fireEvent.change(area, { target: { value: 'line-1\nline-2' } });
+    expect(change).toHaveBeenCalledWith('line-1\nline-2');
+    expect(registry.byTestId('private-key')?.field()).toBeNull();
     expect(JSON.stringify(registry.read())).not.toContain('sk-very');
+    expect(JSON.stringify(registry.read())).not.toContain('secret-body');
+  });
+
+  it('announces foul and watch notes as alerts when told', () => {
+    draw(
+      <>
+        <Note state="foul" title="Failed" told anchor="foul" />
+        <Note state="watch" title="Changed" told anchor="watch" />
+        <Note state="plain" title="Saved" told anchor="plain" />
+      </>,
+    );
+    expect(screen.getByTestId('foul').getAttribute('role')).toBe('alert');
+    expect(screen.getByTestId('watch').getAttribute('role')).toBe('alert');
+    expect(screen.getByTestId('plain').getAttribute('role')).toBe('status');
   });
 
   it('is sent with Enter, but not from a text of several lines', () => {
@@ -193,6 +251,8 @@ describe('a field', () => {
       </Field>,
     );
     const select = screen.getByLabelText('Place');
+    expect(select.style.appearance).toBe('none');
+    expect(select.parentElement?.querySelector('[aria-hidden="true"]')).not.toBeNull();
     fireEvent.change(select, { target: { value: 'dev' } });
     expect(change).toHaveBeenCalledWith('dev');
     expect(registry.byTestId('place')?.field()).toEqual({ kind: 'choice', value: 'Hacker News' });

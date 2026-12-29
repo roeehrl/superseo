@@ -135,6 +135,9 @@ function Accounts() {
           </Row>
         }
       />
+      <Note state="plain" icon="info" title={t('accounts.explainer.title')}>
+        {`${t('accounts.explainer.step1')} ${t('accounts.explainer.step2')}`}
+      </Note>
       {firstWaiting === null ? null : (
         <Note
           state="magenta"
@@ -171,7 +174,10 @@ function Accounts() {
             </Text>
           }
         />
-        <ListReading read={accounts} empty={null}>
+        <ListReading
+          read={accounts}
+          empty={<AccountsTable accounts={[]} onAdd={() => setAddingAccount(true)} />}
+        >
           {(items) => <AccountsTable accounts={items} onAdd={() => setAddingAccount(true)} />}
         </ListReading>
       </Col>

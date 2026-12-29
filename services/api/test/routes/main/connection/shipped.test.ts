@@ -22,3 +22,22 @@ test('the catalog reads the adapters of this release, and each says how it is co
     expect(asks.fields.length > 0, provider).toBe(kind === 'key');
   }
 });
+
+test('chrome_web_store asks for a publisher ID instead of a Mastodon server address', async () => {
+  const pool = app.database.pool('superseo_owner');
+  const { rows } = await pool.query("select id from provider_apps where provider = 'google'");
+  await app.staff.owner.ok('connector.key_set', {
+    connector_id: rows[0].id,
+    credential: { client_id: 'c', client_secret: 's' },
+  });
+  const refusal = await app.as.admin.refused('connection.connect', {
+    provider: 'chrome_web_store',
+    host: 'not-a-valid-publisher',
+  });
+  expect(refusal).toMatchObject({
+    reason: 'invalid',
+    field: 'host',
+    next: { text: expect.stringContaining('Give your Chrome Web Store publisher ID') },
+  });
+  expect(JSON.stringify(refusal)).not.toContain('social.example');
+});

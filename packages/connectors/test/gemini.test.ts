@@ -231,4 +231,13 @@ describe('gemini edge cases', () => {
     expect(grant.external_id).toMatch(/^gemini:[0-9a-f]{16}$/);
     expect(grant.external_id).not.toContain(apiKey);
   });
+
+  test('treats blank or whitespace-only model in credential as omitted', async () => {
+    const played = replay(modelsRecording('blank model'));
+    const result = await runWith(played.fetch, { api_key: apiKey, model: '   ' }).run((context) =>
+      connector.check(context),
+    );
+    expect(result.capabilities).toEqual({ 'answers.read': { state: 'works' } });
+    expect(played.left()).toEqual([]);
+  });
 });

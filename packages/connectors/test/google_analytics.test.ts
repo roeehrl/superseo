@@ -129,10 +129,7 @@ describeConnector(connector, {
           },
         ],
       },
-      needs: [
-        'accountSummaries.0.account',
-        'accountSummaries.0.propertySummaries.0.property',
-      ],
+      needs: ['accountSummaries.0.account', 'accountSummaries.0.propertySummaries.0.property'],
     },
     property: {
       args: { property },
