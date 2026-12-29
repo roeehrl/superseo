@@ -139,7 +139,7 @@ async function files(): Promise<string> {
 
 /** Asks the mail service who we are, proving that the Brevo API key is accepted from this server. */
 async function mail(): Promise<string> {
-  const answer = await get('https://api.brevo.com/v3/account', {
+  const answer = await get('https://api.brevo.com/v3/smtp/templates?limit=1', {
     headers: { accept: 'application/json', 'api-key': secret('MAIL_KEY_FILE') },
   });
   const said = (await answer.json().catch(() => ({}))) as { code?: string };

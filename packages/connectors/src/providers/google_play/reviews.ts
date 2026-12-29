@@ -50,10 +50,12 @@ const reviewSchema = z.object({
 });
 type GivenReview = z.infer<typeof reviewSchema>;
 
-const pageSchema = z.object({
-  reviews: z.array(reviewSchema).default([]),
-  tokenPagination: z.object({ nextPageToken: z.string().optional() }).optional(),
-});
+const pageSchema = z
+  .object({
+    reviews: z.array(reviewSchema).default([]),
+    tokenPagination: z.object({ nextPageToken: z.string().optional() }).optional(),
+  })
+  .default({ reviews: [] });
 
 function show({ reviewId, authorName, comments }: GivenReview) {
   const [comment] = comments.flatMap(({ userComment }) => (userComment === undefined ? [] : [userComment]));

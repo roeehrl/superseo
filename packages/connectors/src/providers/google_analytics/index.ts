@@ -35,7 +35,7 @@ const summariesSchema = z.object({
           .array(
             z.object({
               property: z.string().regex(/^properties\/\d+$/),
-              displayName: z.string(),
+              displayName: z.string().default(''),
               propertyType: z.string().optional(),
             }),
           )
@@ -83,11 +83,14 @@ const propertiesOf = (accounts: readonly Account[]) =>
   );
 
 const resourcesOf = (accounts: readonly Account[]): GrantedResource[] =>
-  propertiesOf(accounts).map(({ property, name, kind, account_name }) => ({
-    ref: property,
-    name: account_name === '' || account_name === name ? name : `${name} (${account_name})`,
-    kind,
-  }));
+  propertiesOf(accounts).map(({ property, name, kind, account_name }) => {
+    const label = name === '' ? property : name;
+    return {
+      ref: property,
+      name: account_name === '' || account_name === label ? label : `${label} (${account_name})`,
+      kind,
+    };
+  });
 
 const numberOf = (account: string) => BigInt(account.slice('accounts/'.length));
 
@@ -116,8 +119,8 @@ export const { serviceAccount } = google;
 const property = z.string().regex(/^properties\/\d+$/, 'A property is written properties/123');
 
 const propertySchema = z.object({
-  displayName: z.string(),
-  timeZone: z.string().min(1),
+  displayName: z.string().default(''),
+  timeZone: z.string().default('UTC'),
   currencyCode: z.string().optional(),
   serviceLevel: z.string().optional(),
 });
@@ -162,7 +165,7 @@ async function readProperty(context: ConnectorContext, { property: name }: { pro
   const about = await aboutProperty(context, name);
   const { body: retention } = await context.http.send({
     url: `${url}/dataRetentionSettings`,
-    answer: z.object({ eventDataRetention: z.string() }),
+    answer: z.object({ eventDataRetention: z.string().default('') }),
   });
   const streams = await readPages<z.infer<typeof streamsSchema>['dataStreams'][number], string>({
     provider: 'google_analytics',
@@ -247,7 +250,7 @@ const quotaStatus = z.object({ consumed: z.int().default(0), remaining: z.int().
 const reportSchema = z
   .object({
     dimensionHeaders: z.array(header).optional(),
-    metricHeaders: z.array(header),
+    metricHeaders: z.array(header).default([]),
     rows: z
       .array(
         z.object({
@@ -258,14 +261,26 @@ const reportSchema = z
       .default([]),
     /** Left out when it is 0. */
     rowCount: z.int().nonnegative().optional(),
-    metadata: z.object({
-      timeZone: z.string().min(1),
-      dataLossFromOtherRow: z.boolean().default(false),
-      subjectToThresholding: z.boolean().default(false),
-      samplingMetadatas: z.array(z.unknown()).default([]),
-      dataTruncationReasons: z.array(truncationSchema).default([]),
-    }),
-    propertyQuota: z.object({ tokensPerDay: quotaStatus, tokensPerProjectPerHour: quotaStatus }).optional(),
+    metadata: z
+      .object({
+        timeZone: z.string().min(1).optional(),
+        dataLossFromOtherRow: z.boolean().default(false),
+        subjectToThresholding: z.boolean().default(false),
+        samplingMetadatas: z.array(z.unknown()).default([]),
+        dataTruncationReasons: z.array(truncationSchema).default([]),
+      })
+      .default({
+        dataLossFromOtherRow: false,
+        subjectToThresholding: false,
+        samplingMetadatas: [],
+        dataTruncationReasons: [],
+      }),
+    propertyQuota: z
+      .object({
+        tokensPerDay: quotaStatus.default({ consumed: 0, remaining: 0 }),
+        tokensPerProjectPerHour: quotaStatus.default({ consumed: 0, remaining: 0 }),
+      })
+      .optional(),
   })
   .refine(({ rows, rowCount }) => rows.length === 0 || rowCount !== undefined, {
     error: 'Rows without their count',
@@ -351,9 +366,17 @@ async function run(context: ConnectorContext, report: Report, most_rows = mostRo
       }
       const { body } = answered;
       last = body;
-      const names = [...(body.dimensionHeaders ?? []), ...body.metricHeaders].map(({ name }) => name);
-      if (names.join() !== [...dimensions, ...metrics].join()) {
-        throw wrongAnswer('the columns in dimensionHeaders and metricHeaders are others');
+      if (body.dimensionHeaders !== undefined) {
+        const dimNames = body.dimensionHeaders.map(({ name }) => name);
+        if (dimNames.join() !== dimensions.join()) {
+          throw wrongAnswer('the columns in dimensionHeaders and metricHeaders are others');
+        }
+      }
+      if (body.metricHeaders.length > 0 || body.rows.length > 0) {
+        const metNames = body.metricHeaders.map(({ name }) => name);
+        if (metNames.join() !== metrics.join()) {
+          throw wrongAnswer('the columns in dimensionHeaders and metricHeaders are others');
+        }
       }
       const rows = body.rows.map(({ dimensionValues, metricValues }) => ({
         dimensions: Object.fromEntries(

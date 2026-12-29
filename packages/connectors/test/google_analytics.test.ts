@@ -132,7 +132,6 @@ describeConnector(connector, {
       needs: [
         'accountSummaries.0.account',
         'accountSummaries.0.propertySummaries.0.property',
-        'accountSummaries.0.propertySummaries.0.displayName',
       ],
     },
     property: {
@@ -172,7 +171,7 @@ describeConnector(connector, {
           { date: '2027-01-12', sessions: 7, engaged_sessions: 2, key_events: 0 },
         ],
       },
-      needs: ['metadata.timeZone', 'metricHeaders', 'dimensionHeaders', 'rowCount', 'rows.0.metricValues'],
+      needs: ['rowCount', 'rows.0.metricValues'],
     },
     sessions: {
       args: { property, ...days, hosts: ['codonic.dev', 'www.codonic.dev'] },
@@ -219,7 +218,7 @@ describeConnector(connector, {
           { date: '2027-01-11', ...fromAssistant, sessions: 3, engaged_sessions: 2, key_events: 0 },
         ],
       },
-      needs: ['metadata.timeZone', 'metricHeaders', 'rows.0.metricValues.0.value'],
+      needs: ['rows.0.metricValues.0.value'],
     },
     key_events: {
       args: { property, ...days },
@@ -230,7 +229,7 @@ describeConnector(connector, {
         ]),
       ),
       answer: { ...about, rows: [{ date: '2027-01-10', event: 'sign_up', ...tagged, key_events: 2 }] },
-      needs: ['metadata.timeZone', 'metricHeaders'],
+      needs: ['rowCount'],
     },
     report: {
       args: {
@@ -269,7 +268,7 @@ describeConnector(connector, {
           { dimensions: { landingPage: '/guide' }, metrics: { sessions: 12, averageSessionDuration: 63.25 } },
         ],
       },
-      needs: ['metadata.timeZone', 'rowCount'],
+      needs: ['rowCount'],
     },
   },
   writes: {},

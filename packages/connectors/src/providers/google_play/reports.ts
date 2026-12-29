@@ -44,7 +44,7 @@ export async function tryReports(context: ConnectorContext): Promise<CapabilityS
     context.http.send({
       url: objectsUrl(found),
       query: { prefix: 'stats/', maxResults: 1, fields: 'items(name)' },
-      answer: z.object({}),
+      answer: 'nothing',
     }),
   );
 }
@@ -57,10 +57,12 @@ const objectSchema = z.object({
   updated: z.iso.datetime({ offset: true }),
   size: z.coerce.number().nonnegative(),
 });
-const objectsSchema = z.object({
-  items: z.array(objectSchema).default([]),
-  nextPageToken: z.string().optional(),
-});
+const objectsSchema = z
+  .object({
+    items: z.array(objectSchema).default([]),
+    nextPageToken: z.string().optional(),
+  })
+  .default({ items: [] });
 
 export interface ReportFile {
   readonly kind: Kind;

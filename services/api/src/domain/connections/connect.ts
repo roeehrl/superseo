@@ -52,7 +52,7 @@ export function refusalOfConnecting(error: unknown): unknown {
       return refuse.paused(`${error.message}. ${askSupport}`);
     case 'unexpected_answer':
     case 'unknown_outcome':
-      return refuse.limit('The provider answered in a way that cannot be read. Try again later.');
+      return refuse.limit(`The provider answered in a way that cannot be read (${error.message}). Try again later.`);
     default:
       return refusalOf(error);
   }
