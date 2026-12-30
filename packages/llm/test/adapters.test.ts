@@ -603,4 +603,20 @@ describe('Gemini alone', () => {
     expect(retryBody).toContain('"responseMimeType":"application/json"');
     expect(retryBody).toContain('Answer with one JSON value and nothing else');
   });
+
+  it('skips responseJsonSchema up front when an output schema has more than 24 properties', async () => {
+    const { provider, answer, sent } = setUp();
+    const wideShape = shapeOf(
+      z.strictObject(Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`field_${i}`, z.string()]))),
+    );
+    const payload = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`field_${i}`, `v${i}`]));
+    answer(geminiStream(geminiChunk([{ text: JSON.stringify(payload) }], 'STOP')));
+    const result = await provider.generate(request({ output: wideShape.schema }));
+    expect(readAnswer(result, { output: wideShape }).output).toEqual(payload);
+    expect(sent).toHaveLength(1);
+    const body = JSON.stringify(sent[0]?.body);
+    expect(body).not.toContain('responseJsonSchema');
+    expect(body).toContain('"responseMimeType":"application/json"');
+    expect(body).toContain('Answer with one JSON value and nothing else');
+  });
 });

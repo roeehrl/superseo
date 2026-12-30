@@ -87,7 +87,7 @@ function summarizeResearchResult(value: unknown): { summary: string | null; high
           : typeof root.value === 'string'
             ? root.value
             : null;
-  const summary = textCandidate !== null ? stripMarkdown(textCandidate).slice(0, 260) : null;
+  let summary = textCandidate !== null ? stripMarkdown(textCandidate).slice(0, 260) : null;
   const highlights: string[] = [];
   for (const key of ['findings', 'takeaways', 'highlights', 'channels', 'audiences', 'competitors']) {
     const list = inner[key];
@@ -100,7 +100,8 @@ function summarizeResearchResult(value: unknown): { summary: string | null; high
           : (() => {
               const obj = asRecord(entry);
               if (obj === null) return null;
-              const raw = obj.summary ?? obj.what ?? obj.name ?? obj.title ?? obj.text ?? obj.claim;
+              const raw =
+                obj.finding ?? obj.summary ?? obj.what ?? obj.name ?? obj.title ?? obj.text ?? obj.claim;
               return typeof raw === 'string' ? raw : null;
             })();
       if (line !== null) {
@@ -109,6 +110,9 @@ function summarizeResearchResult(value: unknown): { summary: string | null; high
       }
     }
     if (highlights.length >= 4) break;
+  }
+  if (summary === null && Array.isArray(inner.findings) && inner.findings.length > 0) {
+    summary = `${inner.findings.length} market & channel ${inner.findings.length === 1 ? 'finding' : 'findings'}`;
   }
   return { summary, highlights };
 }
@@ -163,7 +167,7 @@ async function recentPlanningRuns(
       .execute(),
     ctx.trx
       .selectFrom('audit_findings')
-      .select(['audit_id', 'result', 'severity', 'check', 'result_reason', 'fix'])
+      .select(['audit_id', 'result', 'severity', 'check', 'result_reason', 'evidence'])
       .where('org_id', '=', ctx.orgId)
       .where('product_id', '=', productId)
       .execute(),
@@ -255,7 +259,11 @@ async function recentPlanningRuns(
             .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
             .slice(0, 4)
             .map((f) => {
-              const label = f.result_reason ?? f.fix ?? f.check.replaceAll('_', ' ');
+              const evidenceWhat =
+                typeof asRecord(f.evidence)?.what === 'string'
+                  ? (asRecord(f.evidence)?.what as string)
+                  : null;
+              const label = f.result_reason ?? evidenceWhat ?? f.check.replaceAll('_', ' ');
               return stripMarkdown(label).slice(0, 160);
             });
         } else {

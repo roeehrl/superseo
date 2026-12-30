@@ -158,24 +158,34 @@ export function PlanningLiveCard({
 
   const totalCostMicros = runs.reduce((sum, r) => sum + r.cost_micros, 0);
   const totalSteps = runs.reduce((sum, r) => sum + r.steps_used, 0);
-  const earliestStart = runs
-    .map((r) => (r.started_at !== null ? Date.parse(r.started_at) : Date.parse(r.created_at)))
-    .filter((ms) => !Number.isNaN(ms))
-    .reduce<number | null>((min, ms) => (min === null || ms < min ? ms : min), null);
-  const latestEnd = runs
-    .map((r) => (r.ended_at !== null ? Date.parse(r.ended_at) : null))
-    .filter((ms): ms is number => ms !== null && !Number.isNaN(ms))
-    .reduce<number | null>((max, ms) => (max === null || ms > max ? ms : max), null);
+  // Coalesce active run intervals so idle pauses before retrying never inflate elapsed time.
+  const nowMs = clock.now().getTime();
+  const intervals = runs
+    .map((r) => {
+      const start = r.started_at !== null ? Date.parse(r.started_at) : Date.parse(r.created_at);
+      const end = isActive(r.state) ? nowMs : r.ended_at !== null ? Date.parse(r.ended_at) : start;
+      return Number.isNaN(start) || Number.isNaN(end) ? null : ([start, Math.max(start, end)] as const);
+    })
+    .filter((pair): pair is readonly [number, number] => pair !== null)
+    .sort((a, b) => a[0] - b[0]);
+  let mergedActiveMs = 0;
+  let cur: readonly [number, number] | null = null;
+  for (const [start, end] of intervals) {
+    if (cur === null) cur = [start, end];
+    else if (start <= cur[1]) cur = [cur[0], Math.max(cur[1], end)];
+    else {
+      mergedActiveMs += cur[1] - cur[0];
+      cur = [start, end];
+    }
+  }
+  if (cur !== null) mergedActiveMs += cur[1] - cur[0];
 
-  // Freeze clock at latestEnd once all runs stop; tick live while active or awaiting startup.
   const shownElapsedMs =
-    earliestStart === null
+    intervals.length === 0
       ? hasAnyActive
-        ? Math.max(0, clock.now().getTime() - mountRef.current, tickMs)
+        ? Math.max(0, nowMs - mountRef.current, tickMs)
         : 0
-      : hasAnyActive
-        ? Math.max(0, clock.now().getTime() - earliestStart, tickMs)
-        : Math.max(0, (latestEnd ?? earliestStart) - earliestStart);
+      : mergedActiveMs;
 
   const doneStages = stages.filter((s) => s.state === 'done').length;
   const share = plannerDone ? 1 : Math.min(0.95, (doneStages + (hasAnyActive ? 0.35 : 0)) / stages.length);

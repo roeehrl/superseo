@@ -329,6 +329,23 @@ const venueFields = [
   'rules',
 ];
 
+function compactValue(value: unknown): unknown {
+  if (value === null || value === undefined || value === '') return undefined;
+  if (Array.isArray(value)) {
+    const kept = value.map(compactValue).filter((item) => item !== undefined);
+    return kept.length === 0 ? undefined : kept;
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const compacted = compactValue(v);
+      if (compacted !== undefined) out[k] = compacted;
+    }
+    return Object.keys(out).length === 0 ? undefined : out;
+  }
+  return value;
+}
+
 const phaseOrder: Readonly<Record<string, number>> = { before_launch: 0, launch: 1, weekly: 2 };
 
 const stringsOf = (row: Row | null | undefined, name: string): string[] => {
@@ -745,7 +762,9 @@ export default defineAgentType({
         {
           title: 'The rulebook',
           text: JSON.stringify(
-            listed.map((row) => Object.fromEntries(venueFields.map((name) => [name, row[name]]))),
+            listed.map((row) =>
+              compactValue(Object.fromEntries(venueFields.map((name) => [name, row[name]]))),
+            ),
           ),
         },
         ...referenceOf('The accounts and their standing', accounts),

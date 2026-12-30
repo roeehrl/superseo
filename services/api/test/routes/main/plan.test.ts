@@ -178,6 +178,62 @@ describe('plan.get', () => {
     expect(await why('archived')).toEqual(['archived', null]);
   });
 
+  test('summarizes researcher findings and auditor evidence without raw fix enums in planning_runs', async () => {
+    const { id: product_id } = await product({ state: 'planning' });
+    const auditorRun = await buildRun(app.build, {
+      org_id,
+      product_id,
+      agent_type: 'auditor',
+      state: 'done',
+      started_at: app.build.at(-120_000),
+      finished_at: app.build.at(-60_000),
+    });
+    const audit = await buildAudit(app.build, { org_id, product_id, run_id: auditorRun.id, engine: 'oss' });
+    await buildAuditFinding(app.build, {
+      org_id,
+      product_id,
+      audit_id: audit.id,
+      result: 'fail',
+      severity: 'high',
+      check: 'topics',
+      result_reason: null,
+      fix: 'pull_request',
+      evidence: json({ what: 'Repository topics metadata is missing.' }) as never,
+      first_failed_at: app.build.at(-60_000),
+    });
+    const researcherRun = await buildRun(app.build, {
+      org_id,
+      product_id,
+      agent_type: 'researcher',
+      state: 'done',
+      started_at: app.build.at(-120_000),
+      finished_at: app.build.at(-30_000),
+    });
+    await buildRunContent(app.build, {
+      org_id,
+      run_id: researcherRun.id,
+      kind: 'result',
+      content: json({
+        value: {
+          findings: [
+            { finding: 'Developers ask for Mac disk cleaners on r/macapps.' },
+            { finding: 'Users want transparent dry-run previews.' },
+          ],
+        },
+      }) as never,
+    });
+    const plan = await app.as.viewer.ok('plan.get', { product_id });
+    const auditor = plan.planning_runs?.find((r) => r.id === auditorRun.id);
+    const researcher = plan.planning_runs?.find((r) => r.id === researcherRun.id);
+    expect(auditor?.highlights).toEqual(['Repository topics metadata is missing.']);
+    expect(auditor?.highlights).not.toContain('pull_request');
+    expect(researcher?.result_summary).toBe('2 market & channel findings');
+    expect(researcher?.highlights).toEqual([
+      'Developers ask for Mac disk cleaners on r/macapps.',
+      'Users want transparent dry-run previews.',
+    ]);
+  });
+
   test('shows the items by surface with what they take together, and the withdrawn apart', async () => {
     const { product_id, key, item } = await planned({
       left_out: json([{ what: 'A paid listing', why: 'It costs more than it brings' }]),

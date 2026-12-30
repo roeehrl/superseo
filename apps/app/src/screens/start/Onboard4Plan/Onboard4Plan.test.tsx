@@ -508,4 +508,61 @@ describe('Onboard4Plan', () => {
     expect(row.textContent).toContain('Approve the drafted AI test questions');
     expect(row.textContent).not.toContain('releases the prompts');
   });
+
+  it('excludes idle gaps before a retry from Time so far on the live planning card', async () => {
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'plan.get': ok({
+          ...planData,
+          plan: null,
+          no_plan: 'planning',
+          items: [],
+          left_out: [],
+          planning_runs: [
+            {
+              id: fixedId('run', 'auditor'),
+              agent_type: 'auditor',
+              agent_name: 'Auditor · Website',
+              target_label: 'codonic.dev/apps/sauber',
+              result_summary: null,
+              highlights: [],
+              state: 'done',
+              state_reason: null,
+              steps_used: 12,
+              max_steps: 60,
+              cost_micros: 200_000,
+              budget_micros: 2_500_000,
+              active_ms: 300_000,
+              created_at: '2027-01-12T08:05:00.000Z',
+              started_at: '2027-01-12T08:05:00.000Z',
+              ended_at: '2027-01-12T08:10:00.000Z',
+              steps: [],
+            },
+            {
+              id: fixedId('run', 'planner'),
+              agent_type: 'planner',
+              agent_name: 'Planner · First plan',
+              target_label: null,
+              result_summary: null,
+              highlights: [],
+              state: 'running',
+              state_reason: null,
+              steps_used: 1,
+              max_steps: 45,
+              cost_micros: 0,
+              budget_micros: 3_000_000,
+              active_ms: 300_000,
+              created_at: '2027-01-12T08:55:00.000Z',
+              started_at: '2027-01-12T08:55:00.000Z',
+              ended_at: null,
+              steps: [],
+            },
+          ],
+        }),
+      }),
+    });
+    expect(page.getByText('10:00')).not.toBeNull();
+    expect(page.queryByText('55:00')).toBeNull();
+  });
 });

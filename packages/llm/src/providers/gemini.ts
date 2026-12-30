@@ -40,6 +40,7 @@ const baseUrl = 'https://generativelanguage.googleapis.com';
 const signatureOfAnother = 'skip_thought_signature_validator';
 /** How many texts one embedding request takes. */
 const textsAtOnce = 100;
+const mostProperties = 24;
 const mostOptional = 24;
 const mostUnions = 16;
 const complexSchemaWords =
@@ -382,17 +383,20 @@ const formats: readonly unknown[] = ['date-time', 'date', 'time'];
 /** The part of JSON Schema that the provider reads. Null for a shape that needs more than that. */
 function schemaFor(schema: JsonSchema): JsonSchema | null {
   if (isRecursive(schema)) return null;
+  let properties = 0;
   let optional = 0;
   let unions = 0;
   for (const node of nodesOf(schema)) {
     if ('allOf' in node || 'not' in node) return null;
     if (Array.isArray(node.anyOf) || Array.isArray(node.oneOf) || Array.isArray(node.type)) unions += 1;
     if (node.type === 'object' && node.properties !== undefined) {
+      const keys = Object.keys(node.properties as object).length;
       const required = Array.isArray(node.required) ? node.required.length : 0;
-      optional += Object.keys(node.properties as object).length - required;
+      properties += keys;
+      optional += keys - required;
     }
   }
-  if (optional > mostOptional || unions > mostUnions) return null;
+  if (properties > mostProperties || optional > mostOptional || unions > mostUnions) return null;
   return reduced(schema);
 }
 
