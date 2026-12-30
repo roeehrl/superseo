@@ -80,12 +80,19 @@ export default screenWords('Onboard3Profile', {
   'gaps.failed': 'Could not read',
   'gaps.pending': 'Not read yet',
   'gaps.needs_sign_in': 'Needs sign-in',
+  'gaps.reported_reason': 'Not available in the linked text sources read during this pass.',
+
+  // Open facts (not stated in read sources)
+  'open_facts.title': 'What the sources leave open',
+  'open_facts.note': 'Details not stated in the sources read — drafts leave them out rather than guessing',
 
   // Aside: learner run
   'learner.title': 'Read by the Learner',
   'learner.loading': 'Loading learning run…',
   'learner.summary': '{pages} items read · {cost}',
   'learner.no_run': 'No learning run recorded yet.',
+  'learner.view_trace': 'View trace',
+  'learner.read_list': 'What it read',
 
   // Aside: type
   'type.title': 'Type',

@@ -65,12 +65,17 @@ async function agentLeft(trx: Trx, orgId: string, agentId: string): Promise<numb
 export async function budgetFor(trx: Trx, asked: BudgetFor): Promise<number> {
   const { orgId, productId, campaignId, agentId, type, task, passedMicros } = asked;
   const levels = await readBudgets(trx, { orgId, productId, campaignId, runId: null });
+  const agentLimits = agentId === null ? [] : await agentLeft(trx, orgId, agentId);
+  const hasConfiguredBudget = levels.some((level) => level.id !== null) || agentLimits.length > 0;
   const amounts = [
-    agentType(type).budget.budget_micros,
-    ...(passedMicros === null ? [] : [passedMicros]),
+    ...(hasConfiguredBudget
+      ? passedMicros === null
+        ? []
+        : [passedMicros]
+      : [passedMicros === null ? agentType(type).budget.budget_micros : passedMicros]),
     ...levels.map((level) => leftFor(task, level)),
-    ...(agentId === null ? [] : await agentLeft(trx, orgId, agentId)),
-    ...(type === 'orchestrator'
+    ...agentLimits,
+    ...(!hasConfiguredBudget && type === 'orchestrator'
       ? [orchestratorDayBudgetMicros - (await orchestratorSpentToday(trx, orgId))]
       : []),
   ];

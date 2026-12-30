@@ -23,7 +23,15 @@ import { productColor } from '@superseo/ui/tokens';
 import { useState } from 'react';
 import { ProfileAside } from './parts/aside.tsx';
 import { FactsCard } from './parts/facts.tsx';
-import { extractUrlKeys, isGapCoveredByReadUrls, normalizeUrlKey } from './parts/format.ts';
+import {
+  extractReadItems,
+  extractRunNotRead,
+  extractUrlKeys,
+  isGapCoveredByNotRead,
+  isGapCoveredByReadUrls,
+  isNotReadGapText,
+  normalizeUrlKey,
+} from './parts/format.ts';
 import { ProfileCard } from './parts/profile-form.tsx';
 import { QuestionsCard } from './parts/questions.tsx';
 
@@ -186,166 +194,241 @@ function Onboard3Profile() {
       />
 
       <Reading read={profileRead}>
-        {(data) => (
-          <MainAside
-            width="wide"
-            aside={
-              <Reading read={productRead}>
-                {(product) => (
-                  <ProfileAside
-                    product={product}
-                    productKey={params.product}
-                    run={runRead.state === 'ready' ? runRead.data : null}
-                    runLoading={runId !== null && (runRead.state === 'loading' || runRead.state === 'idle')}
-                    profile={data.profile}
-                    neverSay={neverSay}
-                    excludedNeverSayIds={excludedNeverSayIds}
-                    onToggleNeverSay={(id) => toggleSet(setExcludedNeverSayIds, id)}
-                  />
-                )}
-              </Reading>
+        {(data) => {
+          const readItems = extractReadItems({
+            run: runRead.state === 'ready' ? runRead.data : null,
+            profile: data.profile,
+            facts: facts.state === 'ready' ? facts.items : [],
+            sources: sources.state === 'ready' ? sources.items : [],
+          });
+          const readUrlKeys = new Set<string>();
+          for (const item of readItems) {
+            if (item.href !== undefined) {
+              const key = normalizeUrlKey(item.href);
+              if (key !== null) readUrlKeys.add(key);
             }
-          >
-            {data.note_for_learner !== null && data.note_for_learner.trim() !== '' ? (
-              <Note state="sea" title={t('onboard3Profile.note_for_learner.title')} anchor="note-for-learner">
-                {data.note_for_learner}
-              </Note>
-            ) : null}
+          }
+          if (sources.state === 'ready') {
+            for (const source of sources.items) {
+              const isRead =
+                source.read_state === 'read' ||
+                (source.read_count > 0 &&
+                  source.last_read_at !== null &&
+                  source.read_state !== 'failed' &&
+                  source.read_state !== 'needs_sign_in');
+              if (!isRead) continue;
+              if (source.url !== null) {
+                const key = normalizeUrlKey(source.url);
+                if (key !== null) readUrlKeys.add(key);
+              }
+              const nameKey = normalizeUrlKey(source.name);
+              if (nameKey !== null) readUrlKeys.add(nameKey);
+            }
+          }
+          if (facts.state === 'ready') {
+            for (const fact of facts.items) {
+              if (fact.source.url !== null) {
+                const key = normalizeUrlKey(fact.source.url);
+                if (key !== null) readUrlKeys.add(key);
+              }
+            }
+          }
+          if (runRead.state === 'ready') {
+            const flatSteps = runRead.data.steps.flatMap((step) => [step, ...step.steps]);
+            for (const step of flatSteps) {
+              if (step.state !== 'done') continue;
+              for (const key of extractUrlKeys(step.name)) readUrlKeys.add(key);
+              if (typeof step.summary === 'string') {
+                for (const key of extractUrlKeys(step.summary)) readUrlKeys.add(key);
+              }
+            }
+          }
+          const runNotRead = extractRunNotRead(
+            runRead.state === 'ready' ? runRead.data.result : null,
+            readUrlKeys,
+          );
+          const remainingProfileGaps = (data.profile?.gaps ?? []).filter(
+            (gap) => !isGapCoveredByReadUrls(gap, readUrlKeys) && !isGapCoveredByNotRead(gap, runNotRead),
+          );
+          const notReadProfileGaps =
+            runNotRead.length === 0 ? remainingProfileGaps.filter((gap) => isNotReadGapText(gap)) : [];
+          const openFactGaps =
+            runNotRead.length === 0
+              ? remainingProfileGaps.filter((gap) => !isNotReadGapText(gap))
+              : remainingProfileGaps;
 
-            {data.profile !== null ? (
-              <ProfileCard
-                productId={productRow.id}
-                profile={data.profile}
-                audiences={audiences}
-                sourceNames={sourceNames}
-                outside={profileRead.outside}
-                runId={runId}
-              />
-            ) : (
-              <Card title={t('onboard3Profile.profile.title')} level={2}>
-                <Empty icon="doc">{t('onboard3Profile.profile.empty')}</Empty>
-              </Card>
-            )}
-
-            <QuestionsCard productId={productRow.id} questions={data.open_questions} />
-
-            <Card
-              title={t('onboard3Profile.gaps.title')}
-              level={2}
-              note={t('onboard3Profile.gaps.note')}
-              body="flush"
+          return (
+            <MainAside
+              width="wide"
+              aside={
+                <Reading read={productRead}>
+                  {(product) => (
+                    <ProfileAside
+                      product={product}
+                      productKey={params.product}
+                      run={runRead.state === 'ready' ? runRead.data : null}
+                      runLoading={runId !== null && (runRead.state === 'loading' || runRead.state === 'idle')}
+                      readItems={readItems}
+                      profile={data.profile}
+                      neverSay={neverSay}
+                      excludedNeverSayIds={excludedNeverSayIds}
+                      onToggleNeverSay={(id) => toggleSet(setExcludedNeverSayIds, id)}
+                    />
+                  )}
+                </Reading>
+              }
             >
-              <ListReading
-                read={sources}
-                empty={
-                  <Col pad={16}>
-                    <Empty icon="approve">{t('onboard3Profile.gaps.empty')}</Empty>
-                  </Col>
-                }
+              {data.note_for_learner !== null && data.note_for_learner.trim() !== '' ? (
+                <Note
+                  state="sea"
+                  title={t('onboard3Profile.note_for_learner.title')}
+                  anchor="note-for-learner"
+                >
+                  {data.note_for_learner}
+                </Note>
+              ) : null}
+
+              {data.profile !== null ? (
+                <ProfileCard
+                  productId={productRow.id}
+                  profile={data.profile}
+                  audiences={audiences}
+                  sourceNames={sourceNames}
+                  outside={profileRead.outside}
+                  runId={runId}
+                />
+              ) : (
+                <Card title={t('onboard3Profile.profile.title')} level={2}>
+                  <Empty icon="doc">{t('onboard3Profile.profile.empty')}</Empty>
+                </Card>
+              )}
+
+              <QuestionsCard productId={productRow.id} questions={data.open_questions} />
+
+              <Card
+                title={t('onboard3Profile.gaps.title')}
+                level={2}
+                note={t('onboard3Profile.gaps.note')}
+                body="flush"
               >
-                {(sourceItems) => {
-                  const readUrlKeys = new Set<string>();
-                  for (const source of sourceItems) {
-                    const isRead =
-                      source.read_state === 'read' ||
-                      (source.read_count > 0 &&
-                        source.last_read_at !== null &&
-                        source.read_state !== 'failed' &&
-                        source.read_state !== 'needs_sign_in');
-                    if (!isRead) continue;
-                    if (source.url !== null) {
-                      const key = normalizeUrlKey(source.url);
-                      if (key !== null) readUrlKeys.add(key);
-                    }
-                    const nameKey = normalizeUrlKey(source.name);
-                    if (nameKey !== null) readUrlKeys.add(nameKey);
+                <ListReading
+                  read={sources}
+                  empty={
+                    <Col pad={16}>
+                      <Empty icon="approve">{t('onboard3Profile.gaps.empty')}</Empty>
+                    </Col>
                   }
-                  if (facts.state === 'ready') {
-                    for (const fact of facts.items) {
-                      if (fact.source.url !== null) {
-                        const key = normalizeUrlKey(fact.source.url);
-                        if (key !== null) readUrlKeys.add(key);
-                      }
-                    }
-                  }
-                  if (runRead.state === 'ready') {
-                    const flatSteps = runRead.data.steps.flatMap((step) => [step, ...step.steps]);
-                    for (const step of flatSteps) {
-                      if (step.state !== 'done') continue;
-                      for (const key of extractUrlKeys(step.name)) readUrlKeys.add(key);
-                      if (typeof step.summary === 'string') {
-                        for (const key of extractUrlKeys(step.summary)) readUrlKeys.add(key);
-                      }
-                    }
-                  }
-                  const notReadSources = sourceItems.filter((source) => {
-                    if (
-                      source.read_state !== 'failed' &&
-                      source.read_state !== 'pending' &&
-                      source.read_state !== 'needs_sign_in'
-                    ) {
-                      return false;
-                    }
-                    if (source.read_state === 'pending') {
-                      if (source.read_count > 0 && source.last_read_at !== null) return false;
-                      const urlKey = source.url !== null ? normalizeUrlKey(source.url) : null;
-                      const nameKey = normalizeUrlKey(source.name);
+                >
+                  {(sourceItems) => {
+                    const notReadSources = sourceItems.filter((source) => {
                       if (
-                        (urlKey !== null && readUrlKeys.has(urlKey)) ||
-                        (nameKey !== null && readUrlKeys.has(nameKey))
+                        source.read_state !== 'failed' &&
+                        source.read_state !== 'pending' &&
+                        source.read_state !== 'needs_sign_in'
                       ) {
                         return false;
                       }
+                      if (source.read_state === 'pending') {
+                        if (source.read_count > 0 && source.last_read_at !== null) return false;
+                        const urlKey = source.url !== null ? normalizeUrlKey(source.url) : null;
+                        const nameKey = normalizeUrlKey(source.name);
+                        if (
+                          (urlKey !== null && readUrlKeys.has(urlKey)) ||
+                          (nameKey !== null && readUrlKeys.has(nameKey))
+                        ) {
+                          return false;
+                        }
+                      }
+                      return true;
+                    });
+                    const totalRows = runNotRead.length + notReadProfileGaps.length + notReadSources.length;
+                    if (totalRows === 0) {
+                      return (
+                        <Col pad={16}>
+                          <Empty icon="approve">{t('onboard3Profile.gaps.empty')}</Empty>
+                        </Col>
+                      );
                     }
-                    return true;
-                  });
-                  const profileGaps = (data.profile?.gaps ?? []).filter(
-                    (gap) => !isGapCoveredByReadUrls(gap, readUrlKeys),
-                  );
-                  if (notReadSources.length === 0 && profileGaps.length === 0) {
+                    let rowIndex = 0;
                     return (
-                      <Col pad={16}>
-                        <Empty icon="approve">{t('onboard3Profile.gaps.empty')}</Empty>
-                      </Col>
+                      <List label={t('onboard3Profile.gaps.title')}>
+                        {runNotRead.map((item) => {
+                          rowIndex += 1;
+                          return (
+                            <ListRow
+                              key={`not-read-${item.source}`}
+                              top
+                              last={rowIndex === totalRows}
+                              lead={<Dot state="plain" />}
+                              title={item.source}
+                              meta={item.why}
+                            />
+                          );
+                        })}
+                        {notReadProfileGaps.map((gap, index) => {
+                          rowIndex += 1;
+                          return (
+                            <ListRow
+                              key={`gap-${index}`}
+                              top
+                              last={rowIndex === totalRows}
+                              lead={<Dot state="plain" />}
+                              title={gap}
+                              meta={t('onboard3Profile.gaps.reported_reason')}
+                            />
+                          );
+                        })}
+                        {notReadSources.map((source) => {
+                          rowIndex += 1;
+                          return (
+                            <ListRow
+                              key={source.id}
+                              top
+                              last={rowIndex === totalRows}
+                              lead={<Dot state={source.read_state === 'failed' ? 'watch' : 'plain'} />}
+                              title={source.name}
+                              meta={
+                                source.read_error ??
+                                t(
+                                  source.read_state === 'failed'
+                                    ? 'onboard3Profile.gaps.failed'
+                                    : source.read_state === 'needs_sign_in'
+                                      ? 'onboard3Profile.gaps.needs_sign_in'
+                                      : 'onboard3Profile.gaps.pending',
+                                )
+                              }
+                            />
+                          );
+                        })}
+                      </List>
                     );
-                  }
-                  return (
-                    <List label={t('onboard3Profile.gaps.title')}>
-                      {profileGaps.map((gap, index) => (
-                        <ListRow
-                          key={`gap-${index}`}
-                          top
-                          last={index === profileGaps.length - 1 && notReadSources.length === 0}
-                          lead={<Dot state="plain" />}
-                          title={gap}
-                        />
-                      ))}
-                      {notReadSources.map((source, index) => (
-                        <ListRow
-                          key={source.id}
-                          top
-                          last={index === notReadSources.length - 1}
-                          lead={<Dot state={source.read_state === 'failed' ? 'watch' : 'plain'} />}
-                          title={source.name}
-                          meta={
-                            source.read_error ??
-                            t(
-                              source.read_state === 'failed'
-                                ? 'onboard3Profile.gaps.failed'
-                                : source.read_state === 'needs_sign_in'
-                                  ? 'onboard3Profile.gaps.needs_sign_in'
-                                  : 'onboard3Profile.gaps.pending',
-                            )
-                          }
-                        />
-                      ))}
-                    </List>
-                  );
-                }}
-              </ListReading>
-            </Card>
-          </MainAside>
-        )}
+                  }}
+                </ListReading>
+              </Card>
+
+              {openFactGaps.length > 0 ? (
+                <Card
+                  title={t('onboard3Profile.open_facts.title')}
+                  level={2}
+                  note={t('onboard3Profile.open_facts.note')}
+                  body="flush"
+                >
+                  <List label={t('onboard3Profile.open_facts.title')}>
+                    {openFactGaps.map((gap, index) => (
+                      <ListRow
+                        key={`open-fact-${index}`}
+                        top
+                        last={index === openFactGaps.length - 1}
+                        lead={<Dot state="plain" />}
+                        title={gap}
+                      />
+                    ))}
+                  </List>
+                </Card>
+              ) : null}
+            </MainAside>
+          );
+        }}
       </Reading>
 
       <FactsCard

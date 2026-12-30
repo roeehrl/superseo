@@ -25,10 +25,10 @@ describe('research.run_start', () => {
     const { id } = await buildKnowledgeItem(app.build, { title: 'The API ends', kind: 'dated_change' });
     const ask = (input: Input) => app.staff.admin.call('research.run_start', input);
     const before = app.fakes.jobs.of('research.watch').length;
-    const spends = "It spends the platform's own model budget, and stops at $0.80.";
+    const spends = "It spends the platform's own model budget, and stops at $3.00.";
     expect(await ask(scan)).toMatchObject({
       status: 'needs_confirm',
-      would: { what: expect.stringMatching(/^A Scan .* store app, stores\. /), cost_micros: 800_000 },
+      would: { what: expect.stringMatching(/^A Scan .* store app, stores\. /), cost_micros: 3_000_000 },
     });
     expect(await ask({ kind: 'verify', knowledge_item_id: id })).toMatchObject({
       would: { what: expect.stringMatching(/^A Verify .*"The API ends"/) },

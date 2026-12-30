@@ -66,7 +66,7 @@ describe('the budget of a child', () => {
         parentRunId,
         trigger: 'parent',
       });
-    expect((await world.run(await start())).run.budgetMicros).toBe(800_000);
+    expect((await world.run(await start())).run.budgetMicros).toBe(3_000_000);
     await world.build.row('budgets', {
       org_id: world.orgId,
       subject: 'product',

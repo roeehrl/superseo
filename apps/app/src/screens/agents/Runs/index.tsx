@@ -43,6 +43,13 @@ function Runs() {
     },
     { events: ['run.*'] },
   );
+  const runningRecords = useMemo(
+    () =>
+      runningRead.state === 'ready'
+        ? runningRead.data.items.map((item) => ({ kind: 'run' as const, id: item.id }))
+        : [],
+    [runningRead],
+  );
 
   const activityRead = useRead(
     'run.activity',
@@ -50,7 +57,7 @@ function Runs() {
       from: fromIso,
       ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
     },
-    { events: ['run.*'] },
+    { events: ['run.*'], records: runningRecords },
   );
 
   const list = useReadPages(
@@ -64,7 +71,7 @@ function Runs() {
       ...(validBy === null ? {} : { started_from: validBy }),
       ...(search.trim() === '' ? {} : { search: search.trim() }),
     },
-    { events: ['run.*', 'approval.*', 'handoff.*'] },
+    { events: ['run.*', 'approval.*', 'handoff.*'], records: runningRecords },
   );
 
   const exportTraces = useAct('run.trace_export', {});

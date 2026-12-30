@@ -63,8 +63,59 @@ const plainPath = (path: string): boolean =>
   !/^[/\\~]|\\|\p{Cc}/u.test(path) && !path.split('/').some((part) => part === '.' || part === '..');
 
 const fileSchema = z.object({ text: z.string().nullable() });
+const treeSchema = z.object({
+  entries: z.array(z.object({ path: z.string(), kind: z.enum(['file', 'folder', 'submodule']) })),
+});
 
-async function readRepository(ctx: ReadContext, source: Source, path: string): Promise<ReadText> {
+const repoTreeLimit = 150;
+const priorityRootManifests = new Set([
+  'package.json',
+  'package.swift',
+  'pyproject.toml',
+  'cargo.toml',
+  'go.mod',
+  'gemfile',
+  'composer.json',
+  'pom.xml',
+  'build.gradle',
+  'build.gradle.kts',
+  'readme.md',
+  'license',
+  'security.md',
+  'contributing.md',
+  'changelog.md',
+]);
+
+function pickRepoFiles(paths: readonly string[]): string[] {
+  const rank = (path: string): number => {
+    const lower = path.toLowerCase();
+    const depth = path.split('/').length;
+    if (priorityRootManifests.has(lower)) return 0;
+    if (lower.startsWith('docs/') && lower.endsWith('.md')) return 1;
+    if (depth === 1) return 2;
+    if (
+      depth <= 3 &&
+      (lower.startsWith('src/') ||
+        lower.startsWith('sources/') ||
+        lower.startsWith('app/') ||
+        lower.startsWith('apps/') ||
+        lower.startsWith('packages/') ||
+        lower.startsWith('lib/') ||
+        lower.startsWith('cmd/'))
+    ) {
+      return 3;
+    }
+    return 4 + Math.min(depth, 5);
+  };
+  return [...paths].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, repoTreeLimit);
+}
+
+async function readRepository(
+  ctx: ReadContext,
+  source: Source,
+  path: string,
+  includeTree = false,
+): Promise<ReadText> {
   if (!plainPath(path))
     throw refuse.invalid('path', 'A file inside the repository, such as docs/install.md.');
   const { repository } = source;
@@ -88,11 +139,41 @@ async function readRepository(ctx: ReadContext, source: Source, path: string): P
     if (got === null) throw refuse.notFound('file');
     const { text } = fileSchema.parse(got);
     if (text === null) throw refuse.invalid('path', 'This file holds no text.');
+    const blocks: OutsideText[] = [{ from: repository, source: address, read_at: ctx.now, text }];
+    let fields: Record<string, unknown> | null = null;
+    if (includeTree) {
+      try {
+        const treeRaw = await ctx.connectors.call(ctx.port, {
+          provider: 'github',
+          connection_id: source.connection_id,
+          method: 'repository_tree',
+          args: { repository, ref: 'HEAD' },
+        });
+        const treeParsed = treeSchema.safeParse(treeRaw);
+        if (treeParsed.success) {
+          const allFiles = treeParsed.data.entries
+            .filter((entry) => entry.kind === 'file')
+            .map((entry) => entry.path);
+          const selectedPaths = pickRepoFiles(allFiles);
+          if (selectedPaths.length > 0) {
+            fields = { files: selectedPaths, total_files: allFiles.length };
+            blocks.push({
+              from: repository,
+              source: `https://github.com/${repository}/tree/HEAD`,
+              read_at: ctx.now,
+              text: `Repository files (${selectedPaths.length} of ${allFiles.length}):\n${selectedPaths.join('\n')}`,
+            });
+          }
+        }
+      } catch {
+        // Optional enrichment: keep README read working if tree lookup is unavailable.
+      }
+    }
     return {
       path,
       address,
-      fields: null,
-      text: [{ from: repository, source: address, read_at: ctx.now, text }],
+      fields,
+      text: blocks,
     };
   }
   const { status, text } = await fetched(
@@ -220,7 +301,8 @@ export function readSource(
   source: Source,
   { path, listing }: { path?: string | undefined; listing: string | null },
 ): Promise<ReadText> {
-  if (source.kind === 'repository') return readRepository(ctx, source, path ?? 'README.md');
+  if (source.kind === 'repository')
+    return readRepository(ctx, source, path ?? 'README.md', path === undefined);
   if (path !== undefined && source.url === null) {
     throw refuse.invalid('path', 'This source is one page. Leave the path out.');
   }

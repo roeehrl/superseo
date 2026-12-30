@@ -13,6 +13,7 @@ import { raiseTask } from '../machines/raise-task.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { runOfProduct } from '../runs/of-product.ts';
 import { dataOf } from '../sources/index.ts';
+import { markRead } from '../sources/store.ts';
 import type { Product } from './find.ts';
 import {
   alternativesOf,
@@ -364,6 +365,21 @@ export async function saveProfile(
     taskId = await askToConfirm(ctx, product, profile.version);
   }
   const known = await sourceIdsOf(ctx, product.id);
+  const readIds =
+    input.sources_read === undefined ? [] : [...new Set(input.sources_read.filter((id) => known.has(id)))];
+  if (readIds.length > 0) {
+    const unread = await ctx.trx
+      .selectFrom('product_sources')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', product.id)
+      .where('id', 'in', readIds)
+      .where('read_state', 'in', ['pending', 'reading'])
+      .execute();
+    for (const row of unread) {
+      await markRead(ctx, row.id, { state: 'read', learned: { readings: 1 } });
+    }
+  }
   ctx.audit({
     details: {
       version: profile.version,
@@ -371,9 +387,7 @@ export async function saveProfile(
       facts_proposed: facts,
       audiences_proposed: audiences,
       // A source that was removed while it was read is left out, as in the claims.
-      ...(input.sources_read === undefined
-        ? {}
-        : { sources_read: input.sources_read.filter((id) => known.has(id)) }),
+      ...(input.sources_read === undefined ? {} : { sources_read: readIds }),
       ...(input.not_read === undefined ? {} : { sources_not_read: input.not_read.length }),
     },
   });

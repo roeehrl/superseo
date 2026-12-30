@@ -402,9 +402,9 @@ describe('product.profile_confirm', () => {
     await buildProductSource(app.build, { ...of, kind: 'site', removed_at: app.clock.now() });
     const asked = await app.as.member.call('product.profile_confirm', input);
     // Two audits, the research and the plan, each at the most that its type may spend. Chapter 22.
-    expect(asked).toMatchObject({ status: 'needs_confirm', would: { cost_micros: 2_200_000 } });
+    expect(asked).toMatchObject({ status: 'needs_confirm', would: { cost_micros: 11_000_000 } });
     expect(asked.status === 'needs_confirm' ? asked.would.what : '').toContain(
-      '1 type (store app), 1 audience, 1 fact, 1 never-say entry. 2 proposals are rejected. The audits and the plan start. They cost up to $2.20.',
+      '1 type (store app), 1 audience, 1 fact, 1 never-say entry. 2 proposals are rejected. The audits and the plan start. They cost up to $11.00.',
     );
     expect(await app.find('products', product_id)).toMatchObject({ state: 'profile_proposed', type: null });
     const answer = await app.as.member.call('product.profile_confirm', input, { confirm: true });

@@ -450,4 +450,99 @@ describe('Onboard2Learning', () => {
     expect(stageItems[5]?.textContent).toContain('Ahead');
     expect(stageItems[5]?.textContent).not.toContain('Done');
   });
+
+  it('stays on Onboard2Learning when opened after learning already completed', async () => {
+    const proposedProduct: ProductRow = { ...hopsesh, state: 'profile_proposed', onboarding: 'profile' };
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.list': ok({ items: [proposedProduct], next_cursor: null }),
+        'product.get': ok({
+          ...proposedProduct,
+          traits: [],
+          surfaces: ['oss'],
+          languages: ['en'],
+          weekly_minutes: 90,
+          sample_day: 'tuesday',
+          pause: null,
+          profile_reminder_at: null,
+          profile_go_on_at: null,
+          sources: 1,
+          supervisor: null,
+          learner_run: { id: runId, state: 'done', created_at: at, finished_at: at },
+          created_by: null,
+          window: { from: '2026-12-15', to: '2027-01-11' },
+          readings: [],
+          first_reading_on: null,
+        }),
+        'run.get': ok({ ...run, state: 'done', finished_at: at, now: null }),
+      }),
+    });
+    await drawn.settle();
+    expect(drawn.address()).toContain('/setup/learn');
+    expect(page.getByRole('heading', { level: 1 }).textContent).toContain('hopsesh');
+    expect(page.getByRole('link', { name: 'Confirm the profile' })).not.toBeNull();
+  });
+
+  it('auto-advances to Onboard3Profile when active learning finishes', async () => {
+    let productState: ProductRow['state'] = 'learning';
+    let runState: Run['state'] = 'running';
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.list': () =>
+          ok({
+            items: [
+              {
+                ...hopsesh,
+                state: productState,
+                onboarding: productState === 'learning' ? 'learning' : 'profile',
+              },
+            ],
+            next_cursor: null,
+          }),
+        'product.get': () =>
+          ok({
+            ...hopsesh,
+            state: productState,
+            onboarding: productState === 'learning' ? 'learning' : 'profile',
+            traits: [],
+            surfaces: ['oss'],
+            languages: ['en'],
+            weekly_minutes: 90,
+            sample_day: 'tuesday',
+            pause: null,
+            profile_reminder_at: null,
+            profile_go_on_at: null,
+            sources: 1,
+            supervisor: null,
+            learner_run: {
+              id: runId,
+              state: runState,
+              created_at: at,
+              finished_at: runState === 'done' ? at : null,
+            },
+            created_by: null,
+            window: { from: '2026-12-15', to: '2027-01-11' },
+            readings: [],
+            first_reading_on: null,
+          }),
+        'run.get': () =>
+          ok({
+            ...run,
+            state: runState,
+            finished_at: runState === 'done' ? at : null,
+            now: runState === 'done' ? null : run.now,
+          }),
+      }),
+    });
+    await drawn.settle();
+    expect(drawn.address()).toContain('/setup/learn');
+
+    productState = 'profile_proposed';
+    runState = 'done';
+    await drawn.event('product.profile_proposed', { kind: 'product', id: productId });
+    await drawn.settle();
+    expect(drawn.address()).toContain('/setup/profile');
+  });
 });

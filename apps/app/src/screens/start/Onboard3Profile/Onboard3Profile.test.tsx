@@ -527,6 +527,65 @@ describe('Onboard3Profile', () => {
     expect(page.getByRole('status', { name: 'Loading learning run…' })).not.toBeNull();
   });
 
+  it('shows What it read, not_read items with reasons, and separates open facts', async () => {
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.profile_get': ok({
+          ...profileData,
+          profile: {
+            ...profileObj,
+            gaps: ['Whether a public release is live yet.', 'Exact contents of Package.swift skipped.'],
+          },
+        }),
+        'run.get': ok({
+          ...run,
+          steps: [
+            {
+              seq: 5,
+              attempt: 1,
+              kind: 'tool_call',
+              state: 'done',
+              name: 'source.read',
+              operation: 'source.read',
+              task: null,
+              provider: null,
+              tier: null,
+              input_tokens: 0,
+              output_tokens: 0,
+              cost_micros: 0,
+              duration_ms: 120,
+              started_at: at,
+              finished_at: at,
+              summary: 'https://github.com/codonic/hopsesh/blob/HEAD/README.md',
+              failed_reason: null,
+              waits_for: null,
+              child_run_id: null,
+              possible_injection: false,
+              steps: [],
+            },
+          ],
+          result: {
+            not_read: [
+              {
+                source: 'codonic/hopsesh: Package.swift',
+                why: 'Skipped after reading README.md.',
+              },
+            ],
+          },
+        }),
+      }),
+    });
+
+    expect(page.getByText('What it read')).not.toBeNull();
+    expect(page.getByRole('link', { name: 'codonic/hopsesh · README.md' })).not.toBeNull();
+    expect(page.getByText('codonic/hopsesh: Package.swift')).not.toBeNull();
+    expect(page.getByText('Skipped after reading README.md.')).not.toBeNull();
+    expect(page.getByText('What the sources leave open')).not.toBeNull();
+    expect(page.getByText('Whether a public release is live yet.')).not.toBeNull();
+    expect(page.queryByText('Exact contents of Package.swift skipped.')).toBeNull();
+  });
+
   it('sanitizes stray leading punctuation on choice options and adds context headers to terse facts', async () => {
     const shortFact: Fact = {
       ...fact,

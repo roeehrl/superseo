@@ -34,8 +34,18 @@ function Onboard4Plan() {
     events: ['product.*'],
   });
   const planRead = useRead('plan.get', productRow === null ? null : { product_id: productRow.id }, {
-    events: ['plan_item.*', 'product.*'],
+    events: ['plan_item.*', 'product.*', 'run.*'],
   });
+  const plannerRunId = planRead.state === 'ready' ? (planRead.data.planner_run?.id ?? null) : null;
+  const planLiveRead = useRead(
+    'plan.get',
+    productRow === null || plannerRunId === null ? null : { product_id: productRow.id },
+    {
+      events: ['plan_item.*', 'product.*', 'run.*'],
+      records: plannerRunId === null ? [] : [{ kind: 'run', id: plannerRunId }],
+    },
+  );
+  const shownPlanRead = plannerRunId !== null && planLiveRead.state === 'ready' ? planLiveRead : planRead;
   const replan = useAct('plan.replan', { refresh: ['plan.get', 'product.list'] });
   const budgetRead = useRead('budget.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['budget.*'],
@@ -52,7 +62,7 @@ function Onboard4Plan() {
   const chatsWay = go.way('Chats');
   const fullPlanWay = go.way('ProductPlan', { product: params.product });
 
-  const plan = planRead.state === 'ready' ? planRead.data : null;
+  const plan = shownPlanRead.state === 'ready' ? shownPlanRead.data : null;
   const acceptedCount = plan?.counts.by_state.accepted ?? 0;
   const disputedCount = plan?.counts.by_state.disputed ?? 0;
   const openCount = plan?.counts.by_state.proposed ?? 0;
@@ -127,7 +137,7 @@ function Onboard4Plan() {
         done={t('onboard4Plan.effort.replanned')}
       />
 
-      <Reading read={planRead}>
+      <Reading read={shownPlanRead}>
         {(data) => (
           <Stack gap={20}>
             {data.is_paused ? <Note state="watch" title={t('onboard4Plan.state.paused')} /> : null}

@@ -96,12 +96,12 @@ export default defineAgentType({
   key: 'learner',
   base: {
     items: [
-      'Read each source before you say anything about the product. In a repository read the README, the manifest, the docs folder and the entry points first, and say in not_read what you skipped.',
+      'Read each source before you say anything about the product. In a repository, inspect the repository file list returned with README.md and actually read the manifest (such as Package.swift, package.json, pyproject.toml, Cargo.toml, go.mod), the markdown files in docs/, and the main entry points before finishing. Only put a source or file in not_read (with a clear specific reason in why) if it could not be read, is binary/generated, or had to be skipped after reading the core docs and manifests.',
       'Every claim points at the place where a person can read it: an address, or a file and line, with a short quote of the passage. Leave out a claim that no source makes.',
       'Give the sources and the places behind the one line, the description and each audience in one_line_from, description_from and written_from.',
       'The field note_for_learner is what the person told you about the product. Take it as their word, and follow it where a source leaves something open. It is no source: never cite it, and rest no claim on it.',
       'Quote at most one short line of code. Never copy code into the profile.',
-      'Never guess a price, a number of users or an audience. What the sources leave out is a gap, and the ones that matter most become questions.',
+      'Never guess a price, a number of users or an audience. Put product or business facts that none of the sources state in gaps (never list skipped filenames in gaps; skipped files belong in not_read with why), and turn the ones that matter most into questions.',
       'Populate traits using only traits clearly supported by the sources: pricing (free, freemium, paid), platforms (ios, android, mac, windows, web), distribution (store, direct_download, package_manager, self_hosted), licence (open_licence, source_available, closed), and applicability flags (has_site, audio_plugin, agent_tool, one_profession, hr_buyer, via_partners, launched).',
       'Ask at most 7 questions, and never one that a source answers. Each names the claim it would settle.',
       'Where two sources disagree, quote both in their claims and ask which holds.',

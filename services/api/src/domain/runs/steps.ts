@@ -53,6 +53,10 @@ interface Kept {
   readonly refused_text: string | null;
   readonly items: number | null;
   readonly is_error: boolean;
+  readonly tool_text: string | null;
+  readonly answer_address: string | null;
+  readonly answer_url: string | null;
+  readonly answer_path: string | null;
   readonly text: string | null;
   readonly has_output: boolean;
   readonly asked: readonly string[] | null;
@@ -75,6 +79,36 @@ export const isWithheld = (
   runWasRewritten: boolean,
 ): boolean =>
   step.kind === 'model_call' && (step.task === leakTask || (runWasRewritten && step.task === 'chat.reply'));
+
+interface ToolEnvelope {
+  readonly status?: string;
+  readonly data?: {
+    readonly address?: unknown;
+    readonly url?: unknown;
+    readonly path?: unknown;
+    readonly items?: unknown;
+  };
+  readonly refusal?: {
+    readonly reason?: unknown;
+    readonly next?: { readonly text?: unknown };
+  };
+}
+
+function parseToolEnvelope(toolText: string | null): ToolEnvelope | null {
+  if (toolText === null) return null;
+  const first = toolText.split('\n', 1)[0]?.trim() ?? '';
+  if (!first.startsWith('{')) return null;
+  try {
+    const parsed: unknown = JSON.parse(first);
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as ToolEnvelope)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const readPlaceOps = new Set(['source.read', 'browser.fetch', 'browser.read']);
 
 function lineOf(step: StepRow, kept: Kept | undefined, wasRewritten: boolean): string | null {
   if (step.kind === 'handoff') {
@@ -104,10 +138,36 @@ function lineOf(step: StepRow, kept: Kept | undefined, wasRewritten: boolean): s
     if (kept.has_output) return 'Gave its result';
     return kept.text === null || kept.text.trim() === '' ? null : firstLine(kept.text);
   }
-  switch (kept.status) {
+  const parsed = kept.status === null ? parseToolEnvelope(kept.tool_text) : null;
+  const status = kept.status ?? (typeof parsed?.status === 'string' ? parsed.status : null);
+  const items = kept.items ?? (Array.isArray(parsed?.data?.items) ? parsed.data.items.length : null);
+  const readPlace =
+    kept.answer_address ??
+    kept.answer_url ??
+    kept.answer_path ??
+    (typeof parsed?.data?.address === 'string'
+      ? parsed.data.address
+      : typeof parsed?.data?.url === 'string'
+        ? parsed.data.url
+        : typeof parsed?.data?.path === 'string'
+          ? parsed.data.path
+          : null);
+  const refusedFor =
+    kept.refused_for ?? (typeof parsed?.refusal?.reason === 'string' ? parsed.refusal.reason : null);
+  const refusedText =
+    kept.refused_text ?? (typeof parsed?.refusal?.next?.text === 'string' ? parsed.refusal.next.text : null);
+  switch (status) {
     case 'ok':
-      if (kept.items === null) return 'Done';
-      return kept.items === 1 ? '1 item' : `${kept.items} items`;
+      if (
+        step.operation !== null &&
+        readPlaceOps.has(step.operation) &&
+        readPlace !== null &&
+        readPlace.trim() !== ''
+      ) {
+        return firstLine(readPlace.trim());
+      }
+      if (items === null) return 'Done';
+      return items === 1 ? '1 item' : `${items} items`;
     case 'released':
       return 'Released under a standing approval';
     case 'pending_approval':
@@ -115,7 +175,7 @@ function lineOf(step: StepRow, kept: Kept | undefined, wasRewritten: boolean): s
     case 'needs_confirm':
       return 'Asked what it would do';
     case 'refused':
-      return firstLine(`Refused: ${kept.refused_text ?? kept.refused_for ?? ''}`);
+      return firstLine(`Refused: ${refusedText ?? refusedFor ?? ''}`);
     default:
       // The organization's own MCP server answers in no envelope, and all of its answer is from outside.
       return kept.is_error ? 'The tool answered with an error' : 'The tool answered';
@@ -151,6 +211,10 @@ export async function readSteps(
       case when jsonb_typeof(content#>'{answer,data,items}') = 'array'
         then jsonb_array_length(content#>'{answer,data,items}') end as items,
       coalesce(content->>'is_error' = 'true', false) as is_error,
+      case when kind = 'tool_output' then left(content->>'text', 1200) end as tool_text,
+      content#>>'{answer,data,address}' as answer_address,
+      content#>>'{answer,data,url}' as answer_url,
+      content#>>'{answer,data,path}' as answer_path,
       case when kind = 'model_output' then left(content->>'text', 2000) end as text,
       kind = 'model_output' and coalesce(jsonb_typeof(content->'output'), 'null') <> 'null' as has_output,
       case when kind = 'model_output'

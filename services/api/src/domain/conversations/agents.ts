@@ -262,8 +262,9 @@ async function readToday(ctx: ReadContext, from: Date): Promise<(productId: stri
 }
 
 /**
- * The budget of a day: the product's for its supervisor, and else the one of the agent itself. The Orchestrator has
- * one that nobody set, and a budget of its own only lowers it (22 section 2).
+ * The budget of a day: the product's for its supervisor, and else the one of the agent itself. The Orchestrator
+ * uses its own budget if set, shares the organization's day budget when one is configured, and otherwise falls
+ * back to `orchestratorDayBudgetMicros`.
  */
 async function readDayBudgets(ctx: ReadContext) {
   const rows = await ctx.trx
@@ -271,15 +272,17 @@ async function readDayBudgets(ctx: ReadContext) {
     .select(['subject', 'product_id', 'agent_id', 'amount_micros'])
     .where('org_id', '=', ctx.orgId)
     .where('period', '=', 'day')
-    .where('subject', 'in', ['product', 'agent'])
+    .where('subject', 'in', ['organization', 'product', 'agent'])
     .execute();
+  const hasOrgDayBudget = rows.some((row) => row.subject === 'organization');
   return (agent: FoundAgent): number | null => {
     const own =
       rows.find((row) => row.subject === 'product' && row.product_id === agent.product_id) ??
       rows.find((row) => row.subject === 'agent' && row.agent_id === agent.id);
     const set = own === undefined ? null : Number(own.amount_micros);
     if (agent.kind !== 'orchestrator') return set;
-    return Math.min(orchestratorDayBudgetMicros, set ?? orchestratorDayBudgetMicros);
+    if (set !== null) return set;
+    return hasOrgDayBudget ? null : orchestratorDayBudgetMicros;
   };
 }
 

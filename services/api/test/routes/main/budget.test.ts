@@ -128,7 +128,7 @@ describe('budget.get', () => {
       { day: '2027-01-12', cost_micros: 1_700_000 },
     ]);
     expect(answer.run_defaults.find(({ agent_type }) => agent_type === 'orchestrator')).toMatchObject({
-      budget_micros: 150_000,
+      budget_micros: 2_000_000,
     });
     expect(answer).toMatchObject({ time_zone: 'Europe/Berlin', reserve_percent: 5 });
     const all = await app.as.viewer.ok('budget.get', {});

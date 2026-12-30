@@ -367,7 +367,7 @@ export const agentTypes = [
       kept_to_two_by: 'It has no fetch, and reads no mail or code',
     },
     budget: {
-      budget_micros: 150_000,
+      budget_micros: 2_000_000,
       max_steps: 12,
       steps_are: 'steps',
       deadline_seconds: 300,
@@ -549,7 +549,7 @@ export const agentTypes = [
         'Every outward operation it holds stops at the release step. It may propose a standing approval, make one stricter, pause or end one. It can never give, renew or resume one',
     },
     budget: {
-      budget_micros: 250_000,
+      budget_micros: 2_000_000,
       max_steps: 20,
       steps_are: 'steps',
       deadline_seconds: 600,
@@ -682,7 +682,7 @@ export const agentTypes = [
       kept_to_two_by: "Its allow-list is the hosts of the product's own sources. No search",
     },
     budget: {
-      budget_micros: 1_500_000,
+      budget_micros: 5_000_000,
       max_steps: 60,
       steps_are: 'steps',
       deadline_seconds: 1800,
@@ -740,7 +740,7 @@ export const agentTypes = [
       kept_to_two_by: 'It can read nothing private',
     },
     budget: {
-      budget_micros: 800_000,
+      budget_micros: 3_000_000,
       max_steps: 40,
       steps_are: 'steps',
       deadline_seconds: 1200,
@@ -808,7 +808,7 @@ export const agentTypes = [
       kept_to_two_by: "Its allow-list is the product's own hosts and store pages. No search",
     },
     budget: {
-      budget_micros: 400_000,
+      budget_micros: 2_500_000,
       max_steps: 30,
       steps_are: 'steps',
       deadline_seconds: 900,
@@ -875,7 +875,7 @@ export const agentTypes = [
       kept_to_two_by: 'It reads records only',
     },
     budget: {
-      budget_micros: 600_000,
+      budget_micros: 3_000_000,
       max_steps: 15,
       steps_are: 'steps',
       deadline_seconds: 600,
@@ -941,7 +941,7 @@ export const agentTypes = [
       kept_to_two_by: 'It cannot post, vote or message',
     },
     budget: {
-      budget_micros: 100_000,
+      budget_micros: 750_000,
       max_steps: 10,
       steps_are: 'steps',
       deadline_seconds: 300,
@@ -1009,7 +1009,7 @@ export const agentTypes = [
         'It returns text. The release step decides whether that text waits for a person or leaves under a standing approval',
     },
     budget: {
-      budget_micros: 100_000,
+      budget_micros: 750_000,
       max_steps: 8,
       steps_are: 'steps',
       deadline_seconds: 180,
@@ -1072,7 +1072,7 @@ export const agentTypes = [
       kept_to_two_by: 'It has no outward operation. Text from outside is only what the draft quotes',
     },
     budget: {
-      budget_micros: 50_000,
+      budget_micros: 500_000,
       max_steps: 3,
       steps_are: 'steps',
       deadline_seconds: 90,
@@ -1182,7 +1182,7 @@ export const agentTypes = [
         'The mode of the run: a run gets the operations and the profile of its mode, never of the type',
     },
     budget: {
-      budget_micros: 80_000,
+      budget_micros: 750_000,
       max_steps: 12,
       steps_are: 'steps',
       deadline_seconds: 300,
@@ -1249,7 +1249,7 @@ export const agentTypes = [
       kept_to_two_by: 'Its only output is a choice from a closed list',
     },
     budget: {
-      budget_micros: 10_000,
+      budget_micros: 250_000,
       max_steps: 2,
       steps_are: 'steps',
       deadline_seconds: 30,
@@ -1317,7 +1317,7 @@ export const agentTypes = [
       kept_to_two_by: 'It reads records only',
     },
     budget: {
-      budget_micros: 500_000,
+      budget_micros: 2_500_000,
       max_steps: 20,
       steps_are: 'steps',
       deadline_seconds: 900,
@@ -1427,7 +1427,7 @@ export const agentTypes = [
       kept_to_two_by: 'The kind of the session: a run gets the profile of its mode',
     },
     budget: {
-      budget_micros: 600_000,
+      budget_micros: 3_000_000,
       max_steps: 60,
       steps_are: 'actions',
       deadline_seconds: 900,
@@ -1462,10 +1462,10 @@ export const agentTypes = [
 ] as const satisfies readonly AgentTypeEntry[];
 
 /** Kept as numbers because the table of 22 §1.6 gives two agents a second figure. */
-export const learnerChangedSourceBudgetMicros = 300_000;
+export const learnerChangedSourceBudgetMicros = 2_500_000;
 export const operatorNoProgressSeconds = 180;
-/** What all of the Orchestrator's turns of a day may cost. Chapter 22 section 2. */
-export const orchestratorDayBudgetMicros = 600_000;
+/** What all of the Orchestrator's turns of a day may cost when no budget is configured. Chapter 22 section 2. */
+export const orchestratorDayBudgetMicros = 5_000_000;
 
 /**
  * What no platform agent holds, beside every line marked `agents: never`. A person's coding agent may call

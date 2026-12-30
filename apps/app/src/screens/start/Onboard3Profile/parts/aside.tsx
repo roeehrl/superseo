@@ -22,6 +22,7 @@ import {
   Waiting,
 } from '@superseo/ui';
 import { useState } from 'react';
+import type { ReadItem } from './format.ts';
 
 const { useAct, useGo } = screenHooks('Onboard3Profile');
 
@@ -69,6 +70,7 @@ export function ProfileAside({
   productKey,
   run,
   runLoading = false,
+  readItems = [],
   profile,
   neverSay,
   excludedNeverSayIds,
@@ -78,6 +80,7 @@ export function ProfileAside({
   productKey: string;
   run: Run | null;
   runLoading?: boolean;
+  readItems?: readonly ReadItem[];
   profile: Profile | null;
   neverSay: ReadPages<NeverSayPage>;
   excludedNeverSayIds: ReadonlySet<string>;
@@ -117,42 +120,73 @@ export function ProfileAside({
   return (
     <Stack>
       <Card body="tight" level={2}>
-        <ActAnswer
-          act={learn}
-          label={t('onboard3Profile.read_again')}
-          done={t('onboard3Profile.read_again_ok')}
-        />
-        <Row gap={12} wrap>
-          <Col grow>
-            {runLoading ? (
-              <Waiting label={t('onboard3Profile.learner.loading')} lines={2} />
-            ) : (
-              <AgentCard
-                name={t('onboard3Profile.learner.title')}
-                short="Le"
-                line={
-                  run !== null
-                    ? t('onboard3Profile.learner.summary', {
-                        pages: format.number(run.steps_used),
-                        cost: format.money(run.cost_micros),
-                      })
-                    : t('onboard3Profile.learner.no_run')
-                }
-                state="idle"
-                stateLabel={t('onboard3Profile.learner.title')}
-              />
-            )}
-          </Col>
-          <ActButton
+        <Stack gap={12}>
+          <ActAnswer
             act={learn}
-            input={{ product_id: product.id }}
             label={t('onboard3Profile.read_again')}
-            size="small"
-            icon="refresh"
-            anchor="read-again"
-            elsewhere
+            done={t('onboard3Profile.read_again_ok')}
           />
-        </Row>
+          <Row gap={12} wrap>
+            <Col grow>
+              {runLoading ? (
+                <Waiting label={t('onboard3Profile.learner.loading')} lines={2} />
+              ) : (
+                <AgentCard
+                  name={t('onboard3Profile.learner.title')}
+                  short="Le"
+                  line={
+                    run !== null
+                      ? t('onboard3Profile.learner.summary', {
+                          pages: format.number(readItems.length > 0 ? readItems.length : run.steps_used),
+                          cost: format.money(run.cost_micros),
+                        })
+                      : t('onboard3Profile.learner.no_run')
+                  }
+                  state="idle"
+                  stateLabel={t('onboard3Profile.learner.title')}
+                />
+              )}
+            </Col>
+            <Row gap={6} wrap>
+              {run !== null ? (
+                <Button
+                  label={t('onboard3Profile.learner.view_trace')}
+                  size="small"
+                  kind="ghost"
+                  {...go.way('RunDetail', { run: run.id })}
+                />
+              ) : null}
+              <ActButton
+                act={learn}
+                input={{ product_id: product.id }}
+                label={t('onboard3Profile.read_again')}
+                size="small"
+                icon="refresh"
+                anchor="read-again"
+                elsewhere
+              />
+            </Row>
+          </Row>
+          {readItems.length > 0 ? (
+            <Col gap={4} anchor="learner-read-list">
+              <Text size="tiny" tone="faint">
+                {t('onboard3Profile.learner.read_list')}
+              </Text>
+              <List label={t('onboard3Profile.learner.read_list')}>
+                {readItems.map((item, index) => (
+                  <ListRow
+                    key={item.key}
+                    top
+                    last={index === readItems.length - 1}
+                    title={item.title}
+                    {...(item.href !== undefined ? { href: item.href } : {})}
+                    meta={item.meta}
+                  />
+                ))}
+              </List>
+            </Col>
+          ) : null}
+        </Stack>
       </Card>
 
       <Card

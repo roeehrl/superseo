@@ -24,7 +24,7 @@ import {
 } from '@superseo/ui';
 import { Contours } from '@superseo/ui/charts';
 import { productColor } from '@superseo/ui/tokens';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { FoundFactsCard } from './parts/facts.tsx';
 import { SourcesCard } from './parts/sources.tsx';
 
@@ -152,18 +152,6 @@ function Onboard2Learning() {
       ? (products.data.items.find((item) => item.key === params.product) ?? null)
       : null;
 
-  const sources = useReadPages(
-    'source.list',
-    product === null ? null : { product_id: product.id, limit: 50 },
-    { events: ['product.*'] },
-  );
-  const sourcesAll = useEveryPage(sources);
-  const facts = useReadPages(
-    'fact.list',
-    product === null ? null : { product_id: product.id, states: ['proposed'], limit: 50 },
-    { events: ['product.*'] },
-  );
-  const factsAll = useEveryPage(facts);
   const productRead = useRead('product.get', product === null ? null : { product_id: product.id }, {
     events: ['product.*', 'run.*'],
   });
@@ -180,8 +168,23 @@ function Onboard2Learning() {
       : productRead.state === 'ready'
         ? (productRead.data.learner_run?.id ?? null)
         : null;
+  const activeRunRecords = activeRunId === null ? [] : [{ kind: 'run' as const, id: activeRunId }];
+
+  const sources = useReadPages(
+    'source.list',
+    product === null ? null : { product_id: product.id, limit: 50 },
+    { events: ['product.*', 'source.*'], records: activeRunRecords },
+  );
+  const sourcesAll = useEveryPage(sources);
+  const facts = useReadPages(
+    'fact.list',
+    product === null ? null : { product_id: product.id, states: ['proposed'], limit: 50 },
+    { events: ['product.*', 'fact.*'], records: activeRunRecords },
+  );
+  const factsAll = useEveryPage(facts);
   const runRead = useRead('run.get', activeRunId === null ? null : { run_id: activeRunId }, {
     events: ['run.*', 'product.*'],
+    records: activeRunRecords,
   });
 
   const productsWay = go.way('Products');
@@ -195,7 +198,20 @@ function Onboard2Learning() {
     (run === null || !isActiveRun(run.state));
   const isLearning = product?.state === 'learning' || (run !== null && isActiveRun(run.state));
   const isStopped = run !== null && (isFailedRun(run.state) || run.state === 'stopped');
+  const sawActiveLearning = useRef(false);
+  if (
+    product?.state === 'registered' ||
+    product?.state === 'learning' ||
+    (productRead.state === 'ready' &&
+      (productRead.data.state === 'registered' || productRead.data.state === 'learning')) ||
+    isLearning ||
+    learn.now.state === 'busy' ||
+    learn.now.state === 'ok'
+  ) {
+    sawActiveLearning.current = true;
+  }
   const shouldAutoAdvance =
+    sawActiveLearning.current &&
     product !== null &&
     productRead.state === 'ready' &&
     isProfileProposedOrBeyond(productRead.data.state) &&
