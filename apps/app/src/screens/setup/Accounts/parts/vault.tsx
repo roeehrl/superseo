@@ -6,6 +6,7 @@ import { usePerson } from '@superseo/screens/session';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Col,
   Empty,
@@ -16,6 +17,7 @@ import {
   Modal,
   Note,
   Row,
+  Segments,
   Select,
   Text,
 } from '@superseo/ui';
@@ -80,17 +82,23 @@ function QrFileButton({
   return <Button label={label} size="small" kind="ghost" icon="upload" anchor={anchor} onPress={pick} />;
 }
 
+const googleSsoOrigin = 'https://accounts.google.com';
+const defaultGoogleLabel = (kind: 'password' | 'totp_seed') =>
+  kind === 'totp_seed' ? 'Google SSO Authenticator' : 'Google SSO';
+
 export function VaultModal({
   accounts,
   runners,
   initialAccountId,
   initialKind,
+  initialMethod,
   onClose,
 }: {
   accounts: readonly Account[];
   runners: readonly RunnerRow[];
   initialAccountId?: string;
   initialKind?: 'password' | 'totp_seed';
+  initialMethod?: 'site' | 'google_sso';
   onClose: () => void;
 }) {
   const { t } = useWords();
@@ -103,27 +111,42 @@ export function VaultModal({
     (initialAccountId === undefined
       ? undefined
       : accounts.find((account) => account.id === initialAccountId)) ?? accounts[0];
+  const startMethod: 'site' | 'google_sso' = initialMethod ?? 'site';
+  const startKind: 'password' | 'totp_seed' = initialKind ?? 'password';
 
   const activeRunners = runners.filter(({ health }) => health === 'online' || health === 'off');
   const firstOnlineRunner = activeRunners.find(({ health }) => health === 'online');
   const defaultPlaceFor = (account: Account | undefined) =>
     account?.runs_on === 'runner_only' ? (firstOnlineRunner?.id ?? '') : 'cloud';
 
+  const [method, setMethod] = useState<'site' | 'google_sso'>(startMethod);
   const [accountId, setAccountId] = useState(startingAccount?.id ?? '');
-  const [kind, setKind] = useState<'password' | 'totp_seed'>(initialKind ?? 'password');
-  const [label, setLabel] = useState('');
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>(() =>
+    startingAccount === undefined ? [] : [startingAccount.id],
+  );
+  const [kind, setKind] = useState<'password' | 'totp_seed'>(startKind);
+  const [label, setLabel] = useState(() =>
+    startMethod === 'google_sso' ? defaultGoogleLabel(startKind) : '',
+  );
+  const [labelTouched, setLabelTouched] = useState(false);
   const [origin, setOrigin] = useState(() =>
-    initialAccountId !== undefined && startingAccount !== undefined
-      ? defaultOriginForNetwork(startingAccount.place.network)
-      : '',
+    startMethod === 'google_sso'
+      ? googleSsoOrigin
+      : initialAccountId !== undefined && startingAccount !== undefined
+        ? defaultOriginForNetwork(startingAccount.place.network)
+        : '',
   );
   const [originTouched, setOriginTouched] = useState(false);
   const [username, setUsername] = useState('');
   const [secretValue, setSecretValue] = useState('');
   const [migrationIndex, setMigrationIndex] = useState('0');
+  const [autoEnableTotp, setAutoEnableTotp] = useState(true);
   const [placeKey, setPlaceKey] = useState(() => defaultPlaceFor(startingAccount));
+  const [isSaving, setIsSaving] = useState(false);
   const [sealError, setSealError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Parameters<typeof RefusalNote>[0]['refusal'] | null>(null);
 
+  const isGoogleSso = method === 'google_sso';
   const isDirty = label.trim() !== '' || origin.trim() !== '' || username.trim() !== '' || secretValue !== '';
   useHold('dirty', isDirty);
 
@@ -132,7 +155,7 @@ export function VaultModal({
   const selectedRunner = placeKey === 'cloud' ? undefined : activeRunners.find((r) => r.id === placeKey);
   const placeInvalid =
     placeKey === '' ||
-    (placeKey === 'cloud' && isRunnerOnly) ||
+    (placeKey === 'cloud' && !isGoogleSso && isRunnerOnly) ||
     (placeKey !== 'cloud' && selectedRunner?.health !== 'online');
 
   const sealFor =
@@ -162,14 +185,20 @@ export function VaultModal({
   const setAct = useAct('browser.vault_set', {
     refresh: ['browser.vault_list', ...accountRefresh],
     forgets: true,
-    onDone: () => {
-      clearSecrets();
-      onClose();
-    },
   });
 
+  const compatibleAccounts = useMemo(
+    () => accounts.filter((account) => !(placeKey === 'cloud' && account.runs_on === 'runner_only')),
+    [accounts, placeKey],
+  );
+  const targetAccountIds = isGoogleSso
+    ? selectedAccountIds.filter((id) => compatibleAccounts.some((account) => account.id === id))
+    : accountId === ''
+      ? []
+      : [accountId];
+
   const placeOptions = [
-    { value: 'cloud', label: t('accounts.place.cloud'), disabled: isRunnerOnly },
+    { value: 'cloud', label: t('accounts.place.cloud'), disabled: !isGoogleSso && isRunnerOnly },
     ...activeRunners.map((runner) => ({
       value: runner.id,
       label:
@@ -180,15 +209,17 @@ export function VaultModal({
     })),
   ];
 
-  const originTrimmed = origin.trim();
+  const originTrimmed = isGoogleSso ? googleSsoOrigin : origin.trim();
   const originInvalid = originTrimmed !== '' && !isPureOrigin(originTrimmed);
   const totpInvalid = kind === 'totp_seed' && secretValue.trim() !== '' && parsedTotp?.ok === false;
+  const googleEmailMissing = isGoogleSso && kind === 'password' && username.trim() === '';
   const orgMissing = person.org_id === null;
   const incomplete =
-    accountId === '' ||
+    targetAccountIds.length === 0 ||
     label.trim() === '' ||
     originTrimmed === '' ||
     originInvalid ||
+    googleEmailMissing ||
     secretValue.trim() === '' ||
     totpInvalid ||
     (kind === 'totp_seed' && selectedTotpEntry === null) ||
@@ -196,13 +227,33 @@ export function VaultModal({
     orgMissing ||
     sealTo === null;
 
+  const onMethodChange = (nextMethod: 'site' | 'google_sso') => {
+    setMethod(nextMethod);
+    setSealError(null);
+    setRefusal(null);
+    if (nextMethod === 'google_sso') {
+      setOrigin(googleSsoOrigin);
+      if (!labelTouched) setLabel(defaultGoogleLabel(kind));
+      setSelectedAccountIds((prev) => (prev.length > 0 ? prev : accountId === '' ? [] : [accountId]));
+    } else {
+      if (!originTouched) {
+        setOrigin(
+          initialAccountId !== undefined && selectedAccount !== undefined
+            ? defaultOriginForNetwork(selectedAccount.place.network)
+            : '',
+        );
+      }
+      if (!labelTouched) setLabel('');
+    }
+  };
+
   const onAccountChange = (nextId: string) => {
     setAccountId(nextId);
     const nextAccount = accounts.find((account) => account.id === nextId);
     if (nextAccount?.runs_on === 'runner_only' && placeKey === 'cloud') {
       setPlaceKey(firstOnlineRunner?.id ?? '');
     }
-    if (initialAccountId !== undefined && !originTouched && nextAccount !== undefined) {
+    if (!isGoogleSso && initialAccountId !== undefined && !originTouched && nextAccount !== undefined) {
       setOrigin(defaultOriginForNetwork(nextAccount.place.network));
     }
   };
@@ -210,18 +261,31 @@ export function VaultModal({
   const onKindChange = (nextKind: 'password' | 'totp_seed') => {
     setKind(nextKind);
     setSealError(null);
+    setRefusal(null);
     setSecretValue('');
     setMigrationIndex('0');
+    if (isGoogleSso && !labelTouched) setLabel(defaultGoogleLabel(nextKind));
+  };
+
+  const toggleAccountId = (id: string, checked: boolean) => {
+    setSelectedAccountIds((prev) =>
+      checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((item) => item !== id),
+    );
   };
 
   const submit = async () => {
     setSealError(null);
+    setRefusal(null);
     if (person.org_id === null) {
       setSealError(t('accounts.vault.no_org'));
       return;
     }
     if (originInvalid) {
       setSealError(t('accounts.vault.origin_invalid'));
+      return;
+    }
+    if (googleEmailMissing) {
+      setSealError(t('accounts.vault.field.google_email_missing'));
       return;
     }
     if (kind === 'totp_seed' && (parsedTotp === null || !parsedTotp.ok || selectedTotpEntry === null)) {
@@ -234,6 +298,7 @@ export function VaultModal({
       engine.signIn({ fresh: true });
       return;
     }
+    setIsSaving(true);
     try {
       const valueToSeal =
         kind === 'totp_seed'
@@ -241,29 +306,60 @@ export function VaultModal({
           : username.trim() !== ''
             ? packSignIn({ name: username, password: secretValue })
             : secretValue;
-      const sealed = await sealVaultValue(sealTo.public_key, valueToSeal, {
-        org_id: person.org_id,
-        account_id: accountId,
-        kind,
-        origin: originTrimmed,
-      });
-      await setAct.act({
-        account_id: accountId,
-        kind,
-        label: label.trim(),
-        origin: originTrimmed,
-        at: sealFor,
-        sealed,
-      });
+      for (const targetId of targetAccountIds) {
+        const sealed = await sealVaultValue(sealTo.public_key, valueToSeal, {
+          org_id: person.org_id,
+          account_id: targetId,
+          kind,
+          origin: originTrimmed,
+        });
+        const answer = await engine.cache.call(
+          'browser.vault_set',
+          {
+            account_id: targetId,
+            kind,
+            label: label.trim(),
+            origin: originTrimmed,
+            at: sealFor,
+            sealed,
+          },
+          { idempotencyKey: engine.cache.newKey() },
+        );
+        if (answer.status === 'refused') {
+          setRefusal(answer.refusal);
+          return;
+        }
+        if (answer.status !== 'ok') {
+          setSealError(t('accounts.vault.key_error'));
+          return;
+        }
+        if (kind === 'totp_seed' && autoEnableTotp) {
+          const targetAccount = accounts.find((account) => account.id === targetId);
+          const current = targetAccount?.code_source ?? 'none';
+          if (current === 'none' || current === 'mailbox_rule') {
+            const nextSource = current === 'mailbox_rule' ? 'both' : 'authenticator';
+            await engine.cache.call(
+              'account.code_source_set',
+              { account_id: targetId, code_source: nextSource },
+              { confirm: true, idempotencyKey: engine.cache.newKey() },
+            );
+          }
+        }
+      }
+      engine.cache.refresh(['browser.vault_list', ...accountRefresh]);
+      clearSecrets();
+      onClose();
     } catch (error) {
       setSealError(error instanceof Error ? error.message : t('accounts.vault.key_missing'));
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const placeNote =
-    isRunnerOnly && firstOnlineRunner === undefined
+    !isGoogleSso && isRunnerOnly && firstOnlineRunner === undefined
       ? t('accounts.vault.place_none')
-      : isRunnerOnly && placeKey === 'cloud'
+      : !isGoogleSso && isRunnerOnly && placeKey === 'cloud'
         ? t('accounts.vault.place_runner_only')
         : selectedRunner?.health === 'off'
           ? t('accounts.vault.place_runner_off')
@@ -291,18 +387,85 @@ export function VaultModal({
             {t('accounts.vault.modal_about')}
           </Text>
           {orgMissing ? <Note state="foul" title={t('accounts.vault.no_org')} /> : null}
-          <Field label={t('accounts.vault.field.account')}>
-            <Select
-              options={accounts.map((account) => ({
-                value: account.id,
-                label: `${account.handle} (${account.place.name})`,
-              }))}
-              value={accountId}
-              onChange={onAccountChange}
-              closeLabel={words('answer.close')}
-              anchor="vault-account"
+          {refusal !== null ? <RefusalNote refusal={refusal} /> : null}
+          <Field label={t('accounts.vault.method.label')}>
+            <Segments
+              label={t('accounts.vault.method.label')}
+              options={[
+                { value: 'site', label: t('accounts.vault.method.site'), anchor: 'vault-method-site' },
+                {
+                  value: 'google_sso',
+                  label: t('accounts.vault.method.google_sso'),
+                  anchor: 'vault-method-google-sso',
+                },
+              ]}
+              value={method}
+              onChange={onMethodChange}
+              anchor="vault-method"
             />
           </Field>
+          {isGoogleSso ? (
+            <Note state="sea">
+              <Text size="small">{t('accounts.vault.google_sso.about')}</Text>
+            </Note>
+          ) : null}
+          {isGoogleSso ? (
+            <Col gap={6}>
+              <Row wrap gap={8}>
+                <Text size="small" weight={600}>
+                  {t('accounts.vault.field.accounts_multi')}
+                </Text>
+                <Button
+                  label={t('accounts.vault.field.accounts_select_all')}
+                  size="small"
+                  kind="ghost"
+                  anchor="vault-accounts-all"
+                  onPress={() => setSelectedAccountIds(compatibleAccounts.map((account) => account.id))}
+                />
+                <Button
+                  label={t('accounts.vault.field.accounts_clear')}
+                  size="small"
+                  kind="ghost"
+                  anchor="vault-accounts-one"
+                  onPress={() => setSelectedAccountIds(accountId === '' ? [] : [accountId])}
+                />
+              </Row>
+              <Col gap={4}>
+                {accounts.map((account) => {
+                  const incompatible = placeKey === 'cloud' && account.runs_on === 'runner_only';
+                  return (
+                    <Checkbox
+                      key={account.id}
+                      label={`${account.handle} (${account.place.name})`}
+                      checked={!incompatible && selectedAccountIds.includes(account.id)}
+                      disabled={incompatible}
+                      reason={incompatible ? t('accounts.vault.place_runner_only') : undefined}
+                      onChange={(checked) => toggleAccountId(account.id, checked)}
+                      anchor={`vault-account-check-${account.id}`}
+                    />
+                  );
+                })}
+              </Col>
+              {targetAccountIds.length === 0 ? (
+                <Text size="tiny" tone="foul">
+                  {t('accounts.vault.field.accounts_none')}
+                </Text>
+              ) : null}
+            </Col>
+          ) : (
+            <Field label={t('accounts.vault.field.account')}>
+              <Select
+                options={accounts.map((account) => ({
+                  value: account.id,
+                  label: `${account.handle} (${account.place.name})`,
+                }))}
+                value={accountId}
+                onChange={onAccountChange}
+                closeLabel={words('answer.close')}
+                anchor="vault-account"
+              />
+            </Field>
+          )}
           <Field label={t('accounts.vault.field.kind')}>
             <Select
               options={vaultKindOptions.map((value) => ({ value, label: t(vaultKindWords[value]) }))}
@@ -340,7 +503,15 @@ export function VaultModal({
             <Note state="watch" title={t('accounts.vault.key_missing')} />
           ) : null}
           <Field label={t('accounts.vault.field.label')}>
-            <Input value={label} onChange={setLabel} maxLength={200} anchor="vault-label" />
+            <Input
+              value={label}
+              onChange={(next) => {
+                setLabelTouched(true);
+                setLabel(next);
+              }}
+              maxLength={200}
+              anchor="vault-label"
+            />
           </Field>
           <Field
             label={t('accounts.vault.field.origin')}
@@ -348,7 +519,8 @@ export function VaultModal({
             error={originInvalid ? t('accounts.vault.origin_invalid') : undefined}
           >
             <Input
-              value={origin}
+              value={isGoogleSso ? googleSsoOrigin : origin}
+              disabled={isGoogleSso}
               onChange={(next) => {
                 setOriginTouched(true);
                 setOrigin(next);
@@ -360,10 +532,21 @@ export function VaultModal({
             />
           </Field>
           {kind === 'password' ? (
-            <Field label={t('accounts.vault.field.username')} hint={t('accounts.vault.field.username_hint')}>
+            <Field
+              label={t(isGoogleSso ? 'accounts.vault.field.google_email' : 'accounts.vault.field.username')}
+              hint={t(
+                isGoogleSso ? 'accounts.vault.field.google_email_hint' : 'accounts.vault.field.username_hint',
+              )}
+              error={
+                googleEmailMissing && secretValue !== ''
+                  ? t('accounts.vault.field.google_email_missing')
+                  : undefined
+              }
+            >
               <Input
                 value={username}
                 onChange={setUsername}
+                type={isGoogleSso ? 'email' : 'text'}
                 maxLength={320}
                 autoComplete="off"
                 anchor="vault-username"
@@ -437,10 +620,18 @@ export function VaultModal({
               </Text>
             ) : null
           ) : null}
+          {kind === 'totp_seed' ? (
+            <Checkbox
+              label={t('accounts.vault.field.auto_enable_totp')}
+              checked={autoEnableTotp}
+              onChange={setAutoEnableTotp}
+              anchor="vault-auto-enable-totp"
+            />
+          ) : null}
           <Button
             label={t('accounts.vault.submit')}
             kind="primary"
-            busy={setAct.isBusy}
+            busy={isSaving}
             disabled={incomplete || setAct.whyNot !== null}
             reason={
               setAct.whyNot ??
@@ -448,16 +639,24 @@ export function VaultModal({
                 ? t('accounts.vault.no_org')
                 : originInvalid
                   ? t('accounts.vault.origin_invalid')
-                  : totpInvalid
-                    ? parsedTotp?.ok === false
-                      ? parsedTotp.error
-                      : undefined
-                    : (placeNote ?? (incomplete ? t('accounts.vault.incomplete') : undefined)))
+                  : googleEmailMissing
+                    ? t('accounts.vault.field.google_email_missing')
+                    : totpInvalid
+                      ? parsedTotp?.ok === false
+                        ? parsedTotp.error
+                        : undefined
+                      : (placeNote ?? (incomplete ? t('accounts.vault.incomplete') : undefined)))
             }
             anchor="vault-submit"
             call={{
               operation: 'browser.vault_set',
-              input: { account_id: accountId, kind, label: label.trim(), origin: originTrimmed, at: sealFor },
+              input: {
+                account_id: targetAccountIds[0] ?? accountId,
+                kind,
+                label: label.trim(),
+                origin: originTrimmed,
+                at: sealFor,
+              },
             }}
             onPress={() => void submit()}
           />

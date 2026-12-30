@@ -58,7 +58,7 @@ export async function createSite(pages: Pages) {
         '-subj',
         '/CN=site.example',
         '-addext',
-        'subjectAltName=DNS:*.example,DNS:*.other.example,DNS:*.r2.cloudflarestorage.com',
+        'subjectAltName=DNS:*.example,DNS:*.other.example,DNS:*.r2.cloudflarestorage.com,DNS:accounts.google.com',
       ],
       ...['-keyout', key, '-out', cert],
     ],

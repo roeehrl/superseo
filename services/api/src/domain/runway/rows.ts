@@ -198,10 +198,13 @@ async function readAccounts(trx: Trx, orgId: string, signsIn: boolean): Promise<
         exists (
           select from vault_entries pw
           where pw.org_id = a.org_id and pw.account_id = a.id and pw.kind = 'password'
-            and exists (
-              select from unnest(coalesce(nullif(v.hosts, '{}'::text[]), coalesce(nullif(net.hosts, '{}'::text[]), '{}'::text[]))) as h(host)
-              where lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) = lower(h.host)
-                or lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) like '%.' || lower(h.host)
+            and (
+              lower(pw.origin) = 'https://accounts.google.com'
+              or exists (
+                select from unnest(coalesce(nullif(v.hosts, '{}'::text[]), coalesce(nullif(net.hosts, '{}'::text[]), '{}'::text[]))) as h(host)
+                where lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) = lower(h.host)
+                  or lower(split_part(split_part(split_part(pw.origin, '://', 2), '/', 1), ':', 1)) like '%.' || lower(h.host)
+              )
             )
             and (
               (a.code_source in ('authenticator', 'both') and exists (

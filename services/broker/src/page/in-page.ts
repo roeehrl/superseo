@@ -163,14 +163,20 @@ export function controlsOfPage(kit: Kit): Found<ControlFacts> {
 export function signInChoicesOfPage(kit: Kit): Found<ControlFacts> {
   const nodes = kit
     .all(
-      'button, input[type=submit], input[type=button], input[type=image], [role=button], [role=link], [role=option], [role=menuitem], a[href], [data-challengetype]',
+      'button, input[type=submit], input[type=button], input[type=image], [role=button], [role=link], [role=option], [role=menuitem], a[href], [data-challengetype], [data-identifier], [data-email]',
     )
     .filter(kit.isShown);
   const facts = nodes.map((node) => {
     const input = node as HTMLInputElement;
     const own = node.tagName === 'INPUT' ? kit.clean(input.value || input.alt) : kit.textOf(node);
+    const base = kit.clean(node.getAttribute('aria-label')) || own || kit.labelOf(node);
+    const idAttr = kit.clean(node.getAttribute('data-identifier') || node.getAttribute('data-email'));
+    const label =
+      idAttr !== '' && !base.toLowerCase().includes(idAttr.toLowerCase())
+        ? kit.clean(`${base} ${idAttr}`)
+        : base;
     return {
-      label: kit.clean(node.getAttribute('aria-label')) || own || kit.labelOf(node),
+      label,
       is_closed: input.disabled === true || node.getAttribute('aria-disabled') === 'true',
     };
   });

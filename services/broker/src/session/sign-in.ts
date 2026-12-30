@@ -8,10 +8,13 @@ import { authenticatorCode, readAuthenticatorSecret } from '@superseo/api/secret
 import { readSignIn, type SignInSecret, sessionLimits } from '@superseo/browser-protocol';
 import { mayFillFromVault } from '@superseo/guardrails/browser';
 import { controlsOfPage, selectAllOf, signInChoicesOfPage, valueIn } from '../page/in-page.ts';
-import { type FieldOnPage, hostOf } from '../page/page.ts';
+import { type FieldOnPage, hostOf, originOf } from '../page/page.ts';
 import { codeFieldsOf, detailOfWall, type Wall } from '../page/wall.ts';
 import type { NodeRef } from '../page/world.ts';
 import type { Desk, HandOff } from './desk.ts';
+
+export const googleSsoOrigin = 'https://accounts.google.com';
+const maxSwitchedSteps = 8;
 
 const signInControl =
   /^(?:log ?in|sign ?in|log ?on|anmelden|einloggen|se connecter|connexion|iniciar sesi[oó]n|accedi|entrar)$/i;
@@ -22,13 +25,26 @@ const handOff = (reason: HandOff['reason'], detail: string, origin: string | nul
   origin,
 });
 
+function hasGoogleSsoVault(desk: Desk): boolean {
+  return (
+    desk.open.sign_in.by_platform &&
+    desk.vault.some((entry) => entry.kind === 'password' && entry.origin === googleSsoOrigin) &&
+    desk.page.may(`${googleSsoOrigin}/`, 'popup').ok
+  );
+}
+
 /** The control that a signed-out page shows, or null. */
 export async function signInControlOn(desk: Desk): Promise<NodeRef | null> {
   const [main] = await desk.page.frames();
   if (main === undefined) return null;
   const { session, frame } = main;
   const controls = await desk.page.world.find({ session, frame }, controlsOfPage);
-  return controls.find(({ facts }) => signInControl.test(facts.label) && !facts.is_closed)?.ref ?? null;
+  const found =
+    controls.find(({ facts }) => signInControl.test(facts.label) && !facts.is_closed)?.ref ?? null;
+  if (found !== null) return found;
+  if (!hasGoogleSsoVault(desk)) return null;
+  const sso = await findGoogleSsoChoice(desk, new Set());
+  return sso?.ref ?? null;
 }
 
 /** What a wall that no rule passes becomes. */
@@ -73,6 +89,13 @@ function nameFieldOf(fields: readonly FieldOnPage[], password: FieldOnPage | und
 
 const excludedChoice =
   /\b(?:forgot|recover|reset|create (?:an? )?account|sign ?up|register|new account|help|learn more|privacy|terms|cancel|back to|stay signed|remember|don['’]t ask)\b/i;
+const googleSsoChoice = /\b(?:continue|sign[- ]?in|log[- ]?in) with google\b|^google$/i;
+const googleSsoExcluded = /\b(?:sign ?up|register|create|apple|github|facebook|microsoft)\b/i;
+const googleGsiChoice = /\b(?:continue|sign[- ]?in)(?: with google| as\b)/i;
+const googleAccountExcluded = /\b(?:sign ?out|remove an account)\b/i;
+const googleUseAnotherAccount = /\b(?:use another account|add (?:another )?account)\b/i;
+const oauthConfirmChoice = /^(?:continue|continue as\b.*|allow|confirm|accept)$/i;
+const oauthConfirmExcluded = /\b(?:cancel|deny|back|decline|no thanks|don['’]t allow)\b/i;
 const authenticatorChoice =
   /\b(?:authenticat(?:or|ion) app|google authenticator|microsoft authenticator|1password|bitwarden|authy|totp|verification code from|code from (?:your |an )?(?:authentication )?app|authenticator)\b/i;
 const excludedAuthChoice = /\b(?:sms|text|phone|passkey|security key)\b/i;
@@ -120,9 +143,210 @@ export function pickAlternateSignInChoice(
   return null;
 }
 
+/** Picks a Google SSO ("Continue with Google") button label on a relying site or GSI iframe. */
+export function pickGoogleSsoChoice(
+  labels: readonly string[],
+  isGsiFrame: boolean,
+  alreadyClicked: ReadonlySet<string>,
+): number | null {
+  const pattern = isGsiFrame ? googleGsiChoice : googleSsoChoice;
+  for (const [index, raw] of labels.entries()) {
+    const label = raw.trim();
+    if (label === '' || alreadyClicked.has(label)) continue;
+    if (googleSsoExcluded.test(label) || excludedChoice.test(label)) continue;
+    if (pattern.test(label)) return index;
+  }
+  return null;
+}
+
+/** Picks the matching Google account row (or "Use another account") on Google's Account Chooser. */
+export function pickGoogleAccountChoice(
+  labels: readonly string[],
+  accountEmail: string | null,
+  alreadyClicked: ReadonlySet<string>,
+): number | null {
+  const candidates = labels
+    .map((raw, index) => ({ label: raw.trim(), index }))
+    .filter(
+      ({ label }) =>
+        label !== '' &&
+        !alreadyClicked.has(label) &&
+        !excludedChoice.test(label) &&
+        !googleAccountExcluded.test(label),
+    );
+  const email = accountEmail?.trim().toLowerCase() ?? '';
+  if (email !== '') {
+    const matched = candidates.find(({ label }) => label.toLowerCase().includes(email));
+    if (matched !== undefined) return matched.index;
+  }
+  return candidates.find(({ label }) => googleUseAnotherAccount.test(label))?.index ?? null;
+}
+
+/** Picks an OAuth confirmation control ("Continue" / "Allow") on Google's consent screen. */
+export function pickOauthConfirmChoice(
+  labels: readonly string[],
+  alreadyClicked: ReadonlySet<string>,
+): number | null {
+  for (const [index, raw] of labels.entries()) {
+    const label = raw.trim();
+    if (label === '' || alreadyClicked.has(label)) continue;
+    if (excludedChoice.test(label) || oauthConfirmExcluded.test(label)) continue;
+    if (oauthConfirmChoice.test(label)) return index;
+  }
+  return null;
+}
+
 interface SwitchedWays {
   steps: number;
   readonly clicked: Set<string>;
+}
+
+const isGsiFrameUrl = (url: string): boolean => {
+  const parsed = URL.parse(url);
+  return parsed?.origin === googleSsoOrigin && /^\/gsi\//.test(parsed.pathname);
+};
+
+async function findGoogleSsoChoice(
+  desk: Desk,
+  clickedOnPage: ReadonlySet<string>,
+): Promise<{ ref: NodeRef; label: string; frameUrl: string; isGsi: boolean } | null> {
+  const frames = await desk.page.frames();
+  for (const frame of frames) {
+    const own = /^about:|^$/.test(frame.url) ? desk.page.url : frame.url;
+    const isGsi = isGsiFrameUrl(own);
+    if (!isGsi && !desk.page.may(own, 'frame').ok) continue;
+    if (isGsi && !desk.page.may(own, 'frame').ok) continue;
+    const choices = await desk.page.world
+      .find({ session: frame.session, frame: frame.frame }, signInChoicesOfPage)
+      .catch(() => []);
+    const openChoices = choices.filter(({ facts }) => !facts.is_closed);
+    const frameClicked = new Set<string>();
+    for (const { facts } of openChoices) {
+      if (clickedOnPage.has(`${own}::${facts.label}`)) frameClicked.add(facts.label);
+    }
+    const index = pickGoogleSsoChoice(
+      openChoices.map(({ facts }) => facts.label),
+      isGsi,
+      frameClicked,
+    );
+    const chosen = index === null ? undefined : openChoices[index];
+    if (chosen !== undefined) {
+      return { ref: chosen.ref, label: chosen.facts.label, frameUrl: own, isGsi };
+    }
+  }
+  return null;
+}
+
+/** Clicks "Continue with Google" on a relying site when the account uses Google SSO from the vault. */
+async function tryGoogleSsoFromSite(desk: Desk, switched: SwitchedWays): Promise<boolean> {
+  if (switched.steps >= maxSwitchedSteps || !hasGoogleSsoVault(desk)) return false;
+  const { page, vault, hands, tabs } = desk;
+  if (page.origin === googleSsoOrigin) return false;
+  if (vault.some((entry) => entry.kind === 'password' && entry.origin === page.origin)) return false;
+  const mark = await page.mark();
+  const clickedOnPage = new Set<string>();
+  const prefix = `${mark}::`;
+  for (const key of switched.clicked) {
+    if (key.startsWith(prefix)) clickedOnPage.add(key.slice(prefix.length));
+  }
+  const chosen = await findGoogleSsoChoice(desk, clickedOnPage);
+  if (chosen === null) return false;
+  switched.steps += 1;
+  switched.clicked.add(`${mark}::${chosen.frameUrl}::${chosen.label}`);
+  desk.gate();
+  await hands.click(chosen.ref);
+  const safeLabel = chosen.isGsi || chosen.label.includes('@') ? 'Continue with Google' : chosen.label;
+  desk.line({ what: 'press', by: 'broker', address: page.url, element: safeLabel });
+  await tabs.settle(15_000, desk.signal());
+  return true;
+}
+
+/** Selects the stored Google email (or "Use another account") on Google's Account Chooser. */
+async function tryGoogleAccountChooser(desk: Desk, switched: SwitchedWays): Promise<boolean> {
+  const { open, page, vault, link, hands, tabs } = desk;
+  if (switched.steps >= maxSwitchedSteps || !open.sign_in.by_platform) return false;
+  if (page.origin !== googleSsoOrigin) return false;
+  const entry = vault.find((one) => one.kind === 'password' && one.origin === googleSsoOrigin);
+  if (entry === undefined) return false;
+  const may = mayFillFromVault({
+    page: page.url,
+    entry_origin: entry.origin,
+    person_attached: false,
+    platform_sign_in: open.sign_in.by_platform,
+  });
+  if (!may.ok) return false;
+  const [main] = await page.frames();
+  if (main === undefined) return false;
+  const choices = await page.world.find({ session: main.session, frame: main.frame }, signInChoicesOfPage);
+  const openChoices = choices.filter(({ facts }) => !facts.is_closed);
+  if (openChoices.length === 0) return false;
+  const said = await link.ask('secret_use', {
+    session_id: open.session_id,
+    vault_entry_id: entry.id,
+    origin: entry.origin,
+  });
+  if (!said.may) return false;
+  const mark = await page.mark();
+  const clicked = await desk.unseen('vault_fill', async () => {
+    let secret: SignInSecret;
+    try {
+      secret = readSignIn(await entry.open());
+    } catch {
+      throw new Error('The stored password does not open here');
+    }
+    desk.veil.add(secret.password);
+    desk.gate();
+    if (page.origin !== googleSsoOrigin) return false;
+    const alreadyClicked = new Set<string>();
+    for (const [index, { facts }] of openChoices.entries()) {
+      if (switched.clicked.has(`${mark}::account_chooser::${index}`)) alreadyClicked.add(facts.label);
+    }
+    const index = pickGoogleAccountChoice(
+      openChoices.map(({ facts }) => facts.label),
+      secret.name,
+      alreadyClicked,
+    );
+    const chosen = index === null ? undefined : openChoices[index];
+    if (chosen === undefined) return false;
+    switched.steps += 1;
+    switched.clicked.add(`${mark}::account_chooser::${index}`);
+    await hands.click(chosen.ref);
+    await tabs.settle(15_000, desk.signal());
+    return true;
+  });
+  if (clicked) {
+    desk.line({ what: 'press', by: 'broker', address: page.url, element: 'Account choice' });
+  }
+  return clicked;
+}
+
+/** Clicks "Continue" / "Allow" on Google's OAuth confirmation page after authentication. */
+async function tryOauthConfirm(desk: Desk, switched: SwitchedWays): Promise<boolean> {
+  const { open, page, hands, tabs } = desk;
+  if (switched.steps >= maxSwitchedSteps || !open.sign_in.by_platform) return false;
+  if (page.origin !== googleSsoOrigin) return false;
+  const [main] = await page.frames();
+  if (main === undefined) return false;
+  const choices = await page.world.find({ session: main.session, frame: main.frame }, signInChoicesOfPage);
+  const openChoices = choices.filter(({ facts }) => !facts.is_closed);
+  const mark = await page.mark();
+  const alreadyClicked = new Set<string>();
+  for (const { facts } of openChoices) {
+    if (switched.clicked.has(`${mark}::oauth_confirm::${facts.label}`)) alreadyClicked.add(facts.label);
+  }
+  const index = pickOauthConfirmChoice(
+    openChoices.map(({ facts }) => facts.label),
+    alreadyClicked,
+  );
+  const chosen = index === null ? undefined : openChoices[index];
+  if (chosen === undefined) return false;
+  switched.steps += 1;
+  switched.clicked.add(`${mark}::oauth_confirm::${chosen.facts.label}`);
+  desk.gate();
+  await hands.click(chosen.ref);
+  desk.line({ what: 'press', by: 'broker', address: page.url, element: 'Continue' });
+  await tabs.settle(15_000, desk.signal());
+  return true;
 }
 
 /** Clicks an alternate verification method (e.g. "Try another way" -> Authenticator app) when vault credentials exist. */
@@ -132,7 +356,7 @@ async function tryAlternateSignInWay(
   triedCodeSources: ReadonlySet<'authenticator' | 'mailbox_rule'>,
   switched: SwitchedWays,
 ): Promise<boolean> {
-  if (switched.steps >= 4 || !desk.open.sign_in.by_platform) return false;
+  if (switched.steps >= maxSwitchedSteps || !desk.open.sign_in.by_platform) return false;
   const { page, vault, hands, tabs } = desk;
   const { origin } = page;
   const siteEntries = vault.filter((entry) => entry.origin === origin);
@@ -359,22 +583,69 @@ async function codeField({ page }: Desk): Promise<FieldOnPage | null> {
  * person.
  */
 export async function passWalls(desk: Desk): Promise<HandOff | null> {
-  const hasTyped = { name: false, password: false };
+  const typedByOrigin = new Map<string, { name: boolean; password: boolean }>();
+  const typedFor = (origin: string) => {
+    let state = typedByOrigin.get(origin);
+    if (state === undefined) {
+      state = { name: false, password: false };
+      typedByOrigin.set(origin, state);
+    }
+    return state;
+  };
   const triedCodeSources = new Set<'authenticator' | 'mailbox_rule'>();
   const switched: SwitchedWays = { steps: 0, clicked: new Set() };
+  const targetOrigin = desk.open.start_at === null ? null : originOf(desk.open.start_at);
+  const waitForReturnFromGoogle = async () => {
+    for (let turn = 0; turn < 4 && desk.page.origin === googleSsoOrigin && desk.tabs.count > 1; turn += 1) {
+      await desk.pace.wait(250, desk.signal());
+    }
+    if (desk.page.origin !== googleSsoOrigin) {
+      await desk.tabs.settle(5_000, desk.signal());
+      return true;
+    }
+    return false;
+  };
   for (;;) {
     desk.gate();
     const wall = await desk.page.wall();
-    if (wall === null || wall === 'consent') return null;
+    if (wall === null || wall === 'consent') {
+      if (targetOrigin === null || targetOrigin === googleSsoOrigin || desk.page.origin !== googleSsoOrigin) {
+        return null;
+      }
+      if (await waitForReturnFromGoogle()) continue;
+      if (await tryOauthConfirm(desk, switched)) {
+        await waitForReturnFromGoogle();
+        continue;
+      }
+      return handOff(
+        'sign_in',
+        'accounts.google.com asks for confirmation before returning to the site.',
+        desk.page.origin,
+      );
+    }
     if (wall === 'sign_in') {
+      const origin = desk.page.origin;
+      const hasTyped = typedFor(origin);
       const outcome = await fillSignIn(desk, hasTyped);
       if (outcome !== null) {
+        if (origin !== googleSsoOrigin && (await tryGoogleSsoFromSite(desk, switched))) continue;
+        if (origin === googleSsoOrigin && outcome.isChooser) {
+          if (!hasTyped.password && (await tryGoogleAccountChooser(desk, switched))) {
+            await waitForReturnFromGoogle();
+            continue;
+          }
+          if (await tryOauthConfirm(desk, switched)) {
+            await waitForReturnFromGoogle();
+            continue;
+          }
+        }
         if (outcome.isChooser && (await tryAlternateSignInWay(desk, hasTyped, triedCodeSources, switched))) {
           continue;
         }
         return outcome.stop;
       }
     } else if (wall === 'code') {
+      const hasTyped = typedFor(desk.page.origin);
       const stop = await fillCode(desk, triedCodeSources);
       if (stop !== null) {
         if (
@@ -386,7 +657,7 @@ export async function passWalls(desk: Desk): Promise<HandOff | null> {
         return stop;
       }
     } else if (wall === 'passkey' || wall === 'device_approval') {
-      if (await tryAlternateSignInWay(desk, hasTyped, triedCodeSources, switched)) continue;
+      if (await tryAlternateSignInWay(desk, typedFor(desk.page.origin), triedCodeSources, switched)) continue;
       return handOffOfWall(desk, wall);
     } else return handOffOfWall(desk, wall);
   }

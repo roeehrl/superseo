@@ -180,11 +180,13 @@ export default screenWords('Accounts', {
   'account.unattended.about':
     'Cloud browsers cannot use Touch ID or hardware passkeys. When cookies expire, the browser automatically falls back from passkey prompts to password + Authenticator code once these steps are set up.',
   'account.unattended.step_password': 'Username & password in vault',
+  'account.unattended.step_password_google': 'Google SSO email & password in vault',
   'account.unattended.step_totp': 'Authenticator (TOTP) secret in vault',
   'account.unattended.step_code_source': 'Automatic sign-in codes enabled',
   'account.unattended.status_ready': 'Ready',
   'account.unattended.status_missing': 'To do',
   'account.unattended.store_password': 'Store password',
+  'account.unattended.store_google_sso': 'Store Google SSO',
   'account.unattended.store_totp': 'Store authenticator secret',
   'account.codes_28d': 'Last 28 days',
   'account.codes_auth': {
@@ -358,7 +360,16 @@ export default screenWords('Accounts', {
   'vault.switch_done_off': 'Platform sign-in is now off.',
   'vault.modal_title': 'Store a sign-in secret',
   'vault.modal_about': 'The value is sealed to the chosen place’s key right here before it is sent.',
+  'vault.method.label': 'Sign-in method',
+  'vault.method.site': 'Site password',
+  'vault.method.google_sso': 'Google SSO (Continue with Google)',
+  'vault.google_sso.about':
+    'For accounts where you click “Continue with Google”. The cloud browser clicks Continue with Google, signs in with this Google email, password, and Authenticator code, and returns to the site.',
   'vault.field.account': 'Account',
+  'vault.field.accounts_multi': 'Apply to accounts',
+  'vault.field.accounts_select_all': 'Select all',
+  'vault.field.accounts_clear': 'Only one',
+  'vault.field.accounts_none': 'Select at least one account.',
   'vault.field.kind': 'Kind',
   'vault.field.label': 'Label',
   'vault.field.origin': 'Site origin',
@@ -369,6 +380,15 @@ export default screenWords('Accounts', {
   'vault.field.username': 'Sign-in username or email (recommended for 2-step logins)',
   'vault.field.username_hint':
     'Optional, stored sealed alongside the password so sites like Google can complete the username step before password and 2FA.',
+  'vault.field.google_email': 'Google email address',
+  'vault.field.google_email_hint':
+    'Required for Google SSO so the browser can select or enter your Google account before password and 2FA.',
+  'vault.field.auto_enable_totp': 'Automatically enable Authenticator sign-in codes for selected accounts',
+  'vault.stored_multi': {
+    one: 'Sealed and stored for 1 account.',
+    other: 'Sealed and stored for {count} accounts.',
+  },
+  'vault.field.google_email_missing': 'Enter the Google email address for Google SSO.',
   'vault.field.totp_secret': 'Authenticator setup key or link',
   'vault.field.totp_hint':
     'Paste the Base32 setup key ("Can’t scan it?"), an otpauth://totp/ link, or a Google Authenticator export link. Cleared once sealed.',

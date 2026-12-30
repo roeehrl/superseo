@@ -4,6 +4,7 @@
  */
 
 import { refuse } from '@superseo/api-contract/ops';
+import type { Trx } from '@superseo/db';
 import { hostsForTask, isListed, neverOpened } from '@superseo/guardrails/browser';
 import { type BrowserRule, browserRuleShape } from '@superseo/guardrails/shapes';
 import type { ReadContext } from '../../context.ts';
@@ -12,6 +13,46 @@ import type { Brokers } from './brokers.ts';
 import { type Scene, sceneOfSession } from './captures.ts';
 import type { SessionRow } from './records.ts';
 import { profilesOf, readFleet, whereSignedIn } from './where.ts';
+
+export const googleSsoOrigin = 'https://accounts.google.com';
+export const googleSsoAddresses = [
+  'https://accounts.google.com',
+  'https://accounts.youtube.com',
+  'https://apis.google.com',
+] as const;
+export const googleSsoHosts: ReadonlySet<string> = new Set([
+  'accounts.google.com',
+  'accounts.youtube.com',
+  'apis.google.com',
+]);
+
+/** Extra OAuth hosts needed when an account uses Google SSO via vault or an existing profile. */
+export async function ssoAddressesForAccount(
+  trx: Trx,
+  orgId: string,
+  accountId: string | null,
+): Promise<string[]> {
+  if (accountId === null) return [];
+  const vault = await trx
+    .selectFrom('vault_entries')
+    .select('id')
+    .where('org_id', '=', orgId)
+    .where('account_id', '=', accountId)
+    .where((eb) => eb.fn('lower', ['origin']), '=', googleSsoOrigin)
+    .limit(1)
+    .executeTakeFirst();
+  if (vault !== undefined) return [...googleSsoAddresses];
+  const profiles = await trx
+    .selectFrom('browser_profiles')
+    .select('signed_in_origins')
+    .where('org_id', '=', orgId)
+    .where('account_id', '=', accountId)
+    .execute();
+  const hasGoogleOrigin = profiles.some(({ signed_in_origins }) =>
+    signed_in_origins.some((origin) => origin.toLowerCase() === googleSsoOrigin),
+  );
+  return hasGoogleOrigin ? [...googleSsoAddresses] : [];
+}
 
 export interface BrowserPlace {
   /** The entry of the rulebook. Null: the demo workspace that a scene is recorded in, which is no place there. */

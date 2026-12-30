@@ -24,6 +24,10 @@ const challengePaths =
   /(?:^|[/_-])(?:two-?factor|2fa|mfa|challenge|verify|verification|second-?factor)(?:[/_.-]|$)/i;
 const chooserWords =
   /\b(?:choose how (?:you want )?to sign in|other ways to sign in|verify (?:it['’]s you|your identity)|two[- ]factor authentication|2[- ]step verification|select a verification method|choose a way to verify)\b/i;
+const federatedSignInWords =
+  /\b(?:(?:continue|sign[- ]?in|log[- ]?in) with (?:google|apple|github|microsoft|sso)|choose an account(?:\s+to continue)?|use another account)\b/i;
+const googleGsiFrames = /accounts\.google\.com\/gsi\/(?:button|iframe|select)/i;
+const googleAccountChooserWords = /\bchoose an account\b|\buse another account\b/i;
 const approvals =
   /\b(?:(?:approve|confirm|allow) (?:the|this|your)? ?(?:sign[- ]?in|login|request)?.{0,40}\b(?:phone|device|app)|check your (?:phone|device)|we sent a notification to your|open the .{1,30} app .{0,40}(?:yes|approve|confirm)|tap (?:yes|approve))\b/i;
 const passkeys =
@@ -95,12 +99,23 @@ export function wallOf({ frames, fields, host }: Seen): Wall | null {
   const isSignIn = signInPaths.test(main.path) || signInWords.test(`${main.title} | ${main.headings}`);
   // A forum with a small sign-in in its corner is still a page to read.
   if (passwords.length > 0 && (isSignIn || isShort)) return 'sign_in';
+  const hasGoogleGsi = frames.some((frame) => frame.frames.some((src) => googleGsiFrames.test(src)));
   if (isShort && passwords.length === 0) {
     if (passkeys.test(all)) return 'passkey';
     if (approvals.test(all)) return 'device_approval';
     const hasName = fields.some(({ type }) => type === 'text' || type === 'email' || type === 'tel');
     if (isSignIn && hasName) return 'sign_in';
     if ((isSignIn || challengePaths.test(main.path)) && chooserWords.test(all)) return 'sign_in';
+    if (isSignIn && (federatedSignInWords.test(all) || hasGoogleGsi)) return 'sign_in';
+    if (host === 'accounts.google.com' && googleAccountChooserWords.test(all)) return 'sign_in';
+  }
+  if (main.over !== null && !consents.test(main.over.text) && main.over.text.length < 1_500) {
+    if (
+      signInWords.test(main.over.text) &&
+      (passwords.length > 0 || federatedSignInWords.test(main.over.text) || hasGoogleGsi)
+    ) {
+      return 'sign_in';
+    }
   }
   const isConsent =
     /^consent\./.test(host) ||

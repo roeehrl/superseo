@@ -5,7 +5,7 @@
  */
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
-import { allowList, readPlaces } from './places.ts';
+import { allowList, readPlaces, ssoAddressesForAccount } from './places.ts';
 
 const hour = 60 * 60_000;
 /** Two visits to one site are never closer together than this. */
@@ -57,6 +57,7 @@ export async function queueKeepAlive(
     .forUpdate()
     .execute();
   const places = due.length === 0 ? [] : await readPlaces({ trx }, [account.venue_id]);
+  const ssoAddresses = due.length === 0 ? [] : await ssoAddressesForAccount(trx, org_id, accountId);
   const made: string[] = [];
   for (const profile of due) {
     await trx
@@ -85,7 +86,7 @@ export async function queueKeepAlive(
         account_id: accountId,
         profile_id: profile.id,
         goal: `Keep the sign-in of ${account.handle} alive`,
-        allow_list: allowList(places, profile.signed_in_origins, platform_hosts),
+        allow_list: allowList(places, [...profile.signed_in_origins, ...ssoAddresses], platform_hosts),
         queued_at: now,
       })
       .execute();

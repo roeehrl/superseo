@@ -71,13 +71,53 @@ const asksCode = () => {
 
 beforeAll(async () => {
   pages = (asked): Answer | string | null => {
-    const { path, method, body } = asked;
+    const { host, path, method, body } = asked;
     if (lost > 0) {
       lost -= 1;
       return { status: 204, body: '' };
     }
     if (isShielded)
       return '<title>Just a moment...</title><h1>One more step</h1><iframe src="https://challenges.cloudflare.com/x" width="300" height="80"></iframe>';
+    if (host === 'accounts.google.com') {
+      if (path === '/o/oauth2/auth') {
+        return '<title>Sign in - Google Accounts</title><h1>Choose an account</h1><a href="/signin/identifier">Use another account</a>';
+      }
+      if (path === '/signin/identifier' && method === 'GET') {
+        return '<title>Sign in - Google Accounts</title><h1>Sign in</h1><form action="/signin/identifier" method="post"><label>Email <input name="identifier" type="email"></label><button>Next</button></form>';
+      }
+      if (path === '/signin/identifier' && method === 'POST') {
+        const given = new URLSearchParams(body);
+        if (given.get('identifier') !== 'maya@codonic.example') return '<title>Error</title><p>Wrong</p>';
+        return { status: 303, headers: { location: '/signin/pwd' } };
+      }
+      if (path === '/signin/pwd' && method === 'GET') {
+        return '<title>Sign in - Google Accounts</title><h1>Welcome</h1><form action="/signin/pwd" method="post"><label>Password <input name="Passwd" type="password"></label><button>Next</button></form>';
+      }
+      if (path === '/signin/pwd' && method === 'POST') {
+        if (new URLSearchParams(body).get('Passwd') !== password) return '<title>Error</title><p>Wrong</p>';
+        return { status: 303, headers: { location: '/passkey' } };
+      }
+      if (path === '/passkey') {
+        return '<title>Sign in - Google Accounts</title><h1>Verify with your passkey</h1><p>Use your passkey to continue.</p><a href="/challenge/choose">Try another way</a>';
+      }
+      if (path === '/challenge/choose') {
+        return '<title>Sign in - Google Accounts</title><h1>Choose how you want to sign in</h1><a href="/passkey">Use your passkey</a><a href="/totp">Get a verification code from the Google Authenticator app</a>';
+      }
+      if (path === '/totp') {
+        return '<title>2-Step Verification</title><h1>Verification</h1><p>Enter the code from your authenticator app</p><form action="/code" method="post"><label>Verification code <input name="code" autocomplete="one-time-code" placeholder=" "></label><button>Verify</button></form>';
+      }
+      if (path === '/code') {
+        codes.push(new URLSearchParams(body).get('code') ?? '');
+        return { status: 303, headers: { location: '/signin/oauth/confirm' } };
+      }
+      if (path === '/signin/oauth/confirm') {
+        return '<title>Sign in with Google</title><h1>Sign in to forum.example</h1><button type="button" onclick="window.opener.postMessage(\'sso_ok\',\'https://forum.example\');window.close()">Continue</button>';
+      }
+      return null;
+    }
+    if (path === '/sso-login') {
+      return '<title>Log in</title><h1>Log in</h1><button type="button" onclick="window.open(\'https://accounts.google.com/o/oauth2/auth\',\'google\',\'width=500,height=600\')">Continue with Google</button><script>addEventListener("message",(e)=>{if(e.origin==="https://accounts.google.com"&&e.data==="sso_ok"){document.cookie="sid=in; Path=/; Secure";location.href="/home";}})</script>';
+    }
     if (path === '/account')
       return { headers: visitor, body: '<h1>Your page</h1><a href="/login">Log in</a>' };
     if (nameFirst && path === '/login') {
@@ -428,6 +468,57 @@ describe('a one-time code', () => {
     expect(world.platform.of('hand_off')).toEqual([]);
     expect(codes).toHaveLength(1);
     expect(codes[0]).toMatch(/^\d{6}$/);
+  });
+
+  it('signs into a relying site via Google SSO popup, chooser, passkey fallback, TOTP, and OAuth continue', async () => {
+    site.point('accounts.google.com', '93.184.215.14');
+    const googleOrigin = 'https://accounts.google.com';
+    const keys = newKeys();
+    const box = async (kind: 'password' | 'totp_seed', value: string) =>
+      Buffer.from(
+        await sealTo(keys.sealing.public_key, value, {
+          org_id: ids.org,
+          account_id: ids.account,
+          kind,
+          origin: googleOrigin,
+        }),
+      ).toString('base64');
+    const vault = [
+      {
+        id: passwordId,
+        kind: 'password' as const,
+        origin: googleOrigin,
+        sealed: await box('password', packSignIn({ name: 'maya@codonic.example', password })),
+      },
+      { id: seedId, kind: 'totp_seed' as const, origin: googleOrigin, sealed: await box('totp_seed', seed) },
+    ];
+    const world = await make({
+      keys,
+      open: {
+        kind: 'signed_in',
+        allow_list: ['forum.example', 'accounts.google.com', 'accounts.youtube.com', 'apis.google.com'],
+        start_at: 'https://forum.example/sso-login',
+        profile: profileOf(keys, { exists: false, revision: 0 }),
+        sign_in: { by_platform: true, code_source: 'authenticator', vault },
+      },
+    });
+    world.platform.answers.code_source = ({ origin: askedOrigin }) =>
+      askedOrigin === googleOrigin
+        ? { from: 'authenticator', vault_entry_id: seedId }
+        : { from: 'nobody', reason: 'code_without_source' };
+    await world.isUp();
+    expect((await world.read({ kind: 'look' })).tree).toContain('Welcome back');
+    expect(world.platform.of('code_entered')).toMatchObject([
+      { source: 'authenticator', origin: googleOrigin },
+    ]);
+    expect(world.platform.of('hand_off')).toEqual([]);
+    expect(codes).toHaveLength(1);
+    expect(codes[0]).toMatch(/^\d{6}$/);
+    const leak = everything(world);
+    expect(leak).not.toContain(password);
+    expect(leak).not.toContain('maya@codonic.example');
+    expect(leak).not.toContain(seed);
+    expect(leak).not.toContain(codes[0]);
   });
 
   it('that was refused is not tried a second time from the same source and opens a hand-off', async () => {

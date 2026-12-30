@@ -41,6 +41,7 @@ function Accounts() {
   const [vaultDraft, setVaultDraft] = useState<{
     readonly accountId?: string;
     readonly kind?: 'password' | 'totp_seed';
+    readonly method?: 'site' | 'google_sso';
   } | null>(null);
 
   const accounts = useReadPages(
@@ -227,6 +228,7 @@ function Accounts() {
           runners={runners.items}
           {...(vaultDraft.accountId === undefined ? {} : { initialAccountId: vaultDraft.accountId })}
           {...(vaultDraft.kind === undefined ? {} : { initialKind: vaultDraft.kind })}
+          {...(vaultDraft.method === undefined ? {} : { initialMethod: vaultDraft.method })}
           onClose={() => setVaultDraft(null)}
         />
       )}
@@ -236,7 +238,9 @@ function Accounts() {
           id={params.account}
           runners={runners.items}
           removal={accountRemoval}
-          onStoreSecret={(accountId, kind) => setVaultDraft({ accountId, kind })}
+          onStoreSecret={(accountId, kind, method) =>
+            setVaultDraft({ accountId, kind, ...(method === undefined ? {} : { method }) })
+          }
           onClose={() => setParams({ account: null })}
         />
       )}

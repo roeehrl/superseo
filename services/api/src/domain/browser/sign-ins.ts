@@ -6,10 +6,12 @@ import { randomBytes } from 'node:crypto';
 import { refuse } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
+import { isListed } from '@superseo/guardrails/browser';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { raiseTask } from '../machines/raise-task.ts';
 import { deskOf, follow } from '../release/desk.ts';
 import { lookAtSignIn } from './door.ts';
+import { googleSsoHosts, hostsOf, readPlaces } from './places.ts';
 import type { HandoffRow, SessionRow } from './records.ts';
 
 /** Nothing goes to a runner that is not the organization's, or that the platform gives no work. */
@@ -111,8 +113,26 @@ export async function finishSignIn(
     .executeTakeFirst();
   if (profile?.state !== 'signing_in') return;
   await mustBeSignedIn(ctx, session.id);
+  const account =
+    session.account_id === null
+      ? undefined
+      : await trx
+          .selectFrom('accounts')
+          .select('venue_id')
+          .where('org_id', '=', orgId)
+          .where('id', '=', session.account_id)
+          .executeTakeFirst();
+  const venueHosts =
+    account === undefined ? [] : (await readPlaces(ctx, [account.venue_id])).flatMap(hostsOf);
   // A host such as `*.forum.example` stays as it is: a write anywhere under it is one in a signed-in scope.
-  const sites = session.allow_list.map((host) => `https://${host}`);
+  // Auxiliary Google SSO hosts stay out of `signed_in_origins` unless the account's own venue lists them.
+  const sites = session.allow_list
+    .filter((host) => {
+      const normalized = host.trim().toLowerCase().replace(/\.$/, '');
+      if (!googleSsoHosts.has(normalized)) return true;
+      return isListed(normalized, venueHosts);
+    })
+    .map((host) => `https://${host}`);
   const file =
     profile.place === 'cloud' && profile.file_key === null
       ? {

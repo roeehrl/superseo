@@ -30,6 +30,7 @@ import {
   accountRefresh,
   codeSourceOptions,
   codeSourceWords,
+  defaultOriginForNetwork,
   handoffReasonWords,
   type RunnerRow,
   runsOnOptions,
@@ -326,19 +327,30 @@ function SignInCard({ detail, runners }: { detail: AccountFull; runners: readonl
 function UnattendedCard({
   detail,
   hasPassword,
+  hasGoogleSso,
   hasTotpSeed,
   onStoreSecret,
 }: {
   detail: AccountFull;
   hasPassword: boolean;
+  hasGoogleSso: boolean;
   hasTotpSeed: boolean;
-  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed', method?: 'site' | 'google_sso') => void;
 }) {
   const { t } = useWords();
   if (detail.runs_on === 'runner_only') return null;
   const codeSourceReady = detail.code_source === 'authenticator' || detail.code_source === 'both';
+  const isNativeGoogle = defaultOriginForNetwork(detail.place.network) === 'https://accounts.google.com';
   const steps = [
-    { key: 'password', label: t('accounts.account.unattended.step_password'), done: hasPassword },
+    {
+      key: 'password',
+      label: t(
+        hasGoogleSso
+          ? 'accounts.account.unattended.step_password_google'
+          : 'accounts.account.unattended.step_password',
+      ),
+      done: hasPassword,
+    },
     { key: 'totp', label: t('accounts.account.unattended.step_totp'), done: hasTotpSeed },
     { key: 'source', label: t('accounts.account.unattended.step_code_source'), done: codeSourceReady },
   ] as const;
@@ -367,12 +379,21 @@ function UnattendedCard({
           ))}
         </List>
         <Row wrap gap={8}>
+          {isNativeGoogle ? null : (
+            <Button
+              label={t('accounts.account.unattended.store_google_sso')}
+              size="small"
+              icon="lock"
+              anchor="account-store-google-sso"
+              onPress={() => onStoreSecret(detail.id, 'password', 'google_sso')}
+            />
+          )}
           <Button
             label={t('accounts.account.unattended.store_password')}
             size="small"
             icon="lock"
             anchor="account-store-password"
-            onPress={() => onStoreSecret(detail.id, 'password')}
+            onPress={() => onStoreSecret(detail.id, 'password', 'site')}
           />
           <Button
             label={t('accounts.account.unattended.store_totp')}
@@ -380,7 +401,7 @@ function UnattendedCard({
             icon="lock"
             kind={hasTotpSeed ? 'plain' : 'ink'}
             anchor="account-store-totp"
-            onPress={() => onStoreSecret(detail.id, 'totp_seed')}
+            onPress={() => onStoreSecret(detail.id, 'totp_seed', hasGoogleSso ? 'google_sso' : 'site')}
           />
         </Row>
       </Col>
@@ -392,6 +413,7 @@ function OpenedAccount({
   detail,
   runners,
   hasPassword,
+  hasGoogleSso,
   hasTotpSeed,
   removal,
   onStoreSecret,
@@ -399,9 +421,10 @@ function OpenedAccount({
   detail: AccountFull;
   runners: readonly RunnerRow[];
   hasPassword: boolean;
+  hasGoogleSso: boolean;
   hasTotpSeed: boolean;
   removal: AccountRemoval;
-  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed', method?: 'site' | 'google_sso') => void;
 }) {
   const { t, format, locale } = useWords();
   const go = useGo();
@@ -494,6 +517,7 @@ function OpenedAccount({
       <UnattendedCard
         detail={detail}
         hasPassword={hasPassword}
+        hasGoogleSso={hasGoogleSso}
         hasTotpSeed={hasTotpSeed}
         onStoreSecret={onStoreSecret}
       />
@@ -568,7 +592,7 @@ export function AccountDrawer({
   id: string;
   runners: readonly RunnerRow[];
   removal: AccountRemoval;
-  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed', method?: 'site' | 'google_sso') => void;
   onClose: () => void;
 }) {
   const { t } = useWords();
@@ -583,6 +607,14 @@ export function AccountDrawer({
   const hasPassword =
     vaultRead.state === 'ready' &&
     vaultRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'password');
+  const hasGoogleSso =
+    vaultRead.state === 'ready' &&
+    vaultRead.data.items.some(
+      (entry) =>
+        entry.account_id === id &&
+        entry.kind === 'password' &&
+        entry.origin === 'https://accounts.google.com',
+    );
   const hasTotpSeed =
     vaultRead.state === 'ready' &&
     vaultRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'totp_seed');
@@ -605,6 +637,7 @@ export function AccountDrawer({
               detail={detail}
               runners={runners}
               hasPassword={hasPassword}
+              hasGoogleSso={hasGoogleSso}
               hasTotpSeed={hasTotpSeed}
               removal={removal}
               onStoreSecret={onStoreSecret}
