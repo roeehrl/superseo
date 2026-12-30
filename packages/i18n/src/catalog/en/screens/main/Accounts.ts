@@ -384,10 +384,6 @@ export default screenWords('Accounts', {
   'vault.field.google_email_hint':
     'Required for Google SSO so the browser can select or enter your Google account before password and 2FA.',
   'vault.field.auto_enable_totp': 'Automatically enable Authenticator sign-in codes for selected accounts',
-  'vault.stored_multi': {
-    one: 'Sealed and stored for 1 account.',
-    other: 'Sealed and stored for {count} accounts.',
-  },
   'vault.field.google_email_missing': 'Enter the Google email address for Google SSO.',
   'vault.field.totp_secret': 'Authenticator setup key or link',
   'vault.field.totp_hint':
