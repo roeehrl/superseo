@@ -418,6 +418,8 @@ const spendLimits: readonly string[] = [
   'contract_spend_limit_reached',
   'linked_organization_spend_limit_reached',
 ];
+const spendLimitWords =
+  /\breached your specified api usage limits\b|\bcredit balance is too low\b|\bspend limit reached\b/i;
 
 async function failureOf(
   error: unknown,
@@ -445,7 +447,9 @@ async function failureOf(
   const { status, type, errorCode, apiMessage, message } = error;
   const said = { ...detail, requestId: error.requestID ?? known.requestId };
   const words = apiMessage ?? message;
-  if (errorCode !== null && spendLimits.includes(errorCode)) return new ProviderError('auth', words, said);
+  if ((errorCode !== null && spendLimits.includes(errorCode)) || spendLimitWords.test(words)) {
+    return new ProviderError('auth', words, said);
+  }
   if (status === 401 || status === 402 || status === 403) return new ProviderError('auth', words, said);
   if (status === 413) return new ProviderError('too_long', words, said);
   if (status === 408 || status === 504) return new ProviderError('timeout', words, said);

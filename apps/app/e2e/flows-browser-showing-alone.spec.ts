@@ -1709,15 +1709,19 @@ test.describe('Planted secrets: unified 26 §13 sweep', () => {
       );
 
       // 4. Cloud profile cookie encrypted at rest in fake file store.
-      const profile = await buildBrowserProfile(build, {
-        org_id: codonic.id,
-        account_id: account.id,
-        state: 'signing_in',
-        signed_in_at: null,
-        signed_in_origins: [venueOrigin],
-        file_key: null,
-        wrapped_key: null,
-      });
+      const [existingProfile] = (await app.as.owner.ok('browser.profile_list', { account_id: account.id }))
+        .items;
+      const profile =
+        existingProfile ??
+        (await buildBrowserProfile(build, {
+          org_id: codonic.id,
+          account_id: account.id,
+          state: 'signing_in',
+          signed_in_at: null,
+          signed_in_origins: [venueOrigin],
+          file_key: null,
+          wrapped_key: null,
+        }));
       const profileDataKey = randomBytes(32);
       const profileIv = randomBytes(12);
       const cipher = createCipheriv('aes-256-gcm', profileDataKey, profileIv);

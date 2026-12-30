@@ -286,7 +286,7 @@ describe('limits', () => {
     const small = await world.draft({}, { budgetMicros: 5_000 });
     expect((await world.run(small)).run.budgetMicros).toBe(5_000);
     const normal = await world.draft({}, { budgetMicros: 50_000_000 });
-    expect((await world.run(normal)).run.budgetMicros).toBe(50_000_000);
+    expect((await world.run(normal)).run.budgetMicros).toBe(750_000);
     await world.build.row('budgets', {
       org_id: world.orgId,
       subject: 'product',

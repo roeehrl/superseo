@@ -280,7 +280,7 @@ const rules: Readonly<Record<string, Rule>> = {
     };
   },
   browser_profiles: ({ to, from, now, who }) =>
-    to === 'ready' && from === 'signing_in' ? { signed_in_at: now, signed_in_by: who.membershipId } : {},
+    to === 'ready' && from !== 'ready' ? { signed_in_at: now, signed_in_by: who.membershipId } : {},
   runs: (change) => {
     const { to, row, now } = change;
     if (to === 'waiting') return { wait_until: after(now, 7 * day) };

@@ -4,6 +4,7 @@
   "name": "The MCP Registry",
   "url": "https://registry.modelcontextprotocol.io",
   "hosts": ["registry.modelcontextprotocol.io"],
+  "directory_kind": "assistant_directory",
   "listen_route": "none",
   "post_route": "by_hand",
   "reply_route": "none",

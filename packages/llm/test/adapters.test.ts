@@ -97,6 +97,16 @@ const recordings: Recordings[] = [
       ['overloaded', () => [anthropicError(500, 'api_error', 'Broken')]],
       ['auth', () => [anthropicError(401, 'authentication_error', 'invalid x-api-key')]],
       ['auth', () => [anthropicError(402, 'billing_error', 'Unpaid')]],
+      [
+        'auth',
+        () => [
+          anthropicError(
+            400,
+            'invalid_request_error',
+            'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.',
+          ),
+        ],
+      ],
       ['timeout', () => [anthropicError(504, 'timeout_error', 'Late')]],
       ['too_long', () => [anthropicError(413, 'invalid_request_error', 'Too large')]],
       [
