@@ -90,7 +90,8 @@ export default screenWords('Onboard5Connect', {
 
   // Sign-in codes
   'codes.title': 'Sign-in codes',
-  'codes.note': 'SMS, CAPTCHA, device approval, and passkeys always hand off to you',
+  'codes.note':
+    'Cloud browsers cannot use passkeys — add an Authenticator app + vault secret for unattended 2FA. SMS, CAPTCHA, and device approvals hand off to you.',
   'codes.empty': 'No browser accounts connected yet.',
   'codes.label': 'How sign-in codes are entered',
   'codes.none': 'Hand-off',
@@ -100,7 +101,7 @@ export default screenWords('Onboard5Connect', {
   'codes.save': 'Set code source',
   'codes.saved': 'Code source updated.',
   'codes.vault_hint':
-    'To store the write-only authenticator secret, open Accounts after setting the code source.',
+    'Open Accounts to seal both the sign-in username/password and the Authenticator setup key (or Google Authenticator export QR) into the vault.',
 
   // Starter standing approvals
   'starters.title': 'How much should it do alone?',

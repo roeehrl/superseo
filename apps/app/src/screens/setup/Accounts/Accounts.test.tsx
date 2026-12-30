@@ -998,4 +998,59 @@ describe('S15 regression checks for Accounts', () => {
     await click(drawn, `replay-recording-${recordingId}`);
     expect(page.getByText(/A code was entered from the authenticator|Opened a page/)).not.toBeNull();
   });
+
+  it('shows unattended 2FA checklist in AccountDrawer, packs username with password, and validates TOTP keys', async () => {
+    const freshOwner = personOf('main', 'owner', signedInJustNow);
+    const actualRedditAccount: AccountRow = {
+      ...redditAccount,
+      venue_id: venueReddit,
+      place: { id: venueReddit, name: 'Reddit', network: 'reddit', community: null },
+    };
+    const drawn = await draw(
+      {
+        'account.list': ok({ items: [playAccount, actualRedditAccount], next_cursor: null }),
+        'account.get': ok(accountFullOf(actualRedditAccount)),
+        'browser.vault_set': ok(vaultPass),
+        'browser.vault_list': ok({
+          items: [],
+          next_cursor: null,
+          seal_to: { key_id: 'key-1', public_key: testPubKeyBase64 },
+        }),
+      },
+      { account: redditId },
+      freshOwner,
+    );
+    expect(page.getByText('Unattended cloud sign-in & 2FA')).not.toBeNull();
+    await click(drawn, 'account-store-totp');
+    expect(page.getByText('Using a passkey? Add an Authenticator app as backup')).not.toBeNull();
+    expect((page.getByTestId('vault-origin') as HTMLInputElement).value).toBe('https://www.reddit.com');
+    await type(drawn, 'vault-label', 'Reddit TOTP');
+    await type(drawn, 'vault-secret', 'bad!');
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.clear(page.getByTestId('vault-secret'));
+    await type(drawn, 'vault-secret', 'JBSWY3DPEHPK3PXP');
+    expect(page.getByText('Valid 6-digit authenticator key (30s).')).not.toBeNull();
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).not.toBe('true');
+    await click(drawn, 'vault-submit');
+    await waitFor(() => expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(1));
+    expect(drawn.api.callsOf('browser.vault_set')[0]?.input).toMatchObject({
+      account_id: redditId,
+      kind: 'totp_seed',
+      origin: 'https://www.reddit.com',
+    });
+
+    await click(drawn, 'account-store-password');
+    await type(drawn, 'vault-label', 'Reddit Login');
+    await type(drawn, 'vault-username', 'u/codonic');
+    await type(drawn, 'vault-secret', 'my-password-123');
+    expect(JSON.stringify(drawn.anchors.read())).not.toContain('my-password-123');
+    await click(drawn, 'vault-submit');
+    await waitFor(() => expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(2));
+    expect(document.body.innerHTML).not.toContain('my-password-123');
+    expect(drawn.api.callsOf('browser.vault_set')[1]?.input).toMatchObject({
+      account_id: redditId,
+      kind: 'password',
+      origin: 'https://www.reddit.com',
+    });
+  });
 });

@@ -54,6 +54,10 @@ export default screenWords('BrowserSession', {
   'reason.code_without_source': 'Code needed (no source configured)',
   'reason.code_refused': 'Code refused',
   'reason.outside_payload': 'Page asked for something outside the approved item',
+  'handoff.unattended_title': 'Avoid getting stuck on sign-in prompts',
+  'handoff.unattended_body':
+    'Cloud browsers cannot use Touch ID or hardware passkeys. Keep your passkey for personal logins, add an Authenticator app (such as Google Authenticator) to this account, and seal both username/password and the Authenticator secret in the vault so future expired sessions sign back in automatically.',
+  'handoff.unattended_cta': 'Set up unattended 2FA',
 
   // Live view
   'live.title': 'Live view',

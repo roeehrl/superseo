@@ -118,7 +118,7 @@ export const signInCode = read({
         maxResults: mostCandidates,
         fields: 'messages/id,resultSizeEstimate',
       },
-      ...unkept(context),
+      ...(await unkept(context)),
       answer: z.object({
         messages: z.array(z.object({ id: idSchema })).default([]),
         resultSizeEstimate: z.int(),
@@ -126,7 +126,7 @@ export const signInCode = read({
     });
     // The newest first, as Gmail lists them.
     for (const { id } of body.messages) {
-      const { payload, internalDate } = await readHeaders(context, id, ['From'], unkept(context));
+      const { payload, internalDate } = await readHeaders(context, id, ['From'], await unkept(context));
       if (readAddress(headerOf(payload.headers, 'From'))?.address !== sender) continue;
       const arrived = internalDate?.getTime() ?? 0;
       if (arrived > from + codeLastsMs) continue;

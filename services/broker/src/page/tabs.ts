@@ -93,6 +93,32 @@ export function createTabs(options: TabsOptions) {
       quietly('Accessibility.enable', undefined);
     }
     quietly('Target.setAutoAttach', attachToAll);
+    if (type === 'page') {
+      // Suppress blocking native OS passkey sheets inside headless Linux browsers so sites fall back
+      // immediately to password + authenticator verification flows when configured in the vault.
+      void cdp
+        .send('WebAuthn.enable', { enableUI: false }, session)
+        .then(() =>
+          cdp.send(
+            'WebAuthn.addVirtualAuthenticator',
+            {
+              options: {
+                protocol: 'ctap2',
+                transport: 'usb',
+                hasResidentKey: false,
+                hasUserVerification: false,
+                automaticPresenceSimulation: true,
+              },
+            },
+            session,
+          ),
+        )
+        .catch(() => {})
+        .finally(() => {
+          quietly('Runtime.runIfWaitingForDebugger', undefined);
+        });
+      return;
+    }
     quietly('Runtime.runIfWaitingForDebugger', undefined);
   }
 

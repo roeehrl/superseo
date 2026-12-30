@@ -5,7 +5,8 @@
 import { ActButton } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import type { Form } from '@superseo/screens/form';
-import { Button, Checkbox, Col, Field, Input, Note, Row, Text, Textarea } from '@superseo/ui';
+import { Button, Checkbox, Col, Field, Input, Note, Row, Segments, Text, Textarea } from '@superseo/ui';
+import { useState } from 'react';
 import { Platform } from 'react-native';
 import type { Connection, Provider } from './connection.ts';
 import { scopeLabel } from './labels.ts';
@@ -205,12 +206,177 @@ export function useSaveWords(provider: Provider): string {
   return t(saveWords[provider.asks.how ?? 'nothing'], { name: provider.name });
 }
 
+type GmailAuthMode = 'oauth' | 'service_account' | 'refresh_token';
+
+function GmailModeFields<Input extends Common>({
+  mode,
+  form,
+}: {
+  mode: Exclude<GmailAuthMode, 'oauth'>;
+  form: Form<Input, Answered>;
+}) {
+  const { t, format } = useWords();
+  const { values = {}, can_write = false } = form.values as Common;
+  const set = (change: Common) => form.set(change as Partial<Input>);
+  const valuesField = form.field('values');
+  const setValue = (name: string, text: string) => set({ values: { ...values, [name]: text } });
+
+  const mailbox = values.mailbox ?? '';
+  const keyFile = values.key_file ?? '';
+  const refreshToken = values.refresh_token ?? '';
+  const clientId = values.client_id ?? '';
+  const clientSecret = values.client_secret ?? '';
+
+  const missing: string[] = [];
+  if (mode === 'service_account') {
+    if (mailbox.trim() === '') missing.push(t('connections.form.gmail_sa_mailbox'));
+    if (keyFile.trim() === '') missing.push(t('connections.form.gmail_sa_key_file'));
+  } else {
+    if (refreshToken.trim() === '') missing.push(t('connections.form.gmail_rt_token'));
+    if ((clientId.trim() === '') !== (clientSecret.trim() === '')) {
+      missing.push(
+        clientId.trim() === ''
+          ? t('connections.form.gmail_rt_client_id')
+          : t('connections.form.gmail_rt_client_secret'),
+      );
+    }
+  }
+
+  return (
+    <>
+      <Note state="sea" title={t(`connections.form.gmail_mode.${mode}`)}>
+        <Text size="small">
+          {t(
+            mode === 'service_account'
+              ? 'connections.form.gmail_sa_guide'
+              : 'connections.form.gmail_rt_guide',
+          )}
+        </Text>
+      </Note>
+      {mode === 'service_account' ? (
+        <>
+          <Field
+            label={t('connections.form.gmail_sa_mailbox')}
+            hint={t('connections.form.gmail_sa_mailbox_hint')}
+            error={form.errors['values.mailbox']}
+          >
+            <Input
+              value={mailbox}
+              onChange={(text) => setValue('mailbox', text)}
+              autoComplete="off"
+              anchor="field-mailbox"
+            />
+          </Field>
+          <Field
+            label={t('connections.form.gmail_sa_key_file')}
+            hint={t('connections.form.key_file_hint')}
+            error={form.errors['values.key_file']}
+          >
+            <Col gap={8}>
+              <Textarea
+                value={keyFile}
+                onChange={(text) => setValue('key_file', text)}
+                secret
+                mono
+                rows={4}
+                autoComplete="off"
+                anchor="field-key_file"
+              />
+              <Row>
+                <KeyFileButton
+                  label={t('connections.form.choose_key_file')}
+                  accept=".json,.txt"
+                  anchor="field-key_file-file"
+                  onRead={(text) => setValue('key_file', text)}
+                />
+              </Row>
+            </Col>
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field
+            label={t('connections.form.gmail_rt_token')}
+            hint={t('connections.form.write_only')}
+            error={form.errors['values.refresh_token']}
+          >
+            <Input
+              value={refreshToken}
+              onChange={(text) => setValue('refresh_token', text)}
+              secret
+              mono
+              autoComplete="off"
+              anchor="field-refresh_token"
+            />
+          </Field>
+          <Field label={t('connections.form.gmail_rt_client_id')} error={form.errors['values.client_id']}>
+            <Input
+              value={clientId}
+              onChange={(text) => setValue('client_id', text)}
+              mono
+              autoComplete="off"
+              anchor="field-client_id"
+            />
+          </Field>
+          <Field
+            label={t('connections.form.gmail_rt_client_secret')}
+            hint={t('connections.form.write_only')}
+            error={form.errors['values.client_secret']}
+          >
+            <Input
+              value={clientSecret}
+              onChange={(text) => setValue('client_secret', text)}
+              secret
+              mono
+              autoComplete="off"
+              anchor="field-client_secret"
+            />
+          </Field>
+          <Field
+            label={t('connections.form.gmail_rt_mailbox')}
+            hint={t('connections.form.gmail_rt_mailbox_hint')}
+            error={form.errors['values.mailbox']}
+          >
+            <Input
+              value={mailbox}
+              onChange={(text) => setValue('mailbox', text)}
+              autoComplete="off"
+              anchor="field-mailbox"
+            />
+          </Field>
+        </>
+      )}
+      <Checkbox
+        label={t('connections.form.can_write')}
+        detail={t('connections.form.can_write_about')}
+        checked={can_write}
+        onChange={(checked) => set({ can_write: checked })}
+      />
+      {valuesField.error === undefined || form.errors.values === undefined ? null : (
+        <Note state="foul" told title={form.errors.values} anchor="values-error" />
+      )}
+      <ActButton
+        form={form}
+        label={t('connections.form.save.values')}
+        kind="primary"
+        anchor="save-credential"
+        reason={
+          missing.length === 0 ? undefined : t('connections.form.incomplete', { names: format.list(missing) })
+        }
+        disabled={missing.length > 0}
+      />
+    </>
+  );
+}
+
 /** Connecting something new. */
 export function ConnectForm({ provider }: { provider: Provider }) {
   const { t } = useWords();
   const save = useSaveWords(provider);
   const { asks } = provider;
   const isChromeWebStore = provider.provider === 'chrome_web_store';
+  const isGmail = provider.provider === 'gmail';
+  const [gmailMode, setGmailMode] = useState<GmailAuthMode>('oauth');
   const form = useForm('connection.connect', {
     record: provider.provider,
     initial: {
@@ -245,14 +411,37 @@ export function ConnectForm({ provider }: { provider: Provider }) {
           />
         </Field>
       ) : null}
-      <Asked provider={provider} form={form} save={save} />
+      {isGmail ? (
+        <Segments<GmailAuthMode>
+          label={t('connections.form.gmail_mode')}
+          value={gmailMode}
+          onChange={(next) => {
+            setGmailMode(next);
+            form.set({ values: undefined });
+          }}
+          anchor="gmail-auth-mode"
+          options={[
+            { value: 'oauth', label: t('connections.form.gmail_mode.oauth') },
+            { value: 'service_account', label: t('connections.form.gmail_mode.service_account') },
+            { value: 'refresh_token', label: t('connections.form.gmail_mode.refresh_token') },
+          ]}
+        />
+      ) : null}
+      {isGmail && gmailMode !== 'oauth' ? (
+        <GmailModeFields mode={gmailMode} form={form} />
+      ) : (
+        <Asked provider={provider} form={form} save={save} />
+      )}
     </Col>
   );
 }
 
 /** Connecting one again: after it lost its access, or to change what it may do. */
 export function RepairForm({ connection, provider }: { connection: Connection; provider: Provider }) {
+  const { t } = useWords();
   const save = useSaveWords(provider);
+  const isGmail = provider.provider === 'gmail';
+  const [gmailMode, setGmailMode] = useState<GmailAuthMode>('oauth');
   const form = useForm('connection.reconnect', {
     initial: {
       connection_id: connection.id,
@@ -264,7 +453,27 @@ export function RepairForm({ connection, provider }: { connection: Connection; p
   if (form.act.now.state === 'ok') return <Next provider={provider} answered={form.act.now.data} />;
   return (
     <Col gap={16}>
-      <Asked provider={provider} form={form} save={save} />
+      {isGmail ? (
+        <Segments<GmailAuthMode>
+          label={t('connections.form.gmail_mode')}
+          value={gmailMode}
+          onChange={(next) => {
+            setGmailMode(next);
+            form.set({ values: undefined });
+          }}
+          anchor="gmail-auth-mode"
+          options={[
+            { value: 'oauth', label: t('connections.form.gmail_mode.oauth') },
+            { value: 'service_account', label: t('connections.form.gmail_mode.service_account') },
+            { value: 'refresh_token', label: t('connections.form.gmail_mode.refresh_token') },
+          ]}
+        />
+      ) : null}
+      {isGmail && gmailMode !== 'oauth' ? (
+        <GmailModeFields mode={gmailMode} form={form} />
+      ) : (
+        <Asked provider={provider} form={form} save={save} />
+      )}
     </Col>
   );
 }

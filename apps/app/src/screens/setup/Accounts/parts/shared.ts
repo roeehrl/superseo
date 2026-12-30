@@ -18,6 +18,31 @@ export const codeSourceOptions = ['none', 'authenticator', 'mailbox_rule', 'both
 export const seenOptions = ['warning', 'hold', 'restriction', 'verification', 'all_well'] as const;
 export const vaultKindOptions = ['password', 'totp_seed'] as const;
 
+const networkOrigins: Readonly<Record<string, string>> = {
+  reddit: 'https://www.reddit.com',
+  hacker_news: 'https://news.ycombinator.com',
+  product_hunt: 'https://www.producthunt.com',
+  alternativeto: 'https://alternativeto.net',
+  macupdate: 'https://www.macupdate.com',
+  github: 'https://github.com',
+  linkedin: 'https://www.linkedin.com',
+  x: 'https://x.com',
+  youtube: 'https://accounts.google.com',
+  google_play: 'https://accounts.google.com',
+  google_search_console: 'https://accounts.google.com',
+  google_analytics: 'https://accounts.google.com',
+  threads: 'https://www.threads.net',
+  tiktok: 'https://www.tiktok.com',
+  instagram: 'https://www.instagram.com',
+  bluesky: 'https://bsky.app',
+  dev_to: 'https://dev.to',
+};
+
+/** Returns the default HTTPS sign-in origin for a known venue network, or empty string when unknown. */
+export function defaultOriginForNetwork(network: string): string {
+  return networkOrigins[network] ?? '';
+}
+
 export const runsOnWords = {
   runner_first: 'accounts.runs_on.runner_first',
   cloud_only: 'accounts.runs_on.cloud_only',

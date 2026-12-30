@@ -1313,3 +1313,208 @@ describe('the push notice', () => {
     expect(await read(signed(), new TextEncoder().encode('no'))).toMatchObject({ reason: 'unreadable' });
   });
 });
+
+describe('programmatic browserless authorization', () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  const saJson = JSON.stringify({
+    client_email: 'superseo-mail@codonic.iam.gserviceaccount.com',
+    client_id: '104920194810294810294',
+    private_key: pem,
+    private_key_id: 'sa-key-1',
+  });
+  const delegatedMailbox = 'andy@codonic.dev';
+
+  function makeTestContext(given: {
+    credential?: Record<string, unknown>;
+    appCredential?: Record<string, unknown>;
+    fetchImpl: typeof globalThis.fetch;
+  }) {
+    const clock = createTestClock();
+    const { context } = createContext(
+      {
+        fetch: given.fetchImpl,
+        clock,
+        ids: createTestIds(),
+        rates: { take: async () => ({ ok: true as const }) },
+        deployment: 'production',
+        mints: createMintCache(),
+      },
+      connector,
+      {
+        orgId: '00000000-0000-4000-8000-000000000001',
+        host: '',
+        credential: given.credential ?? {},
+        app: given.appCredential ?? app,
+        connection: null,
+      },
+    );
+    return { context, clock };
+  }
+
+  test('accepts a delegated Workspace service account, mints JWT with sub, authorizes, and renews as no-op', async () => {
+    let seenAssertion = '';
+    const fetchImpl: typeof globalThis.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === 'https://oauth2.googleapis.com/token') {
+        const body = new URLSearchParams(String(init?.body ?? ''));
+        seenAssertion = body.get('assertion') ?? '';
+        return Response.json({ access_token: 'sa-access-token', expires_in: 3600 });
+      }
+      if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/profile') {
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer sa-access-token');
+        return Response.json({ emailAddress: delegatedMailbox, historyId: '42' });
+      }
+      return new Response('', { status: 404 });
+    };
+    const { context, clock } = makeTestContext({ fetchImpl });
+    const grant = await drive(
+      clock,
+      connector.connect.accept(context, {
+        values: { mailbox: delegatedMailbox, key_file: saJson },
+        can_write: true,
+      }),
+    );
+    const claims = JSON.parse(Buffer.from(seenAssertion.split('.')[1] ?? '', 'base64url').toString('utf8'));
+    expect(claims).toMatchObject({
+      iss: 'superseo-mail@codonic.iam.gserviceaccount.com',
+      sub: delegatedMailbox,
+      scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send',
+    });
+    expect(grant).toMatchObject({
+      credential_kind: 'service_account',
+      expires_at: null,
+      ends_at: null,
+      external_id: delegatedMailbox,
+      external_name: delegatedMailbox,
+      can_write: true,
+    });
+    expect(grant.credential).not.toBeNull();
+    const credential = grant.credential ?? {};
+    const renewed = await drive(clock, connector.renew({ ...context, credential }, { ends_at: null }));
+    expect(renewed.expires_at).toBeNull();
+    const outHeaders = new Headers();
+    await drive(
+      clock,
+      connector.authorize(
+        { ...context, credential },
+        {
+          method: 'GET',
+          url: new URL('https://gmail.googleapis.com/gmail/v1/users/me/profile'),
+          headers: outHeaders,
+        },
+      ),
+    );
+    expect(outHeaders.get('authorization')).toBe('Bearer sa-access-token');
+  });
+
+  test('explains Workspace domain-wide delegation when Google returns unauthorized_client', async () => {
+    const fetchImpl: typeof globalThis.fetch = async () =>
+      Response.json(
+        {
+          error: 'unauthorized_client',
+          error_description: 'Client is unauthorized to retrieve access tokens',
+        },
+        { status: 401 },
+      );
+    const { context, clock } = makeTestContext({ fetchImpl });
+    await expect(
+      drive(
+        clock,
+        connector.connect.accept(context, {
+          values: { mailbox: delegatedMailbox, key_file: saJson },
+          can_write: true,
+        }),
+      ),
+    ).rejects.toThrow(/104920194810294810294.*Domain-wide delegation/);
+  });
+
+  test('accepts a direct OAuth refresh token with custom client credentials and renews with them', async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof globalThis.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      calls.push(`${url}:${String(init?.body ?? '')}`);
+      if (url === 'https://oauth2.googleapis.com/token') {
+        return Response.json({
+          access_token: 'rt-access-1',
+          expires_in: 3600,
+          scope: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send',
+        });
+      }
+      if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/profile') {
+        return Response.json({ emailAddress: delegatedMailbox, historyId: '99' });
+      }
+      return new Response('', { status: 404 });
+    };
+    const { context, clock } = makeTestContext({ fetchImpl });
+    const grant = await drive(
+      clock,
+      connector.connect.accept(context, {
+        values: {
+          refresh_token: 'rt-secret-1',
+          client_id: 'custom-client.apps.googleusercontent.com',
+          client_secret: 'custom-secret',
+          mailbox: delegatedMailbox,
+        },
+        can_write: true,
+      }),
+    );
+    expect(grant).toMatchObject({
+      credential_kind: 'oauth',
+      external_id: delegatedMailbox,
+      can_write: true,
+      credential: {
+        access_token: 'rt-access-1',
+        refresh_token: 'rt-secret-1',
+        client_id: 'custom-client.apps.googleusercontent.com',
+        client_secret: 'custom-secret',
+      },
+    });
+    expect(grant.credential).not.toBeNull();
+    const credential = grant.credential ?? {};
+    const renewed = await drive(clock, connector.renew({ ...context, credential }, { ends_at: null }));
+    expect(renewed.credential).toMatchObject({
+      access_token: 'rt-access-1',
+      refresh_token: 'rt-secret-1',
+      client_id: 'custom-client.apps.googleusercontent.com',
+    });
+    expect(calls.some((entry) => entry.includes('custom-client.apps.googleusercontent.com'))).toBe(true);
+  });
+
+  test('refuses missing send scope on refresh token and mixed client/key inputs', async () => {
+    const fetchImpl: typeof globalThis.fetch = async () =>
+      Response.json({
+        access_token: 'rt-access-ro',
+        expires_in: 3600,
+        scope: 'https://www.googleapis.com/auth/gmail.readonly',
+      });
+    const { context, clock } = makeTestContext({ fetchImpl });
+    await expect(
+      drive(
+        clock,
+        connector.connect.accept(context, {
+          values: { refresh_token: 'rt-ro' },
+          can_write: true,
+        }),
+      ),
+    ).rejects.toThrow(/send Gmail/);
+    await expect(
+      drive(
+        clock,
+        connector.connect.accept(context, {
+          values: { refresh_token: 'rt-1', key_file: saJson },
+          can_write: false,
+        }),
+      ),
+    ).rejects.toThrow(/not both/);
+    await expect(
+      drive(
+        clock,
+        connector.connect.accept(context, {
+          values: { refresh_token: 'rt-1', client_id: 'only-id' },
+          can_write: false,
+        }),
+      ),
+    ).rejects.toThrow(/both client_id and client_secret/);
+  });
+});

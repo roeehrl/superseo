@@ -78,13 +78,29 @@ async function adapterFor(ctx: WriteContext, key: ProviderKey): Promise<Connecto
   return adapter;
 }
 
+const acceptsValues = ({ connect }: Connector): boolean =>
+  connect.kind === 'key' ||
+  (connect.kind === 'oauth' && connect.accept !== undefined && connect.fields !== undefined);
+
+const hasTypedValues = (values: Values | undefined): boolean =>
+  values !== undefined && Object.values(values).some((value) => value.trim() !== '');
+
 /** What was typed fits what the provider asks for. No message repeats a value. */
-function checkValues({ connect }: Connector, name: string, values: Values | undefined): Values {
+function checkValues(connector: Connector, name: string, values: Values | undefined): Values {
+  const { connect } = connector;
   if (connect.kind !== 'key') {
-    if (values !== undefined && Object.keys(values).length > 0) {
+    if (values === undefined || Object.keys(values).length === 0) return {};
+    if (!acceptsValues(connector)) {
       throw refuse.invalid('values', `${name} takes no typed credential: leave \`values\` out.`);
     }
-    return {};
+    if (!hasTypedValues(values)) return {};
+    const fields = connect.kind === 'none' ? [] : (connect.fields ?? []);
+    const unknown = Object.keys(values).find((key) => !fields.some((field) => field.name === key));
+    if (unknown !== undefined) {
+      const names = fields.map((field) => field.name).join(', ');
+      throw refuse.invalid('values', `${name} takes these values: ${names}.`);
+    }
+    return values;
   }
   const given = values ?? {};
   const unknown = Object.keys(given).find((key) => !connect.fields.some((field) => field.name === key));
@@ -151,7 +167,7 @@ export async function openConnection(
     ...(input.owner_id === undefined ? {} : { owner_id: input.owner_id }),
   };
   const at = { provider: key, can_write, ...(server === null ? {} : { host: server }) };
-  if (hasConsent(adapter)) {
+  if (hasConsent(adapter) && !(acceptsValues(adapter) && hasTypedValues(values))) {
     const redirect_uri = ctx.connectors.returnAddress(key);
     const prepared = await asking(() => connect.prepare(ctx.orgId, { ...at, redirect_uri }));
     const { connection_id, url, expires_at } = await connect.begin(ctx.port, prepared, about);
@@ -179,7 +195,7 @@ export async function renewConnection(
   const values = checkValues(adapter, name, input.values);
   const { connect } = ctx.connectors.host;
   const at = { provider: key, can_write, ...(row.host === '' ? {} : { host: row.host }) };
-  if (hasConsent(adapter)) {
+  if (hasConsent(adapter) && !(acceptsValues(adapter) && hasTypedValues(values))) {
     const redirect_uri = ctx.connectors.returnAddress(key);
     const prepared = await asking(() => connect.prepare(ctx.orgId, { ...at, redirect_uri }));
     const { url, expires_at } = await asking(() =>
@@ -242,7 +258,19 @@ async function followMailbox(ctx: Following, row: ConnectionRow): Promise<void> 
   }
   const address = [row.external_name, row.external_id].find((text) => text?.includes('@'))?.toLowerCase();
   if (address === undefined) throw new Error(`The mail connection ${row.id} has no address`);
-  const owner = row.connected_by ?? ctx.who.membership_id;
+  let owner = row.owner_id ?? row.connected_by ?? ctx.who.membership_id;
+  if (owner === null) {
+    const fallbackOwner = await ctx.trx
+      .selectFrom('memberships')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('role', '=', 'owner')
+      .where('state', '=', 'active')
+      .orderBy('created_at', 'asc')
+      .limit(1)
+      .executeTakeFirst();
+    owner = fallbackOwner?.id ?? null;
+  }
   if (owner === null) throw new Error('A mailbox is connected by a person');
   const taken = await ctx.trx
     .selectFrom('mailboxes as m')

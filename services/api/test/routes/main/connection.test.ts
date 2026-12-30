@@ -946,6 +946,26 @@ describe('a mail connection', () => {
     expect(sendingChecks()).toHaveLength(1);
   });
 
+  test('connects programmatically without browser consent and creates its mailbox row', async () => {
+    await setApp('google', { has_key: true });
+    const { connection, consent } = await app.as.owner.ok('connection.connect', {
+      provider: 'gmail',
+      can_write: true,
+      values: { mailbox: 'andy@codonic.dev', key_file: 'sa-json' },
+    });
+    expect(consent).toBeNull();
+    expect(connection.access.credential).toBe('service_account');
+    expect(connection.access.can_write).toBe(true);
+    const [mailbox] = await mailboxesOf('andy@codonic.dev');
+    expect(mailbox).toMatchObject({
+      connection_id: connection.id,
+      domain: 'codonic.dev',
+      is_free_address: false,
+      owner_member_id: people.dana.membershipId,
+      state: 'connecting',
+    });
+  });
+
   test('can be connected again after its connection was given up', async () => {
     next.set('/whoami', { status: 200, json: { id: 'late@codonic.dev' } });
     const first = await app.as.owner.ok('connection.connect', { provider: 'gmail' });

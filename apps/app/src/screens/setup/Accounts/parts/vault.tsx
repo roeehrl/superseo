@@ -1,4 +1,4 @@
-/** Vault entries list, client-sealed secret modal, remove entry, and platform sign-in switch. */
+/** Vault entries list, client-sealed secret modal (with 2-step username & TOTP/QR/migration), remove entry, and platform sign-in switch. */
 import { ActAnswer, ActButton, ListReading, RefusalNote } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
@@ -19,11 +19,14 @@ import {
   Select,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
-import { sealVaultValue } from './seal.ts';
+import { useMemo, useState } from 'react';
+import { Platform } from 'react-native';
+import { canDecodeQrImage, readQrFromFile } from './qr.ts';
+import { packSignIn, parseAuthenticatorInput, sealVaultValue } from './seal.ts';
 import {
   type Account,
   accountRefresh,
+  defaultOriginForNetwork,
   placeLabel,
   type RunnerRow,
   vaultKindOptions,
@@ -49,13 +52,45 @@ function isPureOrigin(value: string): boolean {
   }
 }
 
+function QrFileButton({
+  label,
+  anchor,
+  onRead,
+  onError,
+}: {
+  label: string;
+  anchor: string;
+  onRead: (text: string) => void;
+  onError: (message: string) => void;
+}) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined' || !canDecodeQrImage()) return null;
+  const pick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file === undefined) return;
+      void readQrFromFile(file).then(onRead, (error: unknown) => {
+        onError(error instanceof Error ? error.message : 'Could not read QR image.');
+      });
+    };
+    input.click();
+  };
+  return <Button label={label} size="small" kind="ghost" icon="upload" anchor={anchor} onPress={pick} />;
+}
+
 export function VaultModal({
   accounts,
   runners,
+  initialAccountId,
+  initialKind,
   onClose,
 }: {
   accounts: readonly Account[];
   runners: readonly RunnerRow[];
+  initialAccountId?: string;
+  initialKind?: 'password' | 'totp_seed';
   onClose: () => void;
 }) {
   const { t } = useWords();
@@ -64,20 +99,32 @@ export function VaultModal({
   const person = usePerson();
   useHold('dialog', true);
 
+  const startingAccount =
+    (initialAccountId === undefined
+      ? undefined
+      : accounts.find((account) => account.id === initialAccountId)) ?? accounts[0];
+
   const activeRunners = runners.filter(({ health }) => health === 'online' || health === 'off');
   const firstOnlineRunner = activeRunners.find(({ health }) => health === 'online');
   const defaultPlaceFor = (account: Account | undefined) =>
     account?.runs_on === 'runner_only' ? (firstOnlineRunner?.id ?? '') : 'cloud';
 
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
-  const [kind, setKind] = useState<'password' | 'totp_seed'>('password');
+  const [accountId, setAccountId] = useState(startingAccount?.id ?? '');
+  const [kind, setKind] = useState<'password' | 'totp_seed'>(initialKind ?? 'password');
   const [label, setLabel] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [placeKey, setPlaceKey] = useState(() => defaultPlaceFor(accounts[0]));
+  const [origin, setOrigin] = useState(() =>
+    initialAccountId !== undefined && startingAccount !== undefined
+      ? defaultOriginForNetwork(startingAccount.place.network)
+      : '',
+  );
+  const [originTouched, setOriginTouched] = useState(false);
+  const [username, setUsername] = useState('');
   const [secretValue, setSecretValue] = useState('');
+  const [migrationIndex, setMigrationIndex] = useState('0');
+  const [placeKey, setPlaceKey] = useState(() => defaultPlaceFor(startingAccount));
   const [sealError, setSealError] = useState<string | null>(null);
 
-  const isDirty = label.trim() !== '' || origin.trim() !== '' || secretValue !== '';
+  const isDirty = label.trim() !== '' || origin.trim() !== '' || username.trim() !== '' || secretValue !== '';
   useHold('dirty', isDirty);
 
   const selectedAccount = accounts.find((account) => account.id === accountId);
@@ -98,11 +145,25 @@ export function VaultModal({
   });
   const sealTo = keyRead.state === 'ready' ? keyRead.data.seal_to : null;
 
+  const parsedTotp = useMemo(
+    () => (kind === 'totp_seed' && secretValue.trim() !== '' ? parseAuthenticatorInput(secretValue) : null),
+    [kind, secretValue],
+  );
+  const selectedTotpEntry = parsedTotp?.ok
+    ? (parsedTotp.entries[Number(migrationIndex)] ?? parsedTotp.entries[0] ?? null)
+    : null;
+
+  const clearSecrets = () => {
+    setUsername('');
+    setSecretValue('');
+    setMigrationIndex('0');
+  };
+
   const setAct = useAct('browser.vault_set', {
     refresh: ['browser.vault_list', ...accountRefresh],
     forgets: true,
     onDone: () => {
-      setSecretValue('');
+      clearSecrets();
       onClose();
     },
   });
@@ -121,13 +182,16 @@ export function VaultModal({
 
   const originTrimmed = origin.trim();
   const originInvalid = originTrimmed !== '' && !isPureOrigin(originTrimmed);
+  const totpInvalid = kind === 'totp_seed' && secretValue.trim() !== '' && parsedTotp?.ok === false;
   const orgMissing = person.org_id === null;
   const incomplete =
     accountId === '' ||
     label.trim() === '' ||
     originTrimmed === '' ||
     originInvalid ||
-    secretValue === '' ||
+    secretValue.trim() === '' ||
+    totpInvalid ||
+    (kind === 'totp_seed' && selectedTotpEntry === null) ||
     placeInvalid ||
     orgMissing ||
     sealTo === null;
@@ -138,6 +202,16 @@ export function VaultModal({
     if (nextAccount?.runs_on === 'runner_only' && placeKey === 'cloud') {
       setPlaceKey(firstOnlineRunner?.id ?? '');
     }
+    if (initialAccountId !== undefined && !originTouched && nextAccount !== undefined) {
+      setOrigin(defaultOriginForNetwork(nextAccount.place.network));
+    }
+  };
+
+  const onKindChange = (nextKind: 'password' | 'totp_seed') => {
+    setKind(nextKind);
+    setSealError(null);
+    setSecretValue('');
+    setMigrationIndex('0');
   };
 
   const submit = async () => {
@@ -150,14 +224,24 @@ export function VaultModal({
       setSealError(t('accounts.vault.origin_invalid'));
       return;
     }
+    if (kind === 'totp_seed' && (parsedTotp === null || !parsedTotp.ok || selectedTotpEntry === null)) {
+      setSealError(parsedTotp !== null && !parsedTotp.ok ? parsedTotp.error : t('accounts.vault.incomplete'));
+      return;
+    }
     if (incomplete || sealTo === null) return;
     if (!engine.session.isFresh()) {
-      setSecretValue('');
+      clearSecrets();
       engine.signIn({ fresh: true });
       return;
     }
     try {
-      const sealed = await sealVaultValue(sealTo.public_key, secretValue, {
+      const valueToSeal =
+        kind === 'totp_seed'
+          ? (selectedTotpEntry?.value ?? secretValue)
+          : username.trim() !== ''
+            ? packSignIn({ name: username, password: secretValue })
+            : secretValue;
+      const sealed = await sealVaultValue(sealTo.public_key, valueToSeal, {
         org_id: person.org_id,
         account_id: accountId,
         kind,
@@ -185,6 +269,8 @@ export function VaultModal({
           ? t('accounts.vault.place_runner_off')
           : null;
 
+  const secretError = sealError ?? (parsedTotp !== null && !parsedTotp.ok ? parsedTotp.error : undefined);
+
   return (
     <Modal
       open
@@ -192,7 +278,7 @@ export function VaultModal({
       title={t('accounts.vault.modal_title')}
       closeLabel={words('answer.close')}
       onClose={() => {
-        setSecretValue('');
+        clearSecrets();
         onClose();
       }}
       anchor="vault-modal"
@@ -221,11 +307,16 @@ export function VaultModal({
             <Select
               options={vaultKindOptions.map((value) => ({ value, label: t(vaultKindWords[value]) }))}
               value={kind}
-              onChange={setKind}
+              onChange={onKindChange}
               closeLabel={words('answer.close')}
               anchor="vault-kind"
             />
           </Field>
+          {kind === 'totp_seed' ? (
+            <Note state="watch" title={t('accounts.vault.totp.guide_title')}>
+              <Text size="small">{t('accounts.vault.totp.guide_body')}</Text>
+            </Note>
+          ) : null}
           <Field label={t('accounts.vault.field.place')}>
             <Select
               options={placeOptions}
@@ -258,27 +349,94 @@ export function VaultModal({
           >
             <Input
               value={origin}
-              onChange={setOrigin}
+              onChange={(next) => {
+                setOriginTouched(true);
+                setOrigin(next);
+              }}
               type="url"
               mono
               autoComplete="off"
               anchor="vault-origin"
             />
           </Field>
+          {kind === 'password' ? (
+            <Field label={t('accounts.vault.field.username')} hint={t('accounts.vault.field.username_hint')}>
+              <Input
+                value={username}
+                onChange={setUsername}
+                maxLength={320}
+                autoComplete="off"
+                anchor="vault-username"
+              />
+            </Field>
+          ) : null}
           <Field
-            label={t('accounts.vault.field.secret')}
-            hint={t('accounts.vault.field.secret_hint')}
-            error={sealError ?? undefined}
+            label={t(
+              kind === 'totp_seed' ? 'accounts.vault.field.totp_secret' : 'accounts.vault.field.secret',
+            )}
+            hint={t(
+              kind === 'totp_seed' ? 'accounts.vault.field.totp_hint' : 'accounts.vault.field.secret_hint',
+            )}
+            error={secretError}
           >
-            <Input
-              value={secretValue}
-              onChange={setSecretValue}
-              secret
-              mono
-              autoComplete="off"
-              anchor="vault-secret"
-            />
+            <Col gap={8}>
+              <Input
+                value={secretValue}
+                onChange={(next) => {
+                  setSealError(null);
+                  setSecretValue(next);
+                  setMigrationIndex('0');
+                }}
+                secret
+                mono
+                autoComplete="off"
+                anchor="vault-secret"
+              />
+              {kind === 'totp_seed' ? (
+                <Row wrap gap={8}>
+                  <QrFileButton
+                    label={t('accounts.vault.totp.read_qr')}
+                    anchor="vault-qr-file"
+                    onRead={(text) => {
+                      setSealError(null);
+                      setSecretValue(text);
+                      setMigrationIndex('0');
+                    }}
+                    onError={(message) => setSealError(message || t('accounts.vault.totp.qr_error'))}
+                  />
+                </Row>
+              ) : null}
+            </Col>
           </Field>
+          {kind === 'totp_seed' && parsedTotp !== null && parsedTotp.ok ? (
+            parsedTotp.entries.length > 1 ? (
+              <Col gap={8}>
+                <Note
+                  state="sea"
+                  title={t('accounts.vault.totp.migration_multi', { count: parsedTotp.entries.length })}
+                />
+                <Field label={t('accounts.vault.totp.migration_label')}>
+                  <Select
+                    options={parsedTotp.entries.map((entry, idx) => ({
+                      value: String(idx),
+                      label: entry.label,
+                    }))}
+                    value={migrationIndex}
+                    onChange={setMigrationIndex}
+                    closeLabel={words('answer.close')}
+                    anchor="vault-migration-entry"
+                  />
+                </Field>
+              </Col>
+            ) : selectedTotpEntry !== null ? (
+              <Text size="small" tone="dim">
+                {t('accounts.vault.totp.valid', {
+                  digits: selectedTotpEntry.digits,
+                  period: selectedTotpEntry.period,
+                })}
+              </Text>
+            ) : null
+          ) : null}
           <Button
             label={t('accounts.vault.submit')}
             kind="primary"
@@ -290,7 +448,11 @@ export function VaultModal({
                 ? t('accounts.vault.no_org')
                 : originInvalid
                   ? t('accounts.vault.origin_invalid')
-                  : (placeNote ?? (incomplete ? t('accounts.vault.incomplete') : undefined)))
+                  : totpInvalid
+                    ? parsedTotp?.ok === false
+                      ? parsedTotp.error
+                      : undefined
+                    : (placeNote ?? (incomplete ? t('accounts.vault.incomplete') : undefined)))
             }
             anchor="vault-submit"
             call={{

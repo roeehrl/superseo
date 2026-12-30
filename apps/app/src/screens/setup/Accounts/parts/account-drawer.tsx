@@ -323,16 +323,85 @@ function SignInCard({ detail, runners }: { detail: AccountFull; runners: readonl
   );
 }
 
+function UnattendedCard({
+  detail,
+  hasPassword,
+  hasTotpSeed,
+  onStoreSecret,
+}: {
+  detail: AccountFull;
+  hasPassword: boolean;
+  hasTotpSeed: boolean;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
+}) {
+  const { t } = useWords();
+  if (detail.runs_on === 'runner_only') return null;
+  const codeSourceReady = detail.code_source === 'authenticator' || detail.code_source === 'both';
+  const steps = [
+    { key: 'password', label: t('accounts.account.unattended.step_password'), done: hasPassword },
+    { key: 'totp', label: t('accounts.account.unattended.step_totp'), done: hasTotpSeed },
+    { key: 'source', label: t('accounts.account.unattended.step_code_source'), done: codeSourceReady },
+  ] as const;
+  return (
+    <Card title={t('accounts.account.unattended.title')} level={3}>
+      <Col gap={12}>
+        <Note state="watch">
+          <Text size="small">{t('accounts.account.unattended.about')}</Text>
+        </Note>
+        <List label={t('accounts.account.unattended.title')}>
+          {steps.map((step, index) => (
+            <ListRow
+              key={step.key}
+              title={step.label}
+              last={index === steps.length - 1}
+              trail={
+                <Chip state={step.done ? 'fair' : 'watch'}>
+                  {t(
+                    step.done
+                      ? 'accounts.account.unattended.status_ready'
+                      : 'accounts.account.unattended.status_missing',
+                  )}
+                </Chip>
+              }
+            />
+          ))}
+        </List>
+        <Row wrap gap={8}>
+          <Button
+            label={t('accounts.account.unattended.store_password')}
+            size="small"
+            icon="lock"
+            anchor="account-store-password"
+            onPress={() => onStoreSecret(detail.id, 'password')}
+          />
+          <Button
+            label={t('accounts.account.unattended.store_totp')}
+            size="small"
+            icon="lock"
+            kind={hasTotpSeed ? 'plain' : 'ink'}
+            anchor="account-store-totp"
+            onPress={() => onStoreSecret(detail.id, 'totp_seed')}
+          />
+        </Row>
+      </Col>
+    </Card>
+  );
+}
+
 function OpenedAccount({
   detail,
   runners,
+  hasPassword,
   hasTotpSeed,
   removal,
+  onStoreSecret,
 }: {
   detail: AccountFull;
   runners: readonly RunnerRow[];
+  hasPassword: boolean;
   hasTotpSeed: boolean;
   removal: AccountRemoval;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
 }) {
   const { t, format, locale } = useWords();
   const go = useGo();
@@ -422,6 +491,12 @@ function OpenedAccount({
         ]}
       />
       {detail.standing_reason === null ? null : <Note title={detail.standing_reason} />}
+      <UnattendedCard
+        detail={detail}
+        hasPassword={hasPassword}
+        hasTotpSeed={hasTotpSeed}
+        onStoreSecret={onStoreSecret}
+      />
       <SignInCard detail={detail} runners={runners} />
       <CodeSourceCard
         detail={detail}
@@ -487,11 +562,13 @@ export function AccountDrawer({
   id,
   runners,
   removal,
+  onStoreSecret,
   onClose,
 }: {
   id: string;
   runners: readonly RunnerRow[];
   removal: AccountRemoval;
+  onStoreSecret: (accountId: string, kind: 'password' | 'totp_seed') => void;
   onClose: () => void;
 }) {
   const { t } = useWords();
@@ -501,15 +578,14 @@ export function AccountDrawer({
     { account_id: id },
     { events: ['session.*', 'handoff.*', 'browser.code_entered'] },
   );
-  // Account-scoped lookup avoids truncating TOTP seed checks at the first 100 org vault entries.
-  const totpRead = useRead(
-    'browser.vault_list',
-    { account_id: id, kind: 'totp_seed', limit: 1 },
-    { events: [] },
-  );
+  // Account-scoped lookup checks both password and TOTP entries without org-wide pagination truncation.
+  const vaultRead = useRead('browser.vault_list', { account_id: id, limit: 20 }, { events: [] });
+  const hasPassword =
+    vaultRead.state === 'ready' &&
+    vaultRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'password');
   const hasTotpSeed =
-    totpRead.state === 'ready' &&
-    totpRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'totp_seed');
+    vaultRead.state === 'ready' &&
+    vaultRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'totp_seed');
   const isGone = read.state === 'refused' && read.refusal.reason === 'not_found';
   return (
     <Drawer
@@ -525,7 +601,14 @@ export function AccountDrawer({
       ) : (
         <Reading read={read}>
           {(detail) => (
-            <OpenedAccount detail={detail} runners={runners} hasTotpSeed={hasTotpSeed} removal={removal} />
+            <OpenedAccount
+              detail={detail}
+              runners={runners}
+              hasPassword={hasPassword}
+              hasTotpSeed={hasTotpSeed}
+              removal={removal}
+              onStoreSecret={onStoreSecret}
+            />
           )}
         </Reading>
       )}

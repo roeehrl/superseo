@@ -11,11 +11,13 @@ import type { ConnectorContext } from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind } from '../../core/errors.ts';
 import type { FailedAnswer, ReadError } from '../../core/http.ts';
 import { readGoogleError } from '../google/errors.ts';
-import { withToken } from '../google/sign-in.ts';
+import { serviceAccountSchema, tokenOfServiceAccount, withToken } from '../google/sign-in.ts';
 
 export const provider = 'gmail';
 export const hosts = ['gmail.googleapis.com', 'oauth2.googleapis.com'] as const;
 export const api = 'https://gmail.googleapis.com/gmail/v1/users/me';
+export const tokenUrl = 'https://oauth2.googleapis.com/token';
+export const fullMailScope = 'https://mail.google.com/';
 
 export const problem = (kind: ConnectorErrorKind, message: string) =>
   new ConnectorError(kind, message, { provider });
@@ -35,14 +37,35 @@ export function mailboxOf({ connection }: ConnectorContext): string {
   return address;
 }
 
-const tokenSchema = z.object({ access_token: z.string().min(1) });
+export const delegatedAccountSchema = serviceAccountSchema.extend({
+  subject: addressSchema,
+  scopes: z.array(z.string()).min(1),
+});
+export const oauthTokenSchema = z.object({
+  access_token: z.string().min(1),
+  refresh_token: z.string().nullable().optional(),
+  client_id: z.string().min(1).optional(),
+  client_secret: z.string().min(1).optional(),
+});
+
+/** Resolves the bearer token for either a delegated Workspace service account or an OAuth mailbox credential. */
+export async function tokenOf(context: ConnectorContext): Promise<string> {
+  const delegated = delegatedAccountSchema.safeParse(context.credential);
+  if (delegated.success) {
+    return tokenOfServiceAccount(context, delegated.data, {
+      provider,
+      scopes: delegated.data.scopes,
+      subject: delegated.data.subject,
+    });
+  }
+  return oauthTokenSchema.parse(context.credential).access_token;
+}
 
 /**
  * For an answer with the text of a mail in it. The host keeps no raw copy of such an answer, so other
  * people's mail is only where the job puts it, and a sign-in code is nowhere (chapter 24 section 10.1).
  */
-export const unkept = (context: ConnectorContext) =>
-  withToken(tokenSchema.parse(context.credential).access_token);
+export const unkept = async (context: ConnectorContext) => withToken(await tokenOf(context));
 
 /** The code of the error when the day's own sending limit of the account is reached. */
 export const sendingLimit = 'mail_sending_limit';

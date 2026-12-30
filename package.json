@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc -p scripts && turbo run typecheck",
     "test": "turbo run test --concurrency=2 --continue",
-    "lint": "biome check . && node scripts/check-conventions.ts && node scripts/check-environment.ts && node infra/metrics/check.ts",
+    "lint": "biome check . && node scripts/check-conventions.ts && node scripts/check-environment.ts && node scripts/check-domains.ts && node infra/metrics/check.ts",
+    "prepush": "bash scripts/pre-push.sh",
     "format": "biome check --write",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @superseo/db codegen:check"
   },

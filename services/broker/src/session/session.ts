@@ -653,7 +653,10 @@ export function createSession(parts: SessionParts) {
           wall = await page.wall();
         }
         // The cookies may have run out in the middle. A sign-in by the rule goes on where it stood.
-        if (open.profile !== null && (wall === 'sign_in' || wall === 'code')) {
+        if (
+          open.profile !== null &&
+          (wall === 'sign_in' || wall === 'code' || wall === 'passkey' || wall === 'device_approval')
+        ) {
           const at = page.url;
           const stop = await passWalls(desk);
           if (stop === null) {

@@ -7,7 +7,7 @@
 import { authenticatorCode, readAuthenticatorSecret } from '@superseo/api/secrets/broker';
 import { readSignIn, type SignInSecret, sessionLimits } from '@superseo/browser-protocol';
 import { mayFillFromVault } from '@superseo/guardrails/browser';
-import { controlsOfPage, selectAllOf, valueIn } from '../page/in-page.ts';
+import { controlsOfPage, selectAllOf, signInChoicesOfPage, valueIn } from '../page/in-page.ts';
 import { type FieldOnPage, hostOf } from '../page/page.ts';
 import { codeFieldsOf, detailOfWall, type Wall } from '../page/wall.ts';
 import type { NodeRef } from '../page/world.ts';
@@ -71,21 +71,138 @@ function nameFieldOf(fields: readonly FieldOnPage[], password: FieldOnPage | und
   return named ?? (password === undefined && texts.length === 1 ? (texts[0] ?? null) : null);
 }
 
+const excludedChoice =
+  /\b(?:forgot|recover|reset|create (?:an? )?account|sign ?up|register|new account|help|learn more|privacy|terms|cancel|back to|stay signed|remember|don['’]t ask)\b/i;
+const authenticatorChoice =
+  /\b(?:authenticat(?:or|ion) app|google authenticator|microsoft authenticator|1password|bitwarden|authy|totp|verification code from|code from (?:your |an )?(?:authentication )?app|authenticator)\b/i;
+const excludedAuthChoice = /\b(?:sms|text|phone|passkey|security key)\b/i;
+const passwordChoice =
+  /\b(?:(?:enter|use|type|sign in with|verify with|try) (?:your |a |my )?password|password instead)\b|^password$/i;
+const mailboxChoice =
+  /\b(?:e-?mail (?:me |a )?code|send (?:a )?code to (?:your )?e-?mail|verification code via e-?mail)\b/i;
+const alternateWayChoice =
+  /\b(?:try another way|another way|other ways(?: to sign in)?|sign in another way|more options|more ways|other options|use another method|choose another (?:way|method)|different (?:way|method)|verify another way|use a different (?:way|method)|switch (?:verification )?method|trouble signing in|can['’]t use (?:your )?(?:passkey|phone|device))\b/i;
+
+export interface AlternateSignInAvailable {
+  readonly authenticator: boolean;
+  readonly password: boolean;
+  readonly mailbox: boolean;
+}
+
+/** Picks the highest-priority alternate verification control on a passkey or chooser screen. */
+export function pickAlternateSignInChoice(
+  labels: readonly string[],
+  available: AlternateSignInAvailable,
+  alreadyClicked: ReadonlySet<string>,
+): number | null {
+  const candidates = labels
+    .map((label, index) => ({ label: label.trim(), index }))
+    .filter(({ label }) => label !== '' && !alreadyClicked.has(label) && !excludedChoice.test(label));
+  const find = (test: (label: string) => boolean) =>
+    candidates.find(({ label }) => test(label))?.index ?? null;
+  if (available.authenticator) {
+    const picked = find((label) => authenticatorChoice.test(label) && !excludedAuthChoice.test(label));
+    if (picked !== null) return picked;
+  }
+  if (available.password) {
+    const picked = find(
+      (label) => passwordChoice.test(label) && !/\b(?:passkey|reset|forgot)\b/i.test(label),
+    );
+    if (picked !== null) return picked;
+  }
+  if (available.mailbox) {
+    const picked = find((label) => mailboxChoice.test(label));
+    if (picked !== null) return picked;
+  }
+  if (available.authenticator || available.password || available.mailbox) {
+    return find((label) => alternateWayChoice.test(label));
+  }
+  return null;
+}
+
+interface SwitchedWays {
+  steps: number;
+  readonly clicked: Set<string>;
+}
+
+/** Clicks an alternate verification method (e.g. "Try another way" -> Authenticator app) when vault credentials exist. */
+async function tryAlternateSignInWay(
+  desk: Desk,
+  hasTyped: { name: boolean; password: boolean },
+  triedCodeSources: ReadonlySet<'authenticator' | 'mailbox_rule'>,
+  switched: SwitchedWays,
+): Promise<boolean> {
+  if (switched.steps >= 4 || !desk.open.sign_in.by_platform) return false;
+  const { page, vault, hands, tabs } = desk;
+  const { origin } = page;
+  const siteEntries = vault.filter((entry) => entry.origin === origin);
+  const maySwitch = siteEntries.some(
+    (entry) =>
+      mayFillFromVault({
+        page: page.url,
+        entry_origin: entry.origin,
+        person_attached: false,
+        platform_sign_in: desk.open.sign_in.by_platform,
+      }).ok,
+  );
+  if (!maySwitch) return false;
+  const available: AlternateSignInAvailable = {
+    authenticator:
+      (desk.open.sign_in.code_source === 'authenticator' || desk.open.sign_in.code_source === 'both') &&
+      !triedCodeSources.has('authenticator') &&
+      siteEntries.some((entry) => entry.kind === 'totp_seed'),
+    password: !hasTyped.password && siteEntries.some((entry) => entry.kind === 'password'),
+    mailbox:
+      (desk.open.sign_in.code_source === 'mailbox_rule' || desk.open.sign_in.code_source === 'both') &&
+      !triedCodeSources.has('mailbox_rule') &&
+      siteEntries.length > 0,
+  };
+  if (!available.authenticator && !available.password && !available.mailbox) return false;
+  const [main] = await page.frames();
+  if (main === undefined) return false;
+  const choices = await page.world.find({ session: main.session, frame: main.frame }, signInChoicesOfPage);
+  const openChoices = choices.filter(({ facts }) => !facts.is_closed);
+  const mark = await page.mark();
+  const clickedOnThisPage = new Set<string>();
+  for (const { facts } of openChoices) {
+    if (switched.clicked.has(`${mark}::${facts.label}`)) clickedOnThisPage.add(facts.label);
+  }
+  const index = pickAlternateSignInChoice(
+    openChoices.map(({ facts }) => facts.label),
+    available,
+    clickedOnThisPage,
+  );
+  const chosen = index === null ? undefined : openChoices[index];
+  if (chosen === undefined) return false;
+  switched.steps += 1;
+  switched.clicked.add(`${mark}::${chosen.facts.label}`);
+  desk.gate();
+  await hands.click(chosen.ref);
+  desk.line({ what: 'press', by: 'broker', address: page.url, element: chosen.facts.label });
+  await tabs.settle(15_000, desk.signal());
+  return true;
+}
+
 /** One step of the sign-in: the name, the password, or both where the page has both. */
 async function fillSignIn(
   desk: Desk,
   hasTyped: { name: boolean; password: boolean },
-): Promise<HandOff | null> {
+): Promise<{ stop: HandOff; isChooser: boolean } | null> {
   const { open, page, vault, link, tabs, hands } = desk;
   const { origin, host } = page;
-  const byPerson = (why: string) => handOff('sign_in', `${host} asks for a sign-in. ${why}`, origin);
+  const byPerson = (why: string, isChooser = false) => ({
+    stop: handOff('sign_in', `${host} asks for a sign-in. ${why}`, origin),
+    isChooser,
+  });
   if (!open.sign_in.by_platform) return byPerson('Signing in by the platform is turned off.');
   const fields = await page.fields();
   const passwords = fields.filter(({ facts }) => facts.type === 'password' && !facts.is_closed);
   const password = passwords[0];
   const name = nameFieldOf(fields, password);
   const field = password ?? name;
-  if (field === null || field === undefined) return byPerson('It has no field that the platform knows.');
+  if (field === null || field === undefined) {
+    return byPerson('It has no field that the platform knows.', true);
+  }
   // What was refused once is not typed again: some sites lock the account.
   if (password === undefined ? hasTyped.name : hasTyped.password) {
     return byPerson('It did not take the stored sign-in.');
@@ -105,7 +222,9 @@ async function fillSignIn(
   }
   // The box in the form is a person's, and it comes first: nobody is attached while a secret stands in a field.
   const check = await page.checkInTime(desk.signal());
-  if (check === 'asks' || check === 'open') return handOffOfWall(desk, 'captcha');
+  if (check === 'asks' || check === 'open') {
+    return { stop: handOffOfWall(desk, 'captcha'), isChooser: false };
+  }
   const { session_id } = open;
   const said = await link.ask('secret_use', { session_id, vault_entry_id: entry.id, origin: entry.origin });
   if (!said.may) return byPerson('The platform may not use the stored password now.');
@@ -153,11 +272,13 @@ async function typeName(desk: Desk, ref: NodeRef, name: string): Promise<void> {
   }
 }
 
-async function fillCode(desk: Desk): Promise<HandOff | null> {
+async function fillCode(
+  desk: Desk,
+  triedSources: Set<'authenticator' | 'mailbox_rule'>,
+): Promise<HandOff | null> {
   const { open, page, link, clock, tabs, vault } = desk;
   const { session_id } = open;
   const asked_at = clock.now().toISOString();
-  const triedSources = new Set<'authenticator' | 'mailbox_rule'>();
   for (let tries = 0; ; tries += 1) {
     const { origin } = page;
     const refused = (reason: HandOff['reason']) => handOff(reason, detailOfWall('code', page.host), origin);
@@ -239,16 +360,34 @@ async function codeField({ page }: Desk): Promise<FieldOnPage | null> {
  */
 export async function passWalls(desk: Desk): Promise<HandOff | null> {
   const hasTyped = { name: false, password: false };
+  const triedCodeSources = new Set<'authenticator' | 'mailbox_rule'>();
+  const switched: SwitchedWays = { steps: 0, clicked: new Set() };
   for (;;) {
     desk.gate();
     const wall = await desk.page.wall();
     if (wall === null || wall === 'consent') return null;
     if (wall === 'sign_in') {
-      const stop = await fillSignIn(desk, hasTyped);
-      if (stop !== null) return stop;
+      const outcome = await fillSignIn(desk, hasTyped);
+      if (outcome !== null) {
+        if (outcome.isChooser && (await tryAlternateSignInWay(desk, hasTyped, triedCodeSources, switched))) {
+          continue;
+        }
+        return outcome.stop;
+      }
     } else if (wall === 'code') {
-      const stop = await fillCode(desk);
-      if (stop !== null) return stop;
+      const stop = await fillCode(desk, triedCodeSources);
+      if (stop !== null) {
+        if (
+          (stop.reason === 'sms_code' || stop.reason === 'code_without_source') &&
+          (await tryAlternateSignInWay(desk, hasTyped, triedCodeSources, switched))
+        ) {
+          continue;
+        }
+        return stop;
+      }
+    } else if (wall === 'passkey' || wall === 'device_approval') {
+      if (await tryAlternateSignInWay(desk, hasTyped, triedCodeSources, switched)) continue;
+      return handOffOfWall(desk, wall);
     } else return handOffOfWall(desk, wall);
   }
 }
