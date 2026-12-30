@@ -1010,6 +1010,7 @@ describe('S15 regression checks for Accounts', () => {
       {
         'account.list': ok({ items: [playAccount, actualRedditAccount], next_cursor: null }),
         'account.get': ok(accountFullOf(actualRedditAccount)),
+        'account.code_source_set': ok({ ...actualRedditAccount, code_source: 'authenticator' }),
         'browser.vault_set': ok(vaultPass),
         'browser.vault_list': ok({
           items: [],
@@ -1052,5 +1053,84 @@ describe('S15 regression checks for Accounts', () => {
       kind: 'password',
       origin: 'https://www.reddit.com',
     });
+  });
+
+  it('supports Google SSO batch sealing across multiple accounts and auto-enables authenticator codes', async () => {
+    const freshOwner = personOf('main', 'owner', signedInJustNow);
+    const actualRedditAccount: AccountRow = {
+      ...redditAccount,
+      venue_id: venueReddit,
+      place: { id: venueReddit, name: 'Reddit', network: 'reddit', community: null },
+      code_source: 'none',
+    };
+    const drawn = await draw(
+      {
+        'account.list': ok({ items: [playAccount, actualRedditAccount], next_cursor: null }),
+        'account.get': ok(accountFullOf(actualRedditAccount)),
+        'account.code_source_set': ok({ ...actualRedditAccount, code_source: 'authenticator' }),
+        'browser.vault_set': ok(vaultPass),
+        'browser.vault_list': ok({
+          items: [],
+          next_cursor: null,
+          seal_to: { key_id: 'key-1', public_key: testPubKeyBase64 },
+        }),
+      },
+      { account: redditId },
+      freshOwner,
+    );
+    await click(drawn, 'account-store-google-sso');
+    expect((page.getByTestId('vault-origin') as HTMLInputElement).value).toBe('https://accounts.google.com');
+    expect((page.getByTestId('vault-label') as HTMLInputElement).value).toBe('Google SSO');
+    await click(drawn, 'vault-accounts-all');
+    await type(drawn, 'vault-secret', 'google-pass-123');
+    // Google email is required in Google SSO password mode.
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).toBe('true');
+    await type(drawn, 'vault-username', 'owner@codonic.example');
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).not.toBe('true');
+    await click(drawn, 'vault-submit');
+    await waitFor(() => expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(2));
+    expect(drawn.api.callsOf('browser.vault_set').map((call) => call.input)).toEqual([
+      expect.objectContaining({
+        account_id: playId,
+        kind: 'password',
+        origin: 'https://accounts.google.com',
+      }),
+      expect.objectContaining({
+        account_id: redditId,
+        kind: 'password',
+        origin: 'https://accounts.google.com',
+      }),
+    ]);
+
+    // Store authenticator secret in Google SSO mode across both accounts and auto-enable code_source.
+    await click(drawn, 'account-store-totp');
+    await click(drawn, 'vault-method-google-sso');
+    await click(drawn, 'vault-accounts-all');
+    await type(drawn, 'vault-secret', 'JBSWY3DPEHPK3PXP');
+    await click(drawn, 'vault-submit');
+    await waitFor(() => expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(4));
+    expect(
+      drawn.api
+        .callsOf('browser.vault_set')
+        .slice(2)
+        .map((call) => call.input),
+    ).toEqual([
+      expect.objectContaining({
+        account_id: playId,
+        kind: 'totp_seed',
+        origin: 'https://accounts.google.com',
+      }),
+      expect.objectContaining({
+        account_id: redditId,
+        kind: 'totp_seed',
+        origin: 'https://accounts.google.com',
+      }),
+    ]);
+    expect(drawn.api.callsOf('account.code_source_set')).toEqual([
+      expect.objectContaining({
+        input: { account_id: redditId, code_source: 'authenticator' },
+        confirm: true,
+      }),
+    ]);
   });
 });

@@ -266,6 +266,44 @@ describe('what moves a date, from the rows', () => {
     expect(product(await compute(), products.pad).first_stop?.why).toBe('standing_approval_ends');
   });
 
+  it('treats Google SSO vault entries as unattended-ready for non-Google venues', async () => {
+    const account = idOf('account x');
+    await world.query(
+      `update standing_approvals set kind = 'browser_post', route = 'browser' where id = $1`,
+      [standing.x],
+    );
+    await world.insert('browser_profiles', {
+      account_id: account,
+      place: 'cloud',
+      runner_id: null,
+      state: 'ready',
+      signed_in_at: world.at(-day),
+      file_key: 'profile',
+      wrapped_key: Buffer.alloc(32),
+      sign_in_ends_at: world.at(4 * day),
+    });
+    await world.insert('org_venue_overrides', {
+      venue_id: venues.x,
+      autopost: JSON.stringify({ [account]: { by: idOf('membership'), at: world.at(0) } }),
+      paused_at: null,
+      text_tier: null,
+    });
+    await set('accounts', account, 'code_source', 'authenticator');
+    await set('venues', venues.x, 'hosts', ['x.com']);
+    await world.insert('vault_entries', {
+      account_id: account,
+      kind: 'totp_seed',
+      origin: 'https://accounts.google.com',
+    });
+    expect(product(await compute(), products.pad).first_stop?.why).toBe('sign_in_lapses');
+    await world.insert('vault_entries', {
+      account_id: account,
+      kind: 'password',
+      origin: 'https://accounts.google.com',
+    });
+    expect(product(await compute(), products.pad).first_stop?.why).toBe('standing_approval_ends');
+  });
+
   it('counts a decision that keeps waiting, and none that is taken by default', async () => {
     const item = await world.insert('plan_items', {
       product_id: products.hopsesh,

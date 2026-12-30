@@ -497,6 +497,26 @@ describe('browser.handoff_return', () => {
     expect(ready?.wrapped_key?.length).toBeGreaterThan(32);
   });
 
+  it('omits auxiliary Google SSO hosts from signed_in_origins for non-Google venues', async () => {
+    const { account } = await buildSignedIn(app);
+    const profile = await buildBrowserProfile(app.build, { org_id, account_id: account.id });
+    const session = await buildBrowserSession(app.build, {
+      org_id,
+      account_id: account.id,
+      profile_id: profile.id,
+      kind: 'sign_in',
+      state: 'handoff',
+      allow_list: [site, 'accounts.google.com', 'accounts.youtube.com', 'apis.google.com'],
+    });
+    const { id: handoff_id } = await taken(session.id, {
+      reason: 'sign_in',
+      origin: `https://${site}`,
+    });
+    await app.as.member.ok('browser.handoff_return', { handoff_id });
+    const ready = await app.find('browser_profiles', profile.id);
+    expect(ready?.signed_in_origins).toEqual([`https://${site}`]);
+  });
+
   it('ends the task that asked for the sign-in', async () => {
     const signedIn = await buildSignedIn(app);
     const session = await buildRunning(app, signedIn, { state: 'finished' });

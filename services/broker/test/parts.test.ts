@@ -19,7 +19,12 @@ import { createLedger } from '../src/ledger.ts';
 import { createLog } from '../src/log.ts';
 import { asksFor, wallOf } from '../src/page/wall.ts';
 import { packProfile, removeHalfWritten, unpackProfile } from '../src/profile/archive.ts';
-import { pickAlternateSignInChoice } from '../src/session/sign-in.ts';
+import {
+  pickAlternateSignInChoice,
+  pickGoogleAccountChoice,
+  pickGoogleSsoChoice,
+  pickOauthConfirmChoice,
+} from '../src/session/sign-in.ts';
 import { createVeil } from '../src/veil.ts';
 
 let dir: string;
@@ -397,5 +402,90 @@ describe('passkey fallback and chooser detection', () => {
         none,
       ),
     ).toBeNull();
+  });
+});
+
+describe('Google SSO detection and choices', () => {
+  const frame = (partial: {
+    title?: string;
+    text?: string;
+    headings?: string;
+    path?: string;
+    frames?: readonly string[];
+    over?: { text: string; behind: number } | null;
+  }) => ({
+    title: partial.title ?? 'Sign in',
+    text: partial.text ?? '',
+    text_length: (partial.text ?? '').length,
+    headings: partial.headings ?? '',
+    path: partial.path ?? '/login',
+    frames: partial.frames ?? [],
+    answers: [],
+    over: partial.over ?? null,
+  });
+
+  it('recognizes SSO-only login pages, login modals over long feeds, and Google Account Chooser', () => {
+    expect(
+      wallOf({
+        frames: [frame({ title: 'Log in', text: 'Continue with Google to access your account.' })],
+        fields: [],
+        host: 'forum.example',
+      }),
+    ).toBe('sign_in');
+    expect(
+      wallOf({
+        frames: [
+          frame({
+            title: 'Home',
+            path: '/',
+            text: 'a'.repeat(2_000),
+            over: { text: 'Sign in to continue\nContinue with Google', behind: 1_800 },
+          }),
+        ],
+        fields: [],
+        host: 'forum.example',
+      }),
+    ).toBe('sign_in');
+    expect(
+      wallOf({
+        frames: [
+          frame({
+            title: 'Sign in - Google Accounts',
+            path: '/o/oauth2/v2/auth',
+            text: 'Choose an account to continue to Forum',
+          }),
+        ],
+        fields: [],
+        host: 'accounts.google.com',
+      }),
+    ).toBe('sign_in');
+  });
+
+  it('picks Google SSO buttons, matching Account Chooser rows, and OAuth confirmation controls', () => {
+    const none = new Set<string>();
+    expect(
+      pickGoogleSsoChoice(
+        ['Continue with Apple', 'Sign up with Google', 'Continue with Google'],
+        false,
+        none,
+      ),
+    ).toBe(2);
+    expect(pickGoogleSsoChoice(['Continue as Roy roy@codonic.example'], true, none)).toBe(0);
+    expect(
+      pickGoogleAccountChoice(
+        ['Other Person other@example.com', 'Roy roy@codonic.example', 'Use another account'],
+        'roy@codonic.example',
+        none,
+      ),
+    ).toBe(1);
+    expect(
+      pickGoogleAccountChoice(
+        ['Other Person other@example.com', 'Use another account'],
+        'roy@codonic.example',
+        none,
+      ),
+    ).toBe(1);
+    expect(pickOauthConfirmChoice(['Cancel', 'Privacy Policy', 'Continue'], none)).toBe(2);
+    expect(pickOauthConfirmChoice(['Continue'], new Set(['Continue']))).toBeNull();
   });
 });

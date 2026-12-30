@@ -5,6 +5,7 @@ import {
   buildBrowserSession,
   buildHandoff,
   buildRecording,
+  buildVaultEntry,
 } from '@superseo/testing/builders/connections_browser';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
@@ -523,7 +524,12 @@ describe('browser.session_open', () => {
       const { account } = await buildSignedIn(app);
       const input = { account_id: account.id, sign_in_at: cloud };
       const session = await app.as.member.ok('browser.session_open', input);
-      expect(session).toMatchObject({ kind: 'sign_in', place: 'cloud', allow_list: [site], waits_for: null });
+      expect(session).toMatchObject({
+        kind: 'sign_in',
+        place: 'cloud',
+        allow_list: [site, 'accounts.google.com', 'accounts.youtube.com', 'apis.google.com'],
+        waits_for: null,
+      });
       const row = await app.find('browser_sessions', session.id);
       expect(await app.find('browser_profiles', row?.profile_id ?? '')).toMatchObject({
         account_id: account.id,
@@ -542,6 +548,29 @@ describe('browser.session_open', () => {
       });
       const next = await app.as.member.ok('browser.session_open', input);
       expect((await app.find('browser_sessions', next.id))?.profile_id).toBe(row?.profile_id);
+    });
+
+    it('adds Google SSO hosts to signed_in sessions when the account has a Google SSO vault entry', async () => {
+      await switchOn(app, 'cloud_signed_in');
+      const signedIn = await buildSignedIn(app);
+      await buildCloudProfile(app, signedIn.account.id);
+      await buildVaultEntry(app.build, {
+        org_id,
+        account_id: signedIn.account.id,
+        place: 'cloud',
+        runner_id: null,
+        kind: 'password',
+        label: 'Google SSO',
+        origin: 'https://accounts.google.com',
+      });
+      const session = await app.as.member.ok('browser.session_open', {
+        task_id: signedIn.task.id,
+        account_id: signedIn.account.id,
+      });
+      expect(session).toMatchObject({
+        kind: 'signed_in',
+        allow_list: [site, 'accounts.google.com', 'accounts.youtube.com', 'apis.google.com'],
+      });
     });
 
     it('signs in again where the site signed the account out, and not where it is signed in', async () => {

@@ -7,10 +7,12 @@ import { doorOf } from '../../../domain/browser/door.ts';
 import { type Opening, resolveOpening, type TaskToOpen } from '../../../domain/browser/opening.ts';
 import {
   allowList,
+  googleSsoAddresses,
   openWebWaitsFor,
   readPlaces,
   sessionOfAccount,
   signedInWaitsFor,
+  ssoAddressesForAccount,
   switchesOf,
   type WaitsFor,
 } from '../../../domain/browser/places.ts';
@@ -224,7 +226,7 @@ async function openSignIn(
   const places = await readPlaces(ctx, [account.venue_id]);
   return queue(ctx, {
     kind: 'sign_in',
-    allow_list: allowList(places, [], doorOf(ctx).platform_hosts),
+    allow_list: allowList(places, googleSsoAddresses, doorOf(ctx).platform_hosts),
     account_id: account.id,
     profile_id: await profileToSignIn(ctx, account, { place: at.place, runner_id }),
     goal: input.goal ?? `Sign in as ${account.handle}`,
@@ -266,6 +268,7 @@ async function open(ctx: WriteContext, input: Opening) {
     throw refuse.notFound('place');
   }
   const addresses = await addressesOf(ctx, task, named?.payload);
+  const ssoAddresses = await ssoAddressesForAccount(ctx.trx, ctx.orgId, accountId);
   const leavesLater = named?.leaves_at != null && named.leaves_at > ctx.now ? named.leaves_at : null;
   const waits =
     account === null
@@ -274,7 +277,7 @@ async function open(ctx: WriteContext, input: Opening) {
   const isLocked = account !== null && (await sessionOfAccount(ctx, account.id)) !== undefined;
   return queue(ctx, {
     kind: account === null ? 'open_web' : 'signed_in',
-    allow_list: allowList(places, addresses, doorOf(ctx).platform_hosts),
+    allow_list: allowList(places, [...addresses, ...ssoAddresses], doorOf(ctx).platform_hosts),
     task_id: task?.id ?? named?.task_id ?? null,
     product_id: productId,
     account_id: accountId,
