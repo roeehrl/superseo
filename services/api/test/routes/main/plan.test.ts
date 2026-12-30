@@ -1054,6 +1054,51 @@ describe('plan.item_propose', () => {
     ).toMatchObject({ reason: 'not_found' });
   });
 
+  test('normalizes browser directory_form surface from oss to answers for assistant directories when proposed by an agent', async () => {
+    const { id: product_id } = await product({ state: 'planning' });
+    const registry = await buildVenue(app.build, {
+      post_route: 'browser',
+      reply_route: 'none',
+      text_tier: 'draft_ok',
+      directory_kind: 'assistant_directory',
+    });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    const proposed = await agent.ok('plan.item_propose', {
+      product_id,
+      ...words({
+        title: 'List MCP server in registry',
+        surface: 'oss',
+        venue_id: registry.id,
+        route: 'browser',
+        text_tier: 'draft_ok',
+        standing_kind: 'directory_form',
+      }),
+    });
+    const shown = await app.as.viewer.ok('plan.item_get', { item_id: proposed.id });
+    expect(shown).toMatchObject({
+      surface: 'answers',
+      runs: { how: 'yes_each', standing_kind: 'directory_form' },
+    });
+    expect(await app.find('plan_items', proposed.id)).toMatchObject({
+      surface: 'answers',
+      standing_kind: 'directory_form',
+      runs_how: 'alone',
+    });
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'Member invalid directory surface',
+          surface: 'oss',
+          venue_id: registry.id,
+          route: 'browser',
+          text_tier: 'draft_ok',
+          standing_kind: 'directory_form',
+        }),
+      }),
+    ).toMatchObject({ reason: 'invalid' });
+  });
+
   test('spaces changes to the same page or listing 28 days apart against active items and recent revisions', async () => {
     const { product_id, item } = await planned();
     const pageUrl = 'https://swap.example/pricing';

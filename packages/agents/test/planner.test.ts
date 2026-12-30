@@ -1017,4 +1017,34 @@ describe('the Planner', () => {
       },
     ]);
   });
+
+  it('continues recording remaining items and attaches left_out to the first accepted proposal when one refuses', async () => {
+    given();
+    const first = item({ title: 'Refused item', venue_id: network.id });
+    const second = item({ title: 'Kept item', venue_id: network.id });
+    let seen = 0;
+    types.answers({
+      'plan.item_propose': () => {
+        seen += 1;
+        if (seen === 1) {
+          return { status: 'refused', refusal: { reason: 'invalid', next: { text: 'Bad field.' } } };
+        }
+        return ok({ id: id() });
+      },
+    });
+    types.world.script('planner.plan', {
+      output: {
+        items: [first, second],
+        withdrawn: [],
+        left_out: [{ what: 'Skipped tactic', why: 'Not eligible.' }],
+        research_needed: [],
+      },
+    });
+    const run = await types.run('planner', {});
+    expect(run.run.state).toBe('done');
+    expect(types.inputs('plan.item_propose')).toMatchObject([
+      { title: 'Refused item', left_out: [{ what: 'Skipped tactic', why: 'Not eligible.' }] },
+      { title: 'Kept item', left_out: [{ what: 'Skipped tactic', why: 'Not eligible.' }] },
+    ]);
+  });
 });

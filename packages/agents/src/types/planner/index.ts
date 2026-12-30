@@ -914,8 +914,10 @@ export default defineAgentType({
       // 15 items, each with its whole decision record.
       tokens: 16_000,
       async record({ items, withdrawn, left_out }, { productId, runId }, kit) {
+        let leftOutSent = false;
         for (const [index, one] of items.entries()) {
           const { item_id, after, is_optional, open_question, standing_kind, ...item } = one;
+          const includeLeftOut = !leftOutSent;
           const given = {
             ...item,
             run_id: runId,
@@ -929,10 +931,14 @@ export default defineAgentType({
             // Left out it is read from the route, the surface and the place.
             ...(standing_kind === null ? {} : { standing_kind }),
             // The list of the version, so it is said once.
-            ...(index === 0 ? { left_out } : {}),
+            ...(includeLeftOut ? { left_out } : {}),
           };
-          if (item_id === null) await kit.call('plan.item_propose', { product_id: productId, ...given });
-          else await kit.call('plan.item_revise', { item_id, ...given });
+          const mayRefuse = items.length > 1 && (leftOutSent || index < items.length - 1);
+          const answer =
+            item_id === null
+              ? await kit.call('plan.item_propose', { product_id: productId, ...given }, { mayRefuse })
+              : await kit.call('plan.item_revise', { item_id, ...given }, { mayRefuse });
+          if (answer.status === 'ok') leftOutSent = true;
         }
         for (const { item_id, reason } of withdrawn)
           await kit.call('plan.item_withdraw', { item_id, reason });

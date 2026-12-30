@@ -251,7 +251,19 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
         ? 'by_hand'
         : heldHow
       : given.runs_how;
-  const surface = given.surface ?? held?.surface ?? '';
+  const rawSurface = given.surface ?? held?.surface ?? '';
+  const surface =
+    ctx.caller.kind === 'platform_agent' &&
+    given.standing_kind === 'directory_form' &&
+    route === 'browser' &&
+    venue !== null &&
+    venue.directory_kind !== null &&
+    rawSurface !== 'communities' &&
+    rawSurface !== 'answers'
+      ? venue.directory_kind === 'assistant_directory'
+        ? 'answers'
+        : 'communities'
+      : rawSurface;
   const text_tier = orHeld(
     given.text_tier,
     (held?.text_tier ?? null) as NonNullable<Given['text_tier']> | null,
@@ -260,7 +272,7 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     (one) => one !== undefined,
   );
   const leaving = { route, surface, text_tier, venue };
-  const standing_kind =
+  let standing_kind =
     given.standing_kind !== undefined
       ? given.standing_kind
       : held !== null && !isElsewhere
@@ -268,7 +280,10 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
         : standingKindOf(leaving);
   if (given.standing_kind) {
     const why = whyNotKind(given.standing_kind, leaving);
-    if (why !== null) throw refuse.invalid('standing_kind', why);
+    if (why !== null) {
+      if (ctx.caller.kind !== 'platform_agent') throw refuse.invalid('standing_kind', why);
+      standing_kind = standingKindOf(leaving);
+    }
   }
 
   const restsAnew = held === null || given.knowledge_item_ids !== undefined;
