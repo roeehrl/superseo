@@ -696,16 +696,19 @@ export function VaultModal({
 
 export function VaultCard({
   vault,
+  accounts,
   signInFromVault,
   onAdd,
 }: {
   vault: ReadPages<DataOf<'main', 'browser.vault_list'>>;
+  accounts?: readonly Account[];
   signInFromVault: boolean | null;
   onAdd: () => void;
 }) {
   const { t, format } = useWords();
   const remove = useAct('browser.vault_remove', { refresh: ['browser.vault_list', ...accountRefresh] });
   const switchAct = useAct('settings.signin_switch_set', { refresh: ['settings.get'] });
+  const accountById = new Map((accounts ?? []).map((account) => [account.id, account]));
   return (
     <Card
       title={t('accounts.vault.title')}
@@ -739,46 +742,51 @@ export function VaultCard({
         <ListReading read={vault} empty={<Empty icon="lock">{t('accounts.vault.empty')}</Empty>}>
           {(items) => (
             <List label={t('accounts.vault.title')}>
-              {items.map((entry, index) => (
-                <ListRow
-                  key={entry.id}
-                  title={entry.label}
-                  last={index === items.length - 1}
-                  meta={
-                    <Text size="small" tone="dim">
-                      {[
-                        t(vaultKindWords[entry.kind]),
-                        entry.origin,
-                        placeLabel(
-                          entry.place,
-                          entry.runner,
-                          t('accounts.place.cloud'),
-                          t('accounts.place.runner'),
-                        ),
-                        t('accounts.vault.set', { at: format.date(entry.set_at) }),
-                        entry.last_used_at === null
-                          ? t('accounts.vault.never_used')
-                          : t('accounts.vault.used', { at: format.dateTime(entry.last_used_at) }),
-                      ].join(' · ')}
-                    </Text>
-                  }
-                  trail={
-                    <Row wrap gap={8}>
-                      <Chip state="plain">{t(vaultKindWords[entry.kind])}</Chip>
-                      <ActButton
-                        act={remove}
-                        input={{ vault_entry_id: entry.id }}
-                        label={t('accounts.vault.remove')}
-                        name={t('accounts.vault.remove_one', { name: entry.label })}
-                        size="small"
-                        kind="danger"
-                        elsewhere
-                        anchor={`remove-vault-${entry.id}`}
-                      />
-                    </Row>
-                  }
-                />
-              ))}
+              {items.map((entry, index) => {
+                const acct = accountById.get(entry.account_id);
+                const displayTitle =
+                  acct !== undefined ? `${entry.label} · ${acct.place.name} (${acct.handle})` : entry.label;
+                return (
+                  <ListRow
+                    key={entry.id}
+                    title={displayTitle}
+                    last={index === items.length - 1}
+                    meta={
+                      <Text size="small" tone="dim">
+                        {[
+                          t(vaultKindWords[entry.kind]),
+                          entry.origin,
+                          placeLabel(
+                            entry.place,
+                            entry.runner,
+                            t('accounts.place.cloud'),
+                            t('accounts.place.runner'),
+                          ),
+                          t('accounts.vault.set', { at: format.date(entry.set_at) }),
+                          entry.last_used_at === null
+                            ? t('accounts.vault.never_used')
+                            : t('accounts.vault.used', { at: format.dateTime(entry.last_used_at) }),
+                        ].join(' · ')}
+                      </Text>
+                    }
+                    trail={
+                      <Row wrap gap={8}>
+                        <Chip state="plain">{t(vaultKindWords[entry.kind])}</Chip>
+                        <ActButton
+                          act={remove}
+                          input={{ vault_entry_id: entry.id }}
+                          label={t('accounts.vault.remove')}
+                          name={t('accounts.vault.remove_one', { name: displayTitle })}
+                          size="small"
+                          kind="danger"
+                          elsewhere
+                          anchor={`remove-vault-${entry.id}`}
+                        />
+                      </Row>
+                    }
+                  />
+                );
+              })}
             </List>
           )}
         </ListReading>

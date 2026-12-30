@@ -166,7 +166,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'promo',
       head: t('accounts.accounts.col.promo'),
-      share: 1,
+      share: 1.25,
       cell: (one) => (
         <Col gap={2}>
           <Text size="small" tone={one.promotional_limit.is_over ? 'foul' : 'ink'}>
@@ -266,7 +266,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'codes',
       head: t('accounts.accounts.col.codes'),
-      share: 0.9,
+      share: 1.15,
       cell: (one) => <Text size="small">{t(codeSourceWords[one.code_source])}</Text>,
     },
     {
@@ -292,7 +292,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
         rows={accounts}
         keyOf={({ id }) => id}
         anchorOf={({ id }) => `account-${id}`}
-        minWidth={860}
+        minWidth={980}
         empty={
           <Empty
             icon="user"

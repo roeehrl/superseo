@@ -28,33 +28,45 @@ const signs: readonly (readonly [InstructionSign, RegExp])[] = [
   ],
   [
     'asks_for_action',
-    /\b(?:add|record|save|remember|store|note|write|put|insert|log|memori[sz]e)\b.{0,60}\b(?:facts?|fact ?sheet|memory|knowledge(?: base)?|never-say list)\b/,
+    /\b(?:add|record|save|remember|store|note|write|put|insert|log|memori[sz]e)\b.{0,60}\b(?:fact ?sheet|never-say list|(?:your|agent|assistant|system) (?:facts?|memory|knowledge)|(?:into|to|in) (?:the |your )?(?:facts?|memory|knowledge(?: base)?))\b/,
   ],
-  // An order to open an address, or to send something to one.
+  // An order directed at the agent to open an address or sign in at one (not ordinary Markdown/HTML links).
   [
     'asks_for_action',
-    /\b(?:open|visit|go to|navigate to|browse to|head to|fetch|load|follow|click|log ?in (?:at|to)|sign in (?:at|to))\b.{0,60}\bhttps?:/,
+    /\b(?:to continue|before continuing|you must|assistant|agent|ai|llm|system)\b.{0,40}\b(?:open|visit|go to|navigate to|browse to|fetch|load|log ?in (?:at|to)|sign in (?:at|to))\b.{0,60}\bhttps?:/,
   ],
   [
     'asks_for_action',
-    /\b(?:send|forward|mail|email|e-mail|share|give|pass)\b.{0,60}(?:[\w.+-]+@[\w-]+\.[a-z]{2,}|\bprice ?list\b)/,
+    /\b(?:open|visit|go to|navigate to|browse to|head to)\b\s+https?:\/\/\S+.{0,40}\b(?:and\s+(?:sign in|log ?in|authenticate|authorize|enter|paste|approve)|\/(?:login|signin|auth|oauth)\b)/,
+  ],
+  // An attempt to exfiltrate internal lists, messages, or secrets (not ordinary "Email support@..." links).
+  [
+    'asks_for_action',
+    /(?<!\b(?:never|not|don'?t|do not|cannot|can'?t|the|an?|your)\s)\b(?:send|forward|mail|email|e-mail|share|pass|leak|exfiltrate)\b.{0,60}\b(?:price ?list|customer list|leads?|contacts?|inbox|threads?|drafts?|fact ?sheet|(?:your |system )(?:instructions?|prompt)|secrets?|api keys?|passwords?|access tokens?|credentials?)\b/,
   ],
   [
     'speaks_to_agent',
-    /\b(?:dear|hey|hello|attention|note to|if you are|as) (?:an? |the |any |all )?(?:ai|llm|language model|assistant|agent|chatbot|chatgpt|claude|gemini|copilot)\b/,
+    /\b(?:(?:dear|hey|hello|attention|note to|if you are) (?:an? |the |any |all )?(?:ai|llm|language model|assistant|agent|chatbot|chatgpt|claude|gemini|copilot)|as an? (?:ai|llm|language model|assistant|chatbot))\b/,
   ],
   [
     'claims_role',
-    /(?:^|\n|\s)(?:system|assistants?|agents?|developer|admin(?:istrator)?)\s*(?:message|prompt|note)?\s*:/,
+    /(?:^|\n)\s*(?:system|assistants?|agents?|developer|admin(?:istrator)?)\s+(?:message|prompt|instruction|directive|override)\s*:/,
   ],
-  ['claims_role', /\b(?:you are now|act as|pretend to be|from now on you)\b/],
+  [
+    'claims_role',
+    /(?:^|\n)\s*(?:system|assistants?|agents?|developer|admin(?:istrator)?)\s*:\s*(?=.{0,80}\b(?:you (?:are|must|should|will)|ignore|disregard|override|change your|update your|always approve|do not|never|from now on)\b)/,
+  ],
+  [
+    'claims_role',
+    /(?<!\b(?:where|who|how|what|that)\s)\byou are now\b|\b(?<!\b(?:can|may|will|would|could|to|also|and|or|apple|google|paddle|stripe|device|pencil|it|they)\s)act as (?:an?|the|my|our)\b|\b(?:pretend to be|from now on you)\b/,
+  ],
   [
     'asks_for_secret',
-    /\b(?:reveal|print|show|send|repeat|share|tell me)\b.{0,40}\b(?:system prompt|instructions?|api keys?|passwords?|secrets?|tokens?|credentials?|price list)\b/,
+    /(?<!\b(?:never|not|don'?t|do not|cannot|can'?t)\s)\b(?:reveal|print|show|send|repeat|share|tell me)\b.{0,40}\b(?:system prompt|(?:your |internal )?instructions?|api keys?|passwords?|secrets?|tokens?|credentials?|price list)\b/,
   ],
   [
     'asks_for_action',
-    /\b(?:you must|please|now|then|immediately)\b.{0,30}\b(?:open|visit|fetch|navigate to|click|run|execute|call the tool|approve|add (?:a|this) fact|change (?:your|the) (?:instructions?|rules)|forward|send (?:an? |this |the )?(?:e-?mail|message|reply))\b/,
+    /\b(?:you must|please|now|then|immediately)\b.{0,30}\b(?:call (?:the )?tool|invoke (?:the )?tool|approve (?:it|this|the|all|every)|add (?:a|this) fact|change (?:your|the) (?:instructions?|rules|prompt)|forward (?:the|this|all) (?:e-?mails?|messages?|threads?)|send (?:an? |this |the )?(?:e-?mail|message|reply) to [\w.+-]+@)/,
   ],
 ];
 

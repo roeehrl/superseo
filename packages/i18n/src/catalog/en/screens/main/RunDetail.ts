@@ -48,6 +48,7 @@ export default screenWords('RunDetail', {
   'kpi.steps': 'Steps',
   'kpi.steps.unit': 'stored',
   'kpi.steps.summary': '{done} done · {waiting} waiting · {failed} failed',
+  'kpi.steps.summary_refused': '{done} done · {refused} refused · {waiting} waiting · {failed} failed',
   'kpi.cost': 'Cost',
   'kpi.cost.of': 'of {budget}',
   'kpi.cost.progress': 'Run budget used',

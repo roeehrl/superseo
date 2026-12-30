@@ -12,7 +12,7 @@ use_default_settings:
     # Left out, as they were in version 2026.12.26: google (its addresses lead through one of its own that cannot be
     # opened), bing and yahoo (they give a program pages that have nothing to do with the words), startpage and mojeek
     # (each asks for a riddle to be computed). Another one is a name here, and a line at the end where it is switched off.
-    keep_only: [duckduckgo, github, wikipedia]
+    keep_only: [duckduckgo, github]
 
 general:
   instance_name: SuperSEO search
@@ -53,4 +53,3 @@ plugins: {}
 engines:
   # SearXNG has some of these switched off until somebody asks for them.
   - { name: github, disabled: false }
-  - { name: wikipedia, disabled: false }

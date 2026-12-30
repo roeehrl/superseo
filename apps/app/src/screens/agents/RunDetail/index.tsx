@@ -249,11 +249,27 @@ function RunDetail() {
                     label: t('runDetail.kpi.steps'),
                     value: format.number(data.steps_used),
                     unit: t('runDetail.kpi.steps.unit'),
-                    source: t('runDetail.kpi.steps.summary', {
-                      done: data.steps_by_state.done,
-                      waiting: data.steps_by_state.waiting,
-                      failed: data.steps_by_state.failed,
-                    }),
+                    source: (() => {
+                      const refusedCount = data.steps
+                        .flatMap((s) => [s, ...s.steps])
+                        .filter(
+                          (s) =>
+                            s.is_error === true ||
+                            (typeof s.summary === 'string' && s.summary.startsWith('Refused:')),
+                        ).length;
+                      return refusedCount > 0
+                        ? t('runDetail.kpi.steps.summary_refused', {
+                            done: Math.max(0, data.steps_by_state.done - refusedCount),
+                            refused: refusedCount,
+                            waiting: data.steps_by_state.waiting,
+                            failed: data.steps_by_state.failed,
+                          })
+                        : t('runDetail.kpi.steps.summary', {
+                            done: data.steps_by_state.done,
+                            waiting: data.steps_by_state.waiting,
+                            failed: data.steps_by_state.failed,
+                          });
+                    })(),
                   },
                   {
                     key: 'cost',

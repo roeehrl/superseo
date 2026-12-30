@@ -6,7 +6,7 @@
 import { refuse } from '@superseo/api-contract/ops';
 import type { Trx } from '@superseo/db';
 import { hostsForTask, isListed, neverOpened } from '@superseo/guardrails/browser';
-import { type BrowserRule, browserRuleShape } from '@superseo/guardrails/shapes';
+import { autopostShape, type BrowserRule, browserRuleShape } from '@superseo/guardrails/shapes';
 import type { ReadContext } from '../../context.ts';
 import { readSwitches } from '../../pipeline/switches.ts';
 import type { Brokers } from './brokers.ts';
@@ -68,20 +68,75 @@ export type ListedPlace = BrowserPlace & { readonly id: string };
 
 /** The places of the rulebook, with their browser rule. A rule that cannot be read allows nothing. */
 export async function readPlaces(
-  ctx: Pick<ReadContext, 'trx'>,
+  ctx: Pick<ReadContext, 'trx'> & { readonly orgId?: string },
   ids: readonly (string | null)[],
 ): Promise<ListedPlace[]> {
   const named = [...new Set(ids.filter((id) => id !== null))];
   if (named.length === 0) return [];
   const rows = await ctx.trx
     .selectFrom('venues')
-    .select(['id', 'name', 'url', 'hosts', 'browser_rule'])
+    .select(['id', 'name', 'url', 'hosts', 'network', 'is_network', 'post_route', 'browser_rule'])
     .where('id', 'in', named)
     .execute();
-  return rows.map(({ browser_rule, ...venue }) => ({
-    ...venue,
-    rule: browserRuleShape.catch(browserRuleShape.parse({})).parse(browser_rule),
-  }));
+  const orgOverrides = new Map<
+    string,
+    { post_route: string | null; reply_route: string | null; autopost: unknown }
+  >();
+  const networkOverrides = new Map<
+    string,
+    { post_route: string | null; reply_route: string | null; autopost: unknown }
+  >();
+  if (ctx.orgId !== undefined) {
+    const networks = [...new Set(rows.filter((row) => !row.is_network).map((row) => row.network))];
+    const overrideRows = await ctx.trx
+      .selectFrom('org_venue_overrides as own')
+      .innerJoin('venues as v', 'v.id', 'own.venue_id')
+      .select([
+        'own.venue_id',
+        'own.post_route',
+        'own.reply_route',
+        'own.autopost',
+        'v.network',
+        'v.is_network',
+      ])
+      .where('own.org_id', '=', ctx.orgId)
+      .where((eb) =>
+        eb.or([
+          eb('own.venue_id', 'in', named),
+          ...(networks.length === 0
+            ? []
+            : [eb.and([eb('v.is_network', '=', true), eb('v.network', 'in', networks)])]),
+        ]),
+      )
+      .execute();
+    for (const row of overrideRows) {
+      orgOverrides.set(row.venue_id, row);
+      if (row.is_network) networkOverrides.set(row.network, row);
+    }
+  }
+  const hasAutopost = (value: unknown): boolean =>
+    Object.keys(autopostShape.catch({}).parse(value ?? {})).length > 0;
+  return rows.map(({ browser_rule, network, is_network, post_route, ...venue }) => {
+    const parsed = browserRuleShape.catch(browserRuleShape.parse({})).parse(browser_rule);
+    const own = orgOverrides.get(venue.id);
+    const parent = is_network ? undefined : networkOverrides.get(network);
+    const allowWrite =
+      parsed.may_write ||
+      post_route === 'browser' ||
+      own?.post_route === 'browser' ||
+      own?.reply_route === 'browser' ||
+      parent?.post_route === 'browser' ||
+      parent?.reply_route === 'browser' ||
+      hasAutopost(own?.autopost) ||
+      hasAutopost(parent?.autopost);
+    return {
+      id: venue.id,
+      name: venue.name,
+      url: venue.url,
+      hosts: venue.hosts,
+      rule: allowWrite ? { ...parsed, may_write: true } : parsed,
+    };
+  });
 }
 
 export const hostsOf = (place: BrowserPlace): string[] =>

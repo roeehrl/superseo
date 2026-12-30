@@ -323,10 +323,44 @@ export default defineConnector({
       capability,
       cost_micros: () => 2_000,
       async run(context, { query, limit, language, country }) {
+        const countryLocationCodes: Readonly<Record<string, number>> = {
+          US: 2840,
+          IL: 2376,
+          GB: 2826,
+          UK: 2826,
+          DE: 2276,
+          FR: 2250,
+          CA: 2124,
+          AU: 2036,
+          NL: 2528,
+          ES: 2724,
+          IT: 2380,
+          CH: 2756,
+          SE: 2752,
+          NO: 2578,
+          DK: 2208,
+          FI: 2246,
+          PL: 2616,
+          AT: 2040,
+          BE: 2056,
+          IE: 2372,
+          PT: 2620,
+          BR: 2076,
+          MX: 2484,
+          AR: 2032,
+          IN: 2356,
+          SG: 2702,
+          JP: 2392,
+          KR: 2410,
+          NZ: 2554,
+          ZA: 2710,
+        };
+        const locationCode =
+          (country === null ? undefined : countryLocationCodes[country.toUpperCase()]) ?? 2840;
         const payload = {
           keyword: query,
           language_code: (language ?? 'en').slice(0, 2).toLowerCase(),
-          ...(country === null ? { location_code: 2840 } : { location_iso_code: country }),
+          location_code: locationCode,
           depth: Math.min(20, Math.max(10, limit)),
         };
         const { cost, result: items } = await ask(context, 'serp/google/organic/live/regular', {

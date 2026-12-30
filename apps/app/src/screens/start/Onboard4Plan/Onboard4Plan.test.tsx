@@ -258,7 +258,7 @@ describe('Onboard4Plan', () => {
     expect(page.getByText('Building the first plan')).not.toBeNull();
     expect(
       page.getByText(
-        'Specialist agents audit your sources, research the market, and assemble the first plan.',
+        'Starting specialist agents (Website Auditor, Repository Auditor, and Market Researcher)…',
       ),
     ).not.toBeNull();
   });
@@ -417,5 +417,95 @@ describe('Onboard4Plan', () => {
     });
     expect(page.getByText('No access to products')).not.toBeNull();
     expect(page.queryByText('This product could not be found.')).toBeNull();
+  });
+
+  it('sorts extracted English dates chronologically without duplicating labels', async () => {
+    const baseItem = (id: string, title: string, detail: string): PlanItem => ({
+      ...planItem,
+      id,
+      title,
+      detail,
+      blocked_until: null,
+      blocked_on: null,
+      gates: [],
+    });
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'plan.get': ok({
+          ...planData,
+          items: [
+            baseItem(
+              fixedId('plan_item', 'd1'),
+              'Introduce Sauber once on r/macapps',
+              'From 28 January 2027 post once.',
+            ),
+            baseItem(
+              fixedId('plan_item', 'd2'),
+              'Propose Sauber to the Open source macOS apps list',
+              'In the week of 14 January 2027 open a PR.',
+            ),
+            baseItem(
+              fixedId('plan_item', 'd3'),
+              'Connect analytics',
+              'In the week of 31 December 2026 finish setup.',
+            ),
+            baseItem(
+              fixedId('plan_item', 'd4'),
+              'Suggest Sauber on AlternativeTo',
+              'In the week of 7 January 2027 submit.',
+            ),
+          ],
+        }),
+      }),
+    });
+    const timeline = page.getByRole('list', { name: 'Dates the plan is built around' });
+    const rows = timeline.textContent ?? '';
+    const idxDec = rows.indexOf('Connect analytics');
+    const idxJan7 = rows.indexOf('Suggest Sauber on AlternativeTo');
+    const idxJan14 = rows.indexOf('Propose Sauber to the Open source macOS apps list');
+    const idxJan28 = rows.indexOf('Introduce Sauber once on r/macapps');
+    expect(idxDec).toBeGreaterThan(-1);
+    expect(idxDec).toBeLessThan(idxJan7);
+    expect(idxJan7).toBeLessThan(idxJan14);
+    expect(idxJan14).toBeLessThan(idxJan28);
+    expect(rows.match(/Week of 7 January 2027/g)?.length).toBe(1);
+    expect(rows.match(/From 28 January 2027/g)?.length).toBe(1);
+  });
+
+  it('counts standing-eligible Step 5 items toward runs alone and shows human-friendly labels', async () => {
+    const dirItem: PlanItem = {
+      ...planItem,
+      id: fixedId('plan_item', 'dir'),
+      title: 'Suggest Sauber on AlternativeTo',
+      surface: 'communities',
+      route: 'browser',
+      text_tier: 'draft_ok',
+      blocked_until: null,
+      runs: {
+        how: 'yes_each',
+        standing_kind: 'directory_form',
+        standing_approval_id: null,
+        standing_ends_at: null,
+      },
+      gates: [
+        {
+          says: 'A person releases the prompts and confirms the budget',
+          key: 'person',
+          state: 'blocked_on',
+          opens_on: null,
+          needs: 'When ready',
+        },
+      ],
+    };
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'plan.get': ok({ ...planData, items: [dirItem] }) }),
+    });
+    expect(page.getByTestId('alone').textContent).toContain('1 of 1 items run alone once step 5 is done.');
+    const row = page.getByTestId(`plan-item-${dirItem.id}`);
+    expect(row.textContent).toContain('Runs alone (step 5)');
+    expect(row.textContent).toContain('Approve the drafted AI test questions');
+    expect(row.textContent).not.toContain('releases the prompts');
   });
 });

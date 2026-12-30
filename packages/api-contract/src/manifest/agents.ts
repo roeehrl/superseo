@@ -850,6 +850,10 @@ export const agentTypes = [
     operations: {
       read_groups: [
         'product',
+        'source',
+        'connection',
+        'budget',
+        'sample',
         'fact',
         'audience',
         'plan',

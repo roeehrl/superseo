@@ -300,16 +300,17 @@ const activeTurn = async (trx: Trx, orgId: string, agentId: string, but?: string
 /** Under a pause no turn starts. The events wait behind the cursor, and the wake looks again. */
 const pausedLookSeconds = 300;
 
-/** Sets the wake 30 seconds from now, so that a burst of events makes one turn. */
+/** Sets the wake 30 seconds from now so bursts batch, or 1 second when a person confirms a product profile. */
 async function wakeLater(
   call: PortCall<Trx>,
   orgId: string,
   agent: AgentRow,
   eventNumber: number,
+  immediate = false,
 ): Promise<void> {
   const { id, productId } = agent;
   const paused = await pausedBy(call.trx, { orgId, productId, agentId: id }, true);
-  const seconds = paused === null ? runLimits.wake_delay_seconds : pausedLookSeconds;
+  const seconds = paused === null ? (immediate ? 1 : runLimits.wake_delay_seconds) : pausedLookSeconds;
   const at = new Date(call.clock.now().getTime() + seconds * 1000);
   await call.trx
     .updateTable('agents')
@@ -339,7 +340,7 @@ async function markWakes(
     if (agent.kind === 'supervisor' && agent.productId !== event.product_id) continue;
     // A turn that is under way looks for newer events when it ends.
     if (await activeTurn(call.trx, orgId, agent.id)) continue;
-    await wakeLater(call, orgId, agent, event.number);
+    await wakeLater(call, orgId, agent, event.number, event.name === 'product.profile_confirmed');
   }
 }
 

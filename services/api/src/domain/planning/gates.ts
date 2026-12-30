@@ -72,12 +72,34 @@ function showGate(gate: StoredGate, today: string): ShownGate {
   if ('gate' in gate) {
     const { gate: says, opens } = gate;
     const isDay = z.iso.date().safeParse(opens).success;
+    if (isDay) {
+      return {
+        says,
+        key: 'date',
+        state: opens <= today ? 'open' : 'blocked_until',
+        opens_on: opens,
+        needs: null,
+      };
+    }
+    const leadingIso = /^(\d{4}-\d{2}-\d{2})(?:\b|\s|$)(.*)$/.exec(opens.trim());
+    const isoDay = leadingIso?.[1];
+    if (isoDay !== undefined && z.iso.date().safeParse(isoDay).success) {
+      const open = isoDay <= today;
+      const extra = (leadingIso?.[2] ?? '').trim().replace(/^[.,;:\-–—]+\s*/, '');
+      return {
+        says,
+        key: 'date',
+        state: open ? 'open' : 'blocked_until',
+        opens_on: isoDay,
+        needs: open || extra === '' ? null : extra,
+      };
+    }
     return {
       says,
-      key: isDay ? 'date' : 'person',
-      state: isDay ? (opens <= today ? 'open' : 'blocked_until') : opens === '' ? 'unknown' : 'blocked_on',
-      opens_on: isDay ? opens : null,
-      needs: isDay || opens === '' ? null : opens,
+      key: 'person',
+      state: opens === '' ? 'unknown' : 'blocked_on',
+      opens_on: null,
+      needs: opens === '' ? null : opens,
     };
   }
   const { says, key, opens_on = null, needs = null } = gate;

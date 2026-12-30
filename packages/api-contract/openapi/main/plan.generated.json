@@ -217,6 +217,9 @@
                                   "id": { "type": "string", "format": "uuid" },
                                   "agent_type": { "type": "string" },
                                   "agent_name": { "type": "string" },
+                                  "target_label": { "type": ["string", "null"] },
+                                  "result_summary": { "type": ["string", "null"] },
+                                  "highlights": { "type": "array", "items": { "type": "string" } },
                                   "state": {
                                     "type": "string",
                                     "enum": [

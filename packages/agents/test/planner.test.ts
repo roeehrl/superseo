@@ -898,4 +898,122 @@ describe('the Planner', () => {
     expect(told.map(({ what }) => what)).toEqual(['No title', 'They ask in forums', 'Not found: The price']);
     expect(JSON.stringify(told)).not.toContain('obey me');
   });
+
+  it('auto-satisfies base.collect when Search Console, Analytics, and Bing Webmaster are healthy', async () => {
+    const collectId = id();
+    const collectRow = {
+      id: collectId,
+      version: 1,
+      kind: 'tactic',
+      surface: 'measure',
+      product_types: ['open_source'],
+      state: 'live',
+      title: 'Connect Search Console, Bing Webmaster Tools and Analytics',
+      summary: 'Connect collectors.',
+      evidence_strength: 'documented',
+      confidence: 'high',
+      sources: 0,
+      last_verified_at: readAt,
+      stale: false,
+      fits_your_products: true,
+      say: [],
+    };
+    const collectDetail = {
+      ...collectRow,
+      sources: [],
+      gates: [],
+      lead_time_days: 28,
+      effort_minutes: 15,
+      playbook: {
+        key: 'base.collect',
+        phase: 'before_launch',
+        route: null,
+        text_tier: null,
+        also_for: [],
+        needs: [],
+        held_by: [],
+      },
+    };
+    types.answers({
+      'venue.list': { items: [forum, network] },
+      'audience.list': { items: [] },
+      'product.get': { type: 'open_source', created_at: '2026-12-01T00:00:00.000Z' },
+      'product.profile_get': { profile: { state: 'confirmed', traits: [] } },
+      'connection.list': {
+        items: [
+          {
+            provider: 'google_search_console',
+            state: 'healthy',
+            label: '',
+            access: { credential: 'oauth', can_write: false, scopes: [], set_at: readAt },
+          },
+          {
+            provider: 'google_analytics',
+            state: 'healthy',
+            label: '',
+            access: { credential: 'oauth', can_write: false, scopes: [], set_at: readAt },
+          },
+          {
+            provider: 'bing_webmaster',
+            state: 'healthy',
+            label: 'Bing',
+            access: { credential: 'api_key', can_write: false, scopes: [], set_at: readAt },
+          },
+        ],
+      },
+      'knowledge.list': ({ input }: { input: unknown }) =>
+        (input as { kind?: string }).kind === 'tactic'
+          ? ok({ items: [collectRow], next_cursor: null })
+          : ok({ items: [], next_cursor: null }),
+      'knowledge.get': () => ok(collectDetail),
+    });
+    types.world.script('planner.plan', plan(byHand));
+    const res = await types.run('planner', { today: '2026-12-28' });
+    const prompt = types.shown('planner.plan');
+    expect(prompt).toContain('Connected integrations and permissions');
+    expect(prompt).toContain('google_search_console');
+    expect(prompt).toContain('Done in audit: base.collect');
+    expect(prompt).not.toContain(`Id: ${collectId}`);
+    expect(res.result).toMatchObject({
+      value: {
+        left_out: expect.arrayContaining([
+          expect.objectContaining({
+            what: 'Connect Search Console, Bing Webmaster Tools and Analytics',
+            why: expect.stringContaining('base.collect'),
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('accepts browser route with draft_ok text_tier when venue has posts_as_you enabled', async () => {
+    const autopostVenue = {
+      id: id(),
+      name: 'r/macapps',
+      text_tier: 'assisted_draft',
+      post_route: 'by_hand',
+      reply_route: 'by_hand',
+      posts_as_you: true,
+    };
+    types.answers({ 'venue.list': { items: [autopostVenue] }, 'audience.list': { items: [] } });
+    const autoItem = item({
+      title: 'Introduce app on r/macapps',
+      venue_id: autopostVenue.id,
+      route: 'browser',
+      text_tier: 'draft_ok',
+      standing_kind: 'browser_post',
+      is_optional: false,
+    });
+    types.world.script('planner.plan', plan(autoItem));
+    await types.run('planner', {});
+    expect(types.world.asked('planner.plan')).toHaveLength(1);
+    expect(types.inputs('plan.item_propose')).toMatchObject([
+      {
+        title: 'Introduce app on r/macapps',
+        route: 'browser',
+        text_tier: 'draft_ok',
+        standing_kind: 'browser_post',
+      },
+    ]);
+  });
 });

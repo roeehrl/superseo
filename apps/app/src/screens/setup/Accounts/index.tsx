@@ -211,7 +211,12 @@ function Accounts() {
           </Stack>
           <Stack gap={16}>
             <RunnersCard runners={runners} />
-            <VaultCard vault={vault} signInFromVault={signInFromVault} onAdd={() => setVaultDraft({})} />
+            <VaultCard
+              vault={vault}
+              accounts={accounts.items}
+              signInFromVault={signInFromVault}
+              onAdd={() => setVaultDraft({})}
+            />
           </Stack>
         </Cols>
       </Col>

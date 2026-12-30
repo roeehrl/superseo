@@ -126,28 +126,24 @@ export function ProfileAside({
             label={t('onboard3Profile.read_again')}
             done={t('onboard3Profile.read_again_ok')}
           />
-          <Row gap={12} wrap>
-            <Col grow>
-              {runLoading ? (
-                <Waiting label={t('onboard3Profile.learner.loading')} lines={2} />
-              ) : (
-                <AgentCard
-                  name={t('onboard3Profile.learner.title')}
-                  short="Le"
-                  line={
-                    run !== null
-                      ? t('onboard3Profile.learner.summary', {
-                          pages: format.number(readItems.length > 0 ? readItems.length : run.steps_used),
-                        })
-                      : t('onboard3Profile.learner.no_run')
-                  }
-                  state="idle"
-                  stateLabel={
-                    run !== null ? format.money(run.cost_micros) : t('onboard3Profile.learner.title')
-                  }
-                />
-              )}
-            </Col>
+          <Stack gap={8}>
+            {runLoading ? (
+              <Waiting label={t('onboard3Profile.learner.loading')} lines={2} />
+            ) : (
+              <AgentCard
+                name={t('onboard3Profile.learner.title')}
+                short="Le"
+                line={
+                  run !== null
+                    ? t('onboard3Profile.learner.summary', {
+                        pages: format.number(readItems.length > 0 ? readItems.length : run.steps_used),
+                      })
+                    : t('onboard3Profile.learner.no_run')
+                }
+                state="idle"
+                stateLabel={run !== null ? format.money(run.cost_micros) : t('onboard3Profile.learner.title')}
+              />
+            )}
             <Row gap={6} wrap>
               {run !== null ? (
                 <Button
@@ -167,7 +163,7 @@ export function ProfileAside({
                 elsewhere
               />
             </Row>
-          </Row>
+          </Stack>
           {readItems.length > 0 ? (
             <Col gap={4} anchor="learner-read-list">
               <Text size="tiny" tone="faint">

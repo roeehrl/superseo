@@ -111,7 +111,12 @@ function Onboard4Plan() {
   const title =
     plan === null || plan.plan === null
       ? plan?.no_plan === 'planning'
-        ? t('onboard4Plan.title_planning', { name: productRow.name })
+        ? isPlannerFailed &&
+          !(plan.planning_runs ?? []).some(
+            (r) => r.state === 'queued' || r.state === 'running' || r.state === 'waiting',
+          )
+          ? t('onboard4Plan.title_stopped', { name: productRow.name })
+          : t('onboard4Plan.title_planning', { name: productRow.name })
         : t('onboard4Plan.title_empty', { name: productRow.name })
       : t('onboard4Plan.title', {
           count: plan.items.length,

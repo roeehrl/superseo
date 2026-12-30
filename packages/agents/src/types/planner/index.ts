@@ -174,7 +174,7 @@ const isPersonEffort = (item: Item): boolean =>
   item.route !== null &&
   (item.route === 'by_hand' ||
     item.text_tier === 'brief_only' ||
-    item.text_tier === 'assisted_draft' ||
+    (item.text_tier === 'assisted_draft' && !(item.route === 'browser' && item.standing_kind !== null)) ||
     (item.route !== 'pull_request' && item.standing_kind === null && item.effort_minutes > 0));
 
 const citedTacticsOf = (item: Item, known: Known): Row[] =>
@@ -267,7 +267,11 @@ function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): stri
     problems.push('it names an audience that the product does not have');
   if (venue != null) {
     const tier = textOf(venue, 'text_tier');
-    if (tier !== null && item.text_tier !== tier) problems.push(`the text tier of ${venue.name} is ${tier}`);
+    const tierOk =
+      tier === null ||
+      item.text_tier === tier ||
+      (venue.posts_as_you === true && item.text_tier === 'draft_ok');
+    if (!tierOk) problems.push(`the text tier of ${venue.name} is ${tier}`);
     // The switch "Let the platform post here as me" turns a by-hand place into a browser route (D60).
     const routes = [
       textOf(venue, 'post_route'),
@@ -496,6 +500,9 @@ export default defineAgentType({
       'Propose 5 to 15 items for a first plan. For a disputed item or a revision propose only what changes.',
       'Each item says what to do, for which audience, where, by which route and text tier, why, on which knowledge, what you turned down, how long it takes, what it costs, and how we will know that it worked.',
       'Take the route and the text tier from the rulebook. Never plan prose for a place that is brief_only.',
+      'Maximize platform autonomy: whenever a place offers an automated route (api, browser, or pull_request, including route "browser" when posts_as_you is true), choose that automated route with is_optional: false instead of by_hand. Reserve by_hand strictly for places whose only available route is by_hand (such as venues that forbid automated submissions or require a human-written Show HN post).',
+      'Check Connected integrations and permissions before proposing setup work or setting needs_new_connection: never propose connecting a provider that is already healthy, and set needs_new_connection: true only when a required provider is not yet connected.',
+      'Write every gate and opens field in clear, everyday English (for example "Approve the drafted AI test questions" or "Merge the pull request on GitHub"), never internal jargon such as "releases the prompts and confirms the budget".',
       'For work in communities by the API with text_tier draft_ok say in standing_kind whether it is a post (post_api) or a reply (reply_api), for work in stores by the API whether it is a change of the listing (listing_change) or an answer to a review (review_reply), and for outreach by the API with text_tier draft_ok whether it is a first email (email_first) or an answer (email_answer). Leave standing_kind null for assisted_draft, brief_only, or tactics excluded from standing approvals (such as store.test, store.pages, store.nomination, editor or newsletter outreach, and oss.article).',
       'Every gate counts: a list that asks for 30 days of age is no work for a project of 10 days. Give the date it opens and the lead time before it.',
       'Choose what fits the type of the product. A tactic for stores is nothing for a project without a listing.',
@@ -534,12 +541,22 @@ export default defineAgentType({
     const of = { product_id: productId };
     const product = await read(kit, 'product.get', of);
     const profile = await read(kit, 'product.profile_get', of);
+    const sources = await readAll(kit, 'source.list', of);
+    const connections = await readAll(kit, 'connection.list', {});
+    const budget = await read(kit, 'budget.get', {});
     const audiences = await readWhole(kit, 'audience.list', of);
     const listed = await readAll(kit, 'venue.list', of);
     const accounts = await readWhole(kit, 'account.list', of);
     const plan = await read(kit, 'plan.get', of);
     const campaigns = await readWhole(kit, 'campaign.list', of);
     const lessons = await readWhole(kit, 'lesson.list', { ...of, state: 'applied' });
+    const healthyConnections = connections.filter((row) => row.state === 'healthy');
+    const healthyProviders = new Set(healthyConnections.map((row) => String(row.provider)));
+    const answerEnginesReady = ['chatgpt', 'claude', 'gemini'].filter((key) => healthyProviders.has(key));
+    const collectRequired = ['google_search_console', 'google_analytics', 'bing_webmaster'] as const;
+    const collectConnected = collectRequired.filter((key) => healthyProviders.has(key));
+    const collectMissing = collectRequired.filter((key) => !healthyProviders.has(key));
+    const hasRepositorySource = sources.some((row) => row.kind === 'repository');
     const changes = await read(kit, 'knowledge.search', {
       ...of,
       kind: 'dated_change',
@@ -614,13 +631,31 @@ export default defineAgentType({
       }
       tacticMap.set(id, detail.data);
       const playbookKey = textOf(rowOf(detail.data, 'playbook'), 'key');
-      if (playbookKey !== null && isPlaybookSatisfied(playbookKey, passedChecks)) {
+      const alreadyConnected =
+        (playbookKey === 'base.collect' && collectMissing.length === 0) ||
+        (playbookKey === 'oss.collect' && healthyProviders.has('github') && hasRepositorySource);
+      if (playbookKey !== null && (isPlaybookSatisfied(playbookKey, passedChecks) || alreadyConnected)) {
         satisfiedTactics.add(id);
         alreadyDone.push({ key: playbookKey, title: textOf(detail.data, 'title') ?? playbookKey });
         continue;
       }
       tactics.push(detail.data);
     }
+    const extraGateNotes = (row: Row): string[] => {
+      const notes = evaluateTacticGates(row, gateContext);
+      const playbookKey = textOf(rowOf(row, 'playbook'), 'key');
+      if (playbookKey === 'base.collect' && collectConnected.length > 0 && collectMissing.length > 0) {
+        notes.push(
+          `already connected: ${collectConnected.join(', ')}; still missing: ${collectMissing.join(', ')}`,
+        );
+      }
+      if (playbookKey === 'base.panel' && answerEnginesReady.length > 0) {
+        notes.push(
+          `connected answer engines ready (${answerEnginesReady.join(', ')}); budget configured; set needs_new_connection=false; phrase gate in plain English: 'Approve the drafted AI test questions'`,
+        );
+      }
+      return notes;
+    };
     const knownWithTactics: Known = { ...known, tactics: tacticMap, satisfiedTactics };
     const gateContext = {
       today: todayDate,
@@ -654,6 +689,48 @@ export default defineAgentType({
           text: `The person has ${weeklyMinutes} minutes a week for items that need them (by-hand work, briefs, assisted rewrites). Unattended work does not count against this limit.`,
         },
         ...referenceOf('The profile', profile),
+        ...(sources.length === 0
+          ? []
+          : [
+              {
+                title: 'Linked product sources',
+                text: sources
+                  .map((source) =>
+                    [
+                      `- ${textOf(source, 'kind') ?? 'source'}`,
+                      textOf(source, 'url'),
+                      textOf(source, 'repository'),
+                    ]
+                      .filter((part): part is string => part !== null && part !== '')
+                      .join(' · '),
+                  )
+                  .join('\n'),
+              },
+            ]),
+        ...(healthyConnections.length === 0
+          ? []
+          : [
+              {
+                title: 'Connected integrations and permissions',
+                text: healthyConnections
+                  .map((conn) => {
+                    const label = textOf(conn, 'label');
+                    const access = rowOf(conn, 'access');
+                    const canWrite = access?.can_write === true;
+                    const scopes = stringsOf(access, 'scopes');
+                    return [
+                      `- ${String(conn.provider)}`,
+                      label !== null ? `(${label})` : null,
+                      canWrite ? 'can_write=true' : 'can_write=false',
+                      scopes.length > 0 ? `scopes: ${scopes.join(', ')}` : null,
+                    ]
+                      .filter((part): part is string => part !== null && part !== '')
+                      .join(' · ');
+                  })
+                  .join('\n'),
+              },
+            ]),
+        ...referenceOf('Configured budgets', budget),
         ...referenceOf('The audiences', audiences),
         ...(findings.length === 0
           ? []
@@ -692,9 +769,7 @@ export default defineAgentType({
           : [
               {
                 title: 'Live tactics that apply to this product',
-                text: tactics
-                  .map((row) => formatTactic(row, evaluateTacticGates(row, gateContext)))
-                  .join('\n\n'),
+                text: tactics.map((row) => formatTactic(row, extraGateNotes(row))).join('\n\n'),
                 isKnowledge: true,
               },
             ]),

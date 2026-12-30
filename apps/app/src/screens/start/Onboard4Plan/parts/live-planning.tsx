@@ -9,6 +9,7 @@ import {
   Dot,
   List,
   ListRow,
+  Note,
   Progress,
   Row,
   Stack,
@@ -54,6 +55,13 @@ const isStepRefusedOrError = (step: PlanningRun['steps'][number]): boolean =>
   step.is_error === true ||
   (typeof step.summary === 'string' && step.summary.startsWith('Refused:'));
 
+const stripMarkdown = (text: string): string =>
+  text
+    .replaceAll(/\*\*([^*]+)\*\*/g, '$1')
+    .replaceAll(/__([^_]+)__/g, '$1')
+    .replaceAll(/`([^`]+)`/g, '$1')
+    .trim();
+
 export function PlanningLiveCard({
   runs,
   fallbackRun,
@@ -66,9 +74,15 @@ export function PlanningLiveCard({
   const go = useGo();
 
   const hasAnyActive =
-    runs.some((r) => isActive(r.state)) || (fallbackRun !== null && isActive(fallbackRun.state));
+    runs.some((r) => isActive(r.state)) ||
+    (fallbackRun !== null && isActive(fallbackRun.state)) ||
+    runs.length === 0;
+  const hasStopped =
+    !hasAnyActive &&
+    runs.some((r) => r.state === 'failed' || r.state === 'stopped_budget' || r.state === 'stopped');
   const snapshotKey = runs.map((r) => `${r.id}:${r.state}:${r.steps_used}:${r.active_ms}`).join('|');
   const snapshotRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const mountRef = useRef<number>(clock.now().getTime());
   const [tickMs, setTickMs] = useState(0);
 
   if (snapshotRef.current.key !== snapshotKey) {
@@ -90,10 +104,11 @@ export function PlanningLiveCard({
 
   const stageState = (group: readonly PlanningRun[], earlierDone: boolean): WayStep['state'] => {
     if (group.some((r) => isActive(r.state))) return 'now';
-    if (group.some((r) => r.state === 'done')) return 'done';
-    if (group.length > 0 && group.every((r) => r.state === 'failed' || r.state === 'stopped_budget')) {
+    if (group.length > 0 && group.every((r) => r.state === 'done')) return 'done';
+    if (group.some((r) => r.state === 'failed' || r.state === 'stopped_budget' || r.state === 'stopped')) {
       return 'failed';
     }
+    if (hasStopped) return 'failed';
     return earlierDone ? 'now' : 'ahead';
   };
 
@@ -101,6 +116,10 @@ export function PlanningLiveCard({
   const researchDone = researchers.some((r) => r.state === 'done');
   const plannerRunning = planners.some((r) => isActive(r.state));
   const plannerDone = planners.some((r) => r.state === 'done');
+  const plannerStopped =
+    !plannerRunning &&
+    !plannerDone &&
+    planners.some((r) => r.state === 'failed' || r.state === 'stopped_budget' || r.state === 'stopped');
 
   const stages: WayStep[] = [
     { key: 'audit', label: t('onboard4Plan.live.stage.audit'), state: stageState(auditors, true) },
@@ -112,16 +131,28 @@ export function PlanningLiveCard({
     {
       key: 'select',
       label: t('onboard4Plan.live.stage.select'),
-      state: plannerDone ? 'done' : plannerRunning ? 'now' : researchDone ? 'now' : 'ahead',
+      state: plannerDone
+        ? 'done'
+        : plannerStopped
+          ? 'failed'
+          : plannerRunning
+            ? 'now'
+            : researchDone && !hasStopped
+              ? 'now'
+              : hasStopped
+                ? 'failed'
+                : 'ahead',
     },
     {
       key: 'write',
       label: t('onboard4Plan.live.stage.write'),
       state: plannerDone
         ? 'done'
-        : planners.some((r) => r.steps.some((s) => s.task === 'planner.plan'))
-          ? 'now'
-          : 'ahead',
+        : plannerStopped
+          ? 'failed'
+          : planners.some((r) => r.steps.some((s) => s.task === 'planner.plan')) && plannerRunning
+            ? 'now'
+            : 'ahead',
     },
   ];
 
@@ -131,10 +162,36 @@ export function PlanningLiveCard({
     .map((r) => (r.started_at !== null ? Date.parse(r.started_at) : Date.parse(r.created_at)))
     .filter((ms) => !Number.isNaN(ms))
     .reduce<number | null>((min, ms) => (min === null || ms < min ? ms : min), null);
-  const baseElapsedMs = earliestStart === null ? 0 : Math.max(0, clock.now().getTime() - earliestStart);
-  const shownElapsedMs = hasAnyActive ? Math.max(baseElapsedMs, tickMs) : baseElapsedMs;
+  const latestEnd = runs
+    .map((r) => (r.ended_at !== null ? Date.parse(r.ended_at) : null))
+    .filter((ms): ms is number => ms !== null && !Number.isNaN(ms))
+    .reduce<number | null>((max, ms) => (max === null || ms > max ? ms : max), null);
+
+  // Freeze clock at latestEnd once all runs stop; tick live while active or awaiting startup.
+  const shownElapsedMs =
+    earliestStart === null
+      ? hasAnyActive
+        ? Math.max(0, clock.now().getTime() - mountRef.current, tickMs)
+        : 0
+      : hasAnyActive
+        ? Math.max(0, clock.now().getTime() - earliestStart, tickMs)
+        : Math.max(0, (latestEnd ?? earliestStart) - earliestStart);
+
   const doneStages = stages.filter((s) => s.state === 'done').length;
   const share = plannerDone ? 1 : Math.min(0.95, (doneStages + (hasAnyActive ? 0.35 : 0)) / stages.length);
+
+  const headerTitle = hasStopped ? t('onboard4Plan.live.stopped_title') : t('onboard4Plan.planning.title');
+  const headerSubtitle = hasStopped
+    ? t('onboard4Plan.live.stopped_subtitle')
+    : runs.length === 0
+      ? t('onboard4Plan.live.starting')
+      : t('onboard4Plan.live.subtitle');
+
+  const stepSummary = (run: PlanningRun): string => {
+    if (run.state === 'done') return t('onboard4Plan.live.finished_steps', { count: run.steps_used });
+    if (isActive(run.state)) return t('onboard4Plan.live.running_steps', { count: run.steps_used });
+    return t('onboard4Plan.live.stopped_steps', { count: run.steps_used });
+  };
 
   return (
     <Stack gap={16} anchor="planner-run">
@@ -143,11 +200,11 @@ export function PlanningLiveCard({
           <Stack gap={16}>
             <Row gap={16} align="center" justify="spread" wrap>
               <Row gap={12} align="center">
-                <AgentBadge name={t('onboard4Plan.planning.title')} short="Pl" live={hasAnyActive} />
+                <AgentBadge name={headerTitle} short="Pl" live={hasAnyActive} />
                 <Col gap={2}>
-                  <Text weight={600}>{t('onboard4Plan.planning.title')}</Text>
+                  <Text weight={600}>{headerTitle}</Text>
                   <Text size="small" tone="dim">
-                    {t('onboard4Plan.live.subtitle')}
+                    {headerSubtitle}
                   </Text>
                 </Col>
               </Row>
@@ -183,7 +240,7 @@ export function PlanningLiveCard({
               label={t('onboard4Plan.live.progress')}
               share={share}
               value={t('onboard4Plan.live.steps_count', { count: totalSteps })}
-              state={plannerDone ? 'fair' : 'sea'}
+              state={plannerDone ? 'fair' : hasStopped ? 'watch' : 'sea'}
             />
 
             <Way
@@ -216,16 +273,22 @@ export function PlanningLiveCard({
         <Stack gap={12}>
           {runs.map((run) => {
             const recentSteps = [...run.steps].slice(-4).reverse();
+            const hasResult =
+              (run.result_summary !== null &&
+                run.result_summary !== undefined &&
+                run.result_summary !== '') ||
+              (run.highlights !== undefined && run.highlights.length > 0);
             return (
               <Card
                 key={run.id}
                 level={2}
                 body="flush"
                 title={run.agent_name}
+                note={run.target_label ?? undefined}
                 actions={
                   <Row gap={8} align="center" wrap>
                     <Text size="tiny" face="mono" tone="faint">
-                      {`${run.steps_used} / ${run.max_steps} · ${format.money(run.cost_micros)}`}
+                      {`${stepSummary(run)} · ${format.money(run.cost_micros)}`}
                     </Text>
                     <Chip state={chipStateOf(run.state)}>{run.state.replaceAll('_', ' ')}</Chip>
                     <Button
@@ -246,38 +309,62 @@ export function PlanningLiveCard({
                       short={shortBadge(run.agent_type)}
                       live={isActive(run.state)}
                     />
-                    <Text size="small" tone={run.state === 'failed' ? 'foul' : 'dim'}>
-                      {run.state_reason ??
-                        t('onboard4Plan.live.run_summary', {
-                          steps: format.number(run.steps_used),
-                          max: format.number(run.max_steps),
-                        })}
+                    <Text
+                      size="small"
+                      tone={
+                        run.state === 'failed' ? 'foul' : run.state === 'stopped_budget' ? 'watch' : 'dim'
+                      }
+                    >
+                      {run.state_reason ?? stepSummary(run)}
                     </Text>
                   </Row>
+
+                  {hasResult ? (
+                    <Note
+                      state={run.state === 'done' ? 'fair' : 'plain'}
+                      title={run.result_summary ?? t('onboard4Plan.live.findings_title')}
+                    >
+                      {run.highlights !== undefined && run.highlights.length > 0 ? (
+                        <Col gap={4}>
+                          {run.highlights.map((line) => (
+                            <Text key={line} size="small" tone="dim">
+                              {`• ${line}`}
+                            </Text>
+                          ))}
+                        </Col>
+                      ) : undefined}
+                    </Note>
+                  ) : null}
+
                   {recentSteps.length > 0 ? (
-                    <List label={run.agent_name}>
-                      {recentSteps.map((step, index) => {
-                        const isErr = isStepRefusedOrError(step);
-                        const label = step.operation ?? step.task ?? step.name;
-                        return (
-                          <ListRow
-                            key={`${run.id}-${step.seq}`}
-                            top
-                            last={index === recentSteps.length - 1}
-                            lead={<Dot state={isErr ? 'foul' : step.state === 'done' ? 'fair' : 'sea'} />}
-                            title={label}
-                            meta={step.summary ?? undefined}
-                            trail={
-                              step.duration_ms !== null ? (
-                                <Text size="tiny" face="mono" tone="faint">
-                                  {format.duration(step.duration_ms, 'short')}
-                                </Text>
-                              ) : undefined
-                            }
-                          />
-                        );
-                      })}
-                    </List>
+                    <Col gap={4}>
+                      <Text size="tiny" tone="faint">
+                        {t('onboard4Plan.live.recent_steps')}
+                      </Text>
+                      <List label={run.agent_name}>
+                        {recentSteps.map((step, index) => {
+                          const isErr = isStepRefusedOrError(step);
+                          const label = step.operation ?? step.task ?? step.name;
+                          return (
+                            <ListRow
+                              key={`${run.id}-${step.seq}`}
+                              top
+                              last={index === recentSteps.length - 1}
+                              lead={<Dot state={isErr ? 'foul' : step.state === 'done' ? 'fair' : 'sea'} />}
+                              title={label}
+                              meta={step.summary !== null ? stripMarkdown(step.summary) : undefined}
+                              trail={
+                                step.duration_ms !== null ? (
+                                  <Text size="tiny" face="mono" tone="faint">
+                                    {format.duration(step.duration_ms, 'short')}
+                                  </Text>
+                                ) : undefined
+                              }
+                            />
+                          );
+                        })}
+                      </List>
+                    </Col>
                   ) : null}
                 </Col>
               </Card>

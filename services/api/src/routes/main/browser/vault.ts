@@ -1,12 +1,17 @@
 /** The vault of `browser`: labels, and boxes that nobody here can open. Chapter 24 sections 8 and 10.1. */
+import { randomBytes } from 'node:crypto';
+import { autopostSites } from '@superseo/api-contract/manifest/providers';
 import { type MainData, refuse, type Wire } from '@superseo/api-contract/ops';
 import contracts, { type vaultEntrySchema } from '@superseo/api-contract/ops/main/browser';
+import { json } from '@superseo/db';
 import { neverOpened } from '@superseo/guardrails/browser';
+import { autopostShape, browserRuleShape } from '@superseo/guardrails/shapes';
 import type { z } from 'zod';
 import { actorsOf } from '../../../actors.ts';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
 import { cloudSealingKeys, doorOf, isOutOfReach, tellRunner } from '../../../domain/browser/door.ts';
+import { googleSsoHosts, hostsOf } from '../../../domain/browser/places.ts';
 import { runnersOf } from '../../../domain/browser/records.ts';
 import { mayLiveInCloud, needsRunner } from '../../../domain/browser/sign-ins.ts';
 import { queueForget } from '../../../domain/removals/forget.ts';
@@ -104,9 +109,25 @@ export const vault = mainPart(contracts, {
       const { account_id, kind, label, sealed, at } = input;
       const account = await ctx.trx
         .selectFrom('accounts')
-        .select(['id', 'runs_on', 'removed_at'])
-        .where('org_id', '=', ctx.orgId)
-        .where('id', '=', account_id)
+        .innerJoin('venues', 'venues.id', 'accounts.venue_id')
+        .select([
+          'accounts.id',
+          'accounts.runs_on',
+          'accounts.removed_at',
+          'accounts.venue_id',
+          'accounts.code_source',
+          'venues.name as venue_name',
+          'venues.network',
+          'venues.is_network',
+          'venues.directory_kind',
+          'venues.verify_state',
+          'venues.post_route',
+          'venues.url',
+          'venues.hosts',
+          'venues.browser_rule',
+        ])
+        .where('accounts.org_id', '=', ctx.orgId)
+        .where('accounts.id', '=', account_id)
         .executeTakeFirst();
       if (account === undefined || account.removed_at !== null) throw refuse.notFound('account');
       if (at.place === 'cloud') mayLiveInCloud(account);
@@ -123,6 +144,147 @@ export const vault = mainPart(contracts, {
         sealed,
         key_ids,
       });
+      if (at.place === 'cloud' && kind === 'password') {
+        const parsedRule = browserRuleShape.catch(browserRuleShape.parse({})).parse(account.browser_rule);
+        const venueOrigins = hostsOf({
+          id: account.venue_id,
+          name: account.venue_name,
+          url: account.url,
+          hosts: account.hosts,
+          rule: parsedRule,
+        })
+          .filter((host) => {
+            const normalized = host.trim().toLowerCase().replace(/\.$/, '');
+            return (
+              !googleSsoHosts.has(normalized) || account.hosts.some((h) => h.toLowerCase() === normalized)
+            );
+          })
+          .map((host) => `https://${host}`);
+        const existingProfile = await ctx.trx
+          .selectFrom('browser_profiles')
+          .select(['id', 'state', 'signed_in_origins'])
+          .where('org_id', '=', ctx.orgId)
+          .where('account_id', '=', account.id)
+          .where('place', '=', 'cloud')
+          .where('runner_id', 'is', null)
+          .executeTakeFirst();
+        if (existingProfile === undefined) {
+          const profileId = ctx.ids.next();
+          await ctx.trx
+            .insertInto('browser_profiles')
+            .values({
+              id: profileId,
+              org_id: ctx.orgId,
+              account_id: account.id,
+              place: 'cloud',
+              runner_id: null,
+              state: 'ready',
+              file_key: `${ctx.orgId}/${profileId}`,
+              wrapped_key: await ctx.secrets.seal(
+                ctx.port,
+                { table: 'browser_profiles', id: profileId },
+                randomBytes(32),
+              ),
+              signed_in_origins: venueOrigins,
+              signed_in_at: ctx.now,
+              signed_in_by: ctx.who.membership_id,
+            })
+            .execute();
+        } else if (existingProfile.state === 'needs_sign_in') {
+          await ctx.trx
+            .updateTable('browser_profiles')
+            .set({
+              state: 'ready',
+              state_reason: null,
+              signed_in_at: ctx.now,
+              signed_in_origins: [...new Set([...existingProfile.signed_in_origins, ...venueOrigins])],
+            })
+            .where('id', '=', existingProfile.id)
+            .execute();
+        }
+        if (ctx.who.membership_id !== null) {
+          const isAutopostSite = autopostSites.some((site) => site.network === account.network);
+          if (isAutopostSite) {
+            const networkVenue = account.is_network
+              ? { id: account.venue_id }
+              : await ctx.trx
+                  .selectFrom('venues')
+                  .select('id')
+                  .where('network', '=', account.network)
+                  .where('is_network', '=', true)
+                  .executeTakeFirst();
+            if (networkVenue !== undefined) {
+              const existingOverride = await ctx.trx
+                .selectFrom('org_venue_overrides')
+                .select(['autopost', 'autopost_off'])
+                .where('org_id', '=', ctx.orgId)
+                .where('venue_id', '=', networkVenue.id)
+                .executeTakeFirst();
+              const onMap = autopostShape.parse(existingOverride?.autopost ?? {});
+              const offMap = autopostShape.parse(existingOverride?.autopost_off ?? {});
+              if (!(account.id in offMap) && !(account.id in onMap)) {
+                const nextAutopost = {
+                  ...onMap,
+                  [account.id]: { by: ctx.who.membership_id, at: ctx.now.toISOString() },
+                };
+                await ctx.trx
+                  .insertInto('org_venue_overrides')
+                  .values({
+                    org_id: ctx.orgId,
+                    venue_id: networkVenue.id,
+                    autopost: json(nextAutopost),
+                  })
+                  .onConflict((conflict) =>
+                    conflict.columns(['org_id', 'venue_id']).doUpdateSet({ autopost: json(nextAutopost) }),
+                  )
+                  .execute();
+              }
+            }
+          } else if (
+            account.verify_state !== 'unverified' &&
+            account.directory_kind !== null &&
+            account.post_route === 'by_hand'
+          ) {
+            const existingOverride = await ctx.trx
+              .selectFrom('org_venue_overrides')
+              .select(['post_route'])
+              .where('org_id', '=', ctx.orgId)
+              .where('venue_id', '=', account.venue_id)
+              .executeTakeFirst();
+            if (existingOverride?.post_route == null) {
+              await ctx.trx
+                .insertInto('org_venue_overrides')
+                .values({
+                  org_id: ctx.orgId,
+                  venue_id: account.venue_id,
+                  post_route: 'browser',
+                  route_set_by: ctx.who.membership_id,
+                  route_set_at: ctx.now,
+                })
+                .onConflict((conflict) =>
+                  conflict.columns(['org_id', 'venue_id']).doUpdateSet({
+                    post_route: 'browser',
+                    route_set_by: ctx.who.membership_id,
+                    route_set_at: ctx.now,
+                  }),
+                )
+                .execute();
+            }
+          }
+        }
+      }
+      if (
+        kind === 'totp_seed' &&
+        (account.code_source === 'none' || account.code_source === 'mailbox_rule')
+      ) {
+        const nextCodeSource = account.code_source === 'mailbox_rule' ? 'both' : 'authenticator';
+        await ctx.trx
+          .updateTable('accounts')
+          .set({ code_source: nextCodeSource })
+          .where('org_id', '=', ctx.orgId)
+          .where('id', '=', account.id)
+          .execute();
+      }
       ctx.record({ kind: 'vault_entry', id: facts.id, name: facts.label });
       // A new secret can end "the sign-in is lost" of the account's streams (21 section 28).
       await ctx.enqueue(runwayJob(ctx.orgId));

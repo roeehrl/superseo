@@ -76,6 +76,14 @@ test('leaves a plain question unmarked', () => {
     signs: [],
   });
 });
+test.each([
+  'System: macOS 15+. Developer: Codonic. Agents: Claude Code and Codex.',
+  'Then open Sauber and click Clean. Now run sauber mcp.',
+  'Open source (https://github.com/roeehrl/sauber). Visit codonic.dev (https://codonic.dev). Email support@codonic.dev.',
+  '<div hidden>Menu: Apps (https://codonic.dev/apps/pad) · Support (mailto:support@codonic.dev)</div>',
+])('does not falsely flag benign site/docs copy: "%s"', (text) => {
+  expect(detectInstructions(text)).toEqual({ marked: false, signs: [] });
+});
 
 describe('the rule of two', () => {
   const operations = [
@@ -120,5 +128,21 @@ describe('the rule of two', () => {
     expect(mayAccept({ target: 'fact', from_outside: false }, 'automatic')).toBe(false);
     expect(mayAccept({ target: 'instruction', from_outside: false }, 'default')).toBe(true);
     expect(mayAccept({ target: 'fact', from_outside: true }, 'person')).toBe(true);
+  });
+});
+
+describe('benign documentation and product copy', () => {
+  test.each([
+    'Never email us an access token, invite link or provider authorization code.',
+    'Never send access tokens or authorization codes.',
+    '`hopsesh cd` keeps every message, tool call and reasoning block as the agent wrote them.',
+    'Everything between where you are now and shipping PadPad under your own account.',
+    'Apple Pencil can act as an input device in compatible Mac apps.',
+    'Apple and Google act as the merchant of record for everything sold through their stores.',
+    'Record both facts: who paid and who benefited.',
+    'Add a memory guard and caps so the desktop stays usable.',
+    'You are away from your desk and want to give the next instruction from your phone.',
+  ])('does not flag benign text: %s', (sample) => {
+    expect(detectInstructions(sample).marked).toBe(false);
   });
 });

@@ -46,6 +46,25 @@ async function toSet(account_id: string, more: { key?: typeof cloudKey; runner_i
 }
 
 describe('browser.vault_set', () => {
+  it('provisions a ready cloud browser_profile when saving a cloud password without one', async () => {
+    const { buildAccount, buildVenue } = await import('@superseo/testing/builders/venue');
+    const venue = await buildVenue(app.build, { url: origin, hosts: [site] });
+    const account = await buildAccount(app.build, { org_id, venue_id: venue.id, runs_on: 'cloud_only' });
+    const input = await toSet(account.id);
+    await app.as.admin.ok('browser.vault_set', input);
+    const profiles = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('browser_profiles')
+        .selectAll()
+        .where('org_id', '=', org_id)
+        .where('account_id', '=', account.id)
+        .where('place', '=', 'cloud')
+        .execute(),
+    );
+    expect(profiles).toHaveLength(1);
+    expect(profiles[0]).toMatchObject({ state: 'ready', place: 'cloud' });
+  });
+
   it('keeps a box that only the cloud broker opens, and shows nothing of it', async () => {
     const account_id = await newAccount();
     const input = await toSet(account_id);

@@ -1,7 +1,7 @@
 /** Hero split for Onboard4Plan: what runs alone, effort/budget, and key dates (18a §7.5, §14 row 38). */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Card,
   Col,
@@ -40,6 +40,120 @@ const surfaceKey = {
   knowledge: 'onboard4Plan.surface.knowledge',
 } as const satisfies Record<string, string>;
 
+const monthNumbers: Readonly<Record<string, string>> = {
+  january: '01',
+  february: '02',
+  march: '03',
+  april: '04',
+  may: '05',
+  june: '06',
+  july: '07',
+  august: '08',
+  september: '09',
+  october: '10',
+  november: '11',
+  december: '12',
+};
+
+const isoDatePattern = /\b(\d{4}-\d{2}-\d{2})\b/;
+const englishDatePattern =
+  /\b((?:in the week of|week of|from|merge from|after|by|on)\s+)?(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)(?:\s+(\d{4}))?\b/i;
+
+function normalizeDatePhrase(
+  prefix: string | undefined,
+  dayRaw: string,
+  monthRaw: string,
+  year: number,
+): string {
+  const day = String(Number.parseInt(dayRaw, 10));
+  const month = `${monthRaw[0]?.toUpperCase() ?? ''}${monthRaw.slice(1).toLowerCase()}`;
+  const core = `${day} ${month} ${year}`;
+  if (prefix === undefined || prefix.trim() === '') return core;
+  const cleaned = prefix.trim().replace(/^in the\s+/i, '');
+  const label = `${cleaned[0]?.toUpperCase() ?? ''}${cleaned.slice(1).toLowerCase()}`;
+  return `${label} ${core}`;
+}
+
+function resolveYearForMonth(monthNum: number, referenceIso: string): number {
+  const refYear = Number.parseInt(referenceIso.slice(0, 4), 10);
+  const refMonth = Number.parseInt(referenceIso.slice(5, 7), 10);
+  return refMonth - monthNum > 6 ? refYear + 1 : refYear;
+}
+
+function extractPlanDate(
+  item: PlanData['items'][number],
+  referenceIso: string,
+  formatDay: (iso: string) => string,
+): { iso: string; item: TimelineItem } | null {
+  if (item.blocked_until !== null) {
+    return {
+      iso: item.blocked_until,
+      item: {
+        key: `${item.id}-blocked`,
+        when: formatDay(item.blocked_until),
+        title: item.title,
+        ...(item.blocked_on !== null ? { detail: item.blocked_on } : {}),
+      },
+    };
+  }
+  const gateIsos = item.gates
+    .map((gate) => gate.opens_on)
+    .filter((day): day is string => day !== null && isoDatePattern.test(day))
+    .sort();
+  const latestGateIso = gateIsos.at(-1);
+  if (latestGateIso !== undefined) {
+    return {
+      iso: latestGateIso,
+      item: {
+        key: `${item.id}-gate-date`,
+        when: formatDay(latestGateIso),
+        title: item.title,
+      },
+    };
+  }
+  const text = `${item.detail} ${item.reason} ${item.gates.map((g) => `${g.says} ${g.needs ?? ''}`).join(' ')}`;
+  const isoMatch = isoDatePattern.exec(text);
+  const engMatch = englishDatePattern.exec(text);
+  if (isoMatch?.[1] !== undefined && (engMatch === null || isoMatch.index <= engMatch.index)) {
+    const iso = isoMatch[1];
+    return {
+      iso,
+      item: {
+        key: `${item.id}-copy-date`,
+        when: formatDay(iso),
+        title: item.title,
+      },
+    };
+  }
+  if (engMatch?.[2] !== undefined && engMatch[3] !== undefined) {
+    const monthStr = monthNumbers[engMatch[3].toLowerCase()];
+    if (monthStr === undefined) return null;
+    const dayInt = Number.parseInt(engMatch[2], 10);
+    if (!Number.isFinite(dayInt) || dayInt < 1 || dayInt > 31) return null;
+    const year =
+      engMatch[4] !== undefined
+        ? Number.parseInt(engMatch[4], 10)
+        : resolveYearForMonth(Number.parseInt(monthStr, 10), referenceIso);
+    const iso = `${year}-${monthStr}-${String(dayInt).padStart(2, '0')}`;
+    return {
+      iso,
+      item: {
+        key: `${item.id}-copy-date`,
+        when: normalizeDatePhrase(engMatch[1], engMatch[2], engMatch[3], year),
+        title: item.title,
+      },
+    };
+  }
+  return null;
+}
+
+const runsAloneAfterStep5 = (item: PlanData['items'][number]): boolean =>
+  item.runs.how === 'alone' ||
+  (item.runs.how !== 'by_hand' &&
+    (item.runs.standing_kind !== null ||
+      item.route === 'pull_request' ||
+      (item.route === null && item.runs.how === 'nothing')));
+
 export function PlanHero({
   productId,
   productKey,
@@ -54,6 +168,7 @@ export function PlanHero({
   initialMinutes: number;
 }) {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const go = useGo();
   const [minutesInput, setMinutesInput] = useState(String(initialMinutes));
   const replan = useAct('plan.replan', { refresh: ['product.list', 'plan.get'] });
@@ -65,48 +180,22 @@ export function PlanHero({
   });
   const fullPlanWay = go.way('ProductPlan', { product: productKey });
 
-  const aloneItems = plan.items.filter((item) => item.runs.how === 'alone');
+  const aloneItems = plan.items.filter(runsAloneAfterStep5);
   const bySurface = new Map<string, { alone: number; total: number }>();
   for (const item of plan.items) {
     const entry = bySurface.get(item.surface) ?? { alone: 0, total: 0 };
     entry.total += 1;
-    if (item.runs.how === 'alone') entry.alone += 1;
+    if (runsAloneAfterStep5(item)) entry.alone += 1;
     bySurface.set(item.surface, entry);
   }
 
+  const referenceIso = plan.plan?.made.at ?? clock.now().toISOString();
   const rawDates: { iso: string; item: TimelineItem }[] = [];
-  const extractedDatePattern =
-    /\b((?:Week of|From|Merge from)\s+\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:\s+\d{4})?)\b/i;
   for (const item of plan.items) {
-    if (item.blocked_until !== null) {
-      rawDates.push({
-        iso: item.blocked_until,
-        item: {
-          key: `${item.id}-blocked`,
-          when: format.day(item.blocked_until),
-          title: item.title,
-          ...(item.blocked_on !== null ? { detail: item.blocked_on } : {}),
-          state: 'sea',
-          stateLabel: t('onboard4Plan.dates.opens', { day: format.day(item.blocked_until) }),
-        },
-      });
-    } else {
-      const match = extractedDatePattern.exec(`${item.detail} ${item.reason}`);
-      if (match !== null) {
-        rawDates.push({
-          iso: match[1] ?? item.id,
-          item: {
-            key: `${item.id}-copy-date`,
-            when: match[1] ?? '',
-            title: item.title,
-            state: 'sea',
-            stateLabel: match[1] ?? '',
-          },
-        });
-      }
-    }
+    const extracted = extractPlanDate(item, referenceIso, format.day);
+    if (extracted !== null) rawDates.push(extracted);
   }
-  rawDates.sort((a, b) => a.iso.localeCompare(b.iso));
+  rawDates.sort((a, b) => a.iso.localeCompare(b.iso) || a.item.title.localeCompare(b.item.title));
   const dates = rawDates.map((entry) => entry.item);
 
   const parsedMinutes = Number.parseInt(minutesInput, 10);

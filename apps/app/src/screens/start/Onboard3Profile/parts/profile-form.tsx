@@ -174,7 +174,7 @@ export function ProfileCard({
             anchor="profile-one-line"
             value={oneLine.value ?? ''}
             onChange={oneLine.onChange}
-            rows={2}
+            rows={3}
           />
         </Field>
         <Field

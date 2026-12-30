@@ -22,17 +22,15 @@ const surfaces: readonly KnowledgeSurface[] = knowledgeSurfaceSchema.options;
 const openItems: readonly string[] = ['proposed', 'accepted', 'running'];
 const atWork: readonly string[] = ['queued', 'running', 'waiting'];
 
-async function newestPlannerRun(ctx: ReadContext, productId: string) {
-  const run = await ctx.trx
+async function newestPlannerRun(ctx: ReadContext, productId: string, since: Date | null) {
+  let query = ctx.trx
     .selectFrom('runs')
     .select(['id', 'state', 'state_reason', 'created_at', 'finished_at'])
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', productId)
-    .where('agent_type', '=', 'planner')
-    .orderBy('created_at', 'desc')
-    .orderBy('id', 'desc')
-    .limit(1)
-    .executeTakeFirst();
+    .where('agent_type', '=', 'planner');
+  if (since !== null) query = query.where('created_at', '>=', since);
+  const run = await query.orderBy('created_at', 'desc').orderBy('id', 'desc').limit(1).executeTakeFirst();
   if (run === undefined) return null;
   return {
     id: run.id,
@@ -43,20 +41,83 @@ async function newestPlannerRun(ctx: ReadContext, productId: string) {
   };
 }
 
+const stripMarkdown = (text: string): string =>
+  text
+    .replaceAll(/\*\*([^*]+)\*\*/g, '$1')
+    .replaceAll(/__([^_]+)__/g, '$1')
+    .replaceAll(/`([^`]+)`/g, '$1')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+
+const shortSourceLabel = (url: string | null, repository: string | null): string | null => {
+  if (repository !== null && repository.trim() !== '') return repository.trim();
+  if (url === null || url.trim() === '') return null;
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return `${parsed.host.replace(/^www\./i, '')}${path}`;
+  } catch {
+    return url.trim();
+  }
+};
+
+const engineLabel = (engine: string | null, kind: string | null): string => {
+  if (engine === 'site' || kind === 'site') return 'Website';
+  if (engine === 'oss' || kind === 'repository') return 'Open-source repository';
+  if (engine === 'stores' || kind === 'store_listing') return 'App store listing';
+  return 'Source';
+};
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+function summarizeResearchResult(value: unknown): { summary: string | null; highlights: string[] } {
+  const root = asRecord(value);
+  if (root === null) return { summary: null, highlights: [] };
+  const inner = asRecord(root.result) ?? asRecord(root.report) ?? asRecord(root.value) ?? root;
+  const textCandidate =
+    typeof inner.summary === 'string'
+      ? inner.summary
+      : typeof inner.answer === 'string'
+        ? inner.answer
+        : typeof inner.text === 'string'
+          ? inner.text
+          : typeof root.value === 'string'
+            ? root.value
+            : null;
+  const summary = textCandidate !== null ? stripMarkdown(textCandidate).slice(0, 260) : null;
+  const highlights: string[] = [];
+  for (const key of ['findings', 'takeaways', 'highlights', 'channels', 'audiences', 'competitors']) {
+    const list = inner[key];
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      if (highlights.length >= 4) break;
+      const line =
+        typeof entry === 'string'
+          ? entry
+          : (() => {
+              const obj = asRecord(entry);
+              if (obj === null) return null;
+              const raw = obj.summary ?? obj.what ?? obj.name ?? obj.title ?? obj.text ?? obj.claim;
+              return typeof raw === 'string' ? raw : null;
+            })();
+      if (line !== null) {
+        const cleaned = stripMarkdown(line).slice(0, 160);
+        if (cleaned !== '' && !highlights.includes(cleaned)) highlights.push(cleaned);
+      }
+    }
+    if (highlights.length >= 4) break;
+  }
+  return { summary, highlights };
+}
+
 async function recentPlanningRuns(
   ctx: ReadContext,
   productId: string,
+  since: Date | null,
 ): Promise<NonNullable<Shown['planning_runs']>> {
-  const confirmed = await ctx.trx
-    .selectFrom('product_profile')
-    .select('confirmed_at')
-    .where('org_id', '=', ctx.orgId)
-    .where('product_id', '=', productId)
-    .where('confirmed_at', 'is not', null)
-    .orderBy('version', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  const since = confirmed?.confirmed_at ?? null;
   let query = ctx.trx
     .selectFrom('runs')
     .select([
@@ -76,12 +137,79 @@ async function recentPlanningRuns(
     .where('product_id', '=', productId)
     .where('agent_type', 'in', ['auditor', 'researcher', 'planner']);
   if (since !== null) query = query.where('created_at', '>=', since);
-  const rows = await query.orderBy('created_at', 'asc').orderBy('id', 'asc').limit(20).execute();
-  if (rows.length === 0) return [];
-  const stepsByRun = await readSteps(
-    ctx,
-    rows.map((r) => r.id),
-  );
+  const rawRows = await query.orderBy('created_at', 'asc').orderBy('id', 'asc').limit(30).execute();
+  if (rawRows.length === 0) return [];
+
+  const runIds = rawRows.map((r) => r.id);
+  const [contentRows, sources, audits, findings, stepsByRun] = await Promise.all([
+    ctx.trx
+      .selectFrom('run_content')
+      .select(['run_id', 'kind', 'content'])
+      .where('org_id', '=', ctx.orgId)
+      .where('run_id', 'in', runIds)
+      .where('kind', 'in', ['job', 'result'])
+      .execute(),
+    ctx.trx
+      .selectFrom('product_sources')
+      .select(['id', 'kind', 'url', 'repository'])
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .execute(),
+    ctx.trx
+      .selectFrom('audits')
+      .select(['id', 'run_id', 'source_id', 'engine'])
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .execute(),
+    ctx.trx
+      .selectFrom('audit_findings')
+      .select(['audit_id', 'result', 'severity', 'check', 'result_reason', 'fix'])
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .execute(),
+    readSteps(ctx, runIds),
+  ]);
+
+  const sourceById = new Map(sources.map((s) => [s.id, s]));
+  const auditByRun = new Map(audits.filter((a) => a.run_id !== null).map((a) => [a.run_id as string, a]));
+  const findingsByAudit = new Map<string, typeof findings>();
+  for (const finding of findings) {
+    const bucket = findingsByAudit.get(finding.audit_id) ?? [];
+    bucket.push(finding);
+    findingsByAudit.set(finding.audit_id, bucket);
+  }
+  const briefByRun = new Map<string, Record<string, unknown>>();
+  const resultByRun = new Map<string, unknown>();
+  for (const row of contentRows) {
+    if (row.kind === 'job' && !briefByRun.has(row.run_id)) {
+      const content = asRecord(row.content);
+      const req = asRecord(content?.request);
+      const brief = asRecord(req?.brief);
+      if (brief !== null) briefByRun.set(row.run_id, brief);
+    } else if (row.kind === 'result') {
+      resultByRun.set(row.run_id, row.content);
+    }
+  }
+
+  const slotKeyOf = (row: (typeof rawRows)[number]): string => {
+    if (row.agent_type !== 'auditor') return row.agent_type;
+    const brief = briefByRun.get(row.id);
+    const audit = auditByRun.get(row.id);
+    const sourceId = typeof brief?.source_id === 'string' ? brief.source_id : (audit?.source_id ?? null);
+    const engine = typeof brief?.engine === 'string' ? brief.engine : (audit?.engine ?? null);
+    return `auditor:${sourceId ?? engine ?? row.id}`;
+  };
+
+  // Deduplicate superseded failed/stopped runs when a newer run exists for the same slot.
+  const latestBySlot = new Map<string, string>();
+  for (const row of rawRows) latestBySlot.set(slotKeyOf(row), row.id);
+  const rows = rawRows.filter((row) => {
+    if (row.state !== 'failed' && row.state !== 'stopped_budget' && row.state !== 'stopped') return true;
+    return latestBySlot.get(slotKeyOf(row)) === row.id;
+  });
+
+  const totalAuditors = rows.filter((r) => r.agent_type === 'auditor').length;
+  let auditorIndex = 0;
   const nowMs = ctx.now.getTime();
   return rows.map((row) => {
     const startMs = row.started_at?.getTime() ?? null;
@@ -94,15 +222,69 @@ async function recentPlanningRuns(
       name: step.name,
       operation: step.operation,
       task: step.task,
-      summary: typeof step.summary === 'string' ? step.summary : null,
+      summary: typeof step.summary === 'string' ? stripMarkdown(step.summary) : null,
       duration_ms: step.duration_ms,
       cost_micros: step.cost_micros,
       ...(step.is_error === true ? { is_error: true } : {}),
     }));
+
+    let agent_name = agentNameOf(row.agent_type, null);
+    let target_label: string | null = null;
+    let result_summary: string | null = null;
+    let highlights: string[] = [];
+
+    if (row.agent_type === 'auditor') {
+      auditorIndex += 1;
+      const brief = briefByRun.get(row.id);
+      const audit = auditByRun.get(row.id);
+      const sourceId = typeof brief?.source_id === 'string' ? brief.source_id : (audit?.source_id ?? null);
+      const source = sourceId !== null ? sourceById.get(sourceId) : undefined;
+      const engine = typeof brief?.engine === 'string' ? brief.engine : (audit?.engine ?? null);
+      const surface = engineLabel(engine, source?.kind ?? null);
+      agent_name = totalAuditors > 1 ? `Auditor ${auditorIndex} · ${surface}` : `Auditor · ${surface}`;
+      target_label = shortSourceLabel(source?.url ?? null, source?.repository ?? null);
+
+      if (row.state === 'done') {
+        const auditFindings = audit !== undefined ? (findingsByAudit.get(audit.id) ?? []) : [];
+        if (auditFindings.length > 0) {
+          const issues = auditFindings.filter((f) => f.result !== 'pass');
+          const passed = auditFindings.length - issues.length;
+          result_summary = `${issues.length} findings to address · ${passed} passing checks`;
+          const severityRank = (s: string) => (s === 'high' ? 0 : s === 'medium' ? 1 : 2);
+          highlights = [...issues]
+            .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
+            .slice(0, 4)
+            .map((f) => {
+              const label = f.result_reason ?? f.fix ?? f.check.replaceAll('_', ' ');
+              return stripMarkdown(label).slice(0, 160);
+            });
+        } else {
+          const parsed = summarizeResearchResult(resultByRun.get(row.id));
+          result_summary = parsed.summary ?? 'Audit finished.';
+          highlights = parsed.highlights;
+        }
+      }
+    } else if (row.agent_type === 'researcher') {
+      agent_name = 'Researcher · Market & channels';
+      if (row.state === 'done') {
+        const parsed = summarizeResearchResult(resultByRun.get(row.id));
+        result_summary = parsed.summary;
+        highlights = parsed.highlights;
+      }
+    } else if (row.agent_type === 'planner') {
+      agent_name = 'Planner · First plan';
+      if (row.state === 'done') {
+        result_summary = 'Assembled the first plan.';
+      }
+    }
+
     return {
       id: row.id,
       agent_type: row.agent_type,
-      agent_name: agentNameOf(row.agent_type, null),
+      agent_name,
+      target_label,
+      result_summary,
+      highlights,
       state: row.state as RunState,
       state_reason: row.state_reason,
       steps_used: row.steps_used,
@@ -140,9 +322,19 @@ function totalsOf(rows: readonly ItemRow[], shown: readonly ShownItem[]): Shown[
 export async function showPlan(ctx: ReadContext, input: InputOf<Operation>): Promise<Shown> {
   const product = await findProduct(ctx, input.product_id);
   const plan = await findPlan(ctx, product.id);
-  const run = await newestPlannerRun(ctx, product.id);
-  const planningRuns = await recentPlanningRuns(ctx, product.id);
   const state = product.state as ProductState;
+  const confirmed = await ctx.trx
+    .selectFrom('product_profile')
+    .select('confirmed_at')
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', product.id)
+    .where('confirmed_at', 'is not', null)
+    .orderBy('version', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  const since = confirmed?.confirmed_at ?? null;
+  const run = await newestPlannerRun(ctx, product.id, state === 'planning' ? since : null);
+  const planningRuns = await recentPlanningRuns(ctx, product.id, since);
   const rows =
     plan === undefined
       ? []

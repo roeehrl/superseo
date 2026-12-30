@@ -117,9 +117,23 @@ export function PlanItemsBySurface({
           })
         : t('onboard4Plan.items.how.alone');
     }
-    if (item.runs.how === 'yes_each') return t('onboard4Plan.items.how.yes_each');
+    if (item.runs.how === 'yes_each') {
+      return item.runs.standing_kind !== null
+        ? t('onboard4Plan.items.how.standing_step5')
+        : t('onboard4Plan.items.how.yes_each');
+    }
     if (item.runs.how === 'by_hand') return t('onboard4Plan.items.how.by_hand');
     return t('onboard4Plan.items.how.nothing');
+  };
+
+  const humanizeGateSays = (says: string): string => {
+    const cleaned = says.trim().replace(/[.;]+$/, '');
+    if (
+      /releases?\s+the\s+(?:first\s+set\s+of\s+)?prompts(?:\s+and\s+confirms\s+the\s+budget)?/i.test(cleaned)
+    ) {
+      return 'Approve the drafted AI test questions';
+    }
+    return cleaned;
   };
 
   const decisionByRecord = new Map<string, Decision>();
@@ -176,12 +190,12 @@ export function PlanItemsBySurface({
               rows={groupItems}
               keyOf={(item) => item.id}
               anchorOf={(item) => `plan-item-${item.id}`}
-              minWidth={900}
+              minWidth={1060}
               columns={[
                 {
                   key: 'item',
                   head: t('onboard4Plan.items.col.item'),
-                  share: 4,
+                  share: 3.6,
                   text: (item) => `${item.title}. ${item.reason}`,
                   cell: (item) => {
                     const decision = decisionByRecord.get(item.id);
@@ -345,7 +359,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'route',
                   head: t('onboard4Plan.items.col.route'),
-                  share: 1.5,
+                  share: 1.8,
                   text: (item) => [item.route, item.text_tier].filter(Boolean).join(' '),
                   cell: (item) => (
                     <Col gap={4} align="start">
@@ -357,24 +371,34 @@ export function PlanItemsBySurface({
                 {
                   key: 'how',
                   head: t('onboard4Plan.items.col.how'),
-                  share: 1.5,
+                  share: 2.0,
                   cell: (item) => (
-                    <Chip state={item.runs.how === 'alone' ? 'sea' : 'plain'}>{runLabel(item)}</Chip>
+                    <Chip
+                      state={
+                        item.runs.how === 'alone' ||
+                        item.runs.how === 'nothing' ||
+                        (item.runs.how === 'yes_each' && item.runs.standing_kind !== null)
+                          ? 'sea'
+                          : 'plain'
+                      }
+                    >
+                      {runLabel(item)}
+                    </Chip>
                   ),
                 },
                 {
                   key: 'gate',
                   head: t('onboard4Plan.items.col.gate'),
-                  share: 1.4,
+                  share: 1.6,
                   cell: (item) =>
                     item.gates.length === 0
                       ? t('onboard4Plan.items.gate_none')
-                      : item.gates.map((g) => g.says.trim().replace(/[.;]+$/, '')).join(' · '),
+                      : item.gates.map((g) => humanizeGateSays(g.says)).join(' · '),
                 },
                 {
                   key: 'lead',
                   head: t('onboard4Plan.items.col.lead'),
-                  share: 1,
+                  share: 0.9,
                   cell: (item) =>
                     item.lead_time_days !== null
                       ? t('onboard4Plan.items.lead_days', { count: item.lead_time_days })
@@ -383,7 +407,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'effort',
                   head: t('onboard4Plan.items.col.effort'),
-                  share: 1.2,
+                  share: 1.1,
                   cell: (item) =>
                     item.effort_minutes === 0
                       ? t('onboard4Plan.items.effort_none')
@@ -394,7 +418,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'call',
                   head: t('onboard4Plan.items.col.call'),
-                  share: 1.6,
+                  share: 1.5,
                   quiet: true,
                   cell: (item) => (
                     <Row gap={6} wrap>

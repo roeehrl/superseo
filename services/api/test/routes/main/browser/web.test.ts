@@ -1,8 +1,10 @@
+import { ConnectorError, refusalOf } from '@superseo/connectors';
 import { createTestClock, type TestClock } from '@superseo/testing';
+import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPageFetcher } from '../../../../src/domain/browser/fetcher.ts';
 import { linksOfPage, textOfPage } from '../../../../src/domain/browser/page-text.ts';
-import { type BrowserApp, createBrowserApp } from './world.ts';
+import { type BrowserApp, createBrowserApp, org_id } from './world.ts';
 
 let app: BrowserApp;
 beforeAll(async () => {
@@ -47,6 +49,59 @@ describe('browser.search', () => {
       connection_id: null,
       method: 'search',
       args: { query: 'fast editor', limit: 2, language: 'de', country: 'DE' },
+    });
+  });
+
+  it('falls back to keyword_data.serp when web_search returns a wrapped RefusedError limit', async () => {
+    const conn = await buildConnection(app.build, {
+      org_id,
+      provider: 'keyword_data',
+      credential_kind: 'api_key',
+      state: 'healthy',
+    });
+    await app.build.row('budgets', {
+      org_id,
+      subject: 'connection',
+      connection_id: conn.id,
+      period: 'month',
+      amount_micros: 5_000_000,
+    });
+    app.fakes.connectors.answer((asked) => {
+      if (asked.provider === 'web_search') {
+        throw refusalOf(
+          new ConnectorError(
+            'unavailable',
+            'No search engine behind web search answered: duckduckgo (CAPTCHA)',
+            {
+              provider: 'web_search',
+              code: 'engines_blocked',
+            },
+          ),
+        );
+      }
+      return {
+        results: [
+          {
+            url: 'https://codonic.dev/apps/sauber',
+            title: 'Sauber',
+            extract: 'Free open-source Mac disk cleaner.',
+          },
+        ],
+      };
+    });
+    const answer = await app.as.member.call('browser.search', { query: 'mac disk cleaner', limit: 5 });
+    expect(answer).toMatchObject({
+      status: 'ok',
+      data: {
+        query: 'mac disk cleaner',
+        results: [{ position: 1, url: 'https://codonic.dev/apps/sauber' }],
+      },
+    });
+    expect(app.fakes.connectors.asked.at(-1)).toMatchObject({
+      provider: 'keyword_data',
+      connection_id: conn.id,
+      method: 'serp',
+      args: { query: 'mac disk cleaner', limit: 5 },
     });
   });
 });
