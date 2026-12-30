@@ -584,4 +584,23 @@ describe('Gemini alone', () => {
     expect(outcomes?.get('one')).toMatchObject({ ok: true, result: { usage: { input: 100, output: 20 } } });
     expect(outcomes?.get('two')).toMatchObject({ ok: false, kind: 'overloaded' });
   });
+
+  it('falls back to JSON-in-words when the output schema exceeds the serving state limit', async () => {
+    const { provider, answer, sent } = setUp();
+    answer(
+      geminiError(
+        400,
+        'INVALID_ARGUMENT',
+        'The specified schema produces a constraint that has too many states for serving.',
+      ),
+      geminiStream(geminiChunk([{ text: '{"kind":"yes","why":"so"}' }], 'STOP')),
+    );
+    const result = await provider.generate(request({ output: shape.schema }));
+    expect(readAnswer(result, { output: shape }).output).toEqual({ kind: 'yes', why: 'so' });
+    expect(sent).toHaveLength(2);
+    const retryBody = JSON.stringify(sent[1]?.body);
+    expect(retryBody).not.toContain('responseJsonSchema');
+    expect(retryBody).toContain('"responseMimeType":"application/json"');
+    expect(retryBody).toContain('Answer with one JSON value and nothing else');
+  });
 });

@@ -40,6 +40,10 @@ const baseUrl = 'https://generativelanguage.googleapis.com';
 const signatureOfAnother = 'skip_thought_signature_validator';
 /** How many texts one embedding request takes. */
 const textsAtOnce = 100;
+const mostOptional = 24;
+const mostUnions = 16;
+const complexSchemaWords =
+  /too many states for serving|schema produces a constraint|exceeds the maximum allowed nesting depth/i;
 
 const thinkingLevels: Record<Effort, ThinkingLevel> = {
   low: ThinkingLevel.LOW,
@@ -71,7 +75,7 @@ export function createGeminiProvider(deps: AdapterDeps): ModelProvider {
   const capabilitiesOf = (request: GenerateRequest) =>
     request.capabilities ?? models.find((model) => model.id === request.model)?.capabilities;
 
-  function configOf(request: GenerateRequest): GenerateContentConfig {
+  function configOf(request: GenerateRequest, options?: { wordsOnly?: boolean }): GenerateContentConfig {
     const can = capabilitiesOf(request);
     const config: GenerateContentConfig = {};
     const system = request.system.map((block) => block.text).filter((text) => text.trim() !== '');
@@ -82,9 +86,12 @@ export function createGeminiProvider(deps: AdapterDeps): ModelProvider {
       config.thinkingConfig = { thinkingLevel: thinkingLevels[request.effort] };
     }
     if (request.output !== undefined) {
-      const schema = can?.structuredOutput === false ? null : schemaFor(request.output);
-      if (schema === null) system.push(shapeInWords(request.output));
-      else {
+      const schema =
+        options?.wordsOnly === true || can?.structuredOutput === false ? null : schemaFor(request.output);
+      if (schema === null) {
+        system.push(shapeInWords(request.output));
+        if (can?.structuredOutput !== false) config.responseMimeType = 'application/json';
+      } else {
         config.responseMimeType = 'application/json';
         config.responseJsonSchema = schema;
       }
@@ -153,24 +160,39 @@ export function createGeminiProvider(deps: AdapterDeps): ModelProvider {
       const sdk = await client();
       const started = now();
       const contents = await contentsOf(request);
-      const answer = createAnswer(request.model, request.stream);
-      try {
-        const stream = await sdk.models.generateContentStream({
-          model: request.model,
-          contents,
-          config: {
-            ...configOf(request),
-            httpOptions: { timeout: request.deadlineMs },
-            ...(request.signal ? { abortSignal: request.signal } : {}),
-          },
-        });
-        for await (const chunk of stream) {
-          request.signal?.throwIfAborted();
-          answer.add(chunk);
+      const runStream = async (wordsOnly: boolean) => {
+        const answer = createAnswer(request.model, request.stream);
+        try {
+          const stream = await sdk.models.generateContentStream({
+            model: request.model,
+            contents,
+            config: {
+              ...configOf(request, { wordsOnly }),
+              httpOptions: { timeout: request.deadlineMs },
+              ...(request.signal ? { abortSignal: request.signal } : {}),
+            },
+          });
+          for await (const chunk of stream) {
+            request.signal?.throwIfAborted();
+            answer.add(chunk);
+          }
+        } catch (error) {
+          if (
+            !wordsOnly &&
+            request.output !== undefined &&
+            answer.usage() === undefined &&
+            error instanceof ApiError &&
+            error.status === 400 &&
+            complexSchemaWords.test(error.message)
+          ) {
+            return null;
+          }
+          throw failureOf(error, request.signal, answer.usage(), answer.requestId());
         }
-      } catch (error) {
-        throw failureOf(error, request.signal, answer.usage(), answer.requestId());
-      }
+        return answer;
+      };
+      const answer = (await runStream(false)) ?? (await runStream(true));
+      if (answer === null) throw new ProviderError('bad_request', 'The schema could not be served');
       return answer.result(now() - started);
     },
 
@@ -360,7 +382,17 @@ const formats: readonly unknown[] = ['date-time', 'date', 'time'];
 /** The part of JSON Schema that the provider reads. Null for a shape that needs more than that. */
 function schemaFor(schema: JsonSchema): JsonSchema | null {
   if (isRecursive(schema)) return null;
-  for (const node of nodesOf(schema)) if ('allOf' in node || 'not' in node) return null;
+  let optional = 0;
+  let unions = 0;
+  for (const node of nodesOf(schema)) {
+    if ('allOf' in node || 'not' in node) return null;
+    if (Array.isArray(node.anyOf) || Array.isArray(node.oneOf) || Array.isArray(node.type)) unions += 1;
+    if (node.type === 'object' && node.properties !== undefined) {
+      const required = Array.isArray(node.required) ? node.required.length : 0;
+      optional += Object.keys(node.properties as object).length - required;
+    }
+  }
+  if (optional > mostOptional || unions > mostUnions) return null;
   return reduced(schema);
 }
 
