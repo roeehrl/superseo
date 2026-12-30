@@ -120,5 +120,5 @@ export default defineAgentType({
       start: 'Write the report.',
     },
   ],
-  results: { report: resultOf({ schema: reportSchema }) },
+  results: { report: resultOf({ schema: reportSchema, tokens: 8_000 }) },
 });
