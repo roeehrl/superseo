@@ -11,7 +11,7 @@ import { type ConnectorContext, read } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
 import { cursor, moment } from '../../core/fields.ts';
 import { readPages } from '../../core/pages.ts';
-import { api, historyIdSchema, idSchema, mailboxOf, mailIdSchema, problem } from './client.ts';
+import { addressSchema, api, historyIdSchema, idSchema, mailboxOf, mailIdSchema, problem } from './client.ts';
 import { readProfile } from './connect.ts';
 import { headerOf, mailIdsIn, readFull, readHeaders, readMail } from './message.ts';
 import { readAddress } from './words.ts';
@@ -29,33 +29,49 @@ export const seconds = (moment: string | Date, less = 0) =>
 const consumerDomains = ['gmail.com', 'googlemail.com'];
 
 const mailbox = read({
-  args: z.strictObject({}),
+  args: z.strictObject({ from_address: addressSchema.optional() }),
   capability: 'mail.read',
-  /** For the sending checks: the name that people see, and whether Google's limit of a free account holds. */
-  async run(context) {
+  /** For the sending checks: the name that people see, verified sendAs aliases, and free-account status. */
+  async run(context, { from_address }) {
     const { body } = await context.http.send({
       url: `${api}/settings/sendAs`,
-      query: { fields: 'sendAs(sendAsEmail,displayName,isPrimary)' },
+      query: { fields: 'sendAs(sendAsEmail,displayName,isPrimary,verificationStatus)' },
       answer: z.object({
         sendAs: z.array(
           z.object({
             sendAsEmail: z.string(),
             displayName: z.string().default(''),
             isPrimary: z.boolean().default(false),
+            verificationStatus: z.string().optional(),
           }),
         ),
       }),
     });
     const { address, history_id } = await readProfile(context);
-    const domain = address.slice(address.lastIndexOf('@') + 1);
+    const chosen = (from_address ?? address).toLowerCase();
+    const matched =
+      body.sendAs.find((one) => one.sendAsEmail.toLowerCase() === chosen) ??
+      body.sendAs.find(({ isPrimary }) => isPrimary);
+    const domain = chosen.slice(chosen.lastIndexOf('@') + 1);
+    const send_as = body.sendAs
+      .filter(
+        (one) =>
+          one.isPrimary || one.verificationStatus === undefined || one.verificationStatus === 'accepted',
+      )
+      .map((one) => ({
+        address: one.sendAsEmail.toLowerCase(),
+        display_name: one.displayName,
+        is_primary: one.isPrimary,
+      }));
     return {
       address,
       domain,
       /** Empty when the person set none. */
-      sender_name: body.sendAs.find(({ isPrimary }) => isPrimary)?.displayName ?? '',
+      sender_name: matched?.displayName ?? '',
       is_consumer: consumerDomains.includes(domain),
       /** Where `changes` goes on from, for a mailbox that was just connected. */
       history_id,
+      send_as,
     };
   },
 });
@@ -248,17 +264,22 @@ const thread = read({
 // ------------------------------------------------------------------------------------------------ the DKIM check
 
 const signature = read({
-  args: z.strictObject({ message_id: idSchema }),
+  args: z.strictObject({ message_id: idSchema, from_address: addressSchema.optional() }),
   capability: 'mail.read',
   /** Of the test mail that the mailbox sent to itself (chapter 14 section 4.2). The key is in the DNS. */
-  async run(context, { message_id }) {
-    const { payload } = await readHeaders(context, message_id, [
+  async run(context, { message_id, from_address }) {
+    const { labelIds, payload } = await readHeaders(context, message_id, [
       'From',
       'DKIM-Signature',
       'Authentication-Results',
     ]);
     const from = readAddress(headerOf(payload.headers, 'From'));
-    if (from?.address !== mailboxOf(context)) {
+    const allowed = new Set(
+      [mailboxOf(context), ...(from_address === undefined ? [] : [from_address])].map((one) =>
+        one.toLowerCase(),
+      ),
+    );
+    if (from === null || !allowed.has(from.address.toLowerCase())) {
       throw problem('invalid', 'Only the signature of a mail from this mailbox itself is read');
     }
     const signatures = payload.headers
@@ -272,7 +293,8 @@ const signature = read({
     const results = headerOf(payload.headers, 'Authentication-Results');
     const verdict = (name: string) =>
       new RegExp(`\\b${name}=(\\w+)`, 'i').exec(results ?? '')?.[1]?.toLowerCase() ?? null;
-    return { signatures, spf: verdict('spf'), dkim: verdict('dkim'), dmarc: verdict('dmarc') };
+    const in_inbox = labelIds.includes('INBOX') || labelIds.includes('SENT');
+    return { signatures, spf: verdict('spf'), dkim: verdict('dkim'), dmarc: verdict('dmarc'), in_inbox };
   },
 });
 

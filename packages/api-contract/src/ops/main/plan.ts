@@ -6,7 +6,7 @@ import { factStateSchema } from '../../manifest/machines/fact.ts';
 import { lessonStateSchema } from '../../manifest/machines/lesson.ts';
 import { planItemStateSchema } from '../../manifest/machines/plan_item.ts';
 import { productStateSchema } from '../../manifest/machines/product.ts';
-import { runStateSchema } from '../../manifest/machines/run.ts';
+import { runStateSchema, runStepStateSchema } from '../../manifest/machines/run.ts';
 import { standingKindSchema } from '../../manifest/standing-kinds.ts';
 import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
@@ -410,6 +410,40 @@ export default mainContracts('plan', {
           ended_at: timestampSchema.nullable(),
         })
         .nullable(),
+      /** Active and recent runs from the current planning round (auditors, researcher, planner). */
+      planning_runs: z
+        .array(
+          z.strictObject({
+            id: idSchema,
+            agent_type: z.string(),
+            agent_name: z.string(),
+            state: runStateSchema,
+            state_reason: z.string().nullable(),
+            steps_used: count,
+            max_steps: count,
+            cost_micros: microsSchema,
+            budget_micros: microsSchema,
+            active_ms: count,
+            created_at: timestampSchema,
+            started_at: timestampSchema.nullable(),
+            ended_at: timestampSchema.nullable(),
+            steps: z.array(
+              z.strictObject({
+                seq: z.int(),
+                kind: z.enum(['model_call', 'tool_call', 'handoff', 'wait']),
+                state: runStepStateSchema,
+                name: z.string(),
+                operation: z.string().nullable(),
+                task: z.string().nullable(),
+                summary: z.string().nullable(),
+                duration_ms: z.int().nullable(),
+                cost_micros: microsSchema,
+                is_error: z.boolean().optional(),
+              }),
+            ),
+          }),
+        )
+        .optional(),
       /** Every item that is not withdrawn, by surface in the order of the engines and then the oldest first. */
       items: z.array(planItemSchema),
       /** Withdrawn items, the newest first, 50 at the most. */

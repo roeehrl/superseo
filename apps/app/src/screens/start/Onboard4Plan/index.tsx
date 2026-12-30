@@ -8,6 +8,7 @@ import { productColor } from '@superseo/ui/tokens';
 import { PlanHero } from './parts/hero.tsx';
 import { PlanItemsBySurface } from './parts/items.tsx';
 import { LeftOutAndDefaults } from './parts/left-out.tsx';
+import { PlanningLiveCard } from './parts/live-planning.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Onboard4Plan');
 
@@ -36,16 +37,20 @@ function Onboard4Plan() {
   const planRead = useRead('plan.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['plan_item.*', 'product.*', 'run.*'],
   });
+  const planningRuns = planRead.state === 'ready' ? (planRead.data.planning_runs ?? []) : [];
   const plannerRunId = planRead.state === 'ready' ? (planRead.data.planner_run?.id ?? null) : null;
+  const liveRecordIds = [
+    ...new Set([...(plannerRunId === null ? [] : [plannerRunId]), ...planningRuns.map((r) => r.id)]),
+  ];
   const planLiveRead = useRead(
     'plan.get',
-    productRow === null || plannerRunId === null ? null : { product_id: productRow.id },
+    productRow === null || liveRecordIds.length === 0 ? null : { product_id: productRow.id },
     {
       events: ['plan_item.*', 'product.*', 'run.*'],
-      records: plannerRunId === null ? [] : [{ kind: 'run', id: plannerRunId }],
+      records: liveRecordIds.map((id) => ({ kind: 'run' as const, id })),
     },
   );
-  const shownPlanRead = plannerRunId !== null && planLiveRead.state === 'ready' ? planLiveRead : planRead;
+  const shownPlanRead = liveRecordIds.length > 0 && planLiveRead.state === 'ready' ? planLiveRead : planRead;
   const replan = useAct('plan.replan', { refresh: ['plan.get', 'product.list'] });
   const budgetRead = useRead('budget.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['budget.*'],
@@ -123,6 +128,17 @@ function Onboard4Plan() {
             title={title}
             actions={
               <Row gap={8}>
+                {plan?.plan !== null && plan?.plan !== undefined ? (
+                  <ActButton
+                    act={replan}
+                    input={{ product_id: productRow.id }}
+                    label={t('onboard4Plan.planning.replan')}
+                    size="small"
+                    icon="refresh"
+                    anchor="replan-header"
+                    elsewhere
+                  />
+                ) : null}
                 {isPlanned ? <Button label={t('onboard4Plan.open_full_plan')} {...fullPlanWay} /> : null}
                 <Button label={t('onboard4Plan.save_and_leave')} {...productsWay} />
               </Row>
@@ -163,30 +179,13 @@ function Onboard4Plan() {
             ) : null}
 
             {data.plan === null && data.no_plan !== null ? (
-              <Card body="normal">
-                {data.no_plan === 'planning' && data.planner_run !== null ? (
-                  <Stack gap={12} anchor="planner-run">
-                    <Text weight={600}>{t('onboard4Plan.planning.title')}</Text>
-                    <Text size="small" tone="dim">
-                      {t('onboard4Plan.planning.state', { state: data.planner_run.state })}
-                    </Text>
-                    <Text size="small" tone="dim">
-                      {t('onboard4Plan.planning.will_tell')}
-                    </Text>
-                    <Row gap={8}>
-                      <Button
-                        label={t('onboard4Plan.planning.open_run')}
-                        size="small"
-                        icon="pulse"
-                        href={go.to('RunDetail', { run: data.planner_run.id })}
-                        anchor="open-planner-run"
-                      />
-                    </Row>
-                  </Stack>
-                ) : (
+              data.no_plan === 'planning' ? (
+                <PlanningLiveCard runs={data.planning_runs ?? []} fallbackRun={data.planner_run} />
+              ) : (
+                <Card body="normal">
                   <Empty icon="clock">{t(noPlanKey[data.no_plan])}</Empty>
-                )}
-              </Card>
+                </Card>
+              )
             ) : (
               <>
                 <PlanHero
@@ -214,32 +213,34 @@ function Onboard4Plan() {
         )}
       </Reading>
 
-      <Card body="tight">
-        <Row gap={16} wrap>
-          <Col gap={2} grow>
-            {plan !== null ? (
-              <Text weight={600}>
-                {t('onboard4Plan.footer.totals', {
-                  accepted: acceptedCount,
-                  disputed: disputedCount,
-                  open: openCount,
-                })}
+      {plan !== null && plan.plan === null && plan.no_plan === 'planning' ? null : (
+        <Card body="tight">
+          <Row gap={16} wrap>
+            <Col gap={2} grow>
+              {plan !== null ? (
+                <Text weight={600}>
+                  {t('onboard4Plan.footer.totals', {
+                    accepted: acceptedCount,
+                    disputed: disputedCount,
+                    open: openCount,
+                  })}
+                </Text>
+              ) : null}
+              <Text size="small" tone="dim">
+                {t('onboard4Plan.footer.note')}
               </Text>
-            ) : null}
-            <Text size="small" tone="dim">
-              {t('onboard4Plan.footer.note')}
-            </Text>
-          </Col>
-          <Button label={t('onboard4Plan.discuss_plan')} size="large" icon="chat" {...chatsWay} />
-          <Button
-            label={t('onboard4Plan.continue_connect')}
-            kind="primary"
-            size="large"
-            iconEnd="arrow"
-            {...connectWay}
-          />
-        </Row>
-      </Card>
+            </Col>
+            <Button label={t('onboard4Plan.discuss_plan')} size="large" icon="chat" {...chatsWay} />
+            <Button
+              label={t('onboard4Plan.continue_connect')}
+              kind="primary"
+              size="large"
+              iconEnd="arrow"
+              {...connectWay}
+            />
+          </Row>
+        </Card>
+      )}
     </Stack>
   );
 }

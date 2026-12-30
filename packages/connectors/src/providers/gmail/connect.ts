@@ -163,11 +163,46 @@ export async function readProfile(context: ConnectorContext, token: string | nul
   return { address: body.emailAddress, history_id: body.historyId };
 }
 
-export const resourceOf = (address: string): GrantedResource => ({
+export const resourceOf = (address: string, displayName = ''): GrantedResource => ({
   ref: address,
-  name: address,
+  name: displayName.trim() !== '' ? `${displayName.trim()} <${address}>` : address,
   kind: 'mailbox',
 });
+
+async function readSendAs(
+  context: ConnectorContext,
+  primaryAddress: string,
+  token: string | null = null,
+): Promise<GrantedResource[]> {
+  try {
+    const { body } = await context.http.send({
+      url: `${api}/settings/sendAs`,
+      query: { fields: 'sendAs(sendAsEmail,displayName,isPrimary,verificationStatus)' },
+      ...(token === null ? {} : withToken(token)),
+      answer: z.object({
+        sendAs: z
+          .array(
+            z.object({
+              sendAsEmail: z.string(),
+              displayName: z.string().default(''),
+              isPrimary: z.boolean().default(false),
+              verificationStatus: z.string().optional(),
+            }),
+          )
+          .default([]),
+      }),
+    });
+    const verified = body.sendAs
+      .filter(
+        (one) =>
+          one.isPrimary || one.verificationStatus === undefined || one.verificationStatus === 'accepted',
+      )
+      .map((one) => resourceOf(one.sendAsEmail.toLowerCase(), one.displayName));
+    return verified.length > 0 ? verified : [resourceOf(primaryAddress)];
+  } catch {
+    return [resourceOf(primaryAddress)];
+  }
+}
 
 /** `labels`: the organization turned on labels in Gmail, the one reason to ask for changing mail. */
 export type GmailStart = Parameters<ConsentConnect['start']>[1] & { readonly labels?: boolean };
@@ -194,6 +229,7 @@ export const connect = {
       throw problem('forbidden', 'Google gave access for one hour only. Connect again');
     }
     const { address } = await readProfile(context, credential.access_token);
+    const resources = await readSendAs(context, address, credential.access_token);
     return {
       credential_kind: 'oauth',
       credential,
@@ -204,7 +240,7 @@ export const connect = {
       external_name: address,
       scopes,
       can_write: scopes.includes(scope.send),
-      resources: [resourceOf(address)],
+      resources,
     };
   },
   async accept(
@@ -257,6 +293,7 @@ export const connect = {
       if (address.toLowerCase() !== mailboxParsed.data) {
         throw problem('invalid', `The delegated token opened ${address}, not ${mailboxParsed.data}`);
       }
+      const resources = await readSendAs(context, address, token);
       return {
         credential_kind: 'service_account',
         credential: { ...account, subject: address, scopes: wantedScopes },
@@ -266,7 +303,7 @@ export const connect = {
         external_name: address,
         scopes: wantedScopes,
         can_write,
-        resources: [resourceOf(address)],
+        resources,
       };
     }
 
@@ -299,10 +336,14 @@ export const connect = {
       throw problem('forbidden', 'The refresh token does not include permission to send Gmail');
     }
     const { address } = await readProfile(context, tokens.access_token);
+    const resources = await readSendAs(context, address, tokens.access_token);
     const expectedMailbox = values.mailbox?.trim().toLowerCase() ?? '';
-    if (expectedMailbox !== '' && address.toLowerCase() !== expectedMailbox) {
+    const matchedAlias =
+      expectedMailbox !== '' && resources.some((one) => one.ref.toLowerCase() === expectedMailbox);
+    if (expectedMailbox !== '' && address.toLowerCase() !== expectedMailbox && !matchedAlias) {
       throw problem('invalid', `The refresh token opened ${address}, not ${expectedMailbox}`);
     }
+    const chosenAddress = matchedAlias ? expectedMailbox : address;
     return {
       credential_kind: 'oauth',
       credential: {
@@ -313,10 +354,10 @@ export const connect = {
       expires_at: tokens.expires_at,
       ends_at: tokens.ends_at,
       external_id: address,
-      external_name: address,
+      external_name: chosenAddress,
       scopes: grantedScopes,
       can_write: can_write && hasSend,
-      resources: [resourceOf(address)],
+      resources,
     };
   },
 } satisfies ConsentConnect;

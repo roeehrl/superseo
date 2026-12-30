@@ -352,7 +352,7 @@ describe('the page', () => {
     expect(page.getByText('LinkedIn. It needs you before then.')).not.toBeNull();
     expect(page.getByText('First stop')).not.toBeNull();
     expect(page.getByText('Then this stops: Dana on LinkedIn.')).not.toBeNull();
-    expect(page.getByText('Renews itself')).not.toBeNull();
+    expect(page.getAllByText('Renews automatically').length).toBeGreaterThan(0);
   });
 
   it('says in its row and beside it when each access lapses', async () => {

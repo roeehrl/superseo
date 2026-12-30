@@ -140,7 +140,14 @@ function Accounts() {
         }
       />
       <Note state="plain" icon="info" title={t('accounts.explainer.title')}>
-        {`${t('accounts.explainer.step1')} ${t('accounts.explainer.step2')}`}
+        <Col gap={4}>
+          <Text size="small" tone="dim">
+            {t('accounts.explainer.step1')}
+          </Text>
+          <Text size="small" tone="dim">
+            {t('accounts.explainer.step2')}
+          </Text>
+        </Col>
       </Note>
       {firstWaiting === null ? null : (
         <Note

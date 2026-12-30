@@ -45,6 +45,16 @@ export const stepTreeState = {
   waiting: 'magenta',
 } as const satisfies Record<RunStepState, State>;
 
+/** True when a step failed or returned a structured tool refusal/error envelope. */
+export function isStepError(step: Pick<RunSubStep, 'state' | 'is_error' | 'summary'>): boolean {
+  if (step.state === 'failed' || step.is_error === true) return true;
+  return typeof step.summary === 'string' && step.summary.startsWith('Refused:');
+}
+
+export function stepVisualState(step: Pick<RunSubStep, 'state' | 'is_error' | 'summary'>): State {
+  return isStepError(step) ? 'foul' : stepTreeState[step.state];
+}
+
 export const stepKindWords = {
   model_call: 'runDetail.step_kind.model_call',
   tool_call: 'runDetail.step_kind.tool_call',

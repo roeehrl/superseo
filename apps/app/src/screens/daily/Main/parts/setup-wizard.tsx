@@ -116,8 +116,18 @@ export function SetupWizard({
   const connections = useReadPages('connection.list', { limit: 100 }, { events: ['connection.*'] });
   useEveryPage(connections);
 
-  const orgUpdate = useAct('org.update', { refresh: ['org.get', 'settings.get'] });
-  const settingsUpdate = useAct('settings.update', { refresh: ['settings.get', 'org.get'] });
+  const orgUpdate = useAct('org.update', {
+    refresh: ['org.get', 'settings.get'],
+    onDone: () => {
+      setNameDraft(null);
+      setZoneDraft(null);
+      setDefaultLangDraft(null);
+    },
+  });
+  const settingsUpdate = useAct('settings.update', {
+    refresh: ['settings.get', 'org.get'],
+    onDone: () => setOtherLangsDraft(null),
+  });
   const saveDayBudget = useAct('budget.set', { refresh: ['budget.get'] });
   const saveMonthBudget = useAct('budget.set', { refresh: ['budget.get'] });
   const testSend = useAct('notification.test_send');
@@ -204,6 +214,15 @@ export function SetupWizard({
   const languagesReadOnly = settingsUpdate.whyNot !== null;
   const budgetReadOnly = saveDayBudget.whyNot !== null || saveMonthBudget.whyNot !== null;
   const showReadOnlyNote = workspaceReadOnly || budgetReadOnly;
+  const savedName = orgData?.name ?? '';
+  const savedZone = orgData?.time_zone ?? settingsData?.general.time_zone ?? 'UTC';
+  const savedDefaultLang = orgData?.default_language ?? settingsData?.general.default_language ?? 'en';
+  const isWorkspaceDirty =
+    orgName.trim() !== savedName.trim() || timeZone !== savedZone || defaultLanguage !== savedDefaultLang;
+  const savedOtherLangs = settingsData?.general.other_languages ?? orgData?.other_languages ?? [];
+  const isOtherLangsDirty =
+    otherLanguages.length !== savedOtherLangs.length ||
+    otherLanguages.some((code) => !savedOtherLangs.includes(code));
 
   const testDoneMessage =
     testSend.now.state === 'ok'
@@ -312,7 +331,7 @@ export function SetupWizard({
                         kind="ink"
                         size="small"
                         anchor="setup-save-workspace"
-                        disabled={orgName.trim() === ''}
+                        disabled={orgName.trim() === '' || !isWorkspaceDirty}
                         elsewhere
                       />
                     </Row>
@@ -358,6 +377,7 @@ export function SetupWizard({
                               label={t('main.setup.step1.save_languages')}
                               size="small"
                               anchor="setup-save-languages"
+                              disabled={!isOtherLangsDirty}
                               elsewhere
                             />
                           </Row>
@@ -533,7 +553,6 @@ export function SetupWizard({
                       <Button
                         label={t('main.setup.step3.open_settings')}
                         size="small"
-                        kind="ghost"
                         href={go.to('Notifications', {})}
                         anchor="setup-notifications-open"
                       />

@@ -148,7 +148,12 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
         found.push(number(count, { style: 'unit', unit, unitDisplay: style }));
         if (found.length === 2) break;
       }
-      if (found.length === 0) found.push(number(0, { style: 'unit', unit: 'minute', unitDisplay: style }));
+      if (found.length === 0) {
+        if (Math.abs(ms) > 0) {
+          return `< ${number(1, { style: 'unit', unit: 'second', unitDisplay: style })}`;
+        }
+        found.push(number(0, { style: 'unit', unit: 'second', unitDisplay: style }));
+      }
       return list(found, 'unit');
     },
     list,

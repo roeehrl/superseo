@@ -31,6 +31,7 @@ test('answers no profile before the Learner has written one', async () => {
     one_line: null,
     versions: [],
     open_questions: [],
+    answered_questions: [],
     proposed: { facts: 0, never_say: 0, audiences: 0, fingerprint: expect.any(String) },
   });
 });

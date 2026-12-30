@@ -143,12 +143,15 @@ export function VaultModal({
   const [autoEnableTotp, setAutoEnableTotp] = useState(true);
   const [placeKey, setPlaceKey] = useState(() => defaultPlaceFor(startingAccount));
   const [isSaving, setIsSaving] = useState(false);
+  const [isReauthing, setIsReauthing] = useState(false);
   const [sealError, setSealError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<Parameters<typeof RefusalNote>[0]['refusal'] | null>(null);
 
   const isGoogleSso = method === 'google_sso';
-  const isDirty = label.trim() !== '' || origin.trim() !== '' || username.trim() !== '' || secretValue !== '';
+  const isDirty =
+    !isReauthing && (labelTouched || originTouched || username.trim() !== '' || secretValue !== '');
   useHold('dirty', isDirty);
+  const needsFreshSignIn = !engine.session.isFresh();
 
   const selectedAccount = accounts.find((account) => account.id === accountId);
   const isRunnerOnly = selectedAccount?.runs_on === 'runner_only';
@@ -295,6 +298,7 @@ export function VaultModal({
     if (incomplete || sealTo === null) return;
     if (!engine.session.isFresh()) {
       clearSecrets();
+      setIsReauthing(true);
       engine.signIn({ fresh: true });
       return;
     }
@@ -386,6 +390,29 @@ export function VaultModal({
           <Text size="small" tone="dim">
             {t('accounts.vault.modal_about')}
           </Text>
+          {needsFreshSignIn ? (
+            <Note
+              state="watch"
+              title={t('accounts.vault.fresh_required')}
+              actions={
+                <Button
+                  label={t('accounts.vault.reauth_button')}
+                  size="small"
+                  kind="ink"
+                  onPress={() => {
+                    clearSecrets();
+                    setIsReauthing(true);
+                    engine.signIn({ fresh: true });
+                  }}
+                />
+              }
+            />
+          ) : null}
+          {!isGoogleSso &&
+          selectedAccount !== undefined &&
+          ['github', 'linkedin', 'x', 'youtube'].includes(selectedAccount.place.network) ? (
+            <Note state="fair" title={t('accounts.accounts.api_connected_note')} />
+          ) : null}
           {orgMissing ? <Note state="foul" title={t('accounts.vault.no_org')} /> : null}
           {refusal !== null ? <RefusalNote refusal={refusal} /> : null}
           <Field label={t('accounts.vault.method.label')}>

@@ -63,6 +63,10 @@ export default screenWords('Mailboxes', {
   'checks.opt_out_host': 'Opt-out link host',
   'checks.opt_out_own': 'Own domain record present',
   'checks.opt_out_platform': 'Using platform host until DNS record is added',
+  'aliases.title': 'Verified send-as aliases & shared inboxes',
+  'aliases.add': 'Add alias mailbox',
+  'aliases.connected': 'Connected',
+  'aliases.added_ok': 'Alias mailbox added. Its sending checks are running.',
 
   // Mailbox cards
   'box.connected': 'Connected {day}',

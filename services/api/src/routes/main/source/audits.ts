@@ -105,24 +105,37 @@ async function repositoryMetadataOf(ctx: ReadContext, source: Pick<Source, 'id' 
     .where('product_id', '=', source.product_id)
     .where('install_line', '!=', '')
     .executeTakeFirst();
-  const releaseRow = await ctx.trx
+  const releaseRows = await ctx.trx
     .selectFrom('metric_snapshots')
-    .select('dimensions')
+    .select(['day', 'dimensions'])
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', source.product_id)
     .where('metric_key', '=', 'github.release_downloads')
     .orderBy('day', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  const releaseDims = (releaseRow?.dimensions ?? {}) as Record<string, unknown>;
+    .limit(50)
+    .execute();
+  const latestDay = releaseRows[0]?.day ?? null;
+  const semverOf = (tag: string): [number, number, number] => {
+    const match = /^v?(\d+)\.(\d+)\.(\d+)/i.exec(tag.trim());
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];
+  };
+  const newestSnapshotTag =
+    latestDay === null
+      ? undefined
+      : releaseRows
+          .filter((row) => String(row.day) === String(latestDay))
+          .map((row) => (row.dimensions ?? {}) as Record<string, unknown>)
+          .filter(
+            (dims) => dims.draft !== true && dims.prerelease !== true && typeof dims.release === 'string',
+          )
+          .map((dims) => dims.release as string)
+          .sort((a, b) => {
+            const [a0, a1, a2] = semverOf(a);
+            const [b0, b1, b2] = semverOf(b);
+            return b0 - a0 || b1 - a1 || b2 - a2 || b.localeCompare(a);
+          })[0];
   const releaseTag =
-    typeof learned.last_release_tag === 'string'
-      ? learned.last_release_tag
-      : releaseDims.draft !== true &&
-          releaseDims.prerelease !== true &&
-          typeof releaseDims.release === 'string'
-        ? releaseDims.release
-        : undefined;
+    typeof learned.last_release_tag === 'string' ? learned.last_release_tag : newestSnapshotTag;
   const topics = Array.isArray(learned.topics)
     ? learned.topics.filter((one): one is string => typeof one === 'string')
     : undefined;

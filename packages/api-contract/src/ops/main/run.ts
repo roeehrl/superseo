@@ -153,6 +153,8 @@ const stepFields = {
   child_run_id: idSchema.nullable(),
   /** Text it read holds signs of instructions to the agent. */
   possible_injection: z.boolean(),
+  /** True when the step failed or a tool returned an error or refused envelope. */
+  is_error: z.boolean().optional(),
 };
 
 /** A step of a run, with the steps of the subagent below a hand-off. No subagent starts another. */

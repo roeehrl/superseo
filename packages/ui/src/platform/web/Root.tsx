@@ -14,6 +14,7 @@ export interface RootProps {
 /** What a style of React Native cannot say. The ring shows for whoever moves by keyboard. */
 const rules = `
 :focus-visible { outline: 2px solid var(--superseo-focus, currentColor); outline-offset: 2px; }
+[data-superseo-choice]:has(select:focus-visible) { outline: 2px solid var(--superseo-focus, currentColor); outline-offset: 2px; }
 [data-quiet]:focus { outline: none; }
 [data-table-head] { overflow-wrap: normal !important; word-break: normal !important; }
 @keyframes superseo-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

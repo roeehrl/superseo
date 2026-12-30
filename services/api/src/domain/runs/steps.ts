@@ -230,7 +230,11 @@ export async function readSteps(
   const rewritten = await rewrittenRuns(ctx, ids);
   const clean = await withoutModels(ctx, ids);
   for (const row of rows) {
-    const line = lineOf(row, byStep.get(row.id), rewritten.has(row.run_id));
+    const stepKept = byStep.get(row.id);
+    const parsedEnv = row.kind === 'tool_call' ? parseToolEnvelope(stepKept?.tool_text ?? null) : null;
+    const stepStatus = stepKept?.status ?? (typeof parsedEnv?.status === 'string' ? parsedEnv.status : null);
+    const isError = row.state === 'failed' || stepKept?.is_error === true || stepStatus === 'refused';
+    const line = lineOf(row, stepKept, rewritten.has(row.run_id));
     const wait = row.state === 'waiting' ? waitOf(row.waits_for, row.created_at, row.wait_until) : null;
     found.get(row.run_id)?.push({
       seq: row.seq,
@@ -256,6 +260,7 @@ export async function readSteps(
           : { ...wait, since: wait.since.toISOString(), until: wait.until?.toISOString() ?? null },
       child_run_id: row.child_run_id,
       possible_injection: row.possible_injection,
+      ...(isError ? { is_error: true } : {}),
     });
   }
   return found;

@@ -3142,6 +3142,73 @@
                                 "additionalProperties": false
                               }
                             },
+                            "answered_questions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string" },
+                                  "question": { "type": "string" },
+                                  "claim": { "type": ["string", "null"] },
+                                  "place": { "type": ["string", "null"] },
+                                  "choices": { "type": "array", "items": { "type": "string" } },
+                                  "state": { "type": "string", "enum": ["open", "went_on", "answered"] },
+                                  "asked_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "answer_by": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "answer": { "type": ["string", "null"] },
+                                  "answered": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "anyOf": [
+                                                      { "type": "string", "format": "uuid" },
+                                                      { "type": "null" }
+                                                    ]
+                                                  },
+                                                  "name": { "type": "string" },
+                                                  "via": { "type": ["string", "null"] }
+                                                },
+                                                "required": ["id", "name", "via"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "at": { "type": "string", "format": "date-time" }
+                                        },
+                                        "required": ["by", "at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "question",
+                                  "claim",
+                                  "place",
+                                  "choices",
+                                  "state",
+                                  "asked_at",
+                                  "answer_by",
+                                  "answer",
+                                  "answered"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "proposed": {
                               "type": "object",
                               "properties": {

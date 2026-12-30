@@ -150,6 +150,17 @@ const mailboxDetailSchema = mailboxSchema.extend({
     /** The record to add at the domain. Null: it is there, or the address is a free one. */
     record_to_add: dnsRecordSchema.nullable(),
   }),
+  /** Verified sendAs aliases and collaborative group inboxes discovered on the backing Gmail connection. */
+  send_as_aliases: z
+    .array(
+      z.strictObject({
+        address: z.string(),
+        display_name: z.string(),
+        is_primary: z.boolean(),
+        is_connected: z.boolean(),
+      }),
+    )
+    .optional(),
   ramp: z.strictObject({
     started_at: timestampSchema.nullable(),
     /** The caps of the steps, from the first to the default ceiling. */
@@ -593,6 +604,8 @@ export default mainContracts('outreach', {
       /** Messages a day. */
       cap_ceiling: z.int().min(1).max(emailPacing.ceiling_most).optional(),
       header_unsubscribe: z.boolean().optional(),
+      /** Adds a verified Gmail sendAs alias or Google Group inbox from the same connection as an outreach mailbox. */
+      add_send_as_address: z.email().max(254).optional(),
     }),
     output: mailboxSchema,
     show: showMailbox,

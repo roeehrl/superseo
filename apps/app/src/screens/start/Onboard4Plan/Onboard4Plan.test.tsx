@@ -255,7 +255,12 @@ describe('Onboard4Plan', () => {
         }),
       }),
     });
-    expect(page.getByText('The Planner is running. You will be told when the plan is ready.')).not.toBeNull();
+    expect(page.getByText('Building the first plan')).not.toBeNull();
+    expect(
+      page.getByText(
+        'Specialist agents audit your sources, research the market, and assemble the first plan.',
+      ),
+    ).not.toBeNull();
   });
 
   it('shows refusal note when plan.get is refused', async () => {

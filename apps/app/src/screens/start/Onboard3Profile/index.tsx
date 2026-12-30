@@ -304,7 +304,10 @@ function Onboard3Profile() {
                 </Card>
               )}
 
-              <QuestionsCard productId={productRow.id} questions={data.open_questions} />
+              <QuestionsCard
+                productId={productRow.id}
+                questions={[...data.open_questions, ...(data.answered_questions ?? [])]}
+              />
 
               <Card
                 title={t('onboard3Profile.gaps.title')}
@@ -459,24 +462,33 @@ function Onboard3Profile() {
               </Text>
             </Col>
             <Button label={t('onboard3Profile.back')} size="large" icon="left" {...learnWay} />
-            <ActButton
-              act={confirm}
-              input={{
-                product_id: productRow.id,
-                version: profile.version,
-                fingerprint: profileData.proposed.fingerprint,
-                without_fact_ids: activeExcludedFactIds,
-                without_never_say_ids: activeExcludedNeverSayIds,
-              }}
-              label={t('onboard3Profile.confirm')}
-              kind="primary"
-              size="large"
-              iconEnd="arrow"
-              anchor="profile-confirm"
-              disabled={isConfirmed}
-              reason={isConfirmed ? t('onboard3Profile.profile.already_confirmed') : undefined}
-              elsewhere
-            />
+            {isConfirmed ? (
+              <Button
+                label={t('onboard3Profile.continue_plan')}
+                kind="primary"
+                size="large"
+                iconEnd="arrow"
+                anchor="profile-continue-plan"
+                {...go.way('Onboard4Plan', { product: params.product })}
+              />
+            ) : (
+              <ActButton
+                act={confirm}
+                input={{
+                  product_id: productRow.id,
+                  version: profile.version,
+                  fingerprint: profileData.proposed.fingerprint,
+                  without_fact_ids: activeExcludedFactIds,
+                  without_never_say_ids: activeExcludedNeverSayIds,
+                }}
+                label={t('onboard3Profile.confirm')}
+                kind="primary"
+                size="large"
+                iconEnd="arrow"
+                anchor="profile-confirm"
+                elsewhere
+              />
+            )}
           </Row>
         </Card>
       ) : null}

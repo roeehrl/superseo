@@ -393,7 +393,8 @@ export async function saveProfile(
     const byLog = new Map(logCounts.rows.map((row) => [row.record_id, Number(row.read_count)]));
 
     for (const id of readIds) {
-      const count = Math.max(1, byLog.get(id) ?? 0, citedPlacesBySource.get(id)?.size ?? 0);
+      const byLogCount = byLog.get(id) ?? 0;
+      const count = Math.max(1, byLogCount > 0 ? byLogCount : (citedPlacesBySource.get(id)?.size ?? 0));
       await markRead(ctx, id, { state: 'read', learned: { readings: count } });
     }
   }

@@ -209,6 +209,132 @@
                                 { "type": "null" }
                               ]
                             },
+                            "planning_runs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string", "format": "uuid" },
+                                  "agent_type": { "type": "string" },
+                                  "agent_name": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "queued",
+                                      "running",
+                                      "waiting",
+                                      "done",
+                                      "failed",
+                                      "stopped_budget",
+                                      "stopped"
+                                    ]
+                                  },
+                                  "state_reason": { "type": ["string", "null"] },
+                                  "steps_used": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "max_steps": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "cost_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "budget_micros": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "active_ms": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "created_at": { "type": "string", "format": "date-time" },
+                                  "started_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "ended_at": {
+                                    "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                  },
+                                  "steps": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "seq": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["model_call", "tool_call", "handoff", "wait"]
+                                        },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": ["running", "done", "failed", "waiting"]
+                                        },
+                                        "name": { "type": "string" },
+                                        "operation": { "type": ["string", "null"] },
+                                        "task": { "type": ["string", "null"] },
+                                        "summary": { "type": ["string", "null"] },
+                                        "duration_ms": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "cost_micros": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "is_error": { "type": "boolean" }
+                                      },
+                                      "required": [
+                                        "seq",
+                                        "kind",
+                                        "state",
+                                        "name",
+                                        "operation",
+                                        "task",
+                                        "summary",
+                                        "duration_ms",
+                                        "cost_micros"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "agent_type",
+                                  "agent_name",
+                                  "state",
+                                  "state_reason",
+                                  "steps_used",
+                                  "max_steps",
+                                  "cost_micros",
+                                  "budget_micros",
+                                  "active_ms",
+                                  "created_at",
+                                  "started_at",
+                                  "ended_at",
+                                  "steps"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "items": {
                               "type": "array",
                               "items": {

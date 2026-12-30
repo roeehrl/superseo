@@ -166,12 +166,14 @@ export function parseChangeWhen(
     const year = Number(yearWord);
     if (monthIndex >= 0 && Number.isInteger(year)) {
       const mm = String(monthIndex + 1).padStart(2, '0');
+      const lastDay = String(new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()).padStart(2, '0');
       const display = new Intl.DateTimeFormat(locale, {
         month: 'short',
         year: 'numeric',
         timeZone: 'UTC',
       }).format(new Date(Date.UTC(year, monthIndex, 1)));
-      return { sortKey: `${year}-${mm}-01`, display };
+      // Sort month-only announcements after exact dates in the same month (e.g. "6 Apr 2027" before "Apr 2027").
+      return { sortKey: `${year}-${mm}-${lastDay}`, display };
     }
   }
   return { sortKey: '9999-12-31', display: when };

@@ -350,7 +350,7 @@ function Onboard1Register() {
                   anchor="field-note"
                   value={note}
                   onChange={setNote}
-                  rows={3}
+                  rows={Math.max(5, Math.min(12, Math.ceil((note.length || 1) / 80)))}
                   placeholder={t('onboard1Register.note.placeholder')}
                 />
               </Field>

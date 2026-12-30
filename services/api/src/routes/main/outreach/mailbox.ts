@@ -115,13 +115,56 @@ export const mailboxes = mainPart(contracts, {
   },
 
   'outreach.mailbox_update': {
-    async run(ctx, { mailbox_id, sending_hours, sender_name, cap_ceiling, header_unsubscribe }) {
+    async run(
+      ctx,
+      { mailbox_id, sending_hours, sender_name, cap_ceiling, header_unsubscribe, add_send_as_address },
+    ) {
       if (
-        [sending_hours, sender_name, cap_ceiling, header_unsubscribe].every((value) => value === undefined)
+        [sending_hours, sender_name, cap_ceiling, header_unsubscribe, add_send_as_address].every(
+          (value) => value === undefined,
+        )
       ) {
         throw refuse.invalid('mailbox_id', 'Give at least one thing to change.');
       }
       const row = connected(await findMailbox(ctx, mailbox_id, true));
+      if (add_send_as_address !== undefined) {
+        const aliasAddress = add_send_as_address.trim().toLowerCase();
+        if (row.connection_id === null) {
+          throw refuse.state('no connection', 'This mailbox has no backing Gmail connection.');
+        }
+        const existingAlias = await ctx.trx
+          .selectFrom('mailboxes')
+          .select('id')
+          .where('org_id', '=', ctx.orgId)
+          .where('address', '=', aliasAddress)
+          .where('state', '<>', 'removed')
+          .executeTakeFirst();
+        if (existingAlias !== undefined) {
+          throw refuse.state('connected', `${aliasAddress} is already configured as a mailbox.`);
+        }
+        const aliasDomain = aliasAddress.slice(aliasAddress.lastIndexOf('@') + 1);
+        const freeDomains = new Set(['gmail.com', 'googlemail.com']);
+        const newId = ctx.ids.next();
+        await ctx.trx
+          .insertInto('mailboxes')
+          .values({
+            id: newId,
+            org_id: ctx.orgId,
+            connection_id: row.connection_id,
+            owner_member_id: row.owner_member_id,
+            address: aliasAddress,
+            domain: aliasDomain,
+            is_free_address: freeDomains.has(aliasDomain),
+            sender_name: sender_name ?? '',
+            state: 'connecting',
+            consent_expires_at: row.consent_expires_at,
+          })
+          .execute();
+        await ctx.created({ table: 'mailboxes', id: newId, state: 'connecting' });
+        await queueChecks(ctx, newId);
+        ctx.record({ kind: 'mailbox', id: newId, name: aliasAddress });
+        return showMailbox(ctx, newId);
+      }
       if (cap_ceiling !== undefined) {
         const why = ceilingRefused(row, cap_ceiling);
         if (why !== null) throw refuse.limit(why);

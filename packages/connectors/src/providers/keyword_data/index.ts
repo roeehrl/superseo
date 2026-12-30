@@ -308,6 +308,64 @@ export default defineConnector({
       capability,
       run: result,
     }),
+    /** Live organic web search fallback when free SearXNG engines are temporarily blocked. */
+    serp: read({
+      args: z.strictObject({
+        query: z.string().trim().min(1).max(400),
+        limit: z.int().min(1).max(20).default(10),
+        language: z.string().min(2).max(16).nullable().default(null),
+        country: z
+          .string()
+          .regex(/^[A-Z]{2}$/)
+          .nullable()
+          .default(null),
+      }),
+      capability,
+      cost_micros: () => 2_000,
+      async run(context, { query, limit, language, country }) {
+        const payload = {
+          keyword: query,
+          language_code: (language ?? 'en').slice(0, 2).toLowerCase(),
+          ...(country === null ? { location_code: 2840 } : { location_iso_code: country }),
+          depth: Math.min(20, Math.max(10, limit)),
+        };
+        const { cost, result: items } = await ask(context, 'serp/google/organic/live/regular', {
+          json: [payload],
+        });
+        context.cost(microsOf(cost));
+        const organic = z
+          .array(
+            z.object({
+              type: z.string().optional(),
+              url: z.string().optional(),
+              title: z.string().nullish(),
+              description: z.string().nullish(),
+            }),
+          )
+          .catch([])
+          .parse(
+            Array.isArray(items) && items.length > 0 && typeof items[0] === 'object' && items[0] !== null
+              ? ((items[0] as { items?: unknown }).items ?? [])
+              : [],
+          );
+        const results = organic
+          .filter((item) => item.type === 'organic' && typeof item.url === 'string' && item.url !== '')
+          .slice(0, limit)
+          .map((item) => ({
+            url: item.url ?? '',
+            title: (item.title ?? '').trim(),
+            extract: (item.description ?? '').trim(),
+          }));
+        return {
+          results,
+          next_cursor: null,
+          language: payload.language_code,
+          language_known: true,
+          country,
+          unanswered: [],
+        };
+      },
+    }),
   },
   writes: {},
 });

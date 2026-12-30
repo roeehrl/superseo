@@ -480,7 +480,7 @@ describe('the other frames', () => {
     });
     const steps = page.getByRole('navigation', { name: 'Steps of setting a product up' });
     expect(linksOf(steps)).toEqual(['The Learner reads the product', 'The first plan']);
-    expect(page.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
+    expect(page.getByRole('navigation', { name: 'Main menu' })).not.toBeNull();
   });
 
   it('has a head, the page and four tabs on a phone, and takes no part in showing', async () => {

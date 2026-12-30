@@ -141,7 +141,7 @@ describe('a search', () => {
     ]);
     expect(connector.limits).toMatchObject([
       { amount: 60, per_ms: 60_000 },
-      { amount: 1, per_ms: 2_000 },
+      { amount: 1, per_ms: 2_500 },
     ]);
   });
 

@@ -358,6 +358,39 @@ export async function mailboxDetail(ctx: ReadContext, row: MailboxRow): Promise<
   const higher = ceilingRefused(ramp, emailPacing.ceiling_most);
   const isPaused = row.state === 'paused' || row.state === 'paused_itself';
   const why_not = isPaused ? await resumeProblem(ctx, row) : null;
+  let sendAsAliases: NonNullable<MailboxDetail['send_as_aliases']> = [];
+  if (row.connection_id !== null) {
+    const conn = await ctx.trx
+      .selectFrom('connections')
+      .select('granted_resources')
+      .where('org_id', '=', ctx.orgId)
+      .where('id', '=', row.connection_id)
+      .executeTakeFirst();
+    const orgBoxes = await ctx.trx
+      .selectFrom('mailboxes')
+      .select('address')
+      .where('org_id', '=', ctx.orgId)
+      .where('state', '<>', 'removed')
+      .execute();
+    const activeAddrs = new Set(orgBoxes.map((b) => b.address.toLowerCase()));
+    const rawGranted = Array.isArray(conn?.granted_resources)
+      ? (conn.granted_resources as readonly { ref?: unknown; name?: unknown; kind?: unknown }[])
+      : [];
+    sendAsAliases = rawGranted
+      .filter((one) => one.kind === 'mailbox' && typeof one.ref === 'string' && one.ref.includes('@'))
+      .map((one) => {
+        const addr = String(one.ref).toLowerCase();
+        const rawName = typeof one.name === 'string' ? one.name : '';
+        const nameMatch = /^(.*?)\s*<[^>]+>$/.exec(rawName.trim());
+        const displayName = nameMatch !== null ? (nameMatch[1] ?? '').trim() : '';
+        return {
+          address: addr,
+          display_name: displayName,
+          is_primary: addr === row.address.toLowerCase(),
+          is_connected: activeAddrs.has(addr),
+        };
+      });
+  }
   return {
     ...showOne(ctx, row, around, named),
     checks: checksOf(row.checks),
@@ -366,6 +399,7 @@ export async function mailboxDetail(ctx: ReadContext, row: MailboxRow): Promise<
       is_own: row.opt_out_host !== null,
       record_to_add: row.opt_out_host === null ? optOutRecord(row, ctx.connectors.opt_out_host) : null,
     },
+    ...(sendAsAliases.length > 0 ? { send_as_aliases: sendAsAliases } : {}),
     ramp: {
       started_at: row.ramp_started_at,
       steps: emailPacing.ramp,

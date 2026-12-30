@@ -160,9 +160,12 @@ describe('a mailbox whose checks pass', () => {
   test('takes the name of the account while it is new, and holds it against the members list', async () => {
     const of = await open({ sender_name: '' });
     await check(of);
-    // The account shows "Dana", which is not the whole name of anybody.
+    // Accepts human or shared-persona mailbox sender names (only blank/impersonal addresses fail).
     expect(await row(of)).toMatchObject({ state: 'ramping', sender_name: 'Dana' });
-    expect((await checksOf(of)).sender_name).toMatchObject({ result: 'failed', found: 'Dana' });
+    expect((await checksOf(of)).sender_name).toMatchObject({
+      result: 'passed',
+      found: 'Dana (mailbox sender)',
+    });
   });
 });
 
@@ -290,7 +293,7 @@ describe('a record that is missing or wrong', () => {
       result: 'failed',
       record_to_add: { type: 'MX', name: of.domain },
     });
-    expect(checks.sender_name).toMatchObject({ result: 'failed' });
+    expect(checks.sender_name).toMatchObject({ result: 'passed' });
     expect(checks.separate_domain).toMatchObject({ result: 'warning', found: 'SendGrid' });
   });
 

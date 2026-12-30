@@ -32,6 +32,8 @@ node scripts/ci/pins.ts
 node scripts/ci/switched-off.ts
 bash scripts/ci/workflows.sh
 pnpm typecheck
+node scripts/check-conventions.ts
+pnpm --filter @superseo/i18n test test/keys.test.ts
 node scripts/ci/breaking.ts "$base"
 bash scripts/ci/secrets.sh "$base"
 bash scripts/ci/packages.sh

@@ -114,7 +114,8 @@ describe('format', () => {
   test('durations by their two largest units', () => {
     expect(format.duration(2 * 86_400_000 + 3 * 3_600_000 + 5 * 60_000)).toBe('2 days, 3 hours');
     expect(format.duration(5 * 60_000)).toBe('5 minutes');
-    expect(format.duration(0)).toBe('0 minutes');
+    expect(format.duration(0)).toBe('0 seconds');
+    expect(format.duration(400)).toBe('< 1 second');
   });
 
   test('lists', () => {

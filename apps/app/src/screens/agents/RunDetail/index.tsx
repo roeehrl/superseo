@@ -1,8 +1,9 @@
 /** One run, step by step. `/runs/[run]`. Chapter 18b section 2.3. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useJobEnd } from '@superseo/screens/data';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Kpis, MainAside, Note, PageHead, Progress, Row, Stack, Text } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import { AroundRunCard } from './parts/around.tsx';
 import { ChecksCard } from './parts/checks.tsx';
 import {
@@ -24,15 +25,25 @@ const { useRead, useAct, useParams, useGo } = screenHooks('RunDetail');
 
 function RunDetail() {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const go = useGo();
   const [params, setParams] = useParams();
 
   const runRead = useRead('run.get', { run_id: params.run }, { events: ['run.*'] });
   const run = runRead.state === 'ready' ? runRead.data : null;
+  const isLive = run !== null && (run.state === 'queued' || run.state === 'running');
+  const [nowMs, setNowMs] = useState<number>(() => clock.now().getTime());
+
+  useEffect(() => {
+    if (!isLive) return;
+    setNowMs(clock.now().getTime());
+    const id = setInterval(() => setNowMs(clock.now().getTime()), 1000);
+    return () => clearInterval(id);
+  }, [clock, isLive]);
 
   useJobEnd({
     since: run?.created_at ?? null,
-    isOpen: run !== null && (run.state === 'queued' || run.state === 'running'),
+    isOpen: isLive,
     records: run === null ? [] : [{ kind: 'run', id: run.id }],
     refresh: ['run.get', 'run.step_get'],
   });
@@ -220,7 +231,12 @@ function RunDetail() {
                   {
                     key: 'time',
                     label: t('runDetail.kpi.time'),
-                    value: format.duration(data.active_ms, 'short'),
+                    value: format.duration(
+                      data.state === 'running' && data.started_at !== null
+                        ? Math.max(data.active_ms, nowMs - Date.parse(data.started_at) - data.waited_ms)
+                        : data.active_ms,
+                      'short',
+                    ),
                     source:
                       data.waited_ms > 0
                         ? t('runDetail.kpi.time.waited', {

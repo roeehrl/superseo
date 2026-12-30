@@ -15,6 +15,7 @@ export default screenWords('Onboard3Profile', {
   read_again_ok: 'Started a new learning run.',
   show_work: 'Show work',
   confirm: 'Confirm the profile',
+  continue_plan: 'Continue to the first plan',
   confirmed_ok: 'Profile confirmed. The Planner has started.',
   all_facts: 'All facts',
 
@@ -54,7 +55,6 @@ export default screenWords('Onboard3Profile', {
   'profile.claims_title': 'Quoted from the sources',
   'profile.already_planned':
     'This product already has a plan. Confirming updates the profile with a new confirmed version.',
-  'profile.already_confirmed': 'This profile is already confirmed.',
   'profile.from_label': 'From: {sources}',
   'note_for_learner.title': 'What you told the Learner',
 
@@ -89,7 +89,7 @@ export default screenWords('Onboard3Profile', {
   // Aside: learner run
   'learner.title': 'Read by the Learner',
   'learner.loading': 'Loading learning run…',
-  'learner.summary': '{pages} items read · {cost}',
+  'learner.summary': '{pages} items read',
   'learner.no_run': 'No learning run recorded yet.',
   'learner.view_trace': 'View trace',
   'learner.read_list': 'What it read',

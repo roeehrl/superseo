@@ -2,7 +2,8 @@
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Col, Dot, Empty, List, ListRow, MainAside, Row, Select, Stack, Text } from '@superseo/ui';
+import { usePreferences } from '@superseo/screens/session';
+import { Card, Col, Dot, Empty, List, ListRow, Row, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 
 const { useAct } = screenHooks('Onboard4Plan');
@@ -22,6 +23,29 @@ const surfaceOptions = [
   { value: 'knowledge', key: 'onboard4Plan.surface.knowledge' },
 ] as const satisfies readonly { value: Surface; key: string }[];
 
+function inferSurface(what: string, why: string): Surface {
+  const hay = `${what} ${why}`.toLowerCase();
+  if (/app store|google play|play store|extension store/.test(hay)) return 'stores';
+  if (
+    /\b(?:show hn|hacker news|reddit|r\/|lobsters|alternativeto|product hunt|dev\.to|linkedin|x and)\b/.test(
+      hay,
+    )
+  )
+    return 'communities';
+  if (/\b(?:awesome|scorecard|homebrew|tap|starter issue|github|release|open source)\b/.test(hay))
+    return 'oss';
+  if (/\b(?:claude|mcp|llms\.txt|ai answer|assistant director)\b/.test(hay)) return 'answers';
+  if (/\b(?:press|outreach|pitch|journalist|email)\b/.test(hay)) return 'outreach';
+  if (/\b(?:survey|interview|users|never-say)\b/.test(hay)) return 'knowledge';
+  return 'search';
+}
+
+const stripRawPlaybookSuffix = (text: string): string =>
+  text
+    .replace(/\s*\([a-z0-9_]+\.[a-z0-9_]+\)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
 export function LeftOutAndDefaults({
   productId,
   leftOut,
@@ -32,72 +56,68 @@ export function LeftOutAndDefaults({
   decisionsRead: ReadPages<DecisionsPage>;
 }) {
   const { t } = useWords();
+  const { mode } = usePreferences();
   const [chosenSurfaces, setChosenSurfaces] = useState<Readonly<Record<string, Surface>>>({});
   const propose = useAct('plan.item_propose', { refresh: ['plan.get', 'decision.list'] });
   const beside = decisionsRead.state === 'ready' ? decisionsRead.beside : null;
 
   return (
-    <MainAside
-      width="normal"
-      aside={
-        <Card
-          title={t('onboard4Plan.defaults.title')}
-          level={2}
-          note={
-            beside !== null
-              ? t('onboard4Plan.defaults.note', { hours: beside.default_wait_hours })
-              : undefined
+    <Stack gap={16}>
+      <Card
+        title={t('onboard4Plan.defaults.title')}
+        level={2}
+        note={
+          beside !== null ? t('onboard4Plan.defaults.note', { hours: beside.default_wait_hours }) : undefined
+        }
+      >
+        <ListReading
+          read={decisionsRead}
+          empty={
+            <Stack gap={8}>
+              <Text size="small" tone="dim">
+                {t('onboard4Plan.defaults.summary', {
+                  hours: beside?.default_wait_hours ?? 24,
+                })}
+              </Text>
+              {beside !== null ? (
+                <Text weight={600} size="small">
+                  {t('onboard4Plan.defaults.counts', {
+                    waiting: beside.waiting,
+                    defaulted: beside.decided_by_default,
+                  })}
+                </Text>
+              ) : (
+                <Text size="small" tone="faint">
+                  {t('onboard4Plan.defaults.empty')}
+                </Text>
+              )}
+            </Stack>
           }
         >
-          <ListReading
-            read={decisionsRead}
-            empty={
-              <Stack gap={8}>
-                <Text size="small" tone="dim">
-                  {t('onboard4Plan.defaults.summary', {
-                    hours: beside?.default_wait_hours ?? 24,
+          {() => (
+            <Stack gap={8}>
+              <Text size="small" tone="dim">
+                {t('onboard4Plan.defaults.summary', {
+                  hours: beside?.default_wait_hours ?? 24,
+                })}
+              </Text>
+              {beside !== null ? (
+                <Text weight={600} size="small">
+                  {t('onboard4Plan.defaults.counts', {
+                    waiting: beside.waiting,
+                    defaulted: beside.decided_by_default,
                   })}
                 </Text>
-                {beside !== null ? (
-                  <Text weight={600} size="small">
-                    {t('onboard4Plan.defaults.counts', {
-                      waiting: beside.waiting,
-                      defaulted: beside.decided_by_default,
-                    })}
-                  </Text>
-                ) : (
-                  <Text size="small" tone="faint">
-                    {t('onboard4Plan.defaults.empty')}
-                  </Text>
-                )}
-              </Stack>
-            }
-          >
-            {() => (
-              <Stack gap={8}>
-                <Text size="small" tone="dim">
-                  {t('onboard4Plan.defaults.summary', {
-                    hours: beside?.default_wait_hours ?? 24,
-                  })}
+              ) : (
+                <Text size="small" tone="faint">
+                  {t('onboard4Plan.defaults.empty')}
                 </Text>
-                {beside !== null ? (
-                  <Text weight={600} size="small">
-                    {t('onboard4Plan.defaults.counts', {
-                      waiting: beside.waiting,
-                      defaulted: beside.decided_by_default,
-                    })}
-                  </Text>
-                ) : (
-                  <Text size="small" tone="faint">
-                    {t('onboard4Plan.defaults.empty')}
-                  </Text>
-                )}
-              </Stack>
-            )}
-          </ListReading>
-        </Card>
-      }
-    >
+              )}
+            </Stack>
+          )}
+        </ListReading>
+      </Card>
+
       <Card
         title={t('onboard4Plan.left_out.title')}
         level={2}
@@ -116,7 +136,8 @@ export function LeftOutAndDefaults({
         ) : (
           <List label={t('onboard4Plan.left_out.title')}>
             {leftOut.map((tactic, index) => {
-              const surface: Surface = chosenSurfaces[tactic.what] ?? 'search';
+              const surface: Surface = chosenSurfaces[tactic.what] ?? inferSurface(tactic.what, tactic.why);
+              const cleanWhy = mode === 'power' ? tactic.why : stripRawPlaybookSuffix(tactic.why);
               return (
                 <ListRow
                   key={tactic.what}
@@ -125,7 +146,7 @@ export function LeftOutAndDefaults({
                   last={index === leftOut.length - 1}
                   lead={<Dot state="plain" />}
                   title={tactic.what}
-                  meta={tactic.why}
+                  meta={cleanWhy}
                   trail={
                     <Row gap={8} wrap>
                       <Select
@@ -144,9 +165,9 @@ export function LeftOutAndDefaults({
                         input={{
                           product_id: productId,
                           title: tactic.what,
-                          detail: tactic.why,
+                          detail: cleanWhy,
                           surface,
-                          reasoning: t('onboard4Plan.left_out.reasoning', { why: tactic.why }),
+                          reasoning: t('onboard4Plan.left_out.reasoning', { why: cleanWhy }),
                           confidence: 'medium',
                         }}
                         label={t('onboard4Plan.left_out.add_anyway')}
@@ -162,6 +183,6 @@ export function LeftOutAndDefaults({
           </List>
         )}
       </Card>
-    </MainAside>
+    </Stack>
   );
 }

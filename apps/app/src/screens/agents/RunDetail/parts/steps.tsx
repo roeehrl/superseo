@@ -5,11 +5,12 @@ import { useEngine, useWords } from '@superseo/screens/define';
 import { Card, Chip, Empty, RunTree, Segments, Stack, Table, Text, type TreeNode } from '@superseo/ui';
 import {
   flattenSteps,
+  isStepError,
   type RunDetailData,
   type RunSubStep,
   stepKindWords,
   stepStateWords,
-  stepTreeState,
+  stepVisualState,
 } from './shared.ts';
 
 type ViewMode = 'tree' | 'flat' | 'model_calls';
@@ -58,12 +59,22 @@ export function StepsCard({
     if (step.cost_micros > 0) tookParts.push(format.money(step.cost_micros));
     const timing = rangeOf(step);
 
+    const hasError = isStepError(step);
+    const stateLabel =
+      hasError && step.state === 'done'
+        ? t(
+            typeof step.summary === 'string' && step.summary.startsWith('Refused:')
+              ? 'runDetail.step_state.refused'
+              : 'runDetail.step_state.failed',
+          )
+        : t(stepStateWords[step.state]);
+
     return {
       key: String(step.seq),
       label: `${String(step.seq).padStart(2, '0')} ${label}`,
       detail: `— ${parts.join(' · ')}`,
-      state: stepTreeState[step.state],
-      stateLabel: t(stepStateWords[step.state]),
+      state: stepVisualState(step),
+      stateLabel,
       ...(tookParts.length > 0 ? { took: tookParts.join(' · ') } : {}),
       ...timing,
       anchor: `step-${step.seq}`,
@@ -190,8 +201,25 @@ export function StepsCard({
               key: 'state',
               head: t('runDetail.steps.col.state'),
               share: 0.9,
-              text: (row) => t(stepStateWords[row.state]),
-              cell: (row) => <Chip state={stepTreeState[row.state]}>{t(stepStateWords[row.state])}</Chip>,
+              text: (row) =>
+                isStepError(row) && row.state === 'done'
+                  ? t(
+                      typeof row.summary === 'string' && row.summary.startsWith('Refused:')
+                        ? 'runDetail.step_state.refused'
+                        : 'runDetail.step_state.failed',
+                    )
+                  : t(stepStateWords[row.state]),
+              cell: (row) => (
+                <Chip state={stepVisualState(row)}>
+                  {isStepError(row) && row.state === 'done'
+                    ? t(
+                        typeof row.summary === 'string' && row.summary.startsWith('Refused:')
+                          ? 'runDetail.step_state.refused'
+                          : 'runDetail.step_state.failed',
+                      )
+                    : t(stepStateWords[row.state])}
+                </Chip>
+              ),
             },
           ]}
         />

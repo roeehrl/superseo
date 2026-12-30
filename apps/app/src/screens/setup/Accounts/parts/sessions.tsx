@@ -230,7 +230,7 @@ export function SessionsCard({
             rows={items}
             keyOf={({ id }) => id}
             anchorOf={({ id }) => `session-${id}`}
-            minWidth={860}
+            minWidth={740}
           />
         )}
       </ListReading>

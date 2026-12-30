@@ -97,7 +97,20 @@ async function readRepositoryMetadata(
     if (facts.social_preview !== undefined) meta.has_social_preview = facts.social_preview.is_custom;
   }
   if (releases !== null) {
-    const latest = releases.releases.find((r) => !r.is_draft && !r.is_prerelease && r.published_at !== null);
+    const semver = (tag: string): number[] => {
+      const match = /^v?(\d+)\.(\d+)\.(\d+)/i.exec(tag.trim());
+      return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [0, 0, 0];
+    };
+    const published = releases.releases
+      .filter((r) => !r.is_draft && !r.is_prerelease && r.published_at !== null)
+      .sort((a, b) => {
+        const dt = Date.parse(b.published_at ?? '') - Date.parse(a.published_at ?? '');
+        if (dt !== 0 && !Number.isNaN(dt)) return dt;
+        const [a0 = 0, a1 = 0, a2 = 0] = semver(a.tag);
+        const [b0 = 0, b1 = 0, b2 = 0] = semver(b.tag);
+        return b0 - a0 || b1 - a1 || b2 - a2;
+      });
+    const latest = published[0];
     if (latest !== undefined) {
       meta.last_release_tag = latest.tag;
       meta.last_release_notes = latest.body ?? '';

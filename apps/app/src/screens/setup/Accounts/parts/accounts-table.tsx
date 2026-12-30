@@ -141,6 +141,11 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
               ? t('accounts.accounts.age_unknown')
               : t('accounts.accounts.age_days', { count: one.age_days })}
           </Text>
+          {one.standing === 'unknown' ? (
+            <Text size="tiny" tone="faint">
+              {t('accounts.accounts.standing_unknown_note')}
+            </Text>
+          ) : null}
           {one.karma === null ? null : (
             <Text size="tiny" tone="faint">
               {t('accounts.accounts.karma', { count: one.karma })}
@@ -287,7 +292,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
         rows={accounts}
         keyOf={({ id }) => id}
         anchorOf={({ id }) => `account-${id}`}
-        minWidth={1080}
+        minWidth={860}
         empty={
           <Empty
             icon="user"
@@ -360,6 +365,17 @@ export function AddAccountModal({ onClose }: { onClose: () => void }) {
       closeLabel={words('answer.close')}
       onClose={onClose}
       anchor="add-account-modal"
+      footer={
+        <ActButton
+          form={form}
+          label={t('accounts.add.submit')}
+          done={t('accounts.add.done')}
+          kind="primary"
+          anchor="add-account-submit"
+          disabled={missing}
+          reason={missing ? t('accounts.add.incomplete') : undefined}
+        />
+      }
     >
       <Col gap={12}>
         <Text size="small" tone="dim">
@@ -440,15 +456,6 @@ export function AddAccountModal({ onClose }: { onClose: () => void }) {
           detail={t('accounts.add.brand_detail')}
           checked={isBrand.value ?? false}
           onChange={isBrand.onChange}
-        />
-        <ActButton
-          form={form}
-          label={t('accounts.add.submit')}
-          done={t('accounts.add.done')}
-          kind="primary"
-          anchor="add-account-submit"
-          disabled={missing}
-          reason={missing ? t('accounts.add.incomplete') : undefined}
         />
       </Col>
     </Modal>

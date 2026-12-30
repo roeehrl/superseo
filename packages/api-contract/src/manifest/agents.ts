@@ -368,7 +368,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 2_000_000,
-      max_steps: 12,
+      max_steps: 25,
       steps_are: 'steps',
       deadline_seconds: 300,
       unit: 'One turn',
@@ -550,7 +550,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 2_000_000,
-      max_steps: 20,
+      max_steps: 40,
       steps_are: 'steps',
       deadline_seconds: 600,
       unit: 'One turn',
@@ -683,7 +683,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 5_000_000,
-      max_steps: 60,
+      max_steps: 100,
       steps_are: 'steps',
       deadline_seconds: 1800,
       unit: 'One run, the first time. $0.30 on a changed source',
@@ -741,7 +741,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 3_000_000,
-      max_steps: 40,
+      max_steps: 120,
       steps_are: 'steps',
       deadline_seconds: 1200,
       unit: 'One run',
@@ -809,7 +809,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 2_500_000,
-      max_steps: 30,
+      max_steps: 60,
       steps_are: 'steps',
       deadline_seconds: 900,
       unit: 'One surface',
@@ -876,7 +876,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 3_000_000,
-      max_steps: 15,
+      max_steps: 45,
       steps_are: 'steps',
       deadline_seconds: 600,
       unit: 'One run',
@@ -942,7 +942,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 750_000,
-      max_steps: 10,
+      max_steps: 20,
       steps_are: 'steps',
       deadline_seconds: 300,
       unit: 'A batch of up to 50',
@@ -1010,7 +1010,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 750_000,
-      max_steps: 8,
+      max_steps: 16,
       steps_are: 'steps',
       deadline_seconds: 180,
       unit: 'One draft or brief',
@@ -1183,7 +1183,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 750_000,
-      max_steps: 12,
+      max_steps: 25,
       steps_are: 'steps',
       deadline_seconds: 300,
       unit: 'One lead or one email',
@@ -1318,7 +1318,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 2_500_000,
-      max_steps: 20,
+      max_steps: 40,
       steps_are: 'steps',
       deadline_seconds: 900,
       unit: 'One run',
@@ -1428,7 +1428,7 @@ export const agentTypes = [
     },
     budget: {
       budget_micros: 3_000_000,
-      max_steps: 60,
+      max_steps: 100,
       steps_are: 'actions',
       deadline_seconds: 900,
       unit: 'One session. It also ends after 3 minutes with no progress',

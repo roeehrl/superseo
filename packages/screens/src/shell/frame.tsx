@@ -58,7 +58,8 @@ export function Frame({ screen, children }: FrameProps) {
   // What a person does before and at a sign-in belongs to no organization.
   const held = screen?.role === 'anyone' ? null : suspension;
   const isHeld = held?.isWhole === true;
-  const isBare = screen?.frame === 'bare' || !isIn || isHeld;
+  const isOnboardingStep = isIn && !isHeld && screen?.step != null;
+  const isBare = (screen?.frame === 'bare' && !isOnboardingStep) || !isIn || isHeld;
   const Inside = isBare ? BareFrame : app.server === 'admin' ? AdminFrame : MainFrame;
   return (
     <PageFrameProvider value={page}>
@@ -108,6 +109,8 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   const product = named?.product ?? null;
   const main = useRef<HostInstance>(null);
   const isTabbed = named !== null && screen !== null && screen.tab !== null && screen.shell === 'desktop';
+  const isStep = screen?.step != null;
+  const { stepNotes } = usePageBare() ?? {};
   const path = address.split('?')[0] ?? address;
 
   const over = (
@@ -158,6 +161,17 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
             <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
               <InsideMainContext value={true}>
                 <OfPage>
+                  {isStep && screen !== null ? (
+                    <View
+                      style={{
+                        borderBottomWidth: 1,
+                        borderColor: colors.line,
+                        backgroundColor: colors.chart,
+                      }}
+                    >
+                      <StepLadder screen={screen} product={product} notes={stepNotes} />
+                    </View>
+                  ) : null}
                   <ScrolledPage page={path}>
                     {over}
                     <View style={{ flexGrow: 1, gap: 16, padding: width === 'wide' ? 24 : 16 }}>

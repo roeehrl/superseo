@@ -497,6 +497,8 @@ export default mainContracts('product', {
       versions: z.array(profileVersionSchema),
       /** The questions of the newest version that nobody has answered, whichever version was asked for. */
       open_questions: z.array(productQuestionSchema),
+      /** The questions of the newest version that have been answered. */
+      answered_questions: z.array(productQuestionSchema).optional(),
       /** What the confirmation would take with it, unless the person takes it out. */
       proposed: countsSchema.extend({
         /** Stands for exactly what waits now. `product.profile_confirm` takes it back. */

@@ -193,13 +193,13 @@ function CodeSourceCard({
             );
           })}
         </Row>
-        <Text size="tiny" tone="faint">
-          {choice === 'authenticator' || choice === 'both'
-            ? t('accounts.account.code_source_auth_help')
-            : choice === 'mailbox_rule'
-              ? t('accounts.account.code_source_mail_help')
-              : t('accounts.account.code_source_about')}
-        </Text>
+        {choice === 'none' ? null : (
+          <Text size="tiny" tone="faint">
+            {choice === 'authenticator' || choice === 'both'
+              ? t('accounts.account.code_source_auth_help')
+              : t('accounts.account.code_source_mail_help')}
+          </Text>
+        )}
         <ActButton
           act={act}
           input={{ account_id: detail.id, code_source: choice }}
@@ -280,9 +280,12 @@ function SignInCard({ detail, runners }: { detail: AccountFull; runners: readonl
   const open = useAct('browser.session_open', { refresh: accountRefresh });
   const activeRunners = runners.filter(({ health }) => health === 'online' || health === 'off');
   const opened = open.now.state === 'ok' ? open.now.data : null;
+  const isApiRouted =
+    detail.connection_id !== null || ['github', 'linkedin', 'x', 'youtube'].includes(detail.place.network);
   return (
     <Card title={t('accounts.account.sign_in_title')} level={3}>
       <Col gap={12}>
+        {isApiRouted ? <Note state="fair" title={t('accounts.accounts.api_connected_note')} /> : null}
         <Row wrap gap={8}>
           <ActButton
             act={open}

@@ -12,7 +12,6 @@ import {
   Col,
   Empty,
   Field,
-  Input,
   List,
   ListRow,
   Row,
@@ -20,6 +19,7 @@ import {
   Text,
   Textarea,
 } from '@superseo/ui';
+import { formatShortSourceRef } from './format.ts';
 
 const { useForm, useGo } = screenHooks('Onboard3Profile');
 
@@ -58,8 +58,13 @@ function formatWrittenFrom(from: WrittenFrom, sourceNames: ReadonlyMap<string, s
   const parts = from
     .map((entry) => {
       const sourceName = entry.source_id !== null ? sourceNames.get(entry.source_id) : undefined;
-      if (sourceName !== undefined && entry.place !== null) return `${sourceName} (${entry.place})`;
-      return entry.place ?? sourceName ?? null;
+      const cleanPlace = entry.place !== null ? formatShortSourceRef(entry.place) : null;
+      if (sourceName !== undefined && cleanPlace !== null) {
+        return cleanPlace.toLowerCase().startsWith(sourceName.toLowerCase())
+          ? cleanPlace
+          : `${sourceName} · ${cleanPlace}`;
+      }
+      return cleanPlace ?? sourceName ?? null;
     })
     .filter((value): value is string => value !== null);
   return parts.length > 0 ? parts.join(', ') : null;
@@ -165,7 +170,12 @@ export function ProfileCard({
           }
           error={oneLine.error}
         >
-          <Input anchor="profile-one-line" value={oneLine.value ?? ''} onChange={oneLine.onChange} />
+          <Textarea
+            anchor="profile-one-line"
+            value={oneLine.value ?? ''}
+            onChange={oneLine.onChange}
+            rows={2}
+          />
         </Field>
         <Field
           label={t('onboard3Profile.profile.description')}
@@ -180,7 +190,7 @@ export function ProfileCard({
             anchor="profile-description"
             value={description.value ?? ''}
             onChange={description.onChange}
-            rows={4}
+            rows={6}
           />
         </Field>
         <Field

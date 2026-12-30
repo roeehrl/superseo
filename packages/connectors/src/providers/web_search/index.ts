@@ -53,7 +53,7 @@ const limits: readonly ProviderLimit[] = [
   // Chapter 24 section 14.
   { name: 'organization', scope: 'connection', amount: 60, per_ms: 60_000 },
   // Of all organizations together. An engine that is asked faster by one address shows it a captcha.
-  { name: 'app', scope: 'app', amount: 1, per_ms: 2_000 },
+  { name: 'app', scope: 'app', amount: 1, per_ms: 2_500 },
 ];
 
 // ---------------------------------------------------------------------------------------------- what is asked

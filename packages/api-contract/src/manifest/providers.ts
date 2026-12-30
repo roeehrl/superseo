@@ -805,7 +805,7 @@ export const providers = [
   },
   {
     key: 'keyword_data',
-    name: 'Keyword data source',
+    name: 'Keyword data source (DataForSEO)',
     role: 'customer_connection',
     connection_kind: 'numbers',
     connect: {

@@ -286,7 +286,7 @@ describe('limits', () => {
     const small = await world.draft({}, { budgetMicros: 5_000 });
     expect((await world.run(small)).run.budgetMicros).toBe(5_000);
     const normal = await world.draft({}, { budgetMicros: 50_000_000 });
-    expect((await world.run(normal)).run.budgetMicros).toBe(100_000);
+    expect((await world.run(normal)).run.budgetMicros).toBe(50_000_000);
     await world.build.row('budgets', {
       org_id: world.orgId,
       subject: 'product',
@@ -307,8 +307,8 @@ describe('limits', () => {
     const id = await world.draft();
     expect(await world.work(id)).toEqual({ state: 'failed' });
     const { run } = await world.run(id);
-    expect(run.stateReason).toMatch(/ceiling of 8 steps/);
-    expect(run.stepsUsed).toBe(8);
+    expect(run.stateReason).toMatch(/ceiling of 16 steps/);
+    expect(run.stepsUsed).toBe(16);
   });
 
   it('ends at its deadline', async () => {

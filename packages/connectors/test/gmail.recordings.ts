@@ -52,10 +52,15 @@ export const some = (
 ) =>
   get(
     `/messages/${id}`,
-    { format: 'metadata', metadataHeaders: names, fields: 'id,threadId,internalDate,payload/headers' },
+    {
+      format: 'metadata',
+      metadataHeaders: names,
+      fields: 'id,threadId,labelIds,internalDate,payload/headers',
+    },
     {
       id,
       threadId: '18f0a1',
+      labelIds: ['INBOX'],
       internalDate: String(Date.parse('2027-01-12T08:59:30Z')),
       payload: { headers: headers(given) },
       ...more,

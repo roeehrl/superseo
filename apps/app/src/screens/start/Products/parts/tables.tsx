@@ -140,7 +140,7 @@ export function ProductsSummaryTable({
         label={t('products.table.title')}
         rows={products}
         keyOf={(item) => item.id}
-        minWidth={920}
+        minWidth={780}
         hrefOf={hrefOf}
         totals={{
           name: t('products.table.total'),
@@ -201,7 +201,7 @@ export function ProductsSummaryTable({
           {
             key: 'state',
             head: t('products.table.col.state'),
-            share: 1.2,
+            share: 1.8,
             cell: (item) => (
               <Chip state={item.paused ? 'watch' : item.state === 'planned' ? 'fair' : 'sea'}>
                 {item.paused && item.state !== 'archived'

@@ -8,6 +8,8 @@ import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
 import { decisionsPaused } from '../machines/guards.ts';
 import { findProduct } from '../products/index.ts';
+import { agentNameOf } from '../runs/about.ts';
+import { readSteps } from '../runs/steps.ts';
 import { type ItemRow, type ShownItem, showItems, showKnowledge } from './items.ts';
 import { currentVersion, findPlan, leftOutOf, makerOf, showVersion } from './plan-row.ts';
 
@@ -41,6 +43,80 @@ async function newestPlannerRun(ctx: ReadContext, productId: string) {
   };
 }
 
+async function recentPlanningRuns(
+  ctx: ReadContext,
+  productId: string,
+): Promise<NonNullable<Shown['planning_runs']>> {
+  const confirmed = await ctx.trx
+    .selectFrom('product_profile')
+    .select('confirmed_at')
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', productId)
+    .where('confirmed_at', 'is not', null)
+    .orderBy('version', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  const since = confirmed?.confirmed_at ?? null;
+  let query = ctx.trx
+    .selectFrom('runs')
+    .select([
+      'id',
+      'agent_type',
+      'state',
+      'state_reason',
+      'steps_used',
+      'max_steps',
+      'spent_micros',
+      'budget_micros',
+      'created_at',
+      'started_at',
+      'finished_at',
+    ])
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', productId)
+    .where('agent_type', 'in', ['auditor', 'researcher', 'planner']);
+  if (since !== null) query = query.where('created_at', '>=', since);
+  const rows = await query.orderBy('created_at', 'asc').orderBy('id', 'asc').limit(20).execute();
+  if (rows.length === 0) return [];
+  const stepsByRun = await readSteps(
+    ctx,
+    rows.map((r) => r.id),
+  );
+  const nowMs = ctx.now.getTime();
+  return rows.map((row) => {
+    const startMs = row.started_at?.getTime() ?? null;
+    const endMs = row.finished_at?.getTime() ?? nowMs;
+    const activeMs = startMs === null ? 0 : Math.max(0, endMs - startMs);
+    const steps = (stepsByRun.get(row.id) ?? []).map((step) => ({
+      seq: step.seq,
+      kind: step.kind,
+      state: step.state,
+      name: step.name,
+      operation: step.operation,
+      task: step.task,
+      summary: typeof step.summary === 'string' ? step.summary : null,
+      duration_ms: step.duration_ms,
+      cost_micros: step.cost_micros,
+      ...(step.is_error === true ? { is_error: true } : {}),
+    }));
+    return {
+      id: row.id,
+      agent_type: row.agent_type,
+      agent_name: agentNameOf(row.agent_type, null),
+      state: row.state as RunState,
+      state_reason: row.state_reason,
+      steps_used: row.steps_used,
+      max_steps: row.max_steps,
+      cost_micros: Number(row.spent_micros),
+      budget_micros: Number(row.budget_micros),
+      active_ms: activeMs,
+      created_at: row.created_at.toISOString(),
+      started_at: row.started_at?.toISOString() ?? null,
+      ended_at: row.finished_at?.toISOString() ?? null,
+      steps,
+    };
+  });
+}
 function whyNoPlan(state: ProductState, run: Shown['planner_run']): NonNullable<Shown['no_plan']> {
   if (state === 'archived') return 'archived';
   if (state === 'registered' || state === 'learning') return 'not_learned';
@@ -65,6 +141,7 @@ export async function showPlan(ctx: ReadContext, input: InputOf<Operation>): Pro
   const product = await findProduct(ctx, input.product_id);
   const plan = await findPlan(ctx, product.id);
   const run = await newestPlannerRun(ctx, product.id);
+  const planningRuns = await recentPlanningRuns(ctx, product.id);
   const state = product.state as ProductState;
   const rows =
     plan === undefined
@@ -110,6 +187,7 @@ export async function showPlan(ctx: ReadContext, input: InputOf<Operation>): Pro
     // An archived product is no paused one: its state says it.
     is_paused: state !== 'archived' && (await decisionsPaused(ctx.port, product.id, ctx.hard)),
     planner_run: run,
+    planning_runs: planningRuns,
     items: shown.filter(isAsked),
     earlier_items: await showItems(ctx, earlier.filter(isAsked).slice(0, mostEarlier)),
     counts: {

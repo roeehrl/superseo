@@ -40,7 +40,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 
 <!-- The table is written by `pnpm --filter @superseo/connectors generate`. -->
 
-36 providers, 181 reads and 48 writes.
+36 providers, 182 reads and 48 writes.
 
 | Provider | How it connects | Reads | Writes |
 |---|---|---|---|
@@ -63,7 +63,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 | Google Search Status Dashboard<br>`google_search_status` | With nothing: it is public | `ranking_updates` | None |
 | Hacker News<br>`hacker_news` | With nothing: it is public | `search_posts`, `post`, `thread`, `account`, `account_posts` | None |
 | IndexNow<br>`indexnow` | With nothing: it is public | None | `submit` (asks a person) |
-| Keyword data source<br>`keyword_data` | The customer gives: API login; API password | `locations`, `start_volumes`, `start_related`, `ready_tasks`, `find_task`, `result` | None |
+| Keyword data source (DataForSEO)<br>`keyword_data` | The customer gives: API login; API password | `locations`, `start_volumes`, `start_related`, `ready_tasks`, `find_task`, `result`, `serp` | None |
 | LinkedIn<br>`linkedin` | A person consents on the provider's page (OAuth), with the platform's app `linkedin` | None | `send_post` (asks a person), `send_reply` (asks a person) |
 | Lobsters<br>`lobsters` | With nothing: it is public | `search_posts` (pages), `post`, `thread` | None |
 | Mastodon<br>`mastodon` | A person consents on the provider's page (OAuth), with the platform's app `mastodon` | `hashtag_posts` (pages), `search_posts` (pages), `post`, `thread`, `account`, `account_posts` (pages), `mentions` (pages), `warnings` (pages), `server` | `send_post` (looks first), `send_reply` (looks first) |

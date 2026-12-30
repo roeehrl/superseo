@@ -137,7 +137,7 @@ export const lifecycle = mainPart(contracts, {
       await mayArchive(ctx, product);
       const { runs, tasks, requests, standing } = await whatEnds(ctx, product.id);
       return {
-        what: `Ends the work of ${product.name}: ${countWords.runs(runs)}, ${countWords.tasks(tasks)}, ${countWords.requests(requests)} for a yes or on their way out, and ${countWords.standing(standing)}. Its records stay readable, and it can be restored.`,
+        what: `Archives ${product.name} and stops active work: ${countWords.runs(runs)}, ${countWords.tasks(tasks)}, ${countWords.requests(requests)} pending approval or in flight, and ${countWords.standing(standing)}. Its records stay readable, and it can be restored.`,
       };
     },
     async run(ctx, input) {

@@ -242,6 +242,43 @@ describeConnector(connector, {
         'tasks.0.result.0.monthly_searches',
       ],
     },
+    serp: {
+      args: { query: 'crop image' },
+      recording: recording('a live organic search', [
+        'serp/google/organic/live/regular',
+        answered(
+          [
+            {
+              items: [
+                {
+                  type: 'organic',
+                  url: 'https://codonic.dev/apps/sauber',
+                  title: 'Sauber',
+                  description: 'Clean Mac disk space.',
+                },
+              ],
+            },
+          ],
+          { cost: 0.002 },
+        ),
+        { body: [{ keyword: 'crop image', language_code: 'en', location_code: 2840, depth: 10 }] },
+      ]),
+      answer: {
+        results: [
+          {
+            url: 'https://codonic.dev/apps/sauber',
+            title: 'Sauber',
+            extract: 'Clean Mac disk space.',
+          },
+        ],
+        next_cursor: null,
+        language: 'en',
+        language_known: true,
+        country: null,
+        unanswered: [],
+      },
+      needs: ['status_code', 'tasks'],
+    },
   },
   writes: {},
 });

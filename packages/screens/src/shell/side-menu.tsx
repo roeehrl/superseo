@@ -1,6 +1,6 @@
 /** The menu at the side: the mark, the organization, the ways of the menu, and who is signed in. */
 import { menuGroupName, roleWord, screenName, staffRoleWord } from '@superseo/i18n';
-import { Avatar, Eyebrow, Logo, NavItem, productColor, Row, Tag, Text, useTheme } from '@superseo/ui';
+import { Avatar, Eyebrow, Link, Logo, NavItem, productColor, Row, Tag, Text, useTheme } from '@superseo/ui';
 import { ScrollView, View } from 'react-native';
 import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
@@ -42,20 +42,25 @@ export function SideMenu({ screen, products, product, counts, narrow, onGone }: 
       style={{
         width: narrow ? 60 : 228,
         flexShrink: 0,
+        minHeight: 0,
+        maxHeight: '100%',
         borderEndWidth: 1,
         borderColor: colors.line,
         backgroundColor: colors.chart,
       }}
     >
       <Head narrow={narrow} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 12 }}>
-        <View role="navigation" aria-label={t('shell.nav.main')} style={{ gap: 2 }}>
+      <ScrollView
+        style={{ flex: 1, minHeight: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8 }}
+      >
+        <View role="navigation" aria-label={t('shell.nav.main')} style={{ gap: 0 }}>
           {parts.map(({ key, entries }) => (
             <View
               key={key}
               role="group"
               aria-label={menuGroupName(locale, key)}
-              style={{ gap: 2, paddingTop: 8 }}
+              style={{ gap: 0, paddingTop: 4 }}
             >
               {narrow ? null : (
                 <View aria-hidden style={{ paddingHorizontal: 8, paddingBottom: 2 }}>
@@ -122,13 +127,13 @@ function Head({ narrow }: { narrow: boolean }) {
   const { t } = useFrameWords();
   const isAdmin = app.server === 'admin';
   return (
-    <View style={{ padding: narrow ? 8 : 12, gap: 8, alignItems: narrow ? 'center' : 'stretch' }}>
+    <View style={{ padding: narrow ? 8 : 8, gap: 4, alignItems: narrow ? 'center' : 'stretch' }}>
       <Row gap={8}>
         <Logo />
         {narrow ? null : (
-          <Text weight={600} lines={1}>
+          <Link href={app.home} quiet weight={600} lines={1}>
             {t('shell.name')}
-          </Text>
+          </Link>
         )}
         {isAdmin && !narrow ? <Tag look="ink">{t('shell.admin.tag')}</Tag> : null}
       </Row>
@@ -168,7 +173,8 @@ function Person({ narrow }: { narrow: boolean }) {
         alignItems: 'center',
         justifyContent: narrow ? 'center' : 'flex-start',
         gap: 8,
-        padding: 12,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
         borderTopWidth: 1,
         borderColor: colors.line,
       }}

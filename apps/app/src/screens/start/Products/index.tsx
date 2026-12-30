@@ -41,6 +41,28 @@ function Products() {
   const archive = useAct('product.archive', { refresh: ['product.list'] });
   const restore = useAct('product.restore', { refresh: ['product.list'] });
   const remove = useAct('product.delete', { refresh: ['product.list'] });
+  const [lastAct, setLastAct] = useState<'archive' | 'restore' | 'remove' | null>(null);
+  const wrapArchive = {
+    ...archive,
+    act: (input: Parameters<typeof archive.act>[0]) => {
+      setLastAct('archive');
+      return archive.act(input);
+    },
+  };
+  const wrapRestore = {
+    ...restore,
+    act: (input: Parameters<typeof restore.act>[0]) => {
+      setLastAct('restore');
+      return restore.act(input);
+    },
+  };
+  const wrapRemove = {
+    ...remove,
+    act: (input: Parameters<typeof remove.act>[0]) => {
+      setLastAct('remove');
+      return remove.act(input);
+    },
+  };
 
   const numbersWay = go.way('Numbers');
   const registerWay = go.way('Onboard1Register');
@@ -99,9 +121,15 @@ function Products() {
         }
       />
 
-      <ActAnswer act={archive} label={t('products.card.archive')} done={t('products.card.archived_ok')} />
-      <ActAnswer act={restore} label={t('products.card.restore')} done={t('products.card.restored_ok')} />
-      <ActAnswer act={remove} label={t('products.card.delete')} done={t('products.card.deleted_ok')} />
+      {lastAct === 'archive' || archive.now.state === 'asks' ? (
+        <ActAnswer act={archive} label={t('products.card.archive')} done={t('products.card.archived_ok')} />
+      ) : null}
+      {lastAct === 'restore' || restore.now.state === 'asks' ? (
+        <ActAnswer act={restore} label={t('products.card.restore')} done={t('products.card.restored_ok')} />
+      ) : null}
+      {lastAct === 'remove' || remove.now.state === 'asks' ? (
+        <ActAnswer act={remove} label={t('products.card.delete')} done={t('products.card.deleted_ok')} />
+      ) : null}
 
       <ListReading
         read={list}
@@ -139,9 +167,9 @@ function Products() {
                     product={product}
                     runwayRead={runwayRead}
                     supervisor={agents.find((a) => a.product_id === product.id) ?? null}
-                    archive={archive}
-                    restore={restore}
-                    remove={remove}
+                    archive={wrapArchive}
+                    restore={wrapRestore}
+                    remove={wrapRemove}
                     onSummary={handleSummary}
                   />
                 ))}

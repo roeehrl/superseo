@@ -31,6 +31,7 @@ export default screenWords('RunDetail', {
   'step_state.running': 'Working',
   'step_state.done': 'Done',
   'step_state.failed': 'Failed',
+  'step_state.refused': 'Refused',
   'step_state.waiting': 'Waiting',
   'step_kind.model_call': 'Model call',
   'step_kind.tool_call': 'Tool call',

@@ -338,7 +338,7 @@ export const mailCarrier = ({ read, record, refused }: MailItem): Carrier<Prepar
   },
   async send({ ctx, row, write, before }, prepared) {
     const { org_id } = row;
-    const { mail, connection_id, sender_name, unsubscribe_url, file_id } = prepared;
+    const { mail, connection_id, address, sender_name, unsubscribe_url, file_id } = prepared;
     if (before.state === 'done') {
       await storeMailText(ctx, org_id, { id: file_id, text: mail.body });
       return sentSchema.parse(before.answer);
@@ -362,7 +362,7 @@ export const mailCarrier = ({ read, record, refused }: MailItem): Carrier<Prepar
       await write({
         connection_id,
         method: 'send',
-        args: { sender_name, to, subject, text, reply, unsubscribe_url },
+        args: { sender_name, from_address: address, to, subject, text, reply, unsubscribe_url },
       }),
     );
   },

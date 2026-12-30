@@ -10,6 +10,63 @@ export function stripMarkdownCodeTicks(raw: string): string {
   return raw.replace(/`([^`]+)`/g, '$1');
 }
 
+const typeWordMap: Readonly<Record<string, string>> = {
+  store_app: 'store app',
+  browser_extension: 'browser extension',
+  desktop_plugin: 'desktop or audio plugin',
+  open_source: 'open source or developer tool',
+  appliance: 'security or office appliance',
+  business_platform: 'business platform',
+};
+
+/** Replaces raw snake_case product type keys and removes duplicate trailing second-type sentences. */
+export function humanizeTypeRationale(raw: string): string {
+  let text = stripMarkdownCodeTicks(raw).trim();
+  for (const [key, label] of Object.entries(typeWordMap)) {
+    text = text.replaceAll(new RegExp(`\\b${key}\\b`, 'g'), label);
+  }
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const deduped: string[] = [];
+  for (const sentence of sentences) {
+    if (
+      /^The second likeliest type is /i.test(sentence) &&
+      deduped.some((prev) => /^The second likeliest type is /i.test(prev))
+    ) {
+      continue;
+    }
+    deduped.push(sentence);
+  }
+  return deduped.join(' ');
+}
+
+/** Strips trailing section parentheticals (raw or URL-encoded) from a URL or file path. */
+function stripTrailingSectionNote(raw: string): string {
+  return raw
+    .trim()
+    .replace(/%20\([^)]*\)$/i, '')
+    .replace(/\s+\([^)]*\)$/, '')
+    .trim();
+}
+
+/** Shortens a raw source URL/place to readable `host/path` or `owner/repo · path (section)` text. */
+export function formatShortSourceRef(raw: string): string {
+  const trimmed = raw.trim();
+  const blob = /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/[^/]+\/([^\s(]+)(.*)$/i.exec(trimmed);
+  if (blob !== null) {
+    const file = (blob[2] ?? '').replace(/%20\([^)]*\)$/i, '');
+    const rest = (blob[3] ?? '').trim();
+    return rest ? `${file} ${rest}` : file;
+  }
+  const web = /^https?:\/\/(?:www\.)?([^/\s(]+)(\/[^\s(]*)?(.*)$/i.exec(trimmed);
+  if (web !== null) {
+    const host = web[1] ?? '';
+    const path = (web[2] ?? '').replace(/\/+$/, '');
+    const rest = (web[3] ?? '').trim();
+    return `${host}${path}${rest ? ` ${rest}` : ''}`;
+  }
+  return trimmed;
+}
+
 /**
  * Normalizes a URL for comparing submitted sources against read URLs/gaps:
  * lowercases scheme and host, drops optional `www.`, strips hash and trailing slashes.
@@ -79,16 +136,17 @@ export interface NotReadItem {
 const githubBlobPattern = /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/[^/]+\/(.+)$/i;
 
 function formatReadPlace(raw: string): { title: string; href?: string; key: string } | null {
-  const trimmed = raw.trim();
+  const trimmed = stripTrailingSectionNote(raw);
   if (trimmed === '' || trimmed === 'Done' || trimmed === 'The tool answered') return null;
   const blobMatch = githubBlobPattern.exec(trimmed);
   if (blobMatch !== null) {
     const repo = blobMatch[1] ?? '';
-    const filePath = blobMatch[2] ?? '';
+    const filePath = stripTrailingSectionNote(blobMatch[2] ?? '');
+    const cleanHref = `https://github.com/${repo}/blob/HEAD/${filePath}`;
     return {
-      key: normalizeUrlKey(trimmed) ?? trimmed.toLowerCase(),
+      key: normalizeUrlKey(cleanHref) ?? cleanHref.toLowerCase(),
       title: `${repo} · ${filePath}`,
-      href: trimmed,
+      href: cleanHref,
     };
   }
   const urlKey = normalizeUrlKey(trimmed);

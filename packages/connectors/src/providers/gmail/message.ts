@@ -66,6 +66,7 @@ export async function readFull(context: ConnectorContext, id: string): Promise<F
 const someSchema = z.object({
   id: z.string().min(1),
   threadId: z.string().min(1),
+  labelIds: z.array(z.string()).default([]),
   internalDate: momentSchema.optional(),
   /** A mail that has none of the headers that were asked for comes without any. */
   payload: z.object({ headers: headersSchema }).default({ headers: [] }),
@@ -84,7 +85,11 @@ export async function readHeaders(
 ) {
   const { body } = await context.http.send({
     url: `${api}/messages/${id}`,
-    query: { format: 'metadata', metadataHeaders: names, fields: 'id,threadId,internalDate,payload/headers' },
+    query: {
+      format: 'metadata',
+      metadataHeaders: names,
+      fields: 'id,threadId,labelIds,internalDate,payload/headers',
+    },
     ...how,
     answer: someSchema,
   });
@@ -107,6 +112,8 @@ const keptHeaders = [
   'Precedence',
   'Return-Path',
   'Reply-To',
+  'Delivered-To',
+  'X-Original-To',
   'X-Failed-Recipients',
   'X-Autoreply',
   'X-Autorespond',

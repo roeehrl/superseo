@@ -35,6 +35,7 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
       : undefined;
   const day = format.day(budget.starts_again_at);
   const amount = amountOf(typed ?? '');
+  const isUnsetZeroCap = budget.amount_micros === 0 && budget.spent_micros === 0;
   const spent = t('connections.budget.of', {
     spent: format.money(budget.spent_micros),
     amount: format.money(budget.amount_micros),
@@ -44,8 +45,10 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
       <Cols min={280}>
         <Stack gap={8}>
           <Text weight={600}>{t('connections.budget.title', { name })}</Text>
-          <Text size="small" tone={budget.is_spent ? 'foul' : 'dim'}>
-            {t(budget.is_spent ? 'connections.budget.spent_out' : 'connections.budget.about', { day })}
+          <Text size="small" tone={isUnsetZeroCap ? 'dim' : budget.is_spent ? 'foul' : 'dim'}>
+            {isUnsetZeroCap
+              ? t('connections.budget.unset_zero')
+              : t(budget.is_spent ? 'connections.budget.spent_out' : 'connections.budget.about', { day })}
           </Text>
           <ActAnswer
             act={set}
@@ -64,9 +67,11 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
           </Row>
           <Progress
             label={t('connections.budget.reads')}
-            share={budget.amount_micros === 0 ? 1 : budget.spent_micros / budget.amount_micros}
+            share={
+              isUnsetZeroCap ? 0 : budget.amount_micros === 0 ? 1 : budget.spent_micros / budget.amount_micros
+            }
             value={spent}
-            state={budget.is_spent ? 'foul' : 'sea'}
+            state={isUnsetZeroCap ? 'watch' : budget.is_spent ? 'foul' : 'sea'}
           />
           {budget.is_default || own !== undefined ? (
             <Text size="tiny" tone="faint">

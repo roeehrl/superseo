@@ -39,6 +39,8 @@ const oneLine = (most: number) =>
 const mailFields = {
   /** The person whose mailbox it is, as the reader sees them. */
   sender_name: oneLine(100).min(1),
+  /** Optional verified sendAs alias or collaborative group address on the backing Gmail connection. */
+  from_address: addressSchema.optional(),
   to: z.strictObject({ name: oneLine(200).default(''), address: addressSchema }),
   subject: oneLine(500).min(1),
   text: z.string().trim().min(1).max(50_000),
@@ -151,9 +153,9 @@ const send = write({
   capability: 'mail.send',
   repeat: 'find',
   find: (context, mail, { since }) => findSent(context, mail, since),
-  async run(context, { sender_name, to, subject, text, reply, unsubscribe_url }) {
+  async run(context, { sender_name, from_address, to, subject, text, reply, unsubscribe_url }) {
     const raw = composeMail({
-      from: { name: sender_name, address: mailboxOf(context) },
+      from: { name: sender_name, address: from_address ?? mailboxOf(context) },
       to,
       subject,
       text,

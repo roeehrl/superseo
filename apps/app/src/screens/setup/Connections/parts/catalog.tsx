@@ -169,7 +169,7 @@ export function Catalog({ providers, empty }: { providers: readonly Provider[]; 
       {providers.length === 0 ? (
         empty
       ) : (
-        <Cols min={240} gap={12}>
+        <Cols min={280} gap={12}>
           {providers.map((provider) => (
             <ProviderCard key={provider.provider} provider={provider} onConnect={() => setChosen(provider)} />
           ))}

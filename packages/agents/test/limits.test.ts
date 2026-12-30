@@ -89,7 +89,7 @@ describe('the budget of a child', () => {
 });
 
 describe('the ceiling of steps', () => {
-  it('gives an Operator its 60 actions, whatever the number of model calls', async () => {
+  it('gives an Operator its 100 actions, whatever the number of model calls', async () => {
     let n = 0;
     world.script('operator.act', () => {
       n += 1;
@@ -98,9 +98,9 @@ describe('the ceiling of steps', () => {
     const id = await world.start({ agent: { type: 'operator' }, mode: 'open_web', brief: { goal: 'Go' } });
     expect(await world.work(id)).toEqual({ state: 'failed' });
     const { run } = await world.run(id);
-    expect(run.stateReason).toMatch(/ceiling of 60 actions/);
-    expect(run.stepsUsed).toBe(60);
-    expect(world.made('browser.act')).toHaveLength(60);
+    expect(run.stateReason).toMatch(/ceiling of 100 actions/);
+    expect(run.stepsUsed).toBe(100);
+    expect(world.made('browser.act')).toHaveLength(100);
   });
 });
 

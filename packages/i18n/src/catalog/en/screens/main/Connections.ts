@@ -161,7 +161,7 @@ export default screenWords('Connections', {
   'lapse.title': 'What will lapse',
   'lapse.none': 'No connection has an end that is known.',
   'lapse.about': 'These dates count in “Runs alone until”, unless the access renews itself.',
-  'lapse.renews': 'Renews itself',
+  'lapse.renews': 'Renews automatically',
   'lapse.first_stop': 'First stop',
   'lapse.stops': 'Then this stops: {names}.',
   'lapse.stops_none': 'Nothing uses it, so nothing stops.',
@@ -171,6 +171,8 @@ export default screenWords('Connections', {
   'budget.title': '{name} charges for what is read',
   'budget.about': 'Reading there has a budget of its own. When it is spent, reading stops until {day}.',
   'budget.spent_out': 'The budget is spent. Reading there stopped until {day}.',
+  'budget.unset_zero':
+    'No monthly budget is set yet ($0.00 cap). Set a monthly budget above $0 to enable paid reads.',
   'budget.reads': 'Reads in this month',
   'budget.of': '{spent} of {amount}',
   'budget.default': 'Nobody set it. This is what a new connection gets.',

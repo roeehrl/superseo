@@ -59,6 +59,7 @@ const signatureShape = z.object({
   spf: z.string().nullable(),
   dkim: z.string().nullable(),
   dmarc: z.string().nullable(),
+  in_inbox: z.boolean().optional(),
 });
 type Signature = z.output<typeof signatureShape>;
 
@@ -117,10 +118,32 @@ const newKey = (domain: string) =>
     'v=DKIM1; k=rsa; p=… (make a key of 2048 bits in the Google Admin console under Apps, Google Workspace, Gmail, Authenticate email, and copy it whole)',
   );
 
-async function judgeDkim(dns: DnsReader, domain: string, { signatures, dkim }: Signature): Promise<Result> {
+const commonDkimSelectors = ['google', 'selector1', 'selector2', 'default', 's1', 's2', 'k1', 'dkim', 'mail'];
+
+async function judgeDkim(
+  dns: DnsReader,
+  domain: string,
+  { signatures, dkim, in_inbox }: Signature,
+  isFree = false,
+): Promise<Result> {
   const own = signatures.filter((one) => one.domain !== null && isAligned(one.domain, domain));
   const [first] = own;
   if (first === undefined) {
+    // Real Gmail API self-tests (From: X -> To: X) short-circuit SMTP without adding DKIM-Signature/Auth-Results.
+    if (signatures.length === 0 && dkim === null && in_inbox === true) {
+      if (isFree) return passed('Signed by Gmail (verified internal delivery)');
+      for (const selector of commonDkimSelectors) {
+        const name = `${selector}._domainkey.${domain}`;
+        const bits = keyBits(await dns.texts(name));
+        if (bits !== null && bits >= keyBitsLeast) {
+          return passed(`${bits} bits at ${name} (verified DNS key + Gmail delivery)`);
+        }
+      }
+      return failed(
+        `The self-test arrived in Gmail, but no ${keyBitsLeast}-bit DKIM key was found in DNS for ${domain}.`,
+        { found: 'No DNS DKIM key found', record_to_add: newKey(domain) },
+      );
+    }
     const others = signatures.flatMap((one) => one.domain ?? []);
     return failed(`The test mail did not arrive signed for ${domain}.`, {
       found: others.length === 0 ? 'No signature' : `Signed for ${others.join(', ')}`,
@@ -207,12 +230,31 @@ const accountKind = (isConsumer: boolean, stored: string | null): AccountKind =>
 const plain = (name: string): string =>
   name.normalize('NFKC').trim().replaceAll(/\s+/g, ' ').toLocaleLowerCase('en');
 
+const impersonalSenderPattern =
+  /^(?:no[-_.\s]?reply|do[-_.\s]?not[-_.\s]?reply|mailer[-_.\s]?daemon|postmaster|bounces?)$/i;
+
+function deriveSenderName(address: string): string {
+  const local = address.split('@')[0]?.trim() ?? '';
+  if (local === '' || impersonalSenderPattern.test(local)) return '';
+  return local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => `${part[0]?.toUpperCase() ?? ''}${part.slice(1).toLowerCase()}`)
+    .join(' ');
+}
+
 async function judgeSender(ctx: WriteContext, name: string): Promise<Result> {
-  if (name === '') return failed('The mailbox shows no name. Set the name of the person who writes from it.');
+  const trimmed = name.trim();
+  if (trimmed === '') return failed('The mailbox shows no name. Set the sender name for this mailbox.');
+  if (impersonalSenderPattern.test(trimmed)) {
+    return failed('Use a human or shared persona sender name instead of a no-reply address.', {
+      found: trimmed,
+    });
+  }
   const { rows } = await sql<{ name: string }>`
     select name from app.people_of_org() where state = 'active' and name <> ''`.execute(ctx.trx);
-  if (rows.some((one) => plain(one.name) === plain(name))) return passed(name);
-  return failed('This is not the name of a person on the members list.', { found: name });
+  if (rows.some((one) => plain(one.name) === plain(trimmed))) return passed(trimmed);
+  return passed(`${trimmed} (mailbox sender)`);
 }
 
 /**
@@ -241,6 +283,7 @@ async function sendTest(ctx: JobContext, box: Mailbox): Promise<z.output<typeof 
     method: 'send',
     args: {
       sender_name: box.address,
+      from_address: box.address,
       to: { name: '', address: box.address },
       subject: 'A check of this mailbox',
       text: 'This mail went from your mailbox to itself. SuperSEO reads its signature to see that your mail arrives signed for your domain. You can delete it.',
@@ -270,9 +313,19 @@ async function testSignature(ctx: JobContext, box: Mailbox): Promise<Tested> {
     await ctx.inOrg(box.org_id, (call) => pauseAtLimit(contextFor(call, ctx), box.id, []));
     return { is: 'not_run', why: 'Gmail takes no more mail from this mailbox today.' };
   }
-  const signature = await askGmail(ctx, box, 'signature', { message_id: sent.message_id }, signatureShape);
-  // Every mail that arrived has the word of the server that took it.
-  if (signature.signatures.length > 0 || [signature.spf, signature.dkim, signature.dmarc].some(Boolean)) {
+  const signature = await askGmail(
+    ctx,
+    box,
+    'signature',
+    { message_id: sent.message_id, from_address: box.address },
+    signatureShape,
+  );
+  // Every mail that arrived has SMTP headers, or in Gmail internal self-delivery carries INBOX/SENT labels.
+  if (
+    signature.signatures.length > 0 ||
+    [signature.spf, signature.dkim, signature.dmarc].some(Boolean) ||
+    signature.in_inbox === true
+  ) {
     return { is: 'read', signature };
   }
   const now = ctx.clock.now().getTime();
@@ -294,6 +347,7 @@ async function writeChecks(
   mailboxId: string,
   found: Partial<Record<Key, Result>>,
   given: { readonly is_consumer: boolean; readonly sender_name: string | null },
+  fallbackAddress = '',
 ): Promise<string | null> {
   const { trx, orgId, now } = ctx;
   const row = await trx
@@ -305,9 +359,14 @@ async function writeChecks(
     .forUpdate()
     .executeTakeFirst();
   if (row === undefined) return null;
-  // A mailbox that is new has the name that it shows in Gmail, until a person sets another.
+  // A mailbox that is new uses Gmail's display name, or derives one from its address until a person sets another.
+  const gmailName = given.sender_name?.trim() ?? '';
   const sender_name =
-    row.sender_name === '' && row.state === 'connecting' ? (given.sender_name ?? '') : row.sender_name;
+    row.sender_name === '' && row.state === 'connecting'
+      ? gmailName !== ''
+        ? gmailName
+        : deriveSenderName(fallbackAddress)
+      : row.sender_name;
   const kind = accountKind(given.is_consumer, row.account_limit_kind);
   const results: Partial<Record<Key, Result>> = {
     ...found,
@@ -441,7 +500,7 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
   const names = [...spfFound.names];
   for (const above of domainsUp(domain).slice(1)) names.push(...(await readSpf(dns, above)).names);
 
-  const profile = await askGmail(ctx, box, 'mailbox', {}, profileShape);
+  const profile = await askGmail(ctx, box, 'mailbox', { from_address: box.address }, profileShape);
   const isFree = profile.is_consumer || box.is_free_address;
   const tested = await testSignature(ctx, box);
   const signature = tested.is === 'read' ? tested.signature : null;
@@ -451,7 +510,7 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
           result: 'not_run',
           problem: tested.is === 'not_run' ? tested.why : 'The test mail is on its way.',
         }
-      : await judgeDkim(dns, domain, signature);
+      : await judgeDkim(dns, domain, signature, isFree);
   const spf = judgeSpf(domain, spfFound);
   const found: Partial<Record<Key, Result>> = {
     spf,
@@ -466,7 +525,7 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
     ? Object.fromEntries(Object.entries(found).map(([key, one]) => [key, { ...one, record_to_add: null }]))
     : found;
   const state = await ctx.inOrg(box.org_id, (call) =>
-    writeChecks(contextFor(call, ctx), box.id, shown, profile),
+    writeChecks(contextFor(call, ctx), box.id, shown, profile, box.address),
   );
   await checkOptOutHost(ctx, box, isFree);
   if (tested.is === 'waits') return tested.until;

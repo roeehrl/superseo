@@ -33,6 +33,8 @@ const profiles: Readonly<Record<string, Profile>> = {
   dev_to: { address: at('https://dev.to/') },
   youtube: { address: at('https://www.youtube.com/@') },
   product_hunt: { address: at('https://www.producthunt.com/@') },
+  alternativeto: { address: at('https://alternativeto.net/user/', '/') },
+  hacker_news: { address: at('https://news.ycombinator.com/user?id=') },
   lobsters: { address: at('https://lobste.rs/~') },
   indie_hackers: { address: at('https://www.indiehackers.com/') },
   medium: { address: at('https://medium.com/@') },
@@ -106,6 +108,8 @@ function headOf(page: ReadPage): { readonly created_at: string | null; readonly 
   }
   // A score that is written short, as 12k, falls and rises by hundreds at once and is no number to compare.
   karma ??= whole(/(?<![\d.,])(-?\d[\d,]*)\s+(?:total |post |comment )?karma\b/i.exec(text)?.[1]);
+  // Hacker News uses `karma: 123` (label before value).
+  karma ??= whole(/\bkarma:\s*(-?\d[\d,]*)\b/i.exec(text)?.[1]);
   return { created_at: created_at ?? joinedOn(text), karma };
 }
 const ageStamp = (markup: string): string | null =>

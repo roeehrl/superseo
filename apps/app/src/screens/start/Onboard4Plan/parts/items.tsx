@@ -3,6 +3,7 @@ import { standingKindWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { DecidedWithoutYou, DecisionWaits, RouteMark, TierMark } from '@superseo/screens/records';
+import { usePreferences } from '@superseo/screens/session';
 import {
   Button,
   Card,
@@ -76,6 +77,7 @@ export function PlanItemsBySurface({
   decisions: readonly Decision[];
 }) {
   const { t, format, locale } = useWords();
+  const { mode } = usePreferences();
   const go = useGo();
   const [disputingId, setDisputingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -187,11 +189,15 @@ export function PlanItemsBySurface({
                     const threadWay =
                       item.thread_id !== null ? go.way('Chats', { thread: item.thread_id }) : null;
                     const knowledgeWay = go.way('Knowledge', { surface: item.surface });
-                    const evidenceWord =
+                    const evidenceRaw =
                       item.evidence_class !== null
                         ? evidenceKey[item.evidence_class as keyof typeof evidenceKey] !== undefined
                           ? t(evidenceKey[item.evidence_class as keyof typeof evidenceKey])
                           : item.evidence_class
+                        : null;
+                    const evidenceWord =
+                      evidenceRaw !== null && evidenceRaw.length > 0
+                        ? `${evidenceRaw[0]?.toUpperCase() ?? ''}${evidenceRaw.slice(1)}`
                         : null;
                     const waitsReasons = [...new Set(item.waits_because.map((why) => t(waitsKey[why])))];
                     return (
@@ -204,7 +210,9 @@ export function PlanItemsBySurface({
                           {item.reason}
                         </Text>
                         <Row gap={6} wrap>
-                          {item.playbook_key !== null && item.playbook_row_version !== null ? (
+                          {mode === 'power' &&
+                          item.playbook_key !== null &&
+                          item.playbook_row_version !== null ? (
                             <Mono size="tiny" tone="faint">
                               {t('onboard4Plan.items.playbook', {
                                 key: item.playbook_key,
@@ -241,26 +249,36 @@ export function PlanItemsBySurface({
                             {t(stateKey[item.state])}
                           </Chip>
                         </Row>
-                        {openFacts.map((fact) => (
-                          <Text key={fact.question} size="tiny" tone="watch">
-                            {t('onboard4Plan.items.facts_open', { question: fact.question })}
-                          </Text>
-                        ))}
+                        {openFacts.map((fact) => {
+                          const isQuestion = fact.question.trim().endsWith('?');
+                          const cleaned = fact.question.replace(/\bso the 0 is\b/i, 'so the $0 is');
+                          return (
+                            <Text key={fact.question} size="tiny" tone="watch">
+                              {t(
+                                isQuestion
+                                  ? 'onboard4Plan.items.facts_open'
+                                  : 'onboard4Plan.items.facts_detail',
+                                {
+                                  question: cleaned,
+                                },
+                              )}
+                            </Text>
+                          );
+                        })}
                         {item.state === 'proposed' ? (
                           <Col gap={4}>
-                            <DecisionWaits
-                              would={
-                                item.default_action === 'accept'
-                                  ? t('onboard4Plan.defaults.waits_accepted')
-                                  : null
-                              }
-                              answer_by={item.answer_by}
-                            />
-                            {item.default_action !== 'accept' && waitsReasons.length > 0 ? (
+                            {item.default_action === 'accept' ? (
+                              <DecisionWaits
+                                would={t('onboard4Plan.defaults.waits_accepted')}
+                                answer_by={item.answer_by}
+                              />
+                            ) : waitsReasons.length > 0 ? (
                               <Text size="tiny" tone="watch">
                                 {waitsReasons.join(' ')}
                               </Text>
-                            ) : null}
+                            ) : (
+                              <DecisionWaits would={null} answer_by={item.answer_by} />
+                            )}
                           </Col>
                         ) : null}
                         {item.defaulted_at !== null && decision !== undefined ? (
@@ -351,7 +369,7 @@ export function PlanItemsBySurface({
                   cell: (item) =>
                     item.gates.length === 0
                       ? t('onboard4Plan.items.gate_none')
-                      : item.gates.map((g) => g.says).join('; '),
+                      : item.gates.map((g) => g.says.trim().replace(/[.;]+$/, '')).join(' · '),
                 },
                 {
                   key: 'lead',

@@ -448,9 +448,14 @@ export function ProductCard({
               return reading !== null && reading.value !== null ? (
                 <Col gap={6}>
                   <Row gap={12} align="end" justify="spread" wrap>
-                    <Text size="figure" face="title" weight={600}>
-                      {format.number(reading.value)}
-                    </Text>
+                    <Row gap={8} align="end">
+                      <Text size="figure" face="title" weight={600}>
+                        {format.number(reading.value)}
+                      </Text>
+                      <Text size="small" tone="dim">
+                        {reading.name}
+                      </Text>
+                    </Row>
                     {clickSeries !== null && clickSeries.length > 1 ? (
                       <Spark values={clickSeries.map((pt) => pt.value)} tone="ours" width={96} height={24} />
                     ) : null}

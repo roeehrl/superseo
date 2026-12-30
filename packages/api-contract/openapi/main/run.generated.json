@@ -1246,6 +1246,7 @@
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
                                   "possible_injection": { "type": "boolean" },
+                                  "is_error": { "type": "boolean" },
                                   "steps": {
                                     "type": "array",
                                     "items": {
@@ -1402,7 +1403,8 @@
                                             { "type": "null" }
                                           ]
                                         },
-                                        "possible_injection": { "type": "boolean" }
+                                        "possible_injection": { "type": "boolean" },
+                                        "is_error": { "type": "boolean" }
                                       },
                                       "required": [
                                         "seq",
@@ -2004,6 +2006,7 @@
                               "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                             },
                             "possible_injection": { "type": "boolean" },
+                            "is_error": { "type": "boolean" },
                             "steps": {
                               "type": "array",
                               "items": {
@@ -2154,7 +2157,8 @@
                                   "child_run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
-                                  "possible_injection": { "type": "boolean" }
+                                  "possible_injection": { "type": "boolean" },
+                                  "is_error": { "type": "boolean" }
                                 },
                                 "required": [
                                   "seq",

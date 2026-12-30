@@ -75,6 +75,8 @@ export function PlanHero({
   }
 
   const rawDates: { iso: string; item: TimelineItem }[] = [];
+  const extractedDatePattern =
+    /\b((?:Week of|From|Merge from)\s+\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:\s+\d{4})?)\b/i;
   for (const item of plan.items) {
     if (item.blocked_until !== null) {
       rawDates.push({
@@ -88,6 +90,20 @@ export function PlanHero({
           stateLabel: t('onboard4Plan.dates.opens', { day: format.day(item.blocked_until) }),
         },
       });
+    } else {
+      const match = extractedDatePattern.exec(`${item.detail} ${item.reason}`);
+      if (match !== null) {
+        rawDates.push({
+          iso: match[1] ?? item.id,
+          item: {
+            key: `${item.id}-copy-date`,
+            when: match[1] ?? '',
+            title: item.title,
+            state: 'sea',
+            stateLabel: match[1] ?? '',
+          },
+        });
+      }
     }
   }
   rawDates.sort((a, b) => a.iso.localeCompare(b.iso));
@@ -95,6 +111,7 @@ export function PlanHero({
 
   const parsedMinutes = Number.parseInt(minutesInput, 10);
   const validMinutes = Number.isInteger(parsedMinutes) && parsedMinutes >= 0;
+  const isOverMinutes = initialMinutes > 0 && plan.totals.weekly_minutes > initialMinutes;
 
   return (
     <MainAside
@@ -198,6 +215,14 @@ export function PlanHero({
                 </Col>
               </Cols>
 
+              {isOverMinutes ? (
+                <Text size="small" tone="watch">
+                  {t('onboard4Plan.effort.over_cap', {
+                    planned: plan.totals.weekly_minutes,
+                    cap: initialMinutes,
+                  })}
+                </Text>
+              ) : null}
               <ActAnswer
                 act={update}
                 label={t('onboard4Plan.effort.save')}

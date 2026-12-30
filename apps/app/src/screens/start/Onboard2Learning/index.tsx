@@ -1,7 +1,7 @@
 /** The Learner reads the product: `/p/[product]/setup/learn`. Chapter 18a section 7.3. */
 import { ActAnswer, ActButton, LevelPlaceholder, Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
-import { type DataOf, defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { useBareFrame, useProducts } from '@superseo/screens/shell';
 import {
   AgentBadge,
@@ -143,6 +143,7 @@ function learnerStages(run: Run, t: ReturnType<typeof useWords>['t']): WayStep[]
 
 function Onboard2Learning() {
   const { t, format } = useWords();
+  const { clock } = useEngine();
   const [params] = useParams();
   const go = useGo();
   const products = useProducts();
@@ -232,17 +233,17 @@ function Onboard2Learning() {
   const snapshotRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const runSnapshotKey = run === null ? '' : `${run.id}:${run.active_ms}:${run.state}`;
   if (snapshotRef.current.key !== runSnapshotKey) {
-    snapshotRef.current = { key: runSnapshotKey, at: Date.now() };
+    snapshotRef.current = { key: runSnapshotKey, at: clock.now().getTime() };
   }
   const activeRunNow = run !== null && isActiveRun(run.state);
   useEffect(() => {
     setTickMs(0);
     if (!activeRunNow) return;
     const timer = setInterval(() => {
-      setTickMs(Math.max(0, Date.now() - snapshotRef.current.at));
+      setTickMs(Math.max(0, clock.now().getTime() - snapshotRef.current.at));
     }, 1000);
     return () => clearInterval(timer);
-  }, [activeRunNow, runSnapshotKey]);
+  }, [activeRunNow, clock, runSnapshotKey]);
 
   const { liveReadTotal, liveReadBySourceId } = useMemo(() => {
     const bySource = new Map<string, string[]>();

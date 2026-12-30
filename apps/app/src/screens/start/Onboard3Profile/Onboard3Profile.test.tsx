@@ -406,7 +406,8 @@ describe('Onboard3Profile', () => {
     expect(page.queryByTestId(`question-input-${questionId}`)).toBeNull();
     expect(page.queryByTestId(`question-submit-${questionId}`)).toBeNull();
     expect(page.getByTestId(`question-${questionId}`).textContent).toContain('It sends nothing.');
-    expect(page.getByTestId('profile-confirm').getAttribute('aria-disabled')).toBe('true');
+    expect(page.queryByTestId('profile-confirm')).toBeNull();
+    expect(page.getByTestId('profile-continue-plan')).not.toBeNull();
   });
 
   it('does not double-subtract when an unticked fact is then rejected', async () => {

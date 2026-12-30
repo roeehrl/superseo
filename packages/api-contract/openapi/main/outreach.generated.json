@@ -603,6 +603,20 @@
                               "required": ["host", "is_own", "record_to_add"],
                               "additionalProperties": false
                             },
+                            "send_as_aliases": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "address": { "type": "string" },
+                                  "display_name": { "type": "string" },
+                                  "is_primary": { "type": "boolean" },
+                                  "is_connected": { "type": "boolean" }
+                                },
+                                "required": ["address", "display_name", "is_primary", "is_connected"],
+                                "additionalProperties": false
+                              }
+                            },
                             "ramp": {
                               "type": "object",
                               "properties": {
@@ -1144,7 +1158,8 @@
                       },
                       "sender_name": { "type": "string", "minLength": 1, "maxLength": 100 },
                       "cap_ceiling": { "type": "integer", "minimum": 1, "maximum": 50 },
-                      "header_unsubscribe": { "type": "boolean" }
+                      "header_unsubscribe": { "type": "boolean" },
+                      "add_send_as_address": { "type": "string", "maxLength": 254, "format": "email" }
                     },
                     "required": ["mailbox_id"],
                     "additionalProperties": false

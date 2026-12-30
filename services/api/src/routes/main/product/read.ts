@@ -98,6 +98,12 @@ export const read = mainPart(contracts, {
             : questionsOf(newest)
                 .filter((question) => !isAnswered(question))
                 .map((question) => showQuestion(question, ctx.now, named)),
+        answered_questions:
+          newest === undefined
+            ? []
+            : questionsOf(newest)
+                .filter((question) => isAnswered(question))
+                .map((question) => showQuestion(question, ctx.now, named)),
         proposed: {
           facts: proposed.facts.length,
           never_say: proposed.never_say.length,

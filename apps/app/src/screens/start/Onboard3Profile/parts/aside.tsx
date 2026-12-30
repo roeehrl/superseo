@@ -22,7 +22,7 @@ import {
   Waiting,
 } from '@superseo/ui';
 import { useState } from 'react';
-import type { ReadItem } from './format.ts';
+import { humanizeTypeRationale, type ReadItem } from './format.ts';
 
 const { useAct, useGo } = screenHooks('Onboard3Profile');
 
@@ -138,7 +138,6 @@ export function ProfileAside({
                     run !== null
                       ? t('onboard3Profile.learner.summary', {
                           pages: format.number(readItems.length > 0 ? readItems.length : run.steps_used),
-                          cost: format.money(run.cost_micros),
                         })
                       : t('onboard3Profile.learner.no_run')
                   }
@@ -218,7 +217,7 @@ export function ProfileAside({
           </Text>
           {profile !== null && profile.type_reasons !== '' ? (
             <Text size="small" tone="dim">
-              {profile.type_reasons}
+              {humanizeTypeRationale(profile.type_reasons)}
             </Text>
           ) : null}
           {editingType ? (

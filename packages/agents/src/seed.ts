@@ -44,24 +44,82 @@ interface Layer {
 }
 
 async function writeLayer(trx: Trx, { locked, agentType: type, items, summary }: Layer): Promise<void> {
-  const layer = await trx
+  const name = `${locked ? 'safety' : 'base'}.${type ?? 'all'}`;
+  const nextItems = items.map((text, index) => ({
+    id: `${name}.${index + 1}`,
+    version: 1,
+    text,
+    source: 'platform',
+  }));
+  const inserted = await trx
     .insertInto('instructions')
     .values({ org_id: null, layer: 'platform', locked, agent_type: type })
     .onConflict((conflict) => conflict.constraint('instructions_one_key').doNothing())
     .returning('id')
     .executeTakeFirst();
-  if (layer === undefined) return;
-  const name = `${locked ? 'safety' : 'base'}.${type ?? 'all'}`;
-  const version = await trx
+
+  if (inserted !== undefined) {
+    const version = await trx
+      .insertInto('instruction_versions')
+      .values({
+        org_id: null,
+        instruction_id: inserted.id,
+        version: 1,
+        state: 'current',
+        items: stored(nextItems),
+        summary,
+        author_kind: 'platform_admin',
+        made_current_at: sql<Date>`app.now()`,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .updateTable('instructions')
+      .set({ current_version_id: version.id })
+      .where('id', '=', inserted.id)
+      .execute();
+    return;
+  }
+
+  // Upgrade an existing platform layer only when it has no admin-authored overrides and content changed.
+  const existing = await trx
+    .selectFrom('instructions')
+    .select(['id', 'current_version_id'])
+    .where('org_id', 'is', null)
+    .where('layer', '=', 'platform')
+    .where('locked', '=', locked)
+    .where('agent_type', type === null ? 'is' : '=', type)
+    .executeTakeFirst();
+  if (existing === undefined || existing.current_version_id === null) return;
+  const current = await trx
+    .selectFrom('instruction_versions')
+    .select(['id', 'version', 'items', 'summary'])
+    .where('id', '=', existing.current_version_id)
+    .executeTakeFirst();
+  if (current === undefined) return;
+  const currentItems = Array.isArray(current.items)
+    ? (current.items as readonly { readonly text?: unknown; readonly source?: unknown }[])
+    : [];
+  const allPlatform = currentItems.every((one) => one.source === 'platform');
+  if (!locked && !allPlatform) return;
+  const currentTexts = currentItems.map((one) => String(one.text ?? ''));
+  const sameTexts =
+    currentTexts.length === items.length && currentTexts.every((text, index) => text === items[index]);
+  if (sameTexts && current.summary === summary) return;
+  const nextVersionNumber = current.version + 1;
+  await trx
+    .updateTable('instruction_versions')
+    .set({ state: 'superseded' })
+    .where('id', '=', current.id)
+    .execute();
+  const nextVersion = await trx
     .insertInto('instruction_versions')
     .values({
       org_id: null,
-      instruction_id: layer.id,
-      version: 1,
+      instruction_id: existing.id,
+      version: nextVersionNumber,
       state: 'current',
-      items: stored(
-        items.map((text, index) => ({ id: `${name}.${index + 1}`, version: 1, text, source: 'platform' })),
-      ),
+      items: stored(nextItems.map((item) => ({ ...item, version: nextVersionNumber }))),
       summary,
       author_kind: 'platform_admin',
       made_current_at: sql<Date>`app.now()`,
@@ -70,8 +128,8 @@ async function writeLayer(trx: Trx, { locked, agentType: type, items, summary }:
     .executeTakeFirstOrThrow();
   await trx
     .updateTable('instructions')
-    .set({ current_version_id: version.id })
-    .where('id', '=', layer.id)
+    .set({ current_version_id: nextVersion.id })
+    .where('id', '=', existing.id)
     .execute();
 }
 

@@ -48,6 +48,9 @@ export function ChecksCard({
   const check = useAct('outreach.mailbox_check', {
     refresh: ['outreach.mailbox_list', 'outreach.mailbox_get'],
   });
+  const addAlias = useAct('outreach.mailbox_update', {
+    refresh: ['outreach.mailbox_list', 'outreach.mailbox_get'],
+  });
 
   const detail = detailRead.state === 'ready' && detailRead.data.id === mailbox.id ? detailRead.data : null;
   const checks = detail?.checks ?? [];
@@ -157,6 +160,42 @@ export function ChecksCard({
               </Tag>
             ))}
           </Row>
+        ) : null}
+        {detail?.send_as_aliases?.some((a) => !a.is_connected) ? (
+          <Stack gap={8}>
+            <ActAnswer
+              act={addAlias}
+              label={t('mailboxes.aliases.add')}
+              done={t('mailboxes.aliases.added_ok')}
+            />
+            <Text size="small" weight={600}>
+              {t('mailboxes.aliases.title')}
+            </Text>
+            <Row wrap gap={8}>
+              {detail.send_as_aliases.map((alias) =>
+                alias.is_connected ? (
+                  <Chip key={alias.address} state="fair">
+                    {`${alias.address} · ${t('mailboxes.aliases.connected')}`}
+                  </Chip>
+                ) : (
+                  <ActButton
+                    key={alias.address}
+                    act={addAlias}
+                    input={{
+                      mailbox_id: mailbox.id,
+                      add_send_as_address: alias.address,
+                      ...(alias.display_name !== '' ? { sender_name: alias.display_name } : {}),
+                    }}
+                    label={`${t('mailboxes.aliases.add')}: ${alias.address}`}
+                    size="small"
+                    icon="plus"
+                    anchor={`add-alias-${alias.address}`}
+                    elsewhere
+                  />
+                ),
+              )}
+            </Row>
+          </Stack>
         ) : null}
       </Stack>
     </Card>

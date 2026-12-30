@@ -181,7 +181,7 @@ describeConnector(
           'a mailbox with one more address',
           get(
             '/settings/sendAs',
-            { fields: 'sendAs(sendAsEmail,displayName,isPrimary)' },
+            { fields: 'sendAs(sendAsEmail,displayName,isPrimary,verificationStatus)' },
             {
               sendAs: [
                 { sendAsEmail: 'press@example.com', displayName: 'Press' },
@@ -197,6 +197,10 @@ describeConnector(
           sender_name: 'Omar Haddad',
           is_consumer: false,
           history_id: '9007199254740993001',
+          send_as: [
+            { address: 'press@example.com', display_name: 'Press', is_primary: false },
+            { address, display_name: 'Omar Haddad', is_primary: true },
+          ],
         },
         needs: ['emailAddress', 'historyId'],
       },
@@ -318,6 +322,7 @@ describeConnector(
           spf: 'pass',
           dkim: 'pass',
           dmarc: 'pass',
+          in_inbox: true,
         },
         needs: ['threadId'],
       },
@@ -546,7 +551,7 @@ describe('the mailbox', () => {
       'a mailbox with no name',
       get(
         '/settings/sendAs',
-        { fields: 'sendAs(sendAsEmail,displayName,isPrimary)' },
+        { fields: 'sendAs(sendAsEmail,displayName,isPrimary,verificationStatus)' },
         { sendAs: [{ sendAsEmail: emailAddress, isPrimary: true }] },
       ),
       get('/profile', {}, { emailAddress, historyId: '7' }),
@@ -557,6 +562,7 @@ describe('the mailbox', () => {
       sender_name: '',
       is_consumer,
       history_id: '7',
+      send_as: [{ address: emailAddress.toLowerCase(), display_name: '', is_primary: true }],
     });
   });
 });
