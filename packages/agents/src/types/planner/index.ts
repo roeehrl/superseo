@@ -888,7 +888,7 @@ export default defineAgentType({
       },
     };
   },
-  phases: () => [{ task: 'planner.plan', result: 'plan', mayShadow: true }],
+  phases: () => [{ task: 'planner.plan', tools: 'none', result: 'plan', mayShadow: true }],
   results: {
     plan: resultOf({
       schema: planSchema,

@@ -70,6 +70,7 @@ describe('the Planner', () => {
       findings: [{ what: 'No sitemap', source: 'https://a.example', weight: 'serious' }],
     });
     expect(types.world.asked('planner.plan')).toHaveLength(1);
+    expect(types.world.asked('planner.plan')[0]?.tools ?? []).toHaveLength(0);
     expect(types.shown('planner.plan')).toContain('No sitemap');
     expect(types.inputs('plan.item_propose')).toMatchObject([
       {

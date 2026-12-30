@@ -882,7 +882,7 @@ export const agentTypes = [
       budget_micros: 3_000_000,
       max_steps: 45,
       steps_are: 'steps',
-      deadline_seconds: 600,
+      deadline_seconds: 900,
       unit: 'One run',
     },
     limits: [

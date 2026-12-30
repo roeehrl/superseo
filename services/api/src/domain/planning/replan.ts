@@ -1,5 +1,6 @@
 /** `plan.replan`: the Planner now, on the whole plan or on one item. Chapter 19 sections 5 and 18, chapter 22 section 7. */
 import { startRun } from '@superseo/agents/runs';
+import { findingsOf } from '@superseo/agents/types/planner';
 import type { RunState } from '@superseo/api-contract/manifest/machines/run';
 import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
@@ -74,12 +75,50 @@ async function briefOf(ctx: ReadContext, productId: string, item: ItemRow | null
     const { items } = dataOf(
       await ctx.call('source.finding_list', { product_id: productId, states: ['open'], limit: mostFindings }),
     );
+    const findings = items.map(({ what, address, severity }) => ({
+      what,
+      source: address ?? 'no address',
+      weight: severity,
+    }));
+    const latestResearch = await ctx.trx
+      .selectFrom('runs')
+      .select('id')
+      .where('org_id', '=', ctx.orgId)
+      .where('product_id', '=', productId)
+      .where('agent_type', '=', 'researcher')
+      .where('state', '=', 'done')
+      .orderBy('finished_at', 'desc')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (latestResearch !== undefined) {
+      const contentRow = await ctx.trx
+        .selectFrom('run_content')
+        .select('content')
+        .where('org_id', '=', ctx.orgId)
+        .where('run_id', '=', latestResearch.id)
+        .where('kind', '=', 'result')
+        .orderBy('created_at', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+      if (contentRow !== undefined) {
+        const content = contentRow.content as { value?: unknown } | null;
+        const researchValue =
+          content !== null && typeof content === 'object' && 'value' in content
+            ? content.value
+            : contentRow.content;
+        const seen = new Set(findings.map(({ what, source }) => `${what}|${source}`));
+        for (const found of findingsOf([researchValue])) {
+          const key = `${found.what}|${found.source}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          findings.push(found);
+        }
+      }
+    }
     return {
-      findings: items.map(({ what, address, severity }) => ({
-        what,
-        source: address ?? 'no address',
-        weight: severity,
-      })),
+      findings,
       passed_checks,
       today,
     };

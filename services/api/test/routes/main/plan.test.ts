@@ -9,6 +9,7 @@ import {
   buildOrgKnowledgePref,
   buildOrgLesson,
   buildRun,
+  buildRunContent,
 } from '@superseo/testing/builders/knowledge_agents';
 import { buildEvent } from '@superseo/testing/builders/mcp_events_platform';
 import { buildCampaign, buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/plans';
@@ -1735,6 +1736,64 @@ describe('plan.replan', () => {
     const { id: foreign } = await (await planned()).item();
     expect(await app.as.member.refused('plan.replan', { product_id, item_id: foreign })).toMatchObject({
       reason: 'not_found',
+    });
+  });
+
+  test('includes latest completed researcher findings on whole-plan replan without duplicates', async () => {
+    const { product_id } = await planned();
+    const audit = await buildAudit(app.build, { org_id, product_id });
+    await buildAuditFinding(app.build, {
+      org_id,
+      product_id,
+      audit_id: audit.id,
+      result: 'fail',
+      evidence: json({ what: 'No sitemap yet', address: 'https://a.example/sitemap.xml' }) as never,
+      first_failed_at: app.build.at(),
+    });
+    const research = await buildRun(app.build, {
+      org_id,
+      product_id,
+      agent_type: 'researcher',
+      state: 'done',
+      finished_at: app.build.at(-10_000),
+    });
+    await buildRunContent(app.build, {
+      org_id,
+      run_id: research.id,
+      kind: 'result',
+      content: json({
+        value: {
+          findings: [
+            {
+              finding: 'No sitemap yet',
+              evidence: 'measured',
+              sources: [{ url: 'https://a.example/sitemap.xml' }],
+            },
+            {
+              finding: 'Developers ask about Mac disk cleanup on r/macapps',
+              evidence: 'practitioner',
+              sources: [{ url: 'https://reddit.com/r/macapps' }],
+            },
+          ],
+          not_found: [{ question: 'Monthly search volume for disk cleaner' }],
+        },
+      }) as never,
+    });
+    const started = await app.as.member.ok('plan.replan', { product_id });
+    expect(await briefOf(started.run_id)).toMatchObject({
+      findings: [
+        { what: 'No sitemap yet', source: 'https://a.example/sitemap.xml' },
+        {
+          what: 'Developers ask about Mac disk cleanup on r/macapps',
+          source: 'https://reddit.com/r/macapps',
+          weight: 'practitioner',
+        },
+        {
+          what: 'Not found: Monthly search volume for disk cleaner',
+          source: 'research',
+          weight: 'note',
+        },
+      ],
     });
   });
 });
