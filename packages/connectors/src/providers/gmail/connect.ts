@@ -229,7 +229,7 @@ export const connect = {
       if (!mailboxParsed.success) {
         throw problem(
           'invalid',
-          'Enter the Google Workspace mailbox email address to delegate, such as andy@codonic.dev',
+          'Enter the Google Workspace mailbox email address to delegate, such as outreach@example.com',
         );
       }
       const account = readKeyFile(provider, keyFile);

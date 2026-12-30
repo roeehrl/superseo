@@ -22,3 +22,7 @@ pnpm install --prefer-offline "$@"
 # pnpm leaves the whole clone of a git package in its store, and that repository is private. A machine that got a key for
 # this keeps nothing of it but the package.
 [ -z "$private_packages_dir" ] || rm -rf "$(pnpm store path)/tmp"
+
+if [ -z "${CI:-}" ] && git rev-parse --git-dir >/dev/null 2>&1; then
+  git config core.hooksPath .githooks
+fi

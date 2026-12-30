@@ -42,6 +42,7 @@ pnpm --filter @superseo/api sample <db>            the sample organizations in a
 pnpm --filter @superseo/api ops <call|read> ...    an admin operation from the server (chapter 25 section 5)
 pnpm exec biome check --write <path>               format and lint your own files
 node scripts/check-conventions.ts <path>           the rules the linter cannot see
+pnpm prepush                                       the pre-push checks, also run by .githooks/pre-push
 pnpm check                                         everything
 ```
 

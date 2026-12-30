@@ -95,3 +95,38 @@ reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Ex
 id = "GHSA-q5xr-2c22-5qfr"
 effectiveUntil = 2027-03-31
 reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-2c5r-wgj8-9fr5"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-54mv-5qqw-jjmg"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-6jp5-wpxx-g65c"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-7v6x-962f-pq9p"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-gf9w-p28v-g2cc"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-w9q8-q27m-pgqx"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"
+
+[[IgnoredVulns]]
+id = "GHSA-wh4r-fjr5-fj52"
+effectiveUntil = 2027-03-31
+reason = "node-forge of @expo/cli and @expo/code-signing-certificates runs at Expo build time alone"

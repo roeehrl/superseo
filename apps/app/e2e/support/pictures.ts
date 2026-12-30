@@ -3,7 +3,7 @@
  * and the three notifier emails (EmailStop, EmailNeedsYou, EmailDigest) from the sample seed.
  * Chapter 26 section 14. Invoked through scripts/check-pictures.sh (holds the heavy lock).
  */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -26,7 +26,7 @@ import { apiOf, origins } from './addresses.ts';
 import { browserOptions } from './browser.ts';
 import { prepareBuilds, prepareServices } from './build.ts';
 import { type Platform, startPlatform } from './platform.ts';
-import { decodePng, downsample, encodePng } from './png.ts';
+import { comparePngs, decodePng, downsample, encodePng } from './png.ts';
 import { createProblems } from './problems.ts';
 
 const at = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
@@ -475,10 +475,29 @@ if (errors.length > 0) {
   process.stderr.write(`${errors.join('\n')}\n`);
   process.exitCode = 1;
 } else if (values.update) {
-  rmSync(baselineDir, { recursive: true, force: true });
-  cpSync(stagingDir, baselineDir, { recursive: true });
+  mkdirSync(baselineDir, { recursive: true });
+  cpSync(join(stagingDir, 'manifest.json'), join(baselineDir, 'manifest.json'));
+  const expected = new Set(manifest.map((entry) => entry.file));
+  for (const existing of globSync('**/*.png', { cwd: baselineDir })) {
+    if (!expected.has(existing)) rmSync(join(baselineDir, existing));
+  }
+  let updated = 0;
+  for (const entry of manifest) {
+    const staged = join(stagingDir, entry.file);
+    const target = join(baselineDir, entry.file);
+    if (
+      !existsSync(target) ||
+      !comparePngs(decodePng(readFileSync(target)), decodePng(readFileSync(staged))).ok
+    ) {
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(staged, target);
+      updated += 1;
+    }
+  }
   rmSync(stagingDir, { recursive: true, force: true });
-  process.stdout.write(`pictures: wrote ${manifest.length} thumbnails to ${baselineDir}\n`);
+  process.stdout.write(
+    `pictures: checked ${manifest.length} thumbnails, updated ${updated} in ${baselineDir}\n`,
+  );
 } else {
   process.stdout.write(`pictures: wrote ${manifest.length} thumbnails to ${outDir}\n`);
 }

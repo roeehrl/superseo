@@ -95,7 +95,7 @@ export default screenWords('Connections', {
   'form.gmail_sa_guide':
     'Authorize your service account Client ID in Google Workspace Admin → Security → API controls → Domain-wide delegation with Gmail read (and send if writing) scopes. No browser login, password, or 2FA prompt is needed, and the connection never expires.',
   'form.gmail_sa_mailbox': 'Mailbox email address',
-  'form.gmail_sa_mailbox_hint': 'The Google Workspace inbox to delegate, such as andy@codonic.dev.',
+  'form.gmail_sa_mailbox_hint': 'The Google Workspace inbox to delegate, such as outreach@example.com.',
   'form.gmail_sa_key_file': 'Key file of the service account',
   'form.gmail_rt_guide':
     'Paste a Google OAuth refresh token authorized with Gmail read (and send if writing) scopes. Leave OAuth client ID and secret blank to use the platform’s Google OAuth app.',
