@@ -1014,6 +1014,46 @@ describe('plan.item_propose', () => {
     });
   });
 
+  test('resolves an auditor run id named as an audit in evidence while refusing unknown ids for members', async () => {
+    const { id: product_id } = await product({ state: 'planning' });
+    const auditorRun = await buildRun(app.build, {
+      org_id,
+      product_id,
+      agent_type: 'auditor',
+      state: 'done',
+    });
+    const audit = await buildAudit(app.build, { org_id, product_id, run_id: auditorRun.id, engine: 'oss' });
+    const proposed = await app.as.member.ok('plan.item_propose', {
+      product_id,
+      ...words({
+        evidence: [
+          {
+            what: 'Repository audit found missing topics',
+            class: 'documented',
+            record: { kind: 'audit', id: auditorRun.id },
+          },
+        ],
+      }),
+    });
+    const shown = await app.as.viewer.ok('plan.item_get', { item_id: proposed.id });
+    expect(shown.evidence[0]?.record).toEqual({ kind: 'audit', id: audit.id });
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words({
+          title: 'Unknown audit evidence',
+          evidence: [
+            {
+              what: 'Missing audit',
+              class: 'documented',
+              record: { kind: 'audit', id: missing },
+            },
+          ],
+        }),
+      }),
+    ).toMatchObject({ reason: 'not_found' });
+  });
+
   test('spaces changes to the same page or listing 28 days apart against active items and recent revisions', async () => {
     const { product_id, item } = await planned();
     const pageUrl = 'https://swap.example/pricing';

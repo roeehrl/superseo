@@ -73,7 +73,9 @@ function Onboard4Plan() {
   const openCount = plan?.counts.by_state.proposed ?? 0;
   const isPlanned = productRow !== null && (productRow.state === 'planned' || acceptedCount > 0);
   const isPlannerFailed =
-    plan?.planner_run?.state === 'failed' || plan?.planner_run?.state === 'stopped_budget';
+    plan?.planner_run?.state === 'failed' ||
+    plan?.planner_run?.state === 'stopped_budget' ||
+    plan?.planner_run?.state === 'stopped';
 
   useBareFrame({
     stepNotes: {

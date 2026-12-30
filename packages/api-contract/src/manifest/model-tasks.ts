@@ -452,7 +452,7 @@ export const modelTasks = [
     needs_also: null,
     no_tools: false,
     effort: 'high',
-    deadline_ms: 300_000,
+    deadline_ms: 420_000,
     route: anthropicThenGemini('most_capable'),
     provider_rule: null,
     fallback: 'next_pair',

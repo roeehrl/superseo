@@ -195,8 +195,51 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     (given.gates ?? []).flatMap((gate) => ('key' in gate ? [gateOf(ctx.ids, gate)] : [])),
   );
 
-  for (const { record } of given.evidence ?? [])
-    if (record !== null) await assertRecord(desk, record, productId);
+  const normalizedEvidence =
+    given.evidence === undefined
+      ? undefined
+      : await Promise.all(
+          given.evidence.map(async (entry) => {
+            if (entry.record === null) return entry;
+            let record = entry.record;
+            if (record.kind === 'audit') {
+              const direct = await ctx.trx
+                .selectFrom('audits')
+                .select('id')
+                .where('org_id', '=', ctx.orgId)
+                .where('id', '=', record.id)
+                .where('product_id', '=', productId)
+                .executeTakeFirst();
+              if (direct === undefined) {
+                const byRun = await ctx.trx
+                  .selectFrom('audits')
+                  .select('id')
+                  .where('org_id', '=', ctx.orgId)
+                  .where('product_id', '=', productId)
+                  .where('run_id', '=', record.id)
+                  .executeTakeFirst();
+                if (byRun !== undefined) record = { kind: 'audit', id: byRun.id };
+              }
+            }
+            try {
+              await assertRecord(desk, record, productId);
+              return record === entry.record ? entry : { ...entry, record };
+            } catch (error) {
+              if (ctx.caller.kind !== 'platform_agent') throw error;
+              const asRun = await ctx.trx
+                .selectFrom('runs')
+                .select('id')
+                .where('org_id', '=', ctx.orgId)
+                .where('id', '=', record.id)
+                .where('product_id', '=', productId)
+                .executeTakeFirst();
+              return {
+                ...entry,
+                record: asRun === undefined ? null : { kind: 'run' as const, id: asRun.id },
+              };
+            }
+          }),
+        );
 
   const route = orHeld(given.route, (held?.route ?? null) as NonNullable<Given['route']> | null);
   // Somebody asked for a yes each time where a standing approval of a kind would be possible.
@@ -240,7 +283,7 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     detail: given.detail ?? held?.detail ?? '',
     surface,
     reasoning: given.reasoning ?? held?.reasoning ?? '',
-    evidence: given.evidence ?? held?.evidence ?? [],
+    evidence: normalizedEvidence ?? held?.evidence ?? [],
     rejected_alternatives: given.rejected_alternatives ?? held?.rejected_alternatives ?? [],
     confidence: given.confidence ?? held?.confidence ?? 'low',
     expected_effect: orHeld(given.expected_effect, held?.expected_effect ?? null),

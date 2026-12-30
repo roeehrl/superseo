@@ -43,7 +43,9 @@ export const seedRoutes = modelTasks.map((task) => {
     const model = seedModels.find((one) => one.provider === provider && one.tier === tier);
     if (model === undefined) throw new Error(`No ${tier} model of ${provider} for ${task.key}`);
     const effort =
-      provider !== 'gemini' && 'effort' in task && task.effort !== null ? { effort: task.effort } : {};
+      'effort' in task && task.effort !== null
+        ? { effort: provider === 'gemini' ? ('low' as const) : task.effort }
+        : {};
     pairs.push({ provider, model: model.id, settings: effort });
   }
   return { task: task.key, kind: task.route.kind, pairs, deadline_ms: task.deadline_ms };
