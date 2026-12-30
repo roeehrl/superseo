@@ -823,7 +823,7 @@ describe('Control', () => {
     expect(await page.findByText('Deep')).not.toBeNull();
     expect(await page.findByText('Web search · requests today for your organization')).not.toBeNull();
     expect(
-      await page.findByText('Until a budget is saved, the default orchestrator cap is $0.60 / day.'),
+      await page.findByText('Until a budget is saved, the default orchestrator cap is $5.00 / day.'),
     ).not.toBeNull();
     expect(page.getByTestId('autonomy-over-amount')).not.toBeNull();
     expect(page.getByTestId('bp-amount-spend_over')).not.toBeNull();

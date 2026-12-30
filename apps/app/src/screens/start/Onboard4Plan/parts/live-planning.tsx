@@ -81,7 +81,7 @@ export function PlanningLiveCard({
     !hasAnyActive &&
     runs.some((r) => r.state === 'failed' || r.state === 'stopped_budget' || r.state === 'stopped');
   const snapshotKey = runs.map((r) => `${r.id}:${r.state}:${r.steps_used}:${r.active_ms}`).join('|');
-  const snapshotRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const snapshotRef = useRef<{ key: string; at: number }>({ key: '__init__', at: clock.now().getTime() });
   const mountRef = useRef<number>(clock.now().getTime());
   const [tickMs, setTickMs] = useState(0);
 

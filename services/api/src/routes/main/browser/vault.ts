@@ -162,7 +162,7 @@ export const vault = mainPart(contracts, {
           .map((host) => `https://${host}`);
         const existingProfile = await ctx.trx
           .selectFrom('browser_profiles')
-          .select(['id', 'state', 'signed_in_origins'])
+          .select(['id', 'state', 'signed_in_origins', 'file_key', 'wrapped_key'])
           .where('org_id', '=', ctx.orgId)
           .where('account_id', '=', account.id)
           .where('place', '=', 'cloud')
@@ -190,17 +190,28 @@ export const vault = mainPart(contracts, {
               signed_in_by: ctx.who.membership_id,
             })
             .execute();
+          await ctx.created({ table: 'browser_profiles', id: profileId, state: 'ready' });
         } else if (existingProfile.state === 'needs_sign_in') {
-          await ctx.trx
-            .updateTable('browser_profiles')
-            .set({
-              state: 'ready',
+          await ctx.transition({
+            table: 'browser_profiles',
+            id: existingProfile.id,
+            from: ['needs_sign_in'],
+            to: 'ready',
+            set: {
               state_reason: null,
               signed_in_at: ctx.now,
+              signed_in_by: ctx.who.membership_id,
+              file_key: existingProfile.file_key ?? `${ctx.orgId}/${existingProfile.id}`,
+              wrapped_key:
+                existingProfile.wrapped_key ??
+                (await ctx.secrets.seal(
+                  ctx.port,
+                  { table: 'browser_profiles', id: existingProfile.id },
+                  randomBytes(32),
+                )),
               signed_in_origins: [...new Set([...existingProfile.signed_in_origins, ...venueOrigins])],
-            })
-            .where('id', '=', existingProfile.id)
-            .execute();
+            },
+          });
         }
         if (ctx.who.membership_id !== null) {
           const isAutopostSite = autopostSites.some((site) => site.network === account.network);

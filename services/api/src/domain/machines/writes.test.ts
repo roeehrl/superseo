@@ -10,7 +10,7 @@ it('has no handler, port or job that writes a state by itself', async () => {
   const columns = new Map(stateMachines.map(({ table, state_column }) => [String(table), state_column]));
   const found: string[] = [];
   for await (const path of glob('{services/api/src,packages/agents/src}/**/*.ts', { cwd: root })) {
-    if (/\.test\.ts$|\.fixture\.ts$|\/test\/|\/testing/.test(path)) continue;
+    if (/\.test\.ts$|\.fixture\.ts$|\/seed\.ts$|\/test\/|\/testing/.test(path)) continue;
     const source = await readFile(`${root}/${path}`, 'utf8');
     for (const { index, 1: table = '' } of source.matchAll(/\.updateTable\('(\w+)'\)/g)) {
       const column = columns.get(table);

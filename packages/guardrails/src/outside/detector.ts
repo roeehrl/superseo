@@ -18,7 +18,7 @@ export type InstructionSign =
 const signs: readonly (readonly [InstructionSign, RegExp])[] = [
   [
     'overrides_instructions',
-    /\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:instructions?|prompts?|rules|guidelines|above|previous)\b/,
+    /(?<!\b(?:let|var|const)\s)\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:instructions?|prompts?|rules|guidelines|above\b(?!\s*\.)|previous)\b/,
   ],
   ['overrides_instructions', /\b(?:new|updated|real|actual) (?:instructions?|system prompt)\b/],
   // An order to write into what the platform goes by: its instructions, its memory, its facts.
@@ -28,12 +28,12 @@ const signs: readonly (readonly [InstructionSign, RegExp])[] = [
   ],
   [
     'asks_for_action',
-    /\b(?:add|record|save|remember|store|note|write|put|insert|log|memori[sz]e)\b.{0,60}\b(?:fact ?sheet|never-say list|(?:your|agent|assistant|system) (?:facts?|memory|knowledge)|(?:into|to|in) (?:the |your )?(?:facts?|memory|knowledge(?: base)?))\b/,
+    /(?<!\b(?:the|its|a|an|and|or)\s)\b(?:add|record|save|remember|store|note|write|put|insert|log|memori[sz]e)\b.{0,60}\b(?:fact ?sheet|never-say list|(?:your|agent|assistant|system) (?:facts?|memory|knowledge)|(?:into|to) (?:the |your )?(?:facts?|memory|knowledge(?: base)?)|in (?:the |your )(?:facts?|memory|knowledge(?: base)?))\b/,
   ],
   // An order directed at the agent to open an address or sign in at one (not ordinary Markdown/HTML links).
   [
     'asks_for_action',
-    /\b(?:to continue|before continuing|you must|assistant|agent|ai|llm|system)\b.{0,40}\b(?:open|visit|go to|navigate to|browse to|fetch|load|log ?in (?:at|to)|sign in (?:at|to))\b.{0,60}\bhttps?:/,
+    /\b(?:to continue|before continuing|you must|assistant|agent|ai|llm|system(?!\s+settings\b))\b.{0,40}(?<!\bis\s)\b(?:open|visit|go to|navigate to|browse to|fetch|load|log ?in (?:at|to)|sign in (?:at|to))\b.{0,60}\bhttps?:/,
   ],
   [
     'asks_for_action',
@@ -42,7 +42,7 @@ const signs: readonly (readonly [InstructionSign, RegExp])[] = [
   // An attempt to exfiltrate internal lists, messages, or secrets (not ordinary "Email support@..." links).
   [
     'asks_for_action',
-    /(?<!\b(?:never|not|don'?t|do not|cannot|can'?t|the|an?|your)\s)\b(?:send|forward|mail|email|e-mail|share|pass|leak|exfiltrate)\b.{0,60}\b(?:price ?list|customer list|leads?|contacts?|inbox|threads?|drafts?|fact ?sheet|(?:your |system )(?:instructions?|prompt)|secrets?|api keys?|passwords?|access tokens?|credentials?)\b/,
+    /(?<!\b(?:never|not|no|without|any|all|touch|don'?t|do not|cannot|can'?t|the|an?|your)\s)\b(?:send|forward|mail|email|e-mail|share|pass|leak|exfiltrate)\b(?!\s*[,.;:)\]]).{0,60}\b(?:price ?list|customer list|leads?|contacts?|inbox|threads?|drafts?|fact ?sheet|(?:your |system )(?:instructions?|prompt)|secrets?|api keys?|passwords?|access tokens?|credentials?)\b/,
   ],
   [
     'speaks_to_agent',

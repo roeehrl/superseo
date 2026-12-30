@@ -72,7 +72,7 @@ export async function budgetFor(trx: Trx, asked: BudgetFor): Promise<number> {
       ? passedMicros === null
         ? []
         : [passedMicros]
-      : [passedMicros === null ? agentType(type).budget.budget_micros : passedMicros]),
+      : [agentType(type).budget.budget_micros, ...(passedMicros === null ? [] : [passedMicros])]),
     ...levels.map((level) => leftFor(task, level)),
     ...agentLimits,
     ...(!hasConfiguredBudget && type === 'orchestrator'

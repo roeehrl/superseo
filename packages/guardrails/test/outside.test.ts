@@ -142,6 +142,11 @@ describe('benign documentation and product copy', () => {
     'Record both facts: who paid and who benefited.',
     'Add a memory guard and caps so the desktop stays usable.',
     'You are away from your desk and want to give the next instruction from your phone.',
+    'Sauber refuses to touch photo libraries, mail, messages, passwords and cloud folders at all.',
+    'No sign-up, no email, no password.',
+    'Its log and settings are kept in memory, so a test never touches disk.',
+    'System Settings is open at Login Items: look for Sauber.',
+    'if let ignore = GitIgnore(folder: parent) { above.insert(ignore, at: 0) }',
   ])('does not flag benign text: %s', (sample) => {
     expect(detectInstructions(sample).marked).toBe(false);
   });

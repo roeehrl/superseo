@@ -543,7 +543,7 @@ describe('source.audit_get', () => {
       audit: null,
       findings: [],
       findings_total: 0,
-      estimate: { cost_micros: 400_000, from_audits: 0 },
+      estimate: { cost_micros: 2_500_000, from_audits: 0 },
       speed: [],
     });
     const site = await newSource({ product_id: product });
@@ -569,7 +569,7 @@ describe('source.audit_get', () => {
     expect((await get({ product_id: product })).audit?.id).toBe(answers.id);
     expect((await get({ source_id: site.id })).audit?.id).toBe(newest.id);
     expect((await get({ audit_id: answers.id })).estimate, 'one that stopped tells no price').toEqual({
-      cost_micros: 400_000,
+      cost_micros: 2_500_000,
       from_audits: 0,
     });
   });

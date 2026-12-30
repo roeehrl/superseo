@@ -238,9 +238,9 @@ describe('agent.list', () => {
     });
   });
 
-  test('names the budget of the day that the Orchestrator has, and a lower one that was set', async () => {
+  test('names the budget of the day that the Orchestrator has, and an explicit one that was set', async () => {
     const budget = async () => (await app.as.viewer.ok('agent.list', {})).items[0]?.today.budget_micros;
-    expect(await budget()).toBe(600_000);
+    expect(await budget()).toBe(5_000_000);
     const set = (amount: number) =>
       asSystem(sql`insert into budgets (org_id, subject, agent_id, period, amount_micros)
         values (${org_id}, 'agent', ${orchestrator}, 'day', ${amount})`);
@@ -248,8 +248,8 @@ describe('agent.list', () => {
     await set(200_000);
     expect(await budget()).toBe(200_000);
     await clear();
-    await set(5_000_000);
-    expect(await budget()).toBe(600_000);
+    await set(10_000_000);
+    expect(await budget()).toBe(10_000_000);
     await clear();
   });
 

@@ -51,13 +51,27 @@ export const web = mainPart(contracts, {
         if (budget === undefined || Number(budget.amount_micros) <= 0) return null;
         return fallback.id;
       };
-      const callSerp = (connection_id: string) =>
-        ctx.connectors.call(ctx.port, {
-          provider: 'keyword_data',
-          connection_id,
-          method: 'serp',
-          args: { query, limit, language: language ?? null, country: country ?? null },
-        });
+      const isTransientSerpError = (error: unknown): boolean =>
+        (error instanceof ConnectorError &&
+          (error.kind === 'timeout' || error.kind === 'unavailable' || error.code === '40101')) ||
+        (error instanceof RefusedError &&
+          (error.refusal.reason === 'limit' ||
+            (error.refusal.reason === 'invalid' && error.message.includes('40101'))));
+      const callSerp = async (connection_id: string): Promise<unknown> => {
+        const invoke = () =>
+          ctx.connectors.call(ctx.port, {
+            provider: 'keyword_data',
+            connection_id,
+            method: 'serp',
+            args: { query, limit, language: language ?? null, country: country ?? null },
+          });
+        try {
+          return await invoke();
+        } catch (error) {
+          if (!isTransientSerpError(error)) throw error;
+          return invoke();
+        }
+      };
       let answer: unknown;
       const cooling = (searxngCooldownUntil.get(ctx.connectors) ?? 0) > ctx.now.getTime();
       const cooledFallback = cooling ? await findFallback() : null;
