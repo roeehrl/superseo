@@ -42,6 +42,7 @@ export type Open = (context: ConnectorContext, token: string) => Promise<Opened>
 /** The file that Google gives with a new key of a service account. */
 export const serviceAccountSchema = z.object({
   client_email: z.string().min(1),
+  client_id: z.string().optional(),
   private_key: z.string().min(1),
   private_key_id: z.string().optional(),
 });
@@ -65,9 +66,13 @@ async function accountOf(context: ConnectorContext, token: string): Promise<stri
 export const tokenOfServiceAccount = (
   context: ConnectorContext,
   account: z.infer<typeof serviceAccountSchema>,
-  { provider, scopes }: { readonly provider: string; readonly scopes: readonly string[] },
+  {
+    provider,
+    scopes,
+    subject,
+  }: { readonly provider: string; readonly scopes: readonly string[]; readonly subject?: string },
 ): Promise<string> =>
-  context.mint('access_token', async () => {
+  context.mint(subject === undefined ? 'access_token' : `access_token:${subject}`, async () => {
     const now = context.clock.now().getTime();
     const issued = Math.floor(now / 1000);
     let assertion: string;
@@ -80,6 +85,7 @@ export const tokenOfServiceAccount = (
           iss: account.client_email,
           scope: scopes.join(' '),
           aud: tokenUrl,
+          ...(subject === undefined ? {} : { sub: subject }),
           iat: issued,
           exp: issued + 3600,
         },

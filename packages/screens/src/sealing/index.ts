@@ -17,6 +17,13 @@ export {
   shortestBox,
 } from '@superseo/sealing';
 
+export { packSignIn, type SignInSecret } from './sign-in.ts';
+export {
+  type ParsedAuthenticatorResult,
+  type ParsedTotpEntry,
+  parseAuthenticatorInput,
+} from './totp.ts';
+
 export type SealFor = SealedFor;
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

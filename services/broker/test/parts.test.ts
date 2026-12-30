@@ -17,7 +17,9 @@ import { createFilesFetch } from '../src/files-fetch.ts';
 import { createHealthServer, healthOf, newCounts } from '../src/health.ts';
 import { createLedger } from '../src/ledger.ts';
 import { createLog } from '../src/log.ts';
+import { asksFor, wallOf } from '../src/page/wall.ts';
 import { packProfile, removeHalfWritten, unpackProfile } from '../src/profile/archive.ts';
+import { pickAlternateSignInChoice } from '../src/session/sign-in.ts';
 import { createVeil } from '../src/veil.ts';
 
 let dir: string;
@@ -334,5 +336,66 @@ describe('the health', () => {
     expect(await (await fetch(`${at}/metrics`)).text()).toContain('superseo_broker_sessions 1\n');
     expect((await fetch(`${at}/else`)).status).toBe(404);
     server.close();
+  });
+});
+
+describe('passkey fallback and chooser detection', () => {
+  const frame = (partial: { title?: string; text?: string; headings?: string; path?: string }) => ({
+    title: partial.title ?? 'Sign in',
+    text: partial.text ?? '',
+    text_length: (partial.text ?? '').length,
+    headings: partial.headings ?? '',
+    path: partial.path ?? '/signin',
+    frames: [],
+    answers: [],
+    over: null,
+  });
+
+  it('detects passkey prompts, chooser screens, and expanded authenticator wordings', () => {
+    expect(
+      wallOf({
+        frames: [frame({ text: 'Continue with your passkey to sign in to Codonic' })],
+        fields: [],
+        host: 'accounts.google.com',
+      }),
+    ).toBe('passkey');
+    expect(
+      wallOf({
+        frames: [frame({ path: '/signin/v2/challenge/selection', text: 'Choose how you want to sign in' })],
+        fields: [],
+        host: 'accounts.google.com',
+      }),
+    ).toBe('sign_in');
+    expect(asksFor([frame({ text: 'Enter the 6-digit code from 1Password' })])).toBe('authenticator_code');
+    expect(asksFor([frame({ text: 'Enter your 2FA code to continue' })])).toBe('authenticator_code');
+    expect(asksFor([frame({ text: 'We sent a code to the phone number ending in 41' })])).toBe('sms_code');
+  });
+
+  it('picks authenticator over password over mail over try-another-way and ignores unsafe links', () => {
+    const all = { authenticator: true, password: true, mailbox: true };
+    const none = new Set<string>();
+    expect(
+      pickAlternateSignInChoice(
+        [
+          'Forgot password?',
+          'Use your password',
+          'Get a verification code from the Google Authenticator app',
+        ],
+        all,
+        none,
+      ),
+    ).toBe(2);
+    expect(
+      pickAlternateSignInChoice(['Forgot password?', 'Reset password', 'Enter your password'], all, none),
+    ).toBe(2);
+    expect(pickAlternateSignInChoice(['Cancel', 'Create an account', 'Try another way'], all, none)).toBe(2);
+    expect(pickAlternateSignInChoice(['Try another way'], all, new Set(['Try another way']))).toBeNull();
+    expect(
+      pickAlternateSignInChoice(
+        ['Try another way'],
+        { authenticator: false, password: false, mailbox: false },
+        none,
+      ),
+    ).toBeNull();
   });
 });

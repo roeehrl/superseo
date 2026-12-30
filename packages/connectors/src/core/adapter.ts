@@ -41,6 +41,8 @@ export interface GrantedResource {
 
 /** What a finished connection gives. */
 export interface Grant {
+  /** Overrides the manifest's default credential kind when a connector supports an alternate mode (e.g. delegated service account). */
+  readonly credential_kind?: CredentialKind;
   /** Null when nothing of the customer's is stored: an installation of our app, a public source. */
   readonly credential: Credential | null;
   /** When the token ends that is used for calls. Null: it does not, or nobody knows. */
@@ -113,6 +115,10 @@ interface ConsentStart {
 /** `oauth`: the person agrees at the provider. `app_install`: the person installs the platform's app. */
 export interface ConsentConnect {
   readonly kind: 'oauth' | 'app_install';
+  /** Optional programmatic credential fields accepted without redirecting through a browser. */
+  readonly fields?: readonly KeyField[];
+  /** Optional programmatic connect handler when `values` are submitted directly. */
+  readonly accept?: KeyConnect['accept'];
   /** `keep` is stored sealed until the person is back, such as the verifier of PKCE. */
   start(context: ConnectorContext, given: ConsentStart): Promise<{ url: string; keep: Credential }>;
   /** Checks what came back, with a call to the provider. `credential` of the context is `keep`. */

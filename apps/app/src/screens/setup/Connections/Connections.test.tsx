@@ -952,4 +952,42 @@ describe('the budget of paid reads', () => {
     await draw({ 'connection.list': listed([spent]) });
     expect(page.getByText(/^The budget is spent\. Reading there stopped until/)).not.toBeNull();
   });
+
+  it('offers browserless service account and refresh token modes for Gmail and clears values on switch', async () => {
+    const gmailProvider = providerOf('gmail', 'Gmail', 'mail', {
+      credential: 'oauth',
+      how: 'consent',
+      fields: [],
+      scopes: ['gmail.readonly', 'gmail.send'],
+    });
+    const drawn = await draw({
+      'connection.catalog': ok({ providers: [gmailProvider] }),
+      'connection.connect': ok({
+        connection: { ...paid, provider: 'gmail', provider_name: 'Gmail', kind: 'mail' },
+        consent: null,
+      }),
+    });
+    await drawn.press('Connect Gmail');
+    expect(page.getByTestId('gmail-auth-mode')).not.toBeNull();
+    await drawn.press('Service account (no browser)');
+    await type(drawn, 'field-mailbox', 'andy@codonic.dev');
+    await type(drawn, 'field-key_file', 'sa-json-key');
+    await drawn.press('Refresh token (no browser)');
+    expect((page.getByTestId('field-mailbox') as HTMLInputElement).value).toBe('');
+    await drawn.press('Service account (no browser)');
+    await type(drawn, 'field-mailbox', 'andy@codonic.dev');
+    await type(drawn, 'field-key_file', 'sa-json-key');
+    await click(drawn, 'save-credential');
+    expect(drawn.api.callsOf('connection.connect')).toMatchObject([
+      {
+        input: {
+          provider: 'gmail',
+          values: {
+            mailbox: 'andy@codonic.dev',
+            key_file: 'sa-json-key',
+          },
+        },
+      },
+    ]);
+  });
 });

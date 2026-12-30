@@ -88,6 +88,22 @@ export default screenWords('Connections', {
   'form.open': 'Open {name}',
   'form.agree': 'Agree on the page of {name}. It is good once, until {at}, and for you alone.',
   'form.saved': 'It is saved. The first check runs.',
+  'form.gmail_mode': 'How Gmail is authorized',
+  'form.gmail_mode.oauth': 'Browser consent',
+  'form.gmail_mode.service_account': 'Service account (no browser)',
+  'form.gmail_mode.refresh_token': 'Refresh token (no browser)',
+  'form.gmail_sa_guide':
+    'Authorize your service account Client ID in Google Workspace Admin → Security → API controls → Domain-wide delegation with Gmail read (and send if writing) scopes. No browser login, password, or 2FA prompt is needed, and the connection never expires.',
+  'form.gmail_sa_mailbox': 'Mailbox email address',
+  'form.gmail_sa_mailbox_hint': 'The Google Workspace inbox to delegate, such as andy@codonic.dev.',
+  'form.gmail_sa_key_file': 'Key file of the service account',
+  'form.gmail_rt_guide':
+    'Paste a Google OAuth refresh token authorized with Gmail read (and send if writing) scopes. Leave OAuth client ID and secret blank to use the platform’s Google OAuth app.',
+  'form.gmail_rt_token': 'OAuth refresh token',
+  'form.gmail_rt_client_id': 'OAuth client ID (optional)',
+  'form.gmail_rt_client_secret': 'OAuth client secret (optional)',
+  'form.gmail_rt_mailbox': 'Expected mailbox email (optional)',
+  'form.gmail_rt_mailbox_hint': 'Optional check that the token belongs to the intended inbox.',
 
   // The tables
   'kind.all': 'All',

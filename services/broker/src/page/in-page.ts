@@ -159,6 +159,24 @@ export function controlsOfPage(kit: Kit): Found<ControlFacts> {
   return { nodes, facts };
 }
 
+/** Interactive elements that can switch between authentication methods on a sign-in or challenge screen. */
+export function signInChoicesOfPage(kit: Kit): Found<ControlFacts> {
+  const nodes = kit
+    .all(
+      'button, input[type=submit], input[type=button], input[type=image], [role=button], [role=link], [role=option], [role=menuitem], a[href], [data-challengetype]',
+    )
+    .filter(kit.isShown);
+  const facts = nodes.map((node) => {
+    const input = node as HTMLInputElement;
+    const own = node.tagName === 'INPUT' ? kit.clean(input.value || input.alt) : kit.textOf(node);
+    return {
+      label: kit.clean(node.getAttribute('aria-label')) || own || kit.labelOf(node),
+      is_closed: input.disabled === true || node.getAttribute('aria-disabled') === 'true',
+    };
+  });
+  return { nodes, facts };
+}
+
 /** The button that belongs to a field: that of its form, or the one that stands beside it. */
 export function submitterOf(kit: Kit, field: HTMLElement): Found<ControlFacts> {
   const form = (field as HTMLInputElement).form ?? field.closest('form, [role=search], [role=form]');

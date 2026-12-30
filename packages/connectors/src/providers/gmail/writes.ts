@@ -101,7 +101,7 @@ async function findSent(context: ConnectorContext, mail: Looked, since: Date): P
   });
   for (const { id, threadId } of body.messages) {
     if (mail.reply !== null && mail.reply.thread_id !== threadId) continue;
-    const { payload } = await readHeaders(context, id, ['To', 'Subject'], unkept(context));
+    const { payload } = await readHeaders(context, id, ['To', 'Subject'], await unkept(context));
     const isLike =
       readAddress(headerOf(payload.headers, 'To'))?.address === mail.to.address &&
       sameWords(decodeHeader(headerOf(payload.headers, 'Subject') ?? ''), mail.subject);

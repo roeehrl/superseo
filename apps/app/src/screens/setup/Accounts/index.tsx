@@ -38,7 +38,10 @@ function Accounts() {
   const [params, setParams] = useParams();
   const [addingAccount, setAddingAccount] = useState(false);
   const [enrollingRunner, setEnrollingRunner] = useState(false);
-  const [addingSecret, setAddingSecret] = useState(false);
+  const [vaultDraft, setVaultDraft] = useState<{
+    readonly accountId?: string;
+    readonly kind?: 'password' | 'totp_seed';
+  } | null>(null);
 
   const accounts = useReadPages(
     'account.list',
@@ -200,7 +203,7 @@ function Accounts() {
           </Stack>
           <Stack gap={16}>
             <RunnersCard runners={runners} />
-            <VaultCard vault={vault} signInFromVault={signInFromVault} onAdd={() => setAddingSecret(true)} />
+            <VaultCard vault={vault} signInFromVault={signInFromVault} onAdd={() => setVaultDraft({})} />
           </Stack>
         </Cols>
       </Col>
@@ -218,19 +221,22 @@ function Accounts() {
       </Col>
       {addingAccount ? <AddAccountModal onClose={() => setAddingAccount(false)} /> : null}
       {enrollingRunner ? <EnrollRunnerModal onClose={() => setEnrollingRunner(false)} /> : null}
-      {addingSecret ? (
+      {vaultDraft === null ? null : (
         <VaultModal
           accounts={accounts.items}
           runners={runners.items}
-          onClose={() => setAddingSecret(false)}
+          {...(vaultDraft.accountId === undefined ? {} : { initialAccountId: vaultDraft.accountId })}
+          {...(vaultDraft.kind === undefined ? {} : { initialKind: vaultDraft.kind })}
+          onClose={() => setVaultDraft(null)}
         />
-      ) : null}
+      )}
       {params.account === null ? null : (
         <AccountDrawer
           key={params.account}
           id={params.account}
           runners={runners.items}
           removal={accountRemoval}
+          onStoreSecret={(accountId, kind) => setVaultDraft({ accountId, kind })}
           onClose={() => setParams({ account: null })}
         />
       )}

@@ -3,7 +3,7 @@ import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { usePerson } from '@superseo/screens/session';
-import { Chip, Link, MainAside, Note, PageHead, Row, Stack, Text } from '@superseo/ui';
+import { Button, Chip, Link, MainAside, Note, PageHead, Row, Stack, Text } from '@superseo/ui';
 import { SessionAside } from './parts/aside.tsx';
 import { LiveViewCard, SessionControlsCard } from './parts/live-view.tsx';
 import { RecordingCard, StepsCard } from './parts/recording.tsx';
@@ -124,6 +124,30 @@ function SessionView({ session }: { session: SessionFull }) {
       {handoff !== null && session.state === 'handoff' ? (
         <Note state="magenta" title={t(reasonWords[handoff.reason])}>
           <Text size="small">{handoff.detail}</Text>
+        </Note>
+      ) : null}
+      {session.place === 'cloud' &&
+      session.account !== null &&
+      session.state === 'handoff' &&
+      handoff !== null &&
+      (handoff.reason === 'passkey' ||
+        handoff.reason === 'device_approval' ||
+        handoff.reason === 'code_without_source' ||
+        handoff.reason === 'sign_in') ? (
+        <Note
+          state="watch"
+          title={t('browserSession.handoff.unattended_title')}
+          actions={
+            <Button
+              label={t('browserSession.handoff.unattended_cta')}
+              size="small"
+              kind="ink"
+              anchor="setup-unattended-2fa"
+              href={go.to('Accounts', { account: session.account.id })}
+            />
+          }
+        >
+          <Text size="small">{t('browserSession.handoff.unattended_body')}</Text>
         </Note>
       ) : null}
       <MainAside width="wide" aside={<SessionAside session={session} />}>

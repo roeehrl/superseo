@@ -57,7 +57,7 @@ export async function readFull(context: ConnectorContext, id: string): Promise<F
   const { body } = await context.http.send({
     url: `${api}/messages/${id}`,
     query: { format: 'full', fields: fullFields },
-    ...unkept(context),
+    ...(await unkept(context)),
     answer: fullSchema,
   });
   return body;
@@ -156,7 +156,7 @@ async function wordsOf(context: ConnectorContext, message: string, part: Part): 
     const { body } = await context.http.send({
       url: `${api}/messages/${message}/attachments/${encodeURIComponent(part.body.attachmentId)}`,
       query: { fields: 'data' },
-      ...unkept(context),
+      ...(await unkept(context)),
       answer: z.object({ data: z.string() }),
     });
     data = body.data;

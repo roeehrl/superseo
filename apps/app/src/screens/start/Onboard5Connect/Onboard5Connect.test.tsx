@@ -555,7 +555,7 @@ describe('Onboard5Connect', () => {
     expect(page.queryByText('ONE-TIME-CODE-123')).toBeNull();
 
     await drawn.press('Authenticator');
-    expect(page.getByText(/write-only authenticator secret/)).not.toBeNull();
+    expect(page.getByText(/Authenticator setup key/)).not.toBeNull();
     await drawn.press('Set code source');
     await drawn.settle();
     await within(page.getByTestId('confirm')).getByTestId('confirm-yes').click();

@@ -30,7 +30,7 @@ let site: Site;
 let pages: Pages;
 const worlds: SessionWorld[] = [];
 /** What the site asks for behind the password, and how it behaves. */
-let second: 'nothing' | 'authenticator' | 'mail' | 'sms' = 'nothing';
+let second: 'nothing' | 'authenticator' | 'mail' | 'sms' | 'passkey_chooser' = 'nothing';
 let codeIsRefused = 0;
 /** The site says no without a new page: what was typed stands on in its field, and the page is red for so long. */
 let codeStays = false;
@@ -61,6 +61,7 @@ const stays = `<style>body{margin:0;min-height:100vh}body:has(input:not(:placeho
 const asksCode = () => {
   const from = {
     authenticator: 'Enter the code from your authenticator app',
+    passkey_chooser: 'Enter the code from your authenticator app',
     mail: 'We sent a code to your e-mail',
     sms: 'We sent a text message to your phone',
     nothing: '',
@@ -110,6 +111,21 @@ beforeAll(async () => {
           },
         };
       }
+      if (second === 'passkey_chooser') {
+        return {
+          status: 303,
+          headers: { location: '/passkey' },
+        };
+      }
+      return asksCode();
+    }
+    if (path === '/passkey') {
+      return `<title>Sign in</title><h1>Verify with your passkey</h1><p>Use your passkey to continue.</p><a href="/challenge/choose">Try another way</a><script>void (async()=>{try{if(window.PublicKeyCredential){await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();await navigator.credentials.get({publicKey:{challenge:new Uint8Array(16),allowCredentials:[{type:'public-key',id:new Uint8Array(16)}]}}).catch(()=>{});}}catch{}})()</script>`;
+    }
+    if (path === '/challenge/choose') {
+      return '<title>Sign in</title><h1>Choose how you want to sign in</h1><a href="/passkey">Use your passkey</a><a href="/totp">Get a verification code from the Google Authenticator app</a>';
+    }
+    if (path === '/totp') {
       return asksCode();
     }
     if (path === '/code') {
@@ -400,6 +416,18 @@ describe('a one-time code', () => {
     expect(everything(world)).not.toContain(codes[0]);
     expect(everything(world)).not.toContain(seed);
     expect(world.platform.log().map(({ what }) => what)).toContain('code_from_authenticator');
+  });
+
+  it('falls back past a passkey prompt and chooser to the authenticator code', async () => {
+    second = 'passkey_chooser';
+    const { world } = await signingIn('both');
+    world.platform.answers.code_source = () => ({ from: 'authenticator', vault_entry_id: seedId });
+    await world.isUp();
+    expect((await world.read({ kind: 'look' })).tree).toContain('Welcome back');
+    expect(world.platform.of('code_entered')).toMatchObject([{ source: 'authenticator', origin }]);
+    expect(world.platform.of('hand_off')).toEqual([]);
+    expect(codes).toHaveLength(1);
+    expect(codes[0]).toMatch(/^\d{6}$/);
   });
 
   it('that was refused is not tried a second time from the same source and opens a hand-off', async () => {

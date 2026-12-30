@@ -518,4 +518,21 @@ describe('BrowserSession page', () => {
     expect(page.getByText('Enter a full http or https address.')).not.toBeNull();
     expect(page.getByTestId('read-submit').getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('shows unattended 2FA advisory on cloud passkey handoffs linking to the account drawer', async () => {
+    await draw({
+      'browser.session_get': ok(
+        sessionOf({
+          place: 'cloud',
+          runner: null,
+          state: 'handoff',
+          handoff: { ...baseHandoff, reason: 'passkey', detail: 'accounts.google.com asks for a passkey.' },
+        }),
+      ),
+    });
+    expect(page.getByText('Avoid getting stuck on sign-in prompts')).not.toBeNull();
+    expect(page.getByTestId('setup-unattended-2fa').getAttribute('href')).toBe(
+      `/accounts?account=${accountId}`,
+    );
+  });
 });

@@ -35,7 +35,7 @@ export default screenWords('Accounts', {
   'explainer.title': 'How accounts sign in',
   'explainer.step1': '1. Add the public username (handle) for the network.',
   'explainer.step2':
-    '2. Sign in inside the live cloud browser, seal a secret in the vault, or post by hand where sites ban bots.',
+    '2. Cloud browsers cannot use Touch ID or hardware passkeys when a session expires. Seal your username/password and an Authenticator (TOTP) secret in the vault so expired sessions re-sign in unattended, or use a local runner for passkey-only accounts.',
 
   // KPIs
   'kpi.accounts': 'Accounts',
@@ -176,6 +176,16 @@ export default screenWords('Accounts', {
     'The broker computes the code from the stored authenticator secret and types it as key presses.',
   'account.code_source_mail_help':
     'A fixed rule with no model reads the newest message from the site’s sender within 10 minutes. It is not stored or shown to any agent.',
+  'account.unattended.title': 'Unattended cloud sign-in & 2FA',
+  'account.unattended.about':
+    'Cloud browsers cannot use Touch ID or hardware passkeys. When cookies expire, the browser automatically falls back from passkey prompts to password + Authenticator code once these steps are set up.',
+  'account.unattended.step_password': 'Username & password in vault',
+  'account.unattended.step_totp': 'Authenticator (TOTP) secret in vault',
+  'account.unattended.step_code_source': 'Automatic sign-in codes enabled',
+  'account.unattended.status_ready': 'Ready',
+  'account.unattended.status_missing': 'To do',
+  'account.unattended.store_password': 'Store password',
+  'account.unattended.store_totp': 'Store authenticator secret',
   'account.codes_28d': 'Last 28 days',
   'account.codes_auth': {
     one: '1 from authenticator',
@@ -356,6 +366,21 @@ export default screenWords('Accounts', {
   'vault.field.place': 'Where it is typed',
   'vault.field.secret': 'Secret value',
   'vault.field.secret_hint': 'Write-only. Cleared as soon as it is sent and never shown again.',
+  'vault.field.username': 'Sign-in username or email (recommended for 2-step logins)',
+  'vault.field.username_hint':
+    'Optional, stored sealed alongside the password so sites like Google can complete the username step before password and 2FA.',
+  'vault.field.totp_secret': 'Authenticator setup key or link',
+  'vault.field.totp_hint':
+    'Paste the Base32 setup key ("Can’t scan it?"), an otpauth://totp/ link, or a Google Authenticator export link. Cleared once sealed.',
+  'vault.totp.guide_title': 'Using a passkey? Add an Authenticator app as backup',
+  'vault.totp.guide_body':
+    'Cloud browsers cannot tap Touch ID or hardware security keys. Keep your passkey for yourself, add Google Authenticator (or any TOTP app) to the account, then paste the "Can’t scan it?" setup key — or export a QR screenshot from Google Authenticator (Transfer accounts → Export accounts).',
+  'vault.totp.read_qr': 'Read QR image locally',
+  'vault.totp.qr_error': 'Could not read a QR code from that image.',
+  'vault.totp.valid': 'Valid {digits}-digit authenticator key ({period}s).',
+  'vault.totp.migration_label': 'Choose account from Google Authenticator export',
+  'vault.totp.migration_multi':
+    'That export contains {count} authenticator accounts. Choose the one for this login — nothing leaves your device until you seal and store it.',
   'vault.key_missing': 'No sealing key is available for this place right now.',
   'vault.key_loading': 'Loading sealing key…',
   'vault.key_error': 'Could not load the sealing key for this place.',

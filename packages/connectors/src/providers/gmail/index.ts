@@ -10,7 +10,7 @@
  */
 import { type CapabilityState, defineConnector } from '../../core/adapter.ts';
 import { googleApp, googleDay } from '../google/app.ts';
-import { hosts, provider, readGmailError } from './client.ts';
+import { fullMailScope, hosts, provider, readGmailError } from './client.ts';
 import { signInCode } from './code.ts';
 import { authorize, connect, readProfile, renew, resourceOf, scope } from './connect.ts';
 import { mailReads } from './reads.ts';
@@ -29,7 +29,15 @@ const connector = defineConnector({
   authorize,
   renew,
   readError: readGmailError,
-  public_fields: ['push_topic', 'push_audience', 'push_account'],
+  public_fields: [
+    'push_topic',
+    'push_audience',
+    'push_account',
+    'client_email',
+    'private_key_id',
+    'subject',
+    'client_id',
+  ],
   capabilities: ['mail.read', 'mail.send', 'mail.labels'],
   // Google counts units: 6,000 a minute for a mailbox and 1,200,000 for the app. The dearest calls that are
   // made here, a send and a watch, are 100 of them.
@@ -47,8 +55,8 @@ const connector = defineConnector({
       // on are not a part that fails.
       capabilities: {
         'mail.read': works,
-        ...(scopes.includes(scope.send) ? { 'mail.send': works } : {}),
-        ...(scopes.includes(scope.change) ? { 'mail.labels': works } : {}),
+        ...(scopes.includes(scope.send) || scopes.includes(fullMailScope) ? { 'mail.send': works } : {}),
+        ...(scopes.includes(scope.change) || scopes.includes(fullMailScope) ? { 'mail.labels': works } : {}),
       },
       quota_used: null,
       resources: [resourceOf(address)],

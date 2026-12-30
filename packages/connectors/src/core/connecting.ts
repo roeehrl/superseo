@@ -141,7 +141,8 @@ export function createConnecting(options: HostOptions, engine: Engine) {
       throw wrong(connector, 'already_connected', `${grant.external_name} is connected already`);
     }
 
-    const id = made.connection_id ?? (await makeRow(call, connector, host, about, member));
+    const id =
+      made.connection_id ?? (await makeRow(call, connector, host, about, member, grant.credential_kind));
     const row = await call.trx
       .selectFrom('connections')
       .selectAll()
@@ -172,6 +173,7 @@ export function createConnecting(options: HostOptions, engine: Engine) {
         external_name: grant.external_name,
         scopes: [...grant.scopes],
         can_write: grant.can_write,
+        ...(grant.credential_kind === undefined ? {} : { credential_kind: grant.credential_kind }),
         granted_resources: json(grant.resources as unknown as JsonObject[]),
         capabilities: json({}),
         consent_state_hash: null,
@@ -196,6 +198,7 @@ export function createConnecting(options: HostOptions, engine: Engine) {
     host: string,
     about: { readonly label?: string; readonly owner_id?: string | null },
     member: string | null,
+    credentialKind?: string,
   ): Promise<string> {
     const id = call.ids.next();
     const entry = manifestEntry(connector);
@@ -211,7 +214,7 @@ export function createConnecting(options: HostOptions, engine: Engine) {
         kind: entry.connection_kind,
         label: about.label ?? '',
         owner_id: about.owner_id ?? member,
-        credential_kind: entry.connect.credential,
+        credential_kind: credentialKind ?? entry.connect.credential,
         credential_place: connector.credential_place ?? 'connection_secrets',
         state: 'connecting',
         consent_expires_at: new Date(clock.now().getTime() + consentLasts),
@@ -361,11 +364,14 @@ export function createConnecting(options: HostOptions, engine: Engine) {
         };
         return finished(orgId, connector, host, app, grant, id);
       }
-      if (how.kind !== 'key') {
+      const canAccept =
+        how.kind === 'key' || (how.kind === 'oauth' && how.accept !== undefined && how.fields !== undefined);
+      if (!canAccept) {
         throw wrong(connector, 'invalid', `${nameOf(connector)} is connected by a consent`);
       }
+      const fields = how.fields ?? [];
       const values = Object.fromEntries(
-        how.fields.flatMap(({ name, label, required }) => {
+        fields.flatMap(({ name, label, required }) => {
           const value = given.values[name]?.trim() ?? '';
           if (value === '' && required) throw wrong(connector, 'invalid', `${label} is missing`);
           return value === '' && !required ? [] : [[name, value]];
@@ -373,7 +379,11 @@ export function createConnecting(options: HostOptions, engine: Engine) {
       );
       // What was typed is held as a secret at once, so no error repeats it.
       const { context } = make(orgId, connecting(connector, app, values), { host });
-      const grant = await how.accept(context, { values, can_write: given.can_write });
+      const accept = how.accept;
+      if (accept === undefined) {
+        throw wrong(connector, 'invalid', `${nameOf(connector)} is connected by a consent`);
+      }
+      const grant = await accept(context, { values, can_write: given.can_write });
       return finished(orgId, connector, host, app, grant, id);
     },
 

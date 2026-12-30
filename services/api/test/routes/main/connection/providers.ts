@@ -92,6 +92,28 @@ const consenting = (provider: 'linkedin' | 'gmail', app: string) => {
     limits: [],
     connect: {
       kind: 'oauth',
+      ...(provider === 'gmail'
+        ? {
+            fields: [
+              { name: 'mailbox', label: 'Mailbox', secret: false, required: false },
+              { name: 'key_file', label: 'Key file', secret: true, required: false },
+            ],
+            async accept(_context, { values, can_write }) {
+              const address = values.mailbox?.trim() || 'andy@codonic.dev';
+              return {
+                credential_kind: 'service_account' as const,
+                credential: values,
+                expires_at: null,
+                ends_at: null,
+                external_id: address,
+                external_name: address,
+                scopes: ['read'],
+                can_write,
+                resources: [],
+              };
+            },
+          }
+        : {}),
       start: async (context, given) => oauth.start(context, given),
       async finish(context, given) {
         const { credential, expires_at, ends_at, scopes } = await oauth.finish(context, given);
