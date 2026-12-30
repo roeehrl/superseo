@@ -54,3 +54,79 @@ export function textOfPage(html: string): string {
 
 export const isMarkup = (contentType: string): boolean =>
   /^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(contentType.trim());
+
+export interface PageLink {
+  readonly url: string;
+  readonly path: string;
+  readonly label: string;
+}
+
+const staticAssetPattern =
+  /\.(?:css|js|mjs|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|zip|dmg|pkg|exe|tar|gz|pdf)$/i;
+const anchorPattern = /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>"']+))[^>]*>([\s\S]*?)<\/a\s*>/gi;
+
+const linkPriority = (path: string): number => {
+  const lower = path.toLowerCase();
+  if (/^\/(?:guides?|docs?|documentation|manual|help)(?:\/|$)/.test(lower)) return 0;
+  if (/^\/(?:privacy|security|trust|legal|terms)(?:\/|$)/.test(lower)) return 1;
+  if (/^\/(?:pricing|plans|faq|features|changelog|releases?)(?:\/|$)/.test(lower)) return 2;
+  if (/^\/(?:apps?|products?)(?:\/|$)/.test(lower)) return 3;
+  return 4;
+};
+
+/**
+ * Extracts deduplicated same-host `<a href>` links from HTML markup, skipping fragments, scripts,
+ * off-host links, and static asset files. Product-relevant paths are ordered first.
+ */
+export function linksOfPage(html: string, pageUrl: string, limit = 80): PageLink[] {
+  let base: URL;
+  try {
+    base = new URL(pageUrl);
+  } catch {
+    return [];
+  }
+  base.hash = '';
+  const body = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(unseen, ' ');
+  const byUrl = new Map<string, PageLink>();
+
+  for (const match of body.matchAll(anchorPattern)) {
+    const rawHref = match[1] ?? match[2] ?? match[3] ?? '';
+    const href = decode(rawHref).trim();
+    if (href === '' || href.startsWith('#') || /^(?:mailto|tel|javascript|data):/i.test(href)) continue;
+
+    let target: URL;
+    try {
+      target = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if ((target.protocol !== 'http:' && target.protocol !== 'https:') || target.origin !== base.origin) {
+      continue;
+    }
+    target.hash = '';
+    if (target.href === base.href) continue;
+    if (staticAssetPattern.test(target.pathname) || /^\/_astro\//i.test(target.pathname)) continue;
+
+    const inner = match[4] ?? '';
+    const label = decode(inner.replace(/<[^>]*>/g, ' '))
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 140);
+    const existing = byUrl.get(target.href);
+    if (existing !== undefined) {
+      if (existing.label === '' && label !== '') {
+        byUrl.set(target.href, { ...existing, label });
+      }
+      continue;
+    }
+    byUrl.set(target.href, {
+      url: target.href,
+      path: `${target.pathname}${target.search}`,
+      label,
+    });
+  }
+
+  return [...byUrl.values()]
+    .sort((a, b) => linkPriority(a.path) - linkPriority(b.path) || a.path.localeCompare(b.path))
+    .slice(0, limit);
+}

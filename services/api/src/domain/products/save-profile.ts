@@ -7,6 +7,7 @@ import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/product';
 import type { ProductType } from '@superseo/api-contract/ops/main/product';
 import { json } from '@superseo/db';
+import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { waits } from '../machines/default-for.ts';
 import { raiseTask } from '../machines/raise-task.ts';
@@ -368,16 +369,32 @@ export async function saveProfile(
   const readIds =
     input.sources_read === undefined ? [] : [...new Set(input.sources_read.filter((id) => known.has(id)))];
   if (readIds.length > 0) {
-    const unread = await ctx.trx
-      .selectFrom('product_sources')
-      .select('id')
-      .where('org_id', '=', ctx.orgId)
-      .where('product_id', '=', product.id)
-      .where('id', 'in', readIds)
-      .where('read_state', 'in', ['pending', 'reading'])
-      .execute();
-    for (const row of unread) {
-      await markRead(ctx, row.id, { state: 'read', learned: { readings: 1 } });
+    const citedPlacesBySource = new Map<string, Set<string>>();
+    const addPlace = (entry: unknown) => {
+      if (typeof entry !== 'object' || entry === null) return;
+      const sourceId = (entry as { source_id?: unknown }).source_id;
+      const place = (entry as { place?: unknown }).place;
+      if (typeof sourceId !== 'string' || typeof place !== 'string' || place.trim() === '') return;
+      const set = citedPlacesBySource.get(sourceId) ?? new Set<string>();
+      set.add(place.trim().toLowerCase());
+      citedPlacesBySource.set(sourceId, set);
+    };
+    for (const one of next.one_line_from) addPlace(one);
+    for (const one of next.description_from) addPlace(one);
+    for (const claim of next.claims) addPlace(claim);
+
+    const logCounts = await sql<{ record_id: string; read_count: number }>`
+      select record_id::text as record_id, count(distinct subject)::int as read_count
+      from access_log
+      where org_id = ${ctx.orgId}::uuid
+        and record_kind = 'product_source'
+        and record_id = any(${readIds}::uuid[])
+      group by record_id`.execute(ctx.trx);
+    const byLog = new Map(logCounts.rows.map((row) => [row.record_id, Number(row.read_count)]));
+
+    for (const id of readIds) {
+      const count = Math.max(1, byLog.get(id) ?? 0, citedPlacesBySource.get(id)?.size ?? 0);
+      await markRead(ctx, id, { state: 'read', learned: { readings: count } });
     }
   }
   ctx.audit({

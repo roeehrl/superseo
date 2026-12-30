@@ -1,8 +1,13 @@
 /** Small text and URL normalization helpers for Onboard3Profile. */
 
-/** Trims stray leading punctuation (commas, semicolons, whitespace) from choice option text. */
+/** Trims stray leading punctuation (commas, semicolons, colons, whitespace) from choice option text. */
 export function sanitizeOptionText(raw: string): string {
-  return raw.replace(/^[\s,;]+/, '').trim();
+  return raw.replace(/^[\s,;:]+/, '').trim();
+}
+
+/** Strips literal markdown inline code backticks for display-only copy. */
+export function stripMarkdownCodeTicks(raw: string): string {
+  return raw.replace(/`([^`]+)`/g, '$1');
 }
 
 /**
@@ -227,7 +232,13 @@ export function extractReadItems(args: {
     }
   }
 
-  return items;
+  // Drop bare GitHub repo root rows when specific files from that repo are already listed.
+  return items.filter((item) => {
+    const repoRootMatch = /^github\.com\/([^/]+\/[^/]+)$/i.exec(item.title);
+    if (repoRootMatch === null) return true;
+    const prefix = `${repoRootMatch[1]} · `.toLowerCase();
+    return !items.some((other) => other.title.toLowerCase().startsWith(prefix));
+  });
 }
 
 /** Extracts validated `{ source, why }` entries from a Learner run result. */

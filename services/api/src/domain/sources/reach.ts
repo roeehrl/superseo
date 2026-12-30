@@ -8,6 +8,7 @@ import type { Answer } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import type { OutsideText, ReadContext } from '../../context.ts';
 import { namedBy } from '../../pipeline/who.ts';
+import { isMarkup, linksOfPage, textOfPage } from '../browser/page-text.ts';
 import { nameOf } from './show.ts';
 import { type Source, seenRepository, whyUnseen } from './store.ts';
 
@@ -24,9 +25,14 @@ export function dataOf<Data>(answer: Answer<Data>): Data {
 /** One address, as plainly as the site gives it. */
 async function fetched(ctx: ReadContext, url: string, raw: boolean) {
   const answer = await ctx.call('browser.fetch', { url, raw });
-  const { status } = dataOf(answer);
+  const data = dataOf(answer);
   const text = 'outside' in answer ? (answer.outside ?? []) : [];
-  return { status, text };
+  return {
+    status: data.status,
+    finalUrl: data.url,
+    contentType: data.content_type,
+    text,
+  };
 }
 
 export interface Reachable {
@@ -64,10 +70,50 @@ const plainPath = (path: string): boolean =>
 
 const fileSchema = z.object({ text: z.string().nullable() });
 const treeSchema = z.object({
-  entries: z.array(z.object({ path: z.string(), kind: z.enum(['file', 'folder', 'submodule']) })),
+  sha: z.string().optional(),
+  is_whole: z.boolean().optional(),
+  entries: z.array(
+    z.object({
+      path: z.string(),
+      kind: z.enum(['file', 'folder', 'submodule']),
+      sha: z.string().optional(),
+    }),
+  ),
+});
+const repoFactsSchema = z.object({
+  repository: z.string(),
+  stars: z.number(),
+  forks: z.number(),
+  watchers: z.number(),
+  open_issues_and_pull_requests: z.number(),
+  default_branch: z.string(),
+  licence: z.string().nullable(),
+  language: z.string().nullable(),
+  topics: z.array(z.string()),
+  has_issues: z.boolean(),
+  has_discussions: z.boolean(),
+  homepage: z.string().nullable(),
+  description: z.string().nullable(),
+  created_at: z.string(),
+  pushed_at: z.string().nullable(),
+});
+const releasesSchema = z.object({
+  releases: z.array(
+    z.object({
+      tag: z.string(),
+      name: z.string(),
+      url: z.string(),
+      is_draft: z.boolean(),
+      is_prerelease: z.boolean(),
+      published_at: z.string().nullable(),
+      downloads: z.number(),
+      assets: z.array(z.object({ name: z.string(), downloads: z.number(), size: z.number() })),
+      body: z.string().optional(),
+    }),
+  ),
 });
 
-const repoTreeLimit = 150;
+const repoTreeLimit = 500;
 const priorityRootManifests = new Set([
   'package.json',
   'package.swift',
@@ -94,7 +140,7 @@ function pickRepoFiles(paths: readonly string[]): string[] {
     if (lower.startsWith('docs/') && lower.endsWith('.md')) return 1;
     if (depth === 1) return 2;
     if (
-      depth <= 3 &&
+      depth <= 5 &&
       (lower.startsWith('src/') ||
         lower.startsWith('sources/') ||
         lower.startsWith('app/') ||
@@ -108,6 +154,26 @@ function pickRepoFiles(paths: readonly string[]): string[] {
     return 4 + Math.min(depth, 5);
   };
   return [...paths].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, repoTreeLimit);
+}
+
+function diffTreePaths(
+  headEntries: readonly { readonly path: string; readonly kind: string; readonly sha?: string | undefined }[],
+  tagEntries: readonly { readonly path: string; readonly kind: string; readonly sha?: string | undefined }[],
+): string[] {
+  const headFiles = new Map(
+    headEntries.filter((entry) => entry.kind === 'file').map((entry) => [entry.path, entry.sha ?? '']),
+  );
+  const tagFiles = new Map(
+    tagEntries.filter((entry) => entry.kind === 'file').map((entry) => [entry.path, entry.sha ?? '']),
+  );
+  const changed = new Set<string>();
+  for (const [filePath, sha] of headFiles) {
+    if (!tagFiles.has(filePath) || tagFiles.get(filePath) !== sha) changed.add(filePath);
+  }
+  for (const filePath of tagFiles.keys()) {
+    if (!headFiles.has(filePath)) changed.add(filePath);
+  }
+  return [...changed].sort((a, b) => a.localeCompare(b)).slice(0, 40);
 }
 
 async function readRepository(
@@ -130,6 +196,72 @@ async function readRepository(
       // An admin took it out of what is read. What GitHub itself took away, GitHub says.
       if (operation === 'connection.update') throw refuse.state('not read', text, operation);
     }
+    let repoFacts: z.infer<typeof repoFactsSchema> | null = null;
+    let releasesList: z.infer<typeof releasesSchema>['releases'] | null = null;
+    let headTree: z.infer<typeof treeSchema> | null = null;
+    let headMatchesLatestRelease: boolean | null = null;
+    let changedSinceLatestRelease: string[] = [];
+
+    // Run optional GitHub enrichment before `repository_file` so `asked.at(-1)` remains `repository_file`.
+    if (includeTree) {
+      try {
+        const rawFacts = await ctx.connectors.call(ctx.port, {
+          provider: 'github',
+          connection_id: source.connection_id,
+          method: 'repository',
+          args: { repository },
+        });
+        const parsedFacts = repoFactsSchema.safeParse(rawFacts);
+        if (parsedFacts.success) repoFacts = parsedFacts.data;
+      } catch {
+        // Optional enrichment: keep README read working if metadata lookup is unavailable.
+      }
+      try {
+        const rawReleases = await ctx.connectors.call(ctx.port, {
+          provider: 'github',
+          connection_id: source.connection_id,
+          method: 'repository_releases',
+          args: { repository },
+        });
+        const parsedReleases = releasesSchema.safeParse(rawReleases);
+        if (parsedReleases.success) releasesList = parsedReleases.data.releases;
+      } catch {
+        // Optional enrichment: keep README read working if releases lookup is unavailable.
+      }
+      try {
+        const rawTree = await ctx.connectors.call(ctx.port, {
+          provider: 'github',
+          connection_id: source.connection_id,
+          method: 'repository_tree',
+          args: { repository, ref: 'HEAD' },
+        });
+        const parsedTree = treeSchema.safeParse(rawTree);
+        if (parsedTree.success) headTree = parsedTree.data;
+      } catch {
+        // Optional enrichment: keep README read working if tree lookup is unavailable.
+      }
+      const latestPublished = releasesList?.find((r) => !r.is_draft && !r.is_prerelease) ?? null;
+      if (latestPublished !== null && headTree !== null && headTree.sha !== undefined) {
+        try {
+          const rawReleaseTree = await ctx.connectors.call(ctx.port, {
+            provider: 'github',
+            connection_id: source.connection_id,
+            method: 'repository_tree',
+            args: { repository, ref: latestPublished.tag },
+          });
+          const parsedReleaseTree = treeSchema.safeParse(rawReleaseTree);
+          if (parsedReleaseTree.success && parsedReleaseTree.data.sha !== undefined) {
+            headMatchesLatestRelease = parsedReleaseTree.data.sha === headTree.sha;
+            if (!headMatchesLatestRelease) {
+              changedSinceLatestRelease = diffTreePaths(headTree.entries, parsedReleaseTree.data.entries);
+            }
+          }
+        } catch {
+          // Optional parity check.
+        }
+      }
+    }
+
     const got = await ctx.connectors.call(ctx.port, {
       provider: 'github',
       connection_id: source.connection_id,
@@ -140,39 +272,97 @@ async function readRepository(
     const { text } = fileSchema.parse(got);
     if (text === null) throw refuse.invalid('path', 'This file holds no text.');
     const blocks: OutsideText[] = [{ from: repository, source: address, read_at: ctx.now, text }];
-    let fields: Record<string, unknown> | null = null;
-    if (includeTree) {
-      try {
-        const treeRaw = await ctx.connectors.call(ctx.port, {
-          provider: 'github',
-          connection_id: source.connection_id,
-          method: 'repository_tree',
-          args: { repository, ref: 'HEAD' },
-        });
-        const treeParsed = treeSchema.safeParse(treeRaw);
-        if (treeParsed.success) {
-          const allFiles = treeParsed.data.entries
-            .filter((entry) => entry.kind === 'file')
-            .map((entry) => entry.path);
-          const selectedPaths = pickRepoFiles(allFiles);
-          if (selectedPaths.length > 0) {
-            fields = { files: selectedPaths, total_files: allFiles.length };
-            blocks.push({
-              from: repository,
-              source: `https://github.com/${repository}/tree/HEAD`,
-              read_at: ctx.now,
-              text: `Repository files (${selectedPaths.length} of ${allFiles.length}):\n${selectedPaths.join('\n')}`,
-            });
-          }
+    const metaLines: string[] = [];
+    const fieldsOut: Record<string, unknown> = {};
+
+    if (repoFacts !== null) {
+      fieldsOut.repository_metadata = {
+        stars: repoFacts.stars,
+        forks: repoFacts.forks,
+        watchers: repoFacts.watchers,
+        open_issues_and_pull_requests: repoFacts.open_issues_and_pull_requests,
+        default_branch: repoFacts.default_branch,
+        licence: repoFacts.licence,
+        language: repoFacts.language,
+        topics: repoFacts.topics,
+        created_at: repoFacts.created_at,
+        pushed_at: repoFacts.pushed_at,
+      };
+      metaLines.push(
+        `Repository: ${repoFacts.repository}`,
+        `Stars: ${repoFacts.stars} | Forks: ${repoFacts.forks} | Watchers: ${repoFacts.watchers} | Open issues/PRs: ${repoFacts.open_issues_and_pull_requests}`,
+        `Default branch: ${repoFacts.default_branch} | Licence: ${repoFacts.licence ?? 'none'} | Language: ${repoFacts.language ?? 'unknown'}`,
+        `Topics: ${repoFacts.topics.length > 0 ? repoFacts.topics.join(', ') : 'none'}`,
+        `Created: ${repoFacts.created_at} | Last pushed: ${repoFacts.pushed_at ?? 'unknown'}`,
+      );
+    }
+
+    if (releasesList !== null) {
+      const published = releasesList.filter((r) => !r.is_draft && !r.is_prerelease);
+      const totalDownloads = published.reduce((sum, r) => sum + r.downloads, 0);
+      const latest = published[0] ?? null;
+      fieldsOut.total_release_downloads = totalDownloads;
+      fieldsOut.latest_release =
+        latest === null
+          ? null
+          : {
+              tag: latest.tag,
+              name: latest.name,
+              published_at: latest.published_at,
+              downloads: latest.downloads,
+              url: latest.url,
+            };
+      fieldsOut.head_matches_latest_release = headMatchesLatestRelease;
+      metaLines.push(
+        `Published releases: ${published.length} | Total release asset downloads: ${totalDownloads}`,
+      );
+      if (latest !== null) {
+        if (headMatchesLatestRelease === true) {
+          metaLines.push(
+            `Release parity: HEAD on default branch has the EXACT same git tree SHA as latest published release ${latest.tag} (${latest.url}) — every file and feature on HEAD is already shipped in ${latest.tag}.`,
+          );
+        } else if (headMatchesLatestRelease === false) {
+          metaLines.push(
+            `Release parity: ${changedSinceLatestRelease.length} file(s) differ between latest published release ${latest.tag} and HEAD: ${changedSinceLatestRelease.join(', ')}. Every other file on HEAD is already in ${latest.tag}.`,
+          );
         }
-      } catch {
-        // Optional enrichment: keep README read working if tree lookup is unavailable.
+      }
+      for (const rel of published.slice(0, 10)) {
+        const assetSummary = rel.assets.map((a) => `${a.name} (${a.downloads} downloads)`).join(', ');
+        metaLines.push(
+          `- ${rel.tag} (${rel.published_at ?? 'unpublished'}) — ${rel.downloads} downloads${assetSummary !== '' ? ` · ${assetSummary}` : ''}`,
+        );
       }
     }
+
+    if (metaLines.length > 0) {
+      blocks.push({
+        from: repository,
+        source: `https://github.com/${repository}`,
+        read_at: ctx.now,
+        text: `GitHub repository metadata & releases:\n${metaLines.join('\n')}`,
+      });
+    }
+
+    if (headTree !== null) {
+      const allFiles = headTree.entries.filter((entry) => entry.kind === 'file').map((entry) => entry.path);
+      const selectedPaths = pickRepoFiles(allFiles);
+      if (selectedPaths.length > 0) {
+        fieldsOut.files = selectedPaths;
+        fieldsOut.total_files = allFiles.length;
+        blocks.push({
+          from: repository,
+          source: `https://github.com/${repository}/tree/HEAD`,
+          read_at: ctx.now,
+          text: `Repository files (${selectedPaths.length} of ${allFiles.length}):\n${selectedPaths.join('\n')}`,
+        });
+      }
+    }
+
     return {
       path,
       address,
-      fields,
+      fields: Object.keys(fieldsOut).length > 0 ? fieldsOut : null,
       text: blocks,
     };
   }
@@ -202,10 +392,33 @@ function pageOfSource(source: Source, path: string | undefined): string {
 }
 
 async function readPage(ctx: ReadContext, url: string): Promise<ReadText> {
-  const { status, text } = await fetched(ctx, url, false);
+  const { status, text: rawBlocks, finalUrl, contentType } = await fetched(ctx, url, true);
   if (status === 404 || status === 410) throw refuse.notFound('page');
   if (status >= 400) throw refuse.state('not readable', `The page answered with the error ${status}.`);
-  return { path: url, address: url, fields: null, text };
+  const rawText = rawBlocks[0]?.text ?? '';
+  const effectiveUrl = finalUrl || url;
+  if (isMarkup(contentType) || /<(?:html|body|a|p|div|h1)\b/i.test(rawText)) {
+    const clean = textOfPage(rawText);
+    const links = linksOfPage(rawText, effectiveUrl);
+    const host = new URL(effectiveUrl).hostname;
+    const blocks: OutsideText[] =
+      clean === '' ? [] : [{ from: host, source: url, read_at: ctx.now, text: clean }];
+    if (links.length > 0) {
+      blocks.push({
+        from: host,
+        source: `${url}#links`,
+        read_at: ctx.now,
+        text: `Same-host links on this page (all reachable via source.read with path or browser.fetch):\n${links
+          .map((link) =>
+            link.label !== '' ? `${link.path} — ${link.label} (${link.url})` : `${link.path} (${link.url})`,
+          )
+          .join('\n')}`,
+      });
+      return { path: url, address: url, fields: { links }, text: blocks };
+    }
+    return { path: url, address: url, fields: null, text: blocks };
+  }
+  return { path: url, address: url, fields: null, text: rawBlocks };
 }
 
 /** Words that somebody wrote in the store. A count, a mark and an empty field say nothing to anybody. */

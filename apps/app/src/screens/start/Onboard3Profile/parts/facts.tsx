@@ -3,7 +3,7 @@ import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Checkbox, Col, Empty, Mono, Table, Text } from '@superseo/ui';
-import { isTerseFactText } from './format.ts';
+import { isTerseFactText, stripMarkdownCodeTicks } from './format.ts';
 
 const { useAct, useGo } = screenHooks('Onboard3Profile');
 
@@ -71,12 +71,13 @@ export function FactsCard({
                 key: 'statement',
                 head: t('onboard3Profile.facts.col.fact'),
                 share: 4,
-                text: (fact) => fact.statement,
+                text: (fact) => stripMarkdownCodeTicks(fact.statement),
                 cell: (fact) => {
+                  const display = stripMarkdownCodeTicks(fact.statement);
                   const sourceName =
                     fact.source.source_id !== null ? sourceNames.get(fact.source.source_id) : undefined;
                   const contextSource = fact.source.place ?? sourceName ?? fact.source.url;
-                  if (!isTerseFactText(fact.statement)) return fact.statement;
+                  if (!isTerseFactText(display)) return display;
                   return (
                     <Col gap={2}>
                       <Text size="tiny" tone="faint">
@@ -84,7 +85,7 @@ export function FactsCard({
                           ? t('onboard3Profile.facts.short_header_from', { source: contextSource })
                           : t('onboard3Profile.facts.short_header')}
                       </Text>
-                      <Text>{fact.statement}</Text>
+                      <Text>{display}</Text>
                     </Col>
                   );
                 },

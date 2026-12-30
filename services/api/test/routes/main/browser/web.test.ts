@@ -1,7 +1,7 @@
 import { createTestClock, type TestClock } from '@superseo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPageFetcher } from '../../../../src/domain/browser/fetcher.ts';
-import { textOfPage } from '../../../../src/domain/browser/page-text.ts';
+import { linksOfPage, textOfPage } from '../../../../src/domain/browser/page-text.ts';
 import { type BrowserApp, createBrowserApp } from './world.ts';
 
 let app: BrowserApp;
@@ -87,6 +87,34 @@ describe('the text of a page', () => {
     );
     for (const word of ['Pad & more', 'Hello', 'One', 'two', 'Three']) expect(text).toContain(word);
     for (const word of ['steal', 'p{}', 'hidden', '<']) expect(text).not.toContain(word);
+  });
+
+  it('extracts deduplicated same-host links and skips off-host, fragment, and static assets', () => {
+    const links = linksOfPage(
+      '<html><head><link href="/styles.css"></head><body>' +
+        '<script><a href="/fake">Ignore</a></script>' +
+        '<!-- <a href="/commented">Ignore</a> -->' +
+        '<a href="#top">Top</a>' +
+        '<a href="https://evil.example/out">External</a>' +
+        '<a href="/_astro/app.css">CSS</a>' +
+        '<a href="/download/sauber.dmg">DMG</a>' +
+        '<a href="/apps/ldmanager">LD Manager</a>' +
+        '<a href="/guides/mac-caches"></a>' +
+        '<a href="/guides/mac-caches#intro">Mac caches guide</a>' +
+        '<a href="/privacy/sauber">Privacy policy</a>' +
+        '<a href="/apps/sauber#download">Self</a>' +
+        '</body></html>',
+      'https://codonic.dev/apps/sauber',
+    );
+    expect(links).toEqual([
+      {
+        url: 'https://codonic.dev/guides/mac-caches',
+        path: '/guides/mac-caches',
+        label: 'Mac caches guide',
+      },
+      { url: 'https://codonic.dev/privacy/sauber', path: '/privacy/sauber', label: 'Privacy policy' },
+      { url: 'https://codonic.dev/apps/ldmanager', path: '/apps/ldmanager', label: 'LD Manager' },
+    ]);
   });
 });
 

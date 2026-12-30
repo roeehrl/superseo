@@ -24,7 +24,7 @@ import {
 } from '@superseo/ui';
 import { Contours } from '@superseo/ui/charts';
 import { productColor } from '@superseo/ui/tokens';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FoundFactsCard } from './parts/facts.tsx';
 import { SourcesCard } from './parts/sources.tsx';
 
@@ -228,6 +228,79 @@ function Onboard2Learning() {
     }
   }, [shouldAutoAdvance, address, profileHref]);
 
+  const [tickMs, setTickMs] = useState(0);
+  const snapshotRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const runSnapshotKey = run === null ? '' : `${run.id}:${run.active_ms}:${run.state}`;
+  if (snapshotRef.current.key !== runSnapshotKey) {
+    snapshotRef.current = { key: runSnapshotKey, at: Date.now() };
+  }
+  const activeRunNow = run !== null && isActiveRun(run.state);
+  useEffect(() => {
+    setTickMs(0);
+    if (!activeRunNow) return;
+    const timer = setInterval(() => {
+      setTickMs(Math.max(0, Date.now() - snapshotRef.current.at));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [activeRunNow, runSnapshotKey]);
+
+  const { liveReadTotal, liveReadBySourceId } = useMemo(() => {
+    const bySource = new Map<string, string[]>();
+    const seenOverall = new Set<string>();
+    const seenPerSource = new Map<string, Set<string>>();
+    if (run === null) {
+      return { liveReadTotal: 0, liveReadBySourceId: bySource };
+    }
+    const sourceItems = sources.state === 'ready' ? sources.items : [];
+    const readOps = new Set(['source.read', 'browser.fetch', 'browser.read']);
+    const flatSteps = run.steps.flatMap((step) => [step, ...step.steps]);
+    for (const step of flatSteps) {
+      if (step.state !== 'done' || step.operation === null || !readOps.has(step.operation)) continue;
+      if (typeof step.summary !== 'string') continue;
+      const summary = step.summary.trim();
+      if (summary === '' || summary === 'Done' || summary === 'The tool answered') continue;
+      const key = summary.toLowerCase();
+      seenOverall.add(key);
+      const blobMatch = /^https?:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/[^/]+\/(.+)$/i.exec(summary);
+      let matchedSourceId: string | null = null;
+      let displayLabel = summary;
+      if (blobMatch !== null) {
+        const repo = (blobMatch[1] ?? '').toLowerCase();
+        displayLabel = blobMatch[2] ?? summary;
+        const found = sourceItems.find((s) => s.repository !== null && s.repository.toLowerCase() === repo);
+        matchedSourceId = found?.id ?? null;
+      } else if (/^https?:\/\//i.test(summary)) {
+        try {
+          const parsed = new URL(summary);
+          const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+          displayLabel = parsed.pathname === '/' ? host : `${host}${parsed.pathname.replace(/\/+$/, '')}`;
+          const found = sourceItems.find((s) => {
+            if (s.url === null) return false;
+            try {
+              return new URL(s.url).hostname.toLowerCase().replace(/^www\./, '') === host;
+            } catch {
+              return false;
+            }
+          });
+          matchedSourceId = found?.id ?? null;
+        } catch {
+          // leave summary as label
+        }
+      }
+      if (matchedSourceId !== null) {
+        const bucket = seenPerSource.get(matchedSourceId) ?? new Set<string>();
+        if (!bucket.has(key)) {
+          bucket.add(key);
+          seenPerSource.set(matchedSourceId, bucket);
+          const list = bySource.get(matchedSourceId) ?? [];
+          list.push(displayLabel);
+          bySource.set(matchedSourceId, list);
+        }
+      }
+    }
+    return { liveReadTotal: seenOverall.size, liveReadBySourceId: bySource };
+  }, [run, sources]);
+
   useBareFrame({
     stepNotes: {
       1: t('onboard2Learning.step.1.note'),
@@ -270,13 +343,22 @@ function Onboard2Learning() {
         : t('onboard2Learning.title_idle', { name: product.name });
 
   const sourcesReadCount = sourcesAll ? sources.items.reduce((sum, item) => sum + item.read_count, 0) : null;
+  const shownReadCount =
+    liveReadTotal > 0 ? Math.max(sourcesReadCount ?? 0, liveReadTotal) : sourcesReadCount;
   const runDetailWay = run !== null ? go.way('RunDetail', { run: run.id }) : null;
 
   const traceHidden =
     runRead.state === 'ready'
       ? (runRead.placeholder.find((item) => item.subject === 'run_trace') ?? null)
       : null;
-  const stepShare = run !== null && run.max_steps > 0 ? run.steps_used / run.max_steps : 0;
+  const stepShare =
+    run === null
+      ? 0
+      : run.state === 'done'
+        ? 1
+        : run.max_steps > 0
+          ? Math.min(0.95, run.steps_used / run.max_steps)
+          : 0;
 
   return (
     <Stack gap={24}>
@@ -324,7 +406,11 @@ function Onboard2Learning() {
                             ) : (
                               <Text weight={600} size="large">
                                 {current.now !== null && isActiveRun(current.state)
-                                  ? t('onboard2Learning.run.reading', { name: current.now.name })
+                                  ? current.now.name === 'learner.profile'
+                                    ? t('onboard2Learning.stages.write_profile')
+                                    : current.now.name === 'learner.read'
+                                      ? t('onboard2Learning.run.working')
+                                      : t('onboard2Learning.run.reading', { name: current.now.name })
                                   : current.state === 'done'
                                     ? t('onboard2Learning.run.done')
                                     : !isActiveRun(current.state)
@@ -347,7 +433,11 @@ function Onboard2Learning() {
                             {t('onboard2Learning.run.time')}
                           </Text>
                           <Text size="title" face="mono">
-                            {formatElapsed(current.active_ms)}
+                            {formatElapsed(
+                              isActiveRun(current.state)
+                                ? current.active_ms + Math.max(0, tickMs)
+                                : current.active_ms,
+                            )}
                           </Text>
                         </Col>
                         <Col gap={4}>
@@ -367,9 +457,9 @@ function Onboard2Learning() {
                           <Text size="tiny" tone="faint">
                             {t('onboard2Learning.run.read')}
                           </Text>
-                          {sourcesReadCount !== null ? (
+                          {shownReadCount !== null ? (
                             <Text size="title" face="mono">
-                              {format.number(sourcesReadCount)}
+                              {format.number(shownReadCount)}
                             </Text>
                           ) : sources.state === 'failed' ? (
                             <Text size="small" tone="foul">
@@ -391,10 +481,14 @@ function Onboard2Learning() {
                     <Progress
                       label={t('onboard2Learning.run.progress_label')}
                       share={stepShare}
-                      value={t('onboard2Learning.run.steps_count', {
-                        used: current.steps_used,
-                        max: current.max_steps,
-                      })}
+                      value={
+                        current.state === 'done'
+                          ? t('onboard2Learning.run.steps_done', { used: current.steps_used })
+                          : t('onboard2Learning.run.steps_count', {
+                              used: current.steps_used,
+                              max: current.max_steps,
+                            })
+                      }
                       state={
                         isFailedRun(current.state) ? 'foul' : isActiveRun(current.state) ? 'sea' : 'fair'
                       }
@@ -546,7 +640,12 @@ function Onboard2Learning() {
           </Stack>
         }
       >
-        <SourcesCard productId={product.id} sources={sources} learn={learn} />
+        <SourcesCard
+          productId={product.id}
+          sources={sources}
+          learn={learn}
+          liveReadBySourceId={liveReadBySourceId}
+        />
         <FoundFactsCard facts={facts} />
       </MainAside>
 

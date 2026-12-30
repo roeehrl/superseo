@@ -143,7 +143,9 @@ export function ProfileAside({
                       : t('onboard3Profile.learner.no_run')
                   }
                   state="idle"
-                  stateLabel={t('onboard3Profile.learner.title')}
+                  stateLabel={
+                    run !== null ? format.money(run.cost_micros) : t('onboard3Profile.learner.title')
+                  }
                 />
               )}
             </Col>

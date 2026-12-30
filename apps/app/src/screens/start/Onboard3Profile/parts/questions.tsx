@@ -16,7 +16,7 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { sanitizeOptionText } from './format.ts';
+import { sanitizeOptionText, stripMarkdownCodeTicks } from './format.ts';
 
 const { useAct } = screenHooks('Onboard3Profile');
 
@@ -77,7 +77,11 @@ export function QuestionsCard({
               const typed = drafts[question.id] ?? question.answer ?? '';
               const metaParts = [
                 ...(question.claim !== null
-                  ? [t('onboard3Profile.questions.claim_label', { claim: question.claim })]
+                  ? [
+                      t('onboard3Profile.questions.claim_label', {
+                        claim: stripMarkdownCodeTicks(question.claim),
+                      }),
+                    ]
                   : []),
                 ...(question.answer_by !== null && !isAnswered
                   ? [
@@ -94,7 +98,7 @@ export function QuestionsCard({
                   anchor={`question-${question.id}`}
                   top
                   last={index === questions.length - 1}
-                  title={question.question}
+                  title={stripMarkdownCodeTicks(question.question)}
                   meta={
                     metaParts.length > 0 ? (
                       <Text size="tiny" face="mono" tone="faint">
@@ -112,12 +116,14 @@ export function QuestionsCard({
                     <Stack gap={8}>
                       {question.choices.length > 0 ? (
                         <Segments
-                          label={question.question}
+                          label={stripMarkdownCodeTicks(question.question)}
                           value={typed}
                           onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
                           options={[
                             ...new Set(
-                              question.choices.map(sanitizeOptionText).filter((choice) => choice !== ''),
+                              question.choices
+                                .map((c) => stripMarkdownCodeTicks(sanitizeOptionText(c)))
+                                .filter((choice) => choice !== ''),
                             ),
                           ].map((choice) => ({
                             value: choice,

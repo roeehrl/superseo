@@ -35,10 +35,12 @@ export function SourcesCard({
   productId,
   sources,
   learn,
+  liveReadBySourceId,
 }: {
   productId: string;
   sources: ReadPages<SourcePage>;
   learn: Act<DataOf<'main', 'product.learn'>, InputOf<'main', 'product.learn'>>;
+  liveReadBySourceId?: ReadonlyMap<string, readonly string[]>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -78,27 +80,36 @@ export function SourcesCard({
                 head: t('onboard2Learning.sources.col.source'),
                 share: 3,
                 text: (source) => source.name,
-                cell: (source) => (
-                  <Col gap={2}>
-                    <Mono size="small">{source.name}</Mono>
-                    <Text size="tiny" tone="faint">
-                      {source.what}
-                    </Text>
-                    {source.read_error !== null ? (
-                      <Text size="tiny" tone="foul">
-                        {source.read_error}
+                cell: (source) => {
+                  const livePaths = liveReadBySourceId?.get(source.id) ?? [];
+                  return (
+                    <Col gap={2}>
+                      <Mono size="small">{source.name}</Mono>
+                      <Text size="tiny" tone="faint">
+                        {source.what}
                       </Text>
-                    ) : null}
-                    {source.read_state === 'needs_sign_in' ? (
-                      <Col gap={4}>
-                        <Text size="tiny" tone="watch">
-                          {t('onboard2Learning.sources.sign_in_needed')}
+                      {livePaths.length > 0 ? (
+                        <Text size="tiny" tone="dim">
+                          {livePaths.slice(0, 6).join(', ')}
+                          {livePaths.length > 6 ? ` +${livePaths.length - 6}` : ''}
                         </Text>
-                        <Button label={t('onboard2Learning.open_accounts')} size="small" {...accountsWay} />
-                      </Col>
-                    ) : null}
-                  </Col>
-                ),
+                      ) : null}
+                      {source.read_error !== null ? (
+                        <Text size="tiny" tone="foul">
+                          {source.read_error}
+                        </Text>
+                      ) : null}
+                      {source.read_state === 'needs_sign_in' ? (
+                        <Col gap={4}>
+                          <Text size="tiny" tone="watch">
+                            {t('onboard2Learning.sources.sign_in_needed')}
+                          </Text>
+                          <Button label={t('onboard2Learning.open_accounts')} size="small" {...accountsWay} />
+                        </Col>
+                      ) : null}
+                    </Col>
+                  );
+                },
               },
               {
                 key: 'route',
@@ -113,10 +124,12 @@ export function SourcesCard({
                 key: 'read',
                 head: t('onboard2Learning.sources.col.read'),
                 share: 1.5,
-                cell: (source) =>
-                  source.read_count > 0
-                    ? t('onboard2Learning.sources.read_count', { count: source.read_count })
-                    : t('onboard2Learning.sources.not_yet'),
+                cell: (source) => {
+                  const count = Math.max(source.read_count, liveReadBySourceId?.get(source.id)?.length ?? 0);
+                  return count > 0
+                    ? t('onboard2Learning.sources.read_count', { count })
+                    : t('onboard2Learning.sources.not_yet');
+                },
               },
               {
                 key: 'facts',

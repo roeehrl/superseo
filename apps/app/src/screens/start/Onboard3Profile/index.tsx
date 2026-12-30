@@ -31,6 +31,7 @@ import {
   isGapCoveredByReadUrls,
   isNotReadGapText,
   normalizeUrlKey,
+  stripMarkdownCodeTicks,
 } from './parts/format.ts';
 import { ProfileCard } from './parts/profile-form.tsx';
 import { QuestionsCard } from './parts/questions.tsx';
@@ -420,7 +421,7 @@ function Onboard3Profile() {
                         top
                         last={index === openFactGaps.length - 1}
                         lead={<Dot state="plain" />}
-                        title={gap}
+                        title={stripMarkdownCodeTicks(gap)}
                       />
                     ))}
                   </List>

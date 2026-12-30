@@ -58,6 +58,7 @@ export default screenWords('Onboard2Learning', {
   'run.read_failed': 'Could not read sources',
   'run.read_refused': 'Source count withheld',
   'run.steps_count': '{used} of {max} steps',
+  'run.steps_done': '{used} steps completed',
   'run.progress_label': 'Learning progress',
 
   // Sources table
