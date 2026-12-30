@@ -295,8 +295,8 @@ it('makes a video as long as the scene is said to take', async () => {
     expect(about(made, n).seconds).toBeGreaterThan(1.8);
     expect(about(made, n).seconds).toBeLessThan(2.2);
   }
-  expect(shown(made, 1, 1.8)).toBe('shared');
-  expect(shown(made, 2, 1.8)).toBe('app');
+  expect(shown(made, 1, 1.9)).toBe('shared');
+  expect(shown(made, 2, 1.9)).toBe('app');
 });
 
 it('brings nothing that the platform does not want, and tries again what was not answered', async () => {
