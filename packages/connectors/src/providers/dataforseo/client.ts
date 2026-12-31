@@ -62,6 +62,8 @@ interface Asked {
   readonly sends?: 'order' | 'question';
   /** The `authorization` of a request that brings its own. The host keeps nothing of it in the raw files. */
   readonly basic?: string;
+  /** Optional per-request timeout override in milliseconds. */
+  readonly timeoutMs?: number;
 }
 
 /** `2027-01-12 09:00:00 +00:00`, as the source writes a moment. */
@@ -111,7 +113,7 @@ export function createDataForSeo(of: {
   async function ask(
     context: ConnectorContext,
     path: string,
-    { json, answers = [], sends, basic }: Asked = {},
+    { json, answers = [], sends, basic, timeoutMs }: Asked = {},
   ): Promise<Task> {
     const is_paid = sends === 'order';
     const { status, body } = await context.http.send({
@@ -119,6 +121,7 @@ export function createDataForSeo(of: {
       ...(json === undefined ? {} : { method: 'POST', json }),
       ...(sends === 'question' ? { repeat: 'safe' as const } : {}),
       ...(basic === undefined ? {} : { headers: { authorization: basic }, authorize: false }),
+      ...(timeoutMs === undefined ? {} : { timeout_ms: timeoutMs }),
       answer: envelope,
     });
     if (body.status_code >= 40000) {

@@ -1,5 +1,6 @@
 /** The first plan: `/p/[product]/setup/plan`. Chapter 18a section 7.5, section 14 row 38. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { openCompanion } from '@superseo/screens/companion';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useBareFrame, useProducts } from '@superseo/screens/shell';
@@ -64,7 +65,6 @@ function Onboard4Plan() {
 
   const productsWay = go.way('Products');
   const connectWay = go.way('Onboard5Connect', { product: params.product });
-  const chatsWay = go.way('Chats');
   const fullPlanWay = go.way('ProductPlan', { product: params.product });
 
   const plan = shownPlanRead.state === 'ready' ? shownPlanRead.data : null;
@@ -135,6 +135,18 @@ function Onboard4Plan() {
             title={title}
             actions={
               <Row gap={8}>
+                <Button
+                  label={t('onboard4Plan.items.ask')}
+                  size="small"
+                  icon="spark"
+                  anchor="ask-plan-header"
+                  onPress={() =>
+                    openCompanion({
+                      productId: productRow.id,
+                      anchor: { kind: 'product', id: productRow.id, name: productRow.name },
+                    })
+                  }
+                />
                 {plan?.plan !== null && plan?.plan !== undefined ? (
                   <ActButton
                     act={replan}
@@ -205,6 +217,7 @@ function Onboard4Plan() {
                 />
 
                 <PlanItemsBySurface
+                  productId={productRow.id}
                   items={data.items}
                   decisions={decisions.state === 'ready' ? decisions.items : []}
                 />
@@ -237,7 +250,18 @@ function Onboard4Plan() {
                 {t('onboard4Plan.footer.note')}
               </Text>
             </Col>
-            <Button label={t('onboard4Plan.discuss_plan')} size="large" icon="chat" {...chatsWay} />
+            <Button
+              label={t('onboard4Plan.discuss_plan')}
+              size="large"
+              icon="chat"
+              anchor="discuss-plan"
+              onPress={() =>
+                openCompanion({
+                  productId: productRow.id,
+                  anchor: { kind: 'product', id: productRow.id, name: productRow.name },
+                })
+              }
+            />
             <Button
               label={t('onboard4Plan.continue_connect')}
               kind="primary"

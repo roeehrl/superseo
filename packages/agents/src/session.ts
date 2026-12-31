@@ -10,7 +10,12 @@ import {
   type ModelTaskKey,
   modelTaskDefaults,
 } from '@superseo/api-contract/manifest/model-tasks';
-import { ModelError, type PlatformAgentCaller, type PortCall } from '@superseo/api-contract/ports';
+import {
+  ModelError,
+  type PersonAgentCaller,
+  type PlatformAgentCaller,
+  type PortCall,
+} from '@superseo/api-contract/ports';
 import type { Answer, Clock, IdSource } from '@superseo/api-contract/primitives';
 import { isMainOperation, type MainOperationName } from '@superseo/api-contract/registry';
 import { type Database, json, type Trx } from '@superseo/db';
@@ -732,6 +737,58 @@ export async function openSession(
     }
   }
 
+  /** One call of a Companion tool as the thread owner's `PersonAgentCaller`, recorded in `run_steps`. */
+  async function callAsPersonAgent(
+    key: string,
+    asked: {
+      readonly tool: string;
+      readonly operation: string;
+      readonly input: Readonly<Record<string, unknown>>;
+      readonly confirm: boolean;
+      readonly caller: PersonAgentCaller;
+    },
+  ): Promise<ToolOutcome> {
+    const { tool, operation, input, confirm, caller } = asked;
+    const start: StepStart = {
+      key,
+      kind: 'tool_call',
+      name: operation,
+      ...(isMainOperation(operation) ? { operation } : {}),
+      input: { input, confirm, tool },
+    };
+    for (;;) {
+      const past = last(key);
+      if (past?.state === 'done') return outcomeOf(past);
+      const step = await begin(start);
+      let answer: Answer<unknown>;
+      try {
+        answer = await routes.call({
+          operation,
+          input,
+          caller,
+          confirm,
+          idempotencyKey: `run:${runId}:${step.seq}`,
+        });
+      } catch (error) {
+        await end(step, { state: 'failed', failedReason: (error as Error).message });
+        if (step.attempt >= mostAttempts) throw failRun(`${operation} broke ${mostAttempts} times`);
+        await clock.wait(1_000 * step.attempt, signal);
+        continue;
+      }
+      const { text, outside, signs } = renderAnswer(answer);
+      const done = await end(
+        step,
+        {
+          state: 'done',
+          output: { answer, text, outside, signs, is_error: answer.status === 'refused' },
+          possibleInjection: signs.length > 0,
+        },
+        operation.startsWith('knowledge.') ? versionsIn(answer) : [],
+      );
+      return outcomeOf(done);
+    }
+  }
+
   /** A step of the platform's own that is no route call, such as a read of the organization's own MCP server. */
   async function callOther(
     key: string,
@@ -1094,6 +1151,7 @@ export async function openSession(
     wait,
     noteWait,
     callOperation,
+    callAsPersonAgent,
     childBefore,
     callOther,
     act,

@@ -210,7 +210,7 @@ export function PlanningLiveCard({
           <Stack gap={16}>
             <Row gap={16} align="center" justify="spread" wrap>
               <Row gap={12} align="center">
-                <AgentBadge name={headerTitle} short="Pl" live={hasAnyActive} />
+                <AgentBadge name={headerTitle} short="Pl" size="large" live={hasAnyActive} beside />
                 <Col gap={2}>
                   <Text weight={600}>{headerTitle}</Text>
                   <Text size="small" tone="dim">

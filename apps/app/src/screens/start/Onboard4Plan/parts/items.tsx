@@ -1,6 +1,7 @@
 /** Plan items grouped by surface with reason, evidence_class, running mode, accept/dispute/undo (18a §7.5, §14 row 38). */
 import { standingKindWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { openCompanion } from '@superseo/screens/companion';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { DecidedWithoutYou, DecisionWaits, RouteMark, TierMark } from '@superseo/screens/records';
 import { usePreferences } from '@superseo/screens/session';
@@ -70,9 +71,11 @@ const stateKey = {
 } as const;
 
 export function PlanItemsBySurface({
+  productId,
   items,
   decisions,
 }: {
+  productId: string;
   items: readonly PlanItem[];
   decisions: readonly Decision[];
 }) {
@@ -314,8 +317,20 @@ export function PlanItemsBySurface({
                                   reason: item.dispute_reason,
                                 })}
                               </Text>
-                              {threadWay?.href !== undefined ? (
-                                <Link href={threadWay.href}>{t('onboard4Plan.items.open_thread')}</Link>
+                              {threadWay?.href !== undefined && item.thread_id !== null ? (
+                                <Button
+                                  label={t('onboard4Plan.items.open_thread')}
+                                  size="small"
+                                  kind="ghost"
+                                  icon="chat"
+                                  onPress={() =>
+                                    openCompanion({
+                                      productId,
+                                      threadId: item.thread_id,
+                                      anchor: { kind: 'plan_item', id: item.id, name: item.title },
+                                    })
+                                  }
+                                />
                               ) : null}
                             </Stack>
                           </Note>
@@ -418,7 +433,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'call',
                   head: t('onboard4Plan.items.col.call'),
-                  share: 1.5,
+                  share: 1.75,
                   quiet: true,
                   cell: (item) => (
                     <Row gap={6} wrap>
@@ -447,6 +462,21 @@ export function PlanItemsBySurface({
                           }}
                         />
                       ) : null}
+                      <Button
+                        label={t('onboard4Plan.items.ask')}
+                        name={t('onboard4Plan.items.ask_one', { title: item.title })}
+                        size="small"
+                        kind="ghost"
+                        icon="spark"
+                        anchor={`ask-${item.id}`}
+                        onPress={() =>
+                          openCompanion({
+                            productId,
+                            anchor: { kind: 'plan_item', id: item.id, name: item.title },
+                            ...(item.thread_id === null ? {} : { threadId: item.thread_id }),
+                          })
+                        }
+                      />
                     </Row>
                   ),
                 },

@@ -126,6 +126,8 @@ export default screenWords('Onboard4Plan', {
   'items.accept': 'Accept',
   'items.accept_one': 'Accept {title}',
   'items.accepted_ok': 'Item accepted.',
+  'items.ask': 'Ask',
+  'items.ask_one': 'Ask about {title}',
   'items.accept_all_count': 'Accept {count} open',
   'items.open_summary': '{count} open items awaiting your review',
   'items.dispute': 'Dispute',

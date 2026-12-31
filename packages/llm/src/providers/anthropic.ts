@@ -209,6 +209,7 @@ export function createAnthropicProvider(deps: AdapterDeps): ModelProvider {
         const failure = await failureOf(error, {
           usage,
           requestId: stream.request_id,
+          nowMs: now(),
           tooLong: () => isTooLong(sdk, params, request),
         });
         throw failure;
@@ -233,7 +234,7 @@ export function createAnthropicProvider(deps: AdapterDeps): ModelProvider {
         await sdk.models.list({ limit: 1 }, { timeout: 10_000 });
         return { ok: true, detail: 'The key is accepted', ms: now() - started };
       } catch (error) {
-        const failure = await failureOf(error, {});
+        const failure = await failureOf(error, { nowMs: now() });
         const key = await deps.keys.read(id).catch(() => null);
         return { ok: false, detail: messageWithout(key, failure), ms: now() - started };
       }
@@ -420,12 +421,24 @@ const spendLimits: readonly string[] = [
 ];
 const spendLimitWords =
   /\breached your specified api usage limits\b|\bcredit balance is too low\b|\bspend limit reached\b/i;
+const spendLimitReset = /\bregain access on (\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2}) UTC\b/i;
+
+function spendLimitRetryMs(words: string, nowMs: number): number {
+  const minMs = 15 * 60_000;
+  const maxMs = 24 * 3_600_000;
+  const match = spendLimitReset.exec(words);
+  if (match?.[1] === undefined || match[2] === undefined) return minMs;
+  const target = Date.parse(`${match[1]}T${match[2]}:00Z`);
+  if (!Number.isFinite(target)) return minMs;
+  return Math.max(minMs, Math.min(maxMs, target - nowMs));
+}
 
 async function failureOf(
   error: unknown,
   known: {
     usage?: Usage | undefined;
     requestId?: string | null | undefined;
+    nowMs?: number | undefined;
     tooLong?: () => Promise<boolean>;
   },
 ): Promise<ProviderError> {
@@ -448,7 +461,8 @@ async function failureOf(
   const said = { ...detail, requestId: error.requestID ?? known.requestId };
   const words = apiMessage ?? message;
   if ((errorCode !== null && spendLimits.includes(errorCode)) || spendLimitWords.test(words)) {
-    return new ProviderError('auth', words, said);
+    const retryAfterMs = known.nowMs === undefined ? 15 * 60_000 : spendLimitRetryMs(words, known.nowMs);
+    return new ProviderError('auth', words, { ...said, retryAfterMs });
   }
   if (status === 401 || status === 402 || status === 403) return new ProviderError('auth', words, said);
   if (status === 413) return new ProviderError('too_long', words, said);

@@ -4,6 +4,7 @@ import { Button, Chip, Crumbs, Dot, IconButton, InRow, Kbd, Row, Segments, useTh
 import type { InfiniteData } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { useCanShowCalls, useShowCall } from '../call/context.tsx';
+import { CompanionButton } from '../companion/index.ts';
 import type { Reading as HeldAnswer } from '../data/cache.ts';
 import { useReadOperation } from '../data/read.ts';
 import { addressOf } from '../define/address.ts';
@@ -68,6 +69,7 @@ export function TopBar({ screen, product }: TopBarProps) {
           </Row>
         ) : null}
         <Working isShort={width !== 'wide'} />
+        {app.server === 'main' ? <CompanionButton compact={width !== 'wide'} /> : null}
         <Bell />
         <PersonMenu />
       </InRow>

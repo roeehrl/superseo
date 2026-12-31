@@ -33,6 +33,16 @@ async function clientOf(ctx: ReadContext) {
   const { caller, trx, server } = ctx;
   if (caller.kind !== 'person_agent') return null;
   if (caller.loginId === null) {
+    if (caller.tokenId === null) {
+      return {
+        name: caller.clientName,
+        is_verified: null,
+        login_id: null,
+        token_id: null,
+        expires_at: ctx.now,
+        renews: false,
+      };
+    }
     const { expires_at, label } = await trx
       .selectFrom('api_tokens')
       .select(['expires_at', 'label'])

@@ -38,7 +38,12 @@ export function causedBy(caller: ApiCaller) {
     membership_id: person?.membershipId ?? null,
     login_id: caller.kind === 'person_agent' ? caller.loginId : null,
     agent_type: caller.kind === 'platform_agent' ? caller.agentType : null,
-    run_id: caller.kind === 'platform_agent' ? caller.runId : null,
+    run_id:
+      caller.kind === 'platform_agent'
+        ? caller.runId
+        : caller.kind === 'person_agent'
+          ? (caller.runId ?? null)
+          : null,
     job_kind: caller.kind === 'job' ? caller.jobKind : null,
   };
 }
@@ -57,7 +62,11 @@ export function namedBy(caller: ApiCaller) {
 export function callerKey(caller: ApiCaller): string {
   switch (caller.kind) {
     case 'person_agent':
-      return caller.loginId === null ? `token:${caller.tokenId}` : `login:${caller.loginId}`;
+      return caller.loginId !== null
+        ? `login:${caller.loginId}`
+        : caller.tokenId !== null
+          ? `token:${caller.tokenId}`
+          : `companion:${caller.identityId}`;
     case 'platform_agent':
       return `run:${caller.runId}`;
     case 'job':

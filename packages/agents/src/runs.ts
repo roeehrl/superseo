@@ -12,6 +12,7 @@ import {
 } from '@superseo/api-contract/manifest/agents';
 import type { ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
 import { refuse } from '@superseo/api-contract/ops';
+import { chatContextSchema } from '@superseo/api-contract/ops/main/chat';
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { json, type Trx } from '@superseo/db';
@@ -43,7 +44,14 @@ export const requestSchema = z.strictObject({
   passed_micros: z.number().int().nonnegative().nullable().default(null),
   /** A turn, and the schedule that woke it. Which events it reads is settled when a worker takes it. */
   turn: z.strictObject({ schedule: z.string().nullable() }).optional(),
-  chat: z.strictObject({ thread_id: idSchema, message_id: idSchema, owner_identity_id: idSchema }).optional(),
+  chat: z
+    .strictObject({
+      thread_id: idSchema,
+      message_id: idSchema,
+      owner_identity_id: idSchema,
+      context: chatContextSchema.optional(),
+    })
+    .optional(),
   /** A replay or a fork: the inputs that differ, by the key of their step. */
   changed: z
     .strictObject({

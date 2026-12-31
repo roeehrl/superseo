@@ -228,6 +228,20 @@ export async function createWorld(definitions: readonly AnyAgentDefinition[] = s
     routes: {
       async call(request) {
         calls.push(request);
+        if (request.caller.kind === 'person_agent') {
+          const handler = handlers.get(request.operation);
+          if (handler === undefined) return ok({ done: request.operation });
+          const caller: Caller = {
+            kind: 'person_agent',
+            app: 'app',
+            orgId,
+            identityId: request.caller.identityId,
+            role: request.caller.role ?? undefined,
+          };
+          return test.api.transaction(caller, async (trx) =>
+            handler(request, portCall(trx, request.caller, request.operation)),
+          );
+        }
         // As the pipeline does. A definition that calls what its type does not hold would only be refused there.
         if (!('operations' in request.caller) || !request.caller.operations.has(request.operation)) {
           throw new Error(`${JSON.stringify(request.caller)} does not hold ${request.operation}`);

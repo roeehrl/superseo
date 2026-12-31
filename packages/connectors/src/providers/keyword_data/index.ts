@@ -365,6 +365,7 @@ export default defineConnector({
         };
         const { cost, result: items } = await ask(context, 'serp/google/organic/live/regular', {
           json: [payload],
+          timeoutMs: 35_000,
         });
         context.cost(microsOf(cost));
         const organic = z

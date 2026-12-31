@@ -1,10 +1,19 @@
 import thread, { replyKindSchema } from '@superseo/api-contract/ops/main/thread';
 import { showingWord } from '@superseo/i18n';
 import { act, screen as page, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetCompanionStore } from '../src/companion/index.ts';
 import type { DataOf } from '../src/define/types.ts';
 import { useBareFrame } from '../src/shell/index.ts';
-import { expectNoViolation, fixedId, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
+import {
+  broken,
+  expectNoViolation,
+  fixedId,
+  ok,
+  personOf,
+  refused,
+  tidewater,
+} from '../src/testing/index.ts';
 import {
   admin,
   adminAnswers,
@@ -20,6 +29,10 @@ import {
   productOf,
   productRow,
 } from './frames.tsx';
+
+afterEach(() => {
+  resetCompanionStore();
+});
 
 const at = '2027-01-11T09:00:00.000Z';
 const framed = { framed: true, answers: mainAnswers } as const;
@@ -252,6 +265,7 @@ describe('a product', () => {
       params: { product: 'mrfix' },
       answers: {
         ...mainAnswers,
+        'chat.thread_get': broken,
         'chat.thread_open': ok({
           thread_id: mrfix,
           title: 'MrFix',
@@ -264,7 +278,8 @@ describe('a product', () => {
       },
     });
     await drawn.press('Ask the supervisor');
-    expect(drawn.address()).toBe(`/chats/${mrfix}`);
+    expect(drawn.address()).toBe('/p/mrfix/plan');
+    expect(page.getByTestId('companion-surface')).toBeTruthy();
   });
 });
 

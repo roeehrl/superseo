@@ -6,7 +6,7 @@ import { waits } from '../machines/index.ts';
 import { findProduct, mustBeInUse, type Product } from '../products/index.ts';
 import { changedIn, columnsOf, contentOf, type ProposeInput, type ReviseInput } from './item-content.ts';
 import { aboutItem, findItem } from './items.ts';
-import { keepLeftOut, leftOutOf, openPlan, recordPlanChange } from './plan-row.ts';
+import { keepLeftOut, leftOutOf, lockProductPlan, openPlan, recordPlanChange } from './plan-row.ts';
 import { judgedDays } from './revision-checks.ts';
 import { runOf } from './run.ts';
 import { disputedWordsOf, isSameItem, sayingOf } from './same-item.ts';
@@ -270,6 +270,7 @@ async function plannerReturned(ctx: WriteContext, product: Pick<Product, 'id' | 
 /** Answers the id of the item. The same words as an item that is open are that item. */
 export async function proposeItem(ctx: WriteContext, input: ProposeInput): Promise<string> {
   const { product_id, run_id, left_out, ...given } = input;
+  await lockProductPlan(ctx, product_id);
   const product = await findProduct(ctx, product_id, true);
   mustBeInUse(product);
   const runId = await runOf(ctx, run_id, product.id);
@@ -340,9 +341,11 @@ export async function proposeItem(ctx: WriteContext, input: ProposeInput): Promi
 /** Answers the id of the item, which waits for an answer afterwards. */
 export async function reviseItem(ctx: WriteContext, input: ReviseInput): Promise<string> {
   const { item_id, run_id, left_out, ...given } = input;
-  const held = await findItem(ctx, item_id, true);
-  const product = await findProduct(ctx, held.product_id);
+  const preview = await findItem(ctx, item_id);
+  await lockProductPlan(ctx, preview.product_id);
+  const product = await findProduct(ctx, preview.product_id, true);
   mustBeInUse(product);
+  const held = await findItem(ctx, item_id, true);
   if (held.state !== 'proposed' && held.state !== 'disputed') {
     throw refuse.state(
       held.state,

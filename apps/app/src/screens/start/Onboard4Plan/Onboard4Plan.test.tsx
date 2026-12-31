@@ -419,7 +419,7 @@ describe('Onboard4Plan', () => {
     expect(page.queryByText('This product could not be found.')).toBeNull();
   });
 
-  it('sorts extracted English dates chronologically without duplicating labels', async () => {
+  it('sorts extracted English dates chronologically without duplicating labels and ignores past prose dates', async () => {
     const baseItem = (id: string, title: string, detail: string): PlanItem => ({
       ...planItem,
       id,
@@ -434,7 +434,19 @@ describe('Onboard4Plan', () => {
       answers: answers({
         'plan.get': ok({
           ...planData,
+          plan: {
+            id: planId,
+            version: 1,
+            made: { by: null, at: '2026-12-31T09:00:00.000Z', run_id: null },
+            change_summary: '5 items proposed',
+            changes: [],
+          },
           items: [
+            baseItem(
+              fixedId('plan_item', 'd0'),
+              'Build repo docs',
+              'The repository was created on 25 December 2026.',
+            ),
             baseItem(
               fixedId('plan_item', 'd1'),
               'Introduce Sauber once on r/macapps',
@@ -461,6 +473,8 @@ describe('Onboard4Plan', () => {
     });
     const timeline = page.getByRole('list', { name: 'Dates the plan is built around' });
     const rows = timeline.textContent ?? '';
+    expect(rows).not.toContain('Build repo docs');
+    expect(rows).not.toContain('25 December');
     const idxDec = rows.indexOf('Connect analytics');
     const idxJan7 = rows.indexOf('Suggest Sauber on AlternativeTo');
     const idxJan14 = rows.indexOf('Propose Sauber to the Open source macOS apps list');
@@ -507,6 +521,27 @@ describe('Onboard4Plan', () => {
     expect(row.textContent).toContain('Runs alone (step 5)');
     expect(row.textContent).toContain('Approve the drafted AI test questions');
     expect(row.textContent).not.toContain('releases the prompts');
+  });
+
+  it('opens Companion in-place from Discuss the plan and row Ask button without leaving step 4', async () => {
+    const { companionStore, resetCompanionStore } = await import('@superseo/screens/companion');
+    resetCompanionStore();
+    const drawn = await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers(),
+    });
+    await drawn.press('Discuss the plan');
+    expect(companionStore.get().open).not.toBe('closed');
+    expect(companionStore.get().focusedAnchor).toMatchObject({ kind: 'product', id: productId });
+
+    await drawn.press(`Ask about ${planItem.title}`);
+    expect(companionStore.get().open).not.toBe('closed');
+    expect(companionStore.get().focusedAnchor).toMatchObject({
+      kind: 'plan_item',
+      id: itemId,
+      name: planItem.title,
+    });
+    resetCompanionStore();
   });
 
   it('excludes idle gaps before a retry from Time so far on the live planning card', async () => {

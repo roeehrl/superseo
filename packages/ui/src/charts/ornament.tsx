@@ -68,12 +68,12 @@ export function Contours({ children, style }: { children: ReactNode; style?: Sty
     if (layout.width > 0) setSize({ width: Math.floor(layout.width), height: Math.ceil(layout.height) });
   };
   return (
-    <View style={[{ backgroundColor: paint('card'), overflow: 'hidden' }, style]}>
+    <View style={[{ backgroundColor: paint('card') }, style]}>
       <View
         aria-hidden
         testID="contours"
         onLayout={measure}
-        style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }}
+        style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, overflow: 'hidden' }}
       >
         <Drawing shapes={contourShapes(width, height)} width={width} height={height} />
       </View>

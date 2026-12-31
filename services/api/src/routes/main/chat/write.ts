@@ -223,7 +223,7 @@ export default mainPart(contracts, {
   },
 
   'chat.send': {
-    async run(ctx, { thread_id: threadId, body }) {
+    async run(ctx, { thread_id: threadId, body, context }) {
       const sent_at = ctx.now.toISOString();
       if (ctx.caller.kind === 'platform_agent') {
         const said = await sayAsAgent(ctx, threadId, body);
@@ -265,6 +265,7 @@ export default mainPart(contracts, {
         messageId,
         startedBy: startedBy(ctx),
         traceContext: ctx.traceContext ?? null,
+        ...(context === undefined ? {} : { context }),
       });
       // The run is written on the message it answers, so that the page and `superseo_wait` find the answer.
       await ctx.trx

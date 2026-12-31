@@ -24,6 +24,7 @@ export default screenWords('ProductPlan', {
   somebody: 'somebody',
   map: 'Strategy map',
   discuss: 'Discuss the plan',
+  ask_item: 'Ask',
   planner_began: 'The Planner is at work. Its proposals wait for an answer like the first ones.',
   planner_was: 'The Planner was at work on this already.',
   paused: 'The product or its agents are paused, so nothing is planned and nothing is accepted without you.',

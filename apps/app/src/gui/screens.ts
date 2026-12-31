@@ -3251,6 +3251,11 @@ export const shellOperations = [
   'notification.list',
   'notification.read_mark',
   'notification.snooze',
+  'chat.thread_list',
+  'chat.thread_get',
+  'chat.thread_open',
+  'chat.send',
+  'run.stop',
   'member.profile_update',
   'member.session_list',
 ] as const;

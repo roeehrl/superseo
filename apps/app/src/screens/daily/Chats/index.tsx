@@ -1,5 +1,6 @@
 /** Chats: `/chats` and `/chats/:thread`. Chapter 18a section 8.8. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useCompanionHost } from '@superseo/screens/companion';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Cols, MainAside, PageHead, Stack, useTheme } from '@superseo/ui';
@@ -31,6 +32,7 @@ function useThread(id: string | null) {
 }
 
 function ChatsPage() {
+  useCompanionHost('page', true);
   const { t } = useWords();
   const [params] = useParams();
   const { width } = useTheme();

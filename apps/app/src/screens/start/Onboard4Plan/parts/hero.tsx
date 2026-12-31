@@ -111,11 +111,14 @@ function extractPlanDate(
       },
     };
   }
-  const text = `${item.detail} ${item.reason} ${item.gates.map((g) => `${g.says} ${g.needs ?? ''}`).join(' ')}`;
-  const isoMatch = isoDatePattern.exec(text);
-  const engMatch = englishDatePattern.exec(text);
+  const referenceDay = referenceIso.slice(0, 10);
+  const gateText = item.gates.map((g) => `${g.says} ${g.needs ?? ''}`).join(' ');
+  const proseText = `${gateText} ${item.detail} ${item.reason}`;
+  const isoMatch = isoDatePattern.exec(proseText);
+  const engMatch = englishDatePattern.exec(proseText);
   if (isoMatch?.[1] !== undefined && (engMatch === null || isoMatch.index <= engMatch.index)) {
     const iso = isoMatch[1];
+    if (iso < referenceDay) return null;
     return {
       iso,
       item: {
@@ -135,6 +138,7 @@ function extractPlanDate(
         ? Number.parseInt(engMatch[4], 10)
         : resolveYearForMonth(Number.parseInt(monthStr, 10), referenceIso);
     const iso = `${year}-${monthStr}-${String(dayInt).padStart(2, '0')}`;
+    if (iso < referenceDay) return null;
     return {
       iso,
       item: {

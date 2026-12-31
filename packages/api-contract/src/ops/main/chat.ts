@@ -136,6 +136,36 @@ const threadRunSchema = runRowSchema
     changed: z.array(changedSchema),
   });
 
+/** A compact snapshot of what is currently visible on the user's open screen, sent with a Companion message. */
+export const chatPageContextSchema = z.strictObject({
+  headings: z.array(z.string().max(300)).max(40).optional(),
+  fields: z
+    .array(z.strictObject({ label: z.string().max(200), value: z.string().max(1_000) }))
+    .max(50)
+    .optional(),
+  tables: z
+    .array(
+      z.strictObject({
+        label: z.string().max(200),
+        columns: z.array(z.string().max(200)).max(20),
+        rows: z.array(z.array(z.string().max(400)).max(20)).max(40),
+      }),
+    )
+    .max(10)
+    .optional(),
+});
+
+/** Live screen and record context sent optionally with `chat.send` from the in-app Companion. */
+export const chatContextSchema = z.strictObject({
+  screen: z.string().trim().min(1).max(100).optional(),
+  address: z.string().trim().min(1).max(1_000).optional(),
+  title: z.string().trim().max(300).optional(),
+  product_id: idSchema.optional(),
+  anchor: shownAnchorSchema.optional(),
+  view_id: idSchema.optional(),
+  page: chatPageContextSchema.optional(),
+});
+
 /** `chat.thread_open`. A caller names an agent, a record, or both. */
 export const threadOpenInputSchema = z.strictObject({
   /** Left out: the supervisor where a product is named or the record has one, and else the Orchestrator. */
@@ -223,7 +253,12 @@ export default mainContracts('chat', {
   }),
 
   'chat.send': operation({
-    input: z.strictObject({ thread_id: idSchema, body: z.string().trim().min(1).max(20_000) }),
+    input: z.strictObject({
+      thread_id: idSchema,
+      body: z.string().trim().min(1).max(20_000),
+      /** Optional live screen and focused-record context from the in-app Companion. */
+      context: chatContextSchema.optional(),
+    }),
     output: z.strictObject({
       thread_id: idSchema,
       message_id: idSchema,

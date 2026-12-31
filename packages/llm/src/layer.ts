@@ -149,6 +149,7 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
   const { database, clock, ids, hooks } = deps;
   const health = deps.health ?? createHealth(clock);
   const adapters = new Map(deps.providers.map((provider) => [provider.id, provider]));
+  const alertedSpendLimit = new Map<string, number>();
   const now = () => clock.now();
 
   interface Setting {
@@ -498,7 +499,7 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
             requestId: error.requestId,
           });
           if (error.kind === 'cancelled') throw new CallCancelled(spent);
-          health.failed(pair, error.kind);
+          health.failed(pair, error.kind, error.retryAfterMs);
           if (streamed) stream?.({ type: 'restart' });
         }
 
@@ -507,7 +508,15 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
           report('bad_request', pair, call.task, error.message);
           throw fail('bad_request', error.message);
         }
-        if (error.kind === 'auth') report('auth', pair, call.task, error.message);
+        if (error.kind === 'auth') {
+          const until = alertedSpendLimit.get(pair.provider) ?? 0;
+          if (error.retryAfterMs === undefined || now().getTime() >= until) {
+            if (error.retryAfterMs !== undefined) {
+              alertedSpendLimit.set(pair.provider, now().getTime() + error.retryAfterMs);
+            }
+            report('auth', pair, call.task, error.message);
+          }
+        }
         if (placement.once) {
           queue = [];
           break;
@@ -815,9 +824,15 @@ export function createModelLayer(deps: LayerDeps): ModelLayer {
             detail: caught.message,
             requestId: caught.requestId,
           });
-          health.failed(pair, caught.kind);
+          health.failed(pair, caught.kind, caught.retryAfterMs);
           if (caught.kind === 'auth' || caught.kind === 'bad_request') {
-            report(caught.kind, pair, one.task, caught.message);
+            const until = alertedSpendLimit.get(pair.provider) ?? 0;
+            if (caught.kind !== 'auth' || caught.retryAfterMs === undefined || now().getTime() >= until) {
+              if (caught.kind === 'auth' && caught.retryAfterMs !== undefined) {
+                alertedSpendLimit.set(pair.provider, now().getTime() + caught.retryAfterMs);
+              }
+              report(caught.kind, pair, one.task, caught.message);
+            }
           }
           const wait = waitBefore(caught, attempt, route.retries);
           if (wait === null) throw fail(caught.kind as ModelErrorKind, caught.message);

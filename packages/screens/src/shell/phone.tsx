@@ -12,6 +12,7 @@ import {
 } from '@superseo/ui';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
+import { CompanionButton } from '../companion/index.ts';
 import { type ScreenInfo, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { InsideMainContext } from '../define/page.tsx';
@@ -75,6 +76,7 @@ export function PhoneShell({ screen, pattern, counts, product, bar, children }: 
   const trail = (
     <Row gap={4}>
       {given?.trail}
+      {app.server === 'main' ? <CompanionButton compact /> : null}
       {hasBell(given?.trail) ? null : <Bell />}
       <PersonMenu />
     </Row>

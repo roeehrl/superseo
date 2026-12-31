@@ -96,13 +96,15 @@ export function sendChallenge(reply: FastifyReply, refused: Challenge): FastifyR
 
 /** Keeps when a token and its login were last used, which the person reads on AgentLogins. */
 export async function touch(api: Api, caller: PersonAgentCaller): Promise<void> {
+  if (caller.tokenId === null) return;
+  const tokenId = caller.tokenId;
   const now = api.clock.now();
   const before = new Date(now.getTime() - touchAfter);
   await api.database.transaction(databaseCaller(caller, caller.orgId), async (trx) => {
     const touched = await trx
       .updateTable('api_tokens')
       .set({ last_used_at: now })
-      .where('id', '=', caller.tokenId)
+      .where('id', '=', tokenId)
       .where((eb) => eb.or([eb('last_used_at', 'is', null), eb('last_used_at', '<', before)]))
       .returning('id')
       .executeTakeFirst();

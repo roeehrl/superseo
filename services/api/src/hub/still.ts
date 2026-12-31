@@ -42,11 +42,15 @@ async function personToday(
   now: Date,
 ): Promise<ApiCaller> {
   if (caller.kind === 'person_agent') {
-    const token = await trx
-      .selectFrom('api_tokens')
-      .select(['kind', 'login_id', 'state', 'expires_at'])
-      .where('id', '=', caller.tokenId)
-      .executeTakeFirst();
+    if (caller.tokenId === null && caller.loginId === null) return caller;
+    const token =
+      caller.tokenId === null
+        ? undefined
+        : await trx
+            .selectFrom('api_tokens')
+            .select(['kind', 'login_id', 'state', 'expires_at'])
+            .where('id', '=', caller.tokenId)
+            .executeTakeFirst();
     // An access token is exchanged every 15 minutes, while the login it belongs to goes on.
     const isScript = caller.loginId === null;
     if (token !== undefined && token.state === 'revoked') throw loginOver();

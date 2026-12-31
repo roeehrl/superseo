@@ -17,6 +17,7 @@ import {
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ActAnswer, ActButton } from '../answer/act.tsx';
+import { openCompanion } from '../companion/index.ts';
 import { useActOperation } from '../data/use-act.ts';
 import { addressOf } from '../define/address.ts';
 import { type ScreenInfo, screenOf } from '../define/app.ts';
@@ -134,8 +135,7 @@ function Acts({ product }: { product: Product }) {
   const ask = useActOperation('chat.thread_open', {
     refresh: ['chat.thread_list'],
     onDone: (data: DataOf<'main', 'chat.thread_open'>) => {
-      const chats = screenOf(app, 'Chats');
-      if (chats !== undefined) engine.go(addressOf(chats, { thread: data.thread_id }));
+      openCompanion({ productId: product.id, threadId: data.thread_id });
     },
   } as never);
   const save = useActOperation('campaign.save', {

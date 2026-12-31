@@ -414,7 +414,12 @@ export function createPipeline(options: PipelineOptions): Pipeline {
         membership_id: person?.membershipId ?? null,
         identity_id: person?.identityId ?? null,
         login_id: caller.kind === 'person_agent' ? caller.loginId : null,
-        run_id: caller.kind === 'platform_agent' ? caller.runId : null,
+        run_id:
+          caller.kind === 'platform_agent'
+            ? caller.runId
+            : caller.kind === 'person_agent'
+              ? (caller.runId ?? null)
+              : null,
       },
       server,
       operation: entry.name,

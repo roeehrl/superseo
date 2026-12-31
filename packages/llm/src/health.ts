@@ -18,7 +18,7 @@ interface PairName {
 
 export interface Health {
   isDown(pair: PairName): boolean;
-  failed(pair: PairName, kind: ProviderErrorKind): void;
+  failed(pair: PairName, kind: ProviderErrorKind, downForMs?: number): void;
   /** The provider passed its check: all its pairs serve again. What failed after `at` stands. */
   bringBack(provider: string, at?: Date): void;
 }
@@ -28,14 +28,20 @@ export function createHealth(clock: Pick<Clock, 'now'>): Health {
   const failures = new Map<string, number[]>();
   const pairsDown = new Map<string, number>();
   const providersDown = new Map<string, number>();
+  const providerFailedAt = new Map<string, number>();
+  const maxDownMs = 24 * 3_600_000;
   const now = () => clock.now().getTime();
   return {
     isDown: (pair) =>
       (pairsDown.get(pairKey(pair)) ?? 0) > now() || (providersDown.get(pair.provider) ?? 0) > now(),
-    failed(pair, kind) {
+    failed(pair, kind, downForMs) {
       if (!counted.includes(kind)) return;
-      // A rejected key fails every model of the provider alike.
-      if (kind === 'auth') providersDown.set(pair.provider, now() + downMs);
+      // A rejected key or spend limit fails every model of the provider alike.
+      if (kind === 'auth') {
+        const ms = Math.max(downMs, Math.min(downForMs ?? downMs, maxDownMs));
+        providersDown.set(pair.provider, Math.max(providersDown.get(pair.provider) ?? 0, now() + ms));
+        providerFailedAt.set(pair.provider, now());
+      }
       const key = pairKey(pair);
       const recent = [...(failures.get(key) ?? []).filter((at) => at > now() - windowMs), now()];
       if (recent.length < failuresThatMark) {
@@ -47,7 +53,10 @@ export function createHealth(clock: Pick<Clock, 'now'>): Health {
     },
     bringBack(provider, checked) {
       const at = checked?.getTime() ?? now();
-      if ((providersDown.get(provider) ?? 0) - downMs <= at) providersDown.delete(provider);
+      if ((providerFailedAt.get(provider) ?? 0) <= at) {
+        providersDown.delete(provider);
+        providerFailedAt.delete(provider);
+      }
       for (const key of [...pairsDown.keys(), ...failures.keys()]) {
         if (!key.startsWith(`${provider}/`)) continue;
         if ((pairsDown.get(key) ?? 0) - downMs <= at) pairsDown.delete(key);

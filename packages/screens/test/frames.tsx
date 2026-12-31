@@ -299,6 +299,7 @@ export const mainAnswers = {
   'thread.list': broken,
   'venue.opportunity_list': broken,
   'insight.list': ok({ items: [], next_cursor: null }),
+  'chat.thread_list': ok({ items: [], next_cursor: null }),
   'weekly.get': ok(week),
 } as unknown as Answers<'main'>;
 

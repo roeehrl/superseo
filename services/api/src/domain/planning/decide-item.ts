@@ -7,13 +7,14 @@ import { actOf, follow } from '../release/desk.ts';
 import { findCampaign } from './campaigns.ts';
 import { endTasks, holdTasks, itemDisputed, openItems, releaseTasks, withdrawRequests } from './held-work.ts';
 import { aboutItem, findItem, type ItemRow } from './items.ts';
-import { openPlan, recordPlanChange } from './plan-row.ts';
+import { lockProductPlan, openPlan, recordPlanChange } from './plan-row.ts';
 import { disputedWordsOf, sayingOf } from './same-item.ts';
 import { openThread } from './threads.ts';
 
 /** The item, held for a change, behind the lock of its product: the state of both can change here. */
 async function heldItem(ctx: WriteContext, id: string) {
   const { product_id } = await findItem(ctx, id);
+  await lockProductPlan(ctx, product_id);
   const product = await findProduct(ctx, product_id, true);
   mustBeInUse(product);
   return { product, item: await findItem(ctx, id, true) };

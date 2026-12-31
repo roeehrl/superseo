@@ -2,7 +2,7 @@
 import type { Actor } from '@superseo/api-contract/ops';
 import { leftOutTacticSchema, type PlanChange, planChangeSchema } from '@superseo/api-contract/ops/main/plan';
 import { json, type Plans } from '@superseo/db';
-import type { Selectable } from 'kysely';
+import { type Selectable, sql } from 'kysely';
 import { z } from 'zod';
 import type { ActorRef } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
@@ -59,6 +59,11 @@ export async function findPlan(
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', productId);
   return (lock ? query.forUpdate() : query).executeTakeFirst();
+}
+
+/** Serializes concurrent plan-item writes for one product to prevent cross-row deadlocks. */
+export async function lockProductPlan(ctx: WriteContext, productId: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(hashtext('plan:' || ${productId}))`.execute(ctx.trx);
 }
 
 /** The plan, begun with its first version where the product has none. The product's row is locked by the caller. */

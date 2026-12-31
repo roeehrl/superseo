@@ -4,6 +4,7 @@
  */
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, isHidden, LevelPlaceholder, Reading } from '@superseo/screens/answer';
+import { openCompanion } from '@superseo/screens/companion';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RecordLink, RouteMark, TierMark, useRecordAddress } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -295,7 +296,6 @@ function Say({
 
 function Decide({ item, tell }: { item: FullItem; tell: (says: string) => void }) {
   const { t } = useWords();
-  const go = useGo();
   const [asked, setAsked] = useState<Asked | null>(null);
   const accept = useAct('plan.item_accept', { refresh, onDone: () => tell(t('productPlan.act.accepted')) });
   const again = useAct('plan.replan', { refresh, onDone: () => tell(t('productPlan.act.planned')) });
@@ -346,6 +346,20 @@ function Decide({ item, tell }: { item: FullItem; tell: (says: string) => void }
             ? null
             : button('dispute', 'plan.item_dispute', t('productPlan.act.dispute'), 'chat')}
           {button('revise', 'plan.item_revise', t('productPlan.act.revise'), 'edit')}
+          <Button
+            label={t('productPlan.ask_item')}
+            size="small"
+            kind="ghost"
+            icon="spark"
+            anchor="ask-item"
+            onPress={() =>
+              openCompanion({
+                productId: item.product_id,
+                anchor: { kind: 'plan_item', id: item.id, name: item.title },
+                ...(item.thread_id === null ? {} : { threadId: item.thread_id }),
+              })
+            }
+          />
           {state === 'proposed' || state === 'disputed' ? (
             <ActButton
               act={again}
@@ -373,8 +387,14 @@ function Decide({ item, tell }: { item: FullItem; tell: (says: string) => void }
             label={t('productPlan.dispute.chat')}
             icon="chat"
             size="small"
-            href={go.to('Chats', { thread: item.thread_id })}
             anchor="open-thread"
+            onPress={() =>
+              openCompanion({
+                productId: item.product_id,
+                threadId: item.thread_id,
+                anchor: { kind: 'plan_item', id: item.id, name: item.title },
+              })
+            }
           />
         </Row>
       )}

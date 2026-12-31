@@ -32,17 +32,20 @@ export interface PersonCaller extends Person {
   readonly signedInAt: Date;
 }
 
-/** A person's agent: a login, or a script's token. */
+/** A person's agent: a login, a script's token, or the in-app Companion acting for the thread owner. */
 export interface PersonAgentCaller extends Person {
   readonly kind: 'person_agent';
   readonly channel: 'connector';
   /** The lower of the approved level and what the person's role today can hold. */
   readonly level: LoginLevel;
-  /** Null for a script's token. */
+  /** Null for a script's token or the in-app Companion. */
   readonly loginId: string | null;
-  readonly tokenId: string;
+  /** Null for the in-app Companion acting inside a chat run. */
+  readonly tokenId: string | null;
   readonly clientId: string | null;
   readonly clientName: string;
+  /** Present when the in-app Companion calls an operation from a chat run, linking audit rows to the run. */
+  readonly runId?: string | null;
 }
 
 /** A system caller of one organization, with the fixed operations of its type. */

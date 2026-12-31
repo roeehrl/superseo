@@ -9,6 +9,15 @@
  * This file holds the rest: the engine, the turns, the chats and the views.
  */
 export { type StartChat, startChat } from './chat.ts';
+export {
+  buildCompanionTools,
+  type CompanionToolName,
+  companionCatalogSummary,
+  companionToolNames,
+  problemsOfCompanion,
+  resolveCompanionCaller,
+  runCompanionTool,
+} from './companion-tools.ts';
 export * from './define.ts';
 export { createEngine, type Engine, type Worked } from './engine.ts';
 export * from './knowledge.ts';

@@ -1,6 +1,7 @@
 /** The plan of one product: `/p/:product/plan` and `/p/:product/plan/:item`. Chapter 18a section 9.3. */
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { openCompanion } from '@superseo/screens/companion';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { RecordLink } from '@superseo/screens/records';
@@ -191,7 +192,17 @@ function OneProduct({ product }: { product: Product }) {
               href={go.to('Diagrams', { product: product.key, diagram: 'strategy' })}
               anchor="open-map"
             />
-            <Button label={t('productPlan.discuss')} icon="chat" href={go.to('Chats', {})} anchor="discuss" />
+            <Button
+              label={t('productPlan.discuss')}
+              icon="chat"
+              anchor="discuss"
+              onPress={() =>
+                openCompanion({
+                  productId: product.id,
+                  anchor: { kind: 'product', id: product.id, name: product.name },
+                })
+              }
+            />
             <Button
               label={t('productPlan.form.propose')}
               icon="plus"

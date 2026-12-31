@@ -164,6 +164,10 @@ export interface Conversation {
   /** Gets the text of each answer as it is written. An answer that goes on to a call is followed by another. */
   readonly stream?: ModelCall['stream'];
   readonly beforeCall?: () => void;
+  /** Additional tool definitions offered alongside the agent's own operations (e.g. Companion parity tools). */
+  readonly extraTools?: readonly ToolDefinition[];
+  /** Handles calls to tools in `extraTools`. Return null to fall through to normal operation execution. */
+  readonly handleExtraTool?: (key: string, name: string, input: unknown) => Promise<ToolOutcome | null>;
 }
 type WaitAfter = NonNullable<ReturnType<EngineDeps['catalog']['get']>['waitAfter']>;
 
@@ -207,7 +211,7 @@ export async function converse(working: Working, given: Conversation): Promise<C
       part === 0
         ? joined([openingOf(prompt, history.length === 0 ? start : ''), ...history])
         : joined([...messages, { role: 'user', parts: [{ type: 'text', text: start }] }]);
-    const tools = toolsOf(working, offered, phase);
+    const tools = [...toolsOf(working, offered, phase), ...(given.extraTools ?? [])];
     const output = phase.result === undefined ? undefined : shapes[phase.result];
     if (phase.result !== undefined && output === undefined)
       throw new Error(`There is no result ${phase.result}`);
@@ -320,7 +324,7 @@ function toolsOf(working: Working, offered: readonly MainOperationName[], phase:
 function createCalls(
   working: Working,
   offered: readonly MainOperationName[],
-  { waitAfter, noProgressSeconds, noModel = 'wait' }: Conversation,
+  { waitAfter, noProgressSeconds, noModel = 'wait', handleExtraTool: extraHandler }: Conversation,
 ) {
   const { deps, session, base } = working;
   const made: string[] = [];
@@ -343,13 +347,17 @@ function createCalls(
   async function perform(
     key: string,
     name: string,
-    given: unknown,
+    givenInput: unknown,
   ): Promise<{ outcome: ToolOutcome; mark: string }> {
-    if (name.startsWith(ownToolPrefix)) return ownCall(key, name.slice(ownToolPrefix.length), given);
+    if (extraHandler !== undefined) {
+      const handled = await extraHandler(key, name, givenInput);
+      if (handled !== null) return { outcome: handled, mark: fingerprint(name, givenInput) };
+    }
+    if (name.startsWith(ownToolPrefix)) return ownCall(key, name.slice(ownToolPrefix.length), givenInput);
     const operation = operationOf(name);
     const { input, confirm } = isMainOperation(operation)
-      ? inputOf(operation, given)
-      : { input: (given ?? {}) as Record<string, unknown>, confirm: false };
+      ? inputOf(operation, givenInput)
+      : { input: (givenInput ?? {}) as Record<string, unknown>, confirm: false };
     const why = refusalOf(operation, input);
     const mark = fingerprint(operation, { input, confirm });
     let outcome = await session.callOperation(key, {

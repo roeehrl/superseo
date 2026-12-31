@@ -15,8 +15,9 @@ import {
 import { Graticule } from '@superseo/ui/charts';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
 import { type HostInstance, Pressable, View } from 'react-native';
-import { AgentProvider, LinkedBar, ScrolledPage } from '../agent/index.ts';
+import { AgentProvider, LinkedBar, ScrolledPage, useAgentPage } from '../agent/index.ts';
 import { CallProvider } from '../call/context.tsx';
+import { CompanionButton, CompanionProvider, CompanionSurface } from '../companion/index.ts';
 import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { InsideMainContext } from '../define/page.tsx';
@@ -60,6 +61,13 @@ export function Frame({ screen, children }: FrameProps) {
   const isHeld = held?.isWhole === true;
   const isOnboardingStep = isIn && !isHeld && screen?.step != null;
   const isBare = (screen?.frame === 'bare' && !isOnboardingStep) || !isIn || isHeld;
+  const companionEnabled =
+    app.server === 'main' &&
+    isIn &&
+    !isHeld &&
+    screen?.role !== 'anyone' &&
+    screen?.name !== 'BrowserSession' &&
+    (!isBare || isOnboardingStep);
   const Inside = isBare ? BareFrame : app.server === 'admin' ? AdminFrame : MainFrame;
   return (
     <PageFrameProvider value={page}>
@@ -67,14 +75,16 @@ export function Frame({ screen, children }: FrameProps) {
         <OverlayInset top={inset}>
           <CallProvider chrome={chrome}>
             <PaletteProvider screen={screen} isOn={!isBare} chrome={chrome}>
-              <Inside screen={isHeld ? null : screen} chrome={chrome} onInset={setInset}>
-                {held === null ? null : held.isWhole ? (
-                  <Suspended suspension={held} />
-                ) : (
-                  <SuspendedNote suspension={held} />
-                )}
-                {isHeld ? null : children}
-              </Inside>
+              <CompanionProvider enabled={companionEnabled}>
+                <Inside screen={isHeld ? null : screen} chrome={chrome} onInset={setInset}>
+                  {held === null ? null : held.isWhole ? (
+                    <Suspended suspension={held} />
+                  ) : (
+                    <SuspendedNote suspension={held} />
+                  )}
+                  {isHeld ? null : children}
+                </Inside>
+              </CompanionProvider>
             </PaletteProvider>
           </CallProvider>
         </OverlayInset>
@@ -102,6 +112,8 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   const { raw, pattern, address } = usePlace();
   const { mode } = usePreferences();
   const { t } = useFrameWords();
+  const pageRegistry = useAnchorRegistry();
+  const agentPage = useAgentPage();
   const products = useProducts();
   const key = productKeyOf(screen, raw);
   const list = products.state === 'ready' ? products.data.items : null;
@@ -112,6 +124,15 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   const isStep = screen?.step != null;
   const { stepNotes } = usePageBare() ?? {};
   const path = address.split('?')[0] ?? address;
+
+  const companion = (
+    <CompanionSurface
+      screen={screen}
+      product={product}
+      pageRegistry={pageRegistry}
+      viewId={agentPage?.viewId() ?? null}
+    />
+  );
 
   const over = (
     <>
@@ -126,12 +147,15 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   if (width === 'phone')
     return (
       <Chrome registry={chrome}>
-        <PhoneShell screen={screen} pattern={pattern} counts={counts} product={product} bar={bar}>
-          <OfPage>
-            {screen?.shell === 'phone' ? null : over}
-            {children}
-          </OfPage>
-        </PhoneShell>
+        <View style={{ flex: 1, minHeight: 0 }}>
+          <PhoneShell screen={screen} pattern={pattern} counts={counts} product={product} bar={bar}>
+            <OfPage>
+              {screen?.shell === 'phone' ? null : over}
+              {children}
+            </OfPage>
+          </PhoneShell>
+          {companion}
+        </View>
       </Chrome>
     );
   return (
@@ -182,6 +206,7 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
               </InsideMainContext>
             </View>
           </View>
+          {companion}
         </View>
       </View>
     </Chrome>
@@ -236,6 +261,8 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
   const insets = useInsets();
   const { t } = useFrameWords();
   const { raw, address } = usePlace();
+  const pageRegistry = useAnchorRegistry();
+  const agentPage = useAgentPage();
   const isStep = screen?.step != null;
   const products = useProducts();
   const key = typeof raw.product === 'string' ? raw.product : null;
@@ -245,38 +272,49 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
     <Chrome registry={chrome}>
       <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
         <LinkedBar screen={screen} product={product?.name ?? null} onHeight={onInset} />
-        <View
-          role="banner"
-          style={{
-            paddingHorizontal: 24,
-            paddingTop: 12 + insets.top,
-            paddingBottom: 12,
-            backgroundColor: colors.chart,
-            gap: 8,
-          }}
-        >
-          <Row gap={8}>
-            <Logo />
-            <Text weight={600}>{t('shell.name')}</Text>
-            {end === undefined ? null : (
-              <>
+        <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
+          <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <View
+              role="banner"
+              style={{
+                paddingHorizontal: 24,
+                paddingTop: 12 + insets.top,
+                paddingBottom: 12,
+                backgroundColor: colors.chart,
+                gap: 8,
+              }}
+            >
+              <Row gap={8}>
+                <Logo />
+                <Text weight={600}>{t('shell.name')}</Text>
                 <Grow />
-                <Eyebrow>{end}</Eyebrow>
-              </>
-            )}
-          </Row>
-        </View>
-        {isStep && screen !== null ? (
-          <StepLadder screen={screen} product={product} notes={stepNotes} />
-        ) : null}
-        <View role="main" style={{ flex: 1, minHeight: 0, paddingBottom: insets.bottom }}>
-          <InsideMainContext value={true}>
-            <OfPage>
-              <ScrolledPage page={address.split('?')[0] ?? address}>
-                <View style={{ flexGrow: 1, ...(flush ? {} : { gap: 16, padding: 24 }) }}>{children}</View>
-              </ScrolledPage>
-            </OfPage>
-          </InsideMainContext>
+                {end === undefined ? null : <Eyebrow>{end}</Eyebrow>}
+                {isStep ? <CompanionButton /> : null}
+              </Row>
+            </View>
+            {isStep && screen !== null ? (
+              <StepLadder screen={screen} product={product} notes={stepNotes} />
+            ) : null}
+            <View role="main" style={{ flex: 1, minHeight: 0, paddingBottom: insets.bottom }}>
+              <InsideMainContext value={true}>
+                <OfPage>
+                  <ScrolledPage page={address.split('?')[0] ?? address}>
+                    <View style={{ flexGrow: 1, ...(flush ? {} : { gap: 16, padding: 24 }) }}>
+                      {children}
+                    </View>
+                  </ScrolledPage>
+                </OfPage>
+              </InsideMainContext>
+            </View>
+          </View>
+          {isStep ? (
+            <CompanionSurface
+              screen={screen}
+              product={product}
+              pageRegistry={pageRegistry}
+              viewId={agentPage?.viewId() ?? null}
+            />
+          ) : null}
         </View>
       </View>
     </Chrome>

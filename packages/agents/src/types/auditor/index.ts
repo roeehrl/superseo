@@ -237,6 +237,7 @@ export default defineAgentType({
       'For each defect say who can fix it: a person, a pull request, or a listing edit. A rule that holds has nothing to fix. Never change anything yourself.',
       'Where pages are built from one template and all have the defect, make one finding, name the template, and give one of the pages as its evidence.',
       'A clean surface has no defects. Never make one up to have something to say.',
+      'When calling metric.query, pass exact metric keys (for example search.clicks, search.impressions, search.indexed_pages) and never wildcard patterns like search.*.',
     ],
     summary:
       "Checks one of the product's own surfaces against known rules and reports defects with evidence that can be opened.",
