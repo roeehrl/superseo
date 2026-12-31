@@ -114,7 +114,7 @@ export default screenWords('Onboard4Plan', {
   'items.how.alone': 'Runs alone',
   'items.how.alone_kind': 'Runs alone · {kind}',
   'items.how.standing_step5': 'Runs alone (step 5)',
-  'items.how.yes_each': 'Agent runs · 1-click yes',
+  'items.how.yes_each': '1-click approval',
   'items.how.by_hand': 'You post (optional)',
   'items.how.nothing': 'Runs automatically',
   'items.state.proposed': 'Open',

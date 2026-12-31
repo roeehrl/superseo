@@ -90,7 +90,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'account',
       head: t('accounts.accounts.col.account'),
-      share: 2.0,
+      share: 1.55,
       text: (one) => `${one.place.name} ${one.handle}`,
       cell: (one) => (
         <Col gap={2}>
@@ -119,7 +119,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'owner',
       head: t('accounts.accounts.col.owner'),
-      share: 0.9,
+      share: 0.85,
       cell: (one) => (
         <Text size="small" tone={one.owner === null ? 'faint' : 'ink'}>
           {one.owner?.name ?? t('accounts.accounts.owner_org')}
@@ -129,7 +129,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'standing',
       head: t('accounts.accounts.col.standing'),
-      share: 1.1,
+      share: 1.15,
       cell: (one) => (
         <Col gap={4} align="start">
           <Row wrap gap={4}>
@@ -166,7 +166,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'promo',
       head: t('accounts.accounts.col.promo'),
-      share: 1.25,
+      share: 1.28,
       cell: (one) => (
         <Col gap={2}>
           <Text size="small" tone={one.promotional_limit.is_over ? 'foul' : 'ink'}>
@@ -188,7 +188,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'pacing',
       head: t('accounts.accounts.col.pacing'),
-      share: 1.1,
+      share: 1.0,
       cell: (one) => (
         <Col gap={2}>
           <Text size="small">
@@ -214,7 +214,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'sign_ins',
       head: t('accounts.accounts.col.sign_ins'),
-      share: 1.3,
+      share: 1.25,
       cell: (one) => {
         const offlineRunner = one.sign_ins.find(
           (s) => s.runner !== null && s.runner.offline_since !== null,
@@ -266,14 +266,14 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
     {
       key: 'codes',
       head: t('accounts.accounts.col.codes'),
-      share: 1.15,
+      share: 1.18,
       cell: (one) => <Text size="small">{t(codeSourceWords[one.code_source])}</Text>,
     },
     {
       key: 'open',
       head: t('accounts.accounts.col.open'),
       quiet: true,
-      share: 0.8,
+      share: 1.08,
       cell: (one) => (
         <Button
           label={t('accounts.accounts.manage')}
@@ -292,7 +292,7 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
         rows={accounts}
         keyOf={({ id }) => id}
         anchorOf={({ id }) => `account-${id}`}
-        minWidth={980}
+        minWidth={860}
         empty={
           <Empty
             icon="user"

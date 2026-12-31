@@ -565,4 +565,54 @@ describe('Onboard4Plan', () => {
     expect(page.getByText('10:00')).not.toBeNull();
     expect(page.queryByText('55:00')).toBeNull();
   });
+
+  it('shows compact 1-click approval pill and humanizes left-out tactics with inferred surfaces', async () => {
+    const drawn = await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'plan.get': ok({
+          ...planData,
+          items: [
+            {
+              ...planItem,
+              runs: {
+                ...planItem.runs,
+                how: 'yes_each',
+                standing_kind: null,
+              },
+            },
+          ],
+          left_out: [
+            {
+              what: 'Post release updates on X and LinkedIn (oss.social)',
+              why: 'Accounts are held_by too_young (question 7ca20e3d-6fdb-470a-b37b-fb77ef323e55).',
+            },
+            {
+              what: 'Link existing Google Search Console and Google Analytics connections',
+              why: 'base.collect is already marked Done (claims 22 and 23).',
+            },
+          ],
+        }),
+      }),
+    });
+    expect(page.getByTestId(`plan-item-${itemId}`).textContent).toContain('1-click approval');
+    const first = page.getByTestId('left-out-1').textContent ?? '';
+    expect(first).toContain('Post release updates on X and LinkedIn');
+    expect(first).toContain('on a new-account age hold');
+    expect(first).not.toContain('oss.social');
+    expect(first).not.toContain('held_by');
+    expect(first).not.toContain('too_young');
+    expect(first).not.toContain('7ca20e3d-6fdb-470a-b37b-fb77ef323e55');
+
+    const second = page.getByTestId('left-out-2').textContent ?? '';
+    expect(second).toContain('Measurement setup is already marked Done.');
+    expect(second).not.toContain('base.collect');
+    expect(second).not.toContain('claims 22 and 23');
+
+    await drawn.press('Add Link existing Google Search Console and Google Analytics connections anyway');
+    await drawn.settle();
+    expect(drawn.api.callsOf('plan.item_propose')[0]?.input).toMatchObject({
+      surface: 'measure',
+    });
+  });
 });

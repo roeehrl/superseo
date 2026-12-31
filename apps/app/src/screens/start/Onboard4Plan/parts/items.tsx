@@ -190,12 +190,12 @@ export function PlanItemsBySurface({
               rows={groupItems}
               keyOf={(item) => item.id}
               anchorOf={(item) => `plan-item-${item.id}`}
-              minWidth={1060}
+              minWidth={860}
               columns={[
                 {
                   key: 'item',
                   head: t('onboard4Plan.items.col.item'),
-                  share: 3.6,
+                  share: 3.4,
                   text: (item) => `${item.title}. ${item.reason}`,
                   cell: (item) => {
                     const decision = decisionByRecord.get(item.id);
@@ -359,7 +359,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'route',
                   head: t('onboard4Plan.items.col.route'),
-                  share: 1.8,
+                  share: 1.7,
                   text: (item) => [item.route, item.text_tier].filter(Boolean).join(' '),
                   cell: (item) => (
                     <Col gap={4} align="start">
@@ -371,7 +371,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'how',
                   head: t('onboard4Plan.items.col.how'),
-                  share: 2.0,
+                  share: 1.9,
                   cell: (item) => (
                     <Chip
                       state={
@@ -407,7 +407,7 @@ export function PlanItemsBySurface({
                 {
                   key: 'effort',
                   head: t('onboard4Plan.items.col.effort'),
-                  share: 1.1,
+                  share: 1.0,
                   cell: (item) =>
                     item.effort_minutes === 0
                       ? t('onboard4Plan.items.effort_none')

@@ -25,26 +25,68 @@ const surfaceOptions = [
 
 function inferSurface(what: string, why: string): Surface {
   const hay = `${what} ${why}`.toLowerCase();
-  if (/app store|google play|play store|extension store/.test(hay)) return 'stores';
+  if (/app store|google play|play store|extension store|\bstore\./.test(hay)) return 'stores';
   if (
-    /\b(?:show hn|hacker news|reddit|r\/|lobsters|alternativeto|product hunt|dev\.to|linkedin|x and)\b/.test(
+    /\b(?:show hn|hacker news|reddit|r\/|lobsters|alternativeto|product hunt|dev\.to|linkedin|x and|oss\.social|oss\.show_hn|oss\.article)\b/.test(
       hay,
     )
   )
     return 'communities';
-  if (/\b(?:awesome|scorecard|homebrew|tap|starter issue|github|release|open source)\b/.test(hay))
+  if (
+    /\b(?:analytics|search console|webmaster|sources of numbers|collectors|tagged link|utm|base\.collect)\b/.test(
+      hay,
+    )
+  )
+    return 'measure';
+  if (
+    /\b(?:awesome|scorecard|homebrew|tap|starter issue|github|repository|release|releases|open source|oss\.)\b/.test(
+      hay,
+    )
+  )
     return 'oss';
-  if (/\b(?:claude|mcp|llms\.txt|ai answer|assistant director)\b/.test(hay)) return 'answers';
+  if (
+    /\b(?:claude|mcp|llms\.txt|ai answer|assistant director|prompt panel|base\.panel|base\.answers)\b/.test(
+      hay,
+    )
+  )
+    return 'answers';
   if (/\b(?:press|outreach|pitch|journalist|email)\b/.test(hay)) return 'outreach';
-  if (/\b(?:survey|interview|users|never-say)\b/.test(hay)) return 'knowledge';
+  if (/\b(?:survey|interview|heard of the product|never-say|base\.heard)\b/.test(hay)) return 'knowledge';
   return 'search';
 }
 
-const stripRawPlaybookSuffix = (text: string): string =>
-  text
-    .replace(/\s*\([a-z0-9_]+\.[a-z0-9_]+\)/gi, '')
+const playbookLabels: Readonly<Record<string, string>> = {
+  'base.collect': 'Measurement setup',
+  'base.site': 'Site technical baseline',
+  'base.heard': 'In-app attribution',
+  'base.panel': 'AI prompt panel',
+  'base.answers': 'AI answers check',
+  'oss.collect': 'Repository traffic tracking',
+  'oss.scorecard': 'OpenSSF Scorecard',
+  'oss.releases': 'Release cadence',
+  'oss.article': 'release article',
+  'oss.show_hn': 'Show HN launch',
+  'oss.packages': 'package-manager listing',
+  'oss.social': 'release social post',
+};
+
+export function humanizeLeftOutText(text: string): string {
+  return text
+    .replace(/\s*\((?:base|oss|desk|store|app|saas|api|ext|game|cli|ai)\.[a-z0-9_]+\)/gi, '')
+    .replace(/\b(base|oss|desk|store)\.([a-z0-9_]+)\b/gi, (match, _prefix: string, slug: string) => {
+      const mapped = playbookLabels[match.toLowerCase()];
+      return mapped ?? slug.replaceAll('_', ' ');
+    })
+    .replace(/\s*\((?:see\s+)?questions?\s+[0-9a-f]{8}-[0-9a-f-]{27}\)/gi, '')
+    .replace(/\s*\((?:see\s+)?claims?\s+\d+(?:\s*(?:,|and)\s*\d+)*\)/gi, '')
+    .replace(/\bquestions?\s+[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, 'your profile answer')
+    .replace(/\bheld_by\s+too_young\b/gi, 'on a new-account age hold')
+    .replace(/\bheld_by\b/gi, 'held by')
+    .replace(/\btoo_young\b/gi, 'account too new')
+    .replace(/\s+([.,;:])/g, '$1')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
 
 export function LeftOutAndDefaults({
   productId,
@@ -137,7 +179,8 @@ export function LeftOutAndDefaults({
           <List label={t('onboard4Plan.left_out.title')}>
             {leftOut.map((tactic, index) => {
               const surface: Surface = chosenSurfaces[tactic.what] ?? inferSurface(tactic.what, tactic.why);
-              const cleanWhy = mode === 'power' ? tactic.why : stripRawPlaybookSuffix(tactic.why);
+              const cleanWhat = mode === 'power' ? tactic.what : humanizeLeftOutText(tactic.what);
+              const cleanWhy = mode === 'power' ? tactic.why : humanizeLeftOutText(tactic.why);
               return (
                 <ListRow
                   key={tactic.what}
@@ -145,7 +188,7 @@ export function LeftOutAndDefaults({
                   top
                   last={index === leftOut.length - 1}
                   lead={<Dot state="plain" />}
-                  title={tactic.what}
+                  title={cleanWhat}
                   meta={cleanWhy}
                   trail={
                     <Row gap={8} wrap>
@@ -164,14 +207,14 @@ export function LeftOutAndDefaults({
                         act={propose}
                         input={{
                           product_id: productId,
-                          title: tactic.what,
+                          title: cleanWhat,
                           detail: cleanWhy,
                           surface,
                           reasoning: t('onboard4Plan.left_out.reasoning', { why: cleanWhy }),
                           confidence: 'medium',
                         }}
                         label={t('onboard4Plan.left_out.add_anyway')}
-                        name={t('onboard4Plan.left_out.add_anyway_one', { what: tactic.what })}
+                        name={t('onboard4Plan.left_out.add_anyway_one', { what: cleanWhat })}
                         size="small"
                         elsewhere
                       />

@@ -1,6 +1,7 @@
 /** Beside the items: what is in dispute, what the plan rests on, what was left out, and the versions before. */
 import { ListReading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
+import { usePreferences } from '@superseo/screens/session';
 import type { Product } from '@superseo/screens/shell';
 import {
   Avatar,
@@ -16,6 +17,7 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
+import { humanizeLeftOutText } from '../../../start/Onboard4Plan/parts/left-out.tsx';
 import { Asking, separator } from '../../ProductOverview/parts/shared.tsx';
 import { type Plan, useItemPage } from './plan.ts';
 import { Rests, useIsOff } from './record.tsx';
@@ -128,6 +130,7 @@ export function RestsOn({ plan }: { plan: Plan }) {
 /** Tactics that this version considered and did not propose, and items that were taken back. */
 export function LeftOut({ plan, product }: { plan: Plan; product: Product }) {
   const { t, format } = useWords();
+  const { mode } = usePreferences();
   const pageOf = useItemPage(product);
   const { left_out, earlier_items: earlier } = plan;
   return (
@@ -138,11 +141,11 @@ export function LeftOut({ plan, product }: { plan: Plan; product: Product }) {
             {left_out.map(({ what, why }, at) => (
               <ListRow
                 key={what}
-                title={what}
+                title={mode === 'power' ? what : humanizeLeftOutText(what)}
                 last={at === left_out.length - 1}
                 meta={
                   <Text size="small" tone="dim">
-                    {why}
+                    {mode === 'power' ? why : humanizeLeftOutText(why)}
                   </Text>
                 }
               />
