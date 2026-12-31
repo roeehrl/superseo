@@ -55,11 +55,13 @@ import { useMainRead } from '../shell/reads.ts';
 import { onWindow } from '../shell/window.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { snapshotCompanionContext } from './context-snapshot.ts';
+import { MarkdownProse } from './markdown.tsx';
 import { useCompanionPageOpen } from './presence.ts';
 import {
   clearCompanionFocus,
   markCompanionUnread,
   minimizeCompanion,
+  rememberCompanionProduct,
   scopeKeyOf,
   setCompanionDocked,
   setCompanionDraft,
@@ -67,6 +69,7 @@ import {
   setCompanionOpen,
   setCompanionScopeOverride,
   setCompanionThread,
+  startNewCompanionChat,
   toggleCompanion,
   useCompanionState,
 } from './store.ts';
@@ -127,6 +130,15 @@ export function CompanionProvider({ enabled, children }: { enabled: boolean; chi
   }, [enabled, pageOpen, state.open, state.docked, width]);
 
   return <CompanionEnabledContext value={enabled}>{children}</CompanionEnabledContext>;
+}
+
+/** True when the desktop Companion panel is actively docked beside the page. */
+export function useCompanionDockedOpen(): boolean {
+  const enabled = useContext(CompanionEnabledContext);
+  const pageOpen = useCompanionPageOpen();
+  const { width } = useTheme();
+  const state = useCompanionState();
+  return enabled && !pageOpen && width === 'wide' && state.open !== 'closed' && state.docked;
 }
 
 /** Launcher button placed in `TopBar`, `BareFrame` step banner, and `PhoneShell`. */
@@ -243,7 +255,7 @@ function LiveAnswerText({ runId }: { runId: string }) {
   if (answer.text === '') return null;
   return (
     <View testID={`companion-stream-${runId}`}>
-      <Prose>{answer.text}</Prose>
+      <MarkdownProse>{answer.text}</MarkdownProse>
     </View>
   );
 }
@@ -445,7 +457,28 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
 
   const isPhone = width === 'phone';
   const isDocked = width === 'wide' && state.docked;
-  const effectiveProduct = state.scopeOverride === 'org' ? null : product;
+  const pathOnly = address.split('?')[0] ?? address;
+  const lastPathRef = useRef(pathOnly);
+  useEffect(() => {
+    if (lastPathRef.current !== pathOnly) {
+      lastPathRef.current = pathOnly;
+      clearCompanionFocus();
+    }
+  }, [pathOnly]);
+  useEffect(() => {
+    if (product !== null) rememberCompanionProduct(product);
+  }, [product]);
+  const rememberedProduct =
+    product ??
+    (state.lastActiveProductId !== null ? (state.knownProducts[state.lastActiveProductId] ?? null) : null);
+  const carriedProduct =
+    product === null &&
+    state.scopeOverride !== 'org' &&
+    state.lastActiveProductId !== null &&
+    state.threadByScope[scopeKeyOf(state.lastActiveProductId)] !== undefined
+      ? (state.knownProducts[state.lastActiveProductId] ?? null)
+      : null;
+  const effectiveProduct = state.scopeOverride === 'org' ? null : (product ?? carriedProduct);
   const effectiveProductId = effectiveProduct?.id ?? null;
   const scopeKey = scopeKeyOf(effectiveProductId);
   const activeThreadId = state.threadByScope[scopeKey] ?? null;
@@ -537,7 +570,7 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
     thread?.agent.name ??
     (effectiveProduct !== null ? `${effectiveProduct.name} supervisor` : 'Orchestrator');
   const screenLabel = screen !== null ? screenName(locale, screen.name as never) : title || 'SuperSEO';
-  const contextLine = effectiveProduct !== null ? `${screenLabel} · ${effectiveProduct.name}` : screenLabel;
+  const contextLine = product !== null ? `${screenLabel} · ${product.name}` : screenLabel;
   const focused = state.focusedAnchor;
   const prompts = starterPrompts(screen?.name ?? null, focused?.kind ?? null, t);
 
@@ -658,7 +691,7 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
             icon="plus"
             label={t('shell.companion.new_chat')}
             anchor="companion-new"
-            onPress={() => setCompanionThread(scopeKey, null)}
+            onPress={() => startNewCompanionChat(scopeKey, product === null)}
           />
           {isPhone || width !== 'wide' ? null : (
             <IconButton
@@ -684,20 +717,41 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
             onPress={minimizeCompanion}
           />
         </Row>
-        <Text size="tiny" tone="dim" lines={1} anchor="companion-context">
-          {t('shell.companion.in_context', { where: contextLine })}
-        </Text>
+        <Row gap={8} justify="spread" align="center">
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text size="tiny" tone="dim" lines={1} anchor="companion-context">
+              {t('shell.companion.in_context', { where: contextLine })}
+            </Text>
+          </View>
+          {product === null && carriedProduct !== null ? (
+            <View style={{ flexShrink: 0 }}>
+              <Button
+                label={t('shell.companion.switch_orchestrator')}
+                size="small"
+                kind="plain"
+                anchor="companion-switch-orchestrator"
+                onPress={() => setCompanionScopeOverride('org')}
+              />
+            </View>
+          ) : null}
+        </Row>
         {focused === null ? null : (
-          <Row gap={6} align="center" wrap>
-            <Chip state="sea">
-              {t('shell.companion.focused', { what: focused.name ?? focused.kind.replaceAll('_', ' ') })}
-            </Chip>
-            <IconButton
-              icon="x"
-              label={t('shell.companion.clear_focus')}
-              anchor="companion-clear-focus"
-              onPress={clearCompanionFocus}
-            />
+          <Row gap={6} align="center">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Chip state="sea">
+                {t('shell.companion.focused', { what: focused.name ?? focused.kind.replaceAll('_', ' ') })}
+              </Chip>
+            </View>
+            <View style={{ flexShrink: 0 }}>
+              <IconButton
+                icon="x"
+                size="small"
+                kind="ghost"
+                label={t('shell.companion.clear_focus')}
+                anchor="companion-clear-focus"
+                onPress={clearCompanionFocus}
+              />
+            </View>
           </Row>
         )}
       </View>
@@ -705,10 +759,10 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
       {/* History Switcher or Thread Conversation */}
       {state.historyOpen ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 12 }}>
-          {product !== null ? (
+          {rememberedProduct !== null ? (
             <Row gap={6} wrap>
               <Button
-                label={t('shell.companion.switch_supervisor', { product: product.name })}
+                label={t('shell.companion.switch_supervisor', { product: rememberedProduct.name })}
                 size="small"
                 kind={effectiveProductId !== null ? 'ink' : 'plain'}
                 onPress={() => setCompanionScopeOverride(null)}
@@ -795,7 +849,7 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
                       <Prose>{message.body}</Prose>
                     </Panel>
                   ) : (
-                    <Prose>{message.body}</Prose>
+                    <MarkdownProse>{message.body}</MarkdownProse>
                   )}
                   {run === null ? null : (
                     <RunSummary
@@ -919,9 +973,9 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
     return (
       <View
         style={{
-          width: 400,
-          minWidth: 360,
-          maxWidth: 440,
+          width: 380,
+          minWidth: 340,
+          maxWidth: 400,
           borderStartWidth: 1,
           borderColor: colors.line,
           backgroundColor: colors.paper,
@@ -936,10 +990,10 @@ function CompanionSurfaceInner({ screen, product, pageRegistry, viewId }: Compan
     <View
       style={{
         position: 'absolute',
-        top: 0,
+        top: 52,
         bottom: 0,
         end: 0,
-        width: 400,
+        width: 380,
         maxWidth: '92%',
         zIndex: 40,
         borderStartWidth: 1,

@@ -1,10 +1,12 @@
 /** Tests for the system-wide Companion Chat UI, launcher, docking, persistence, and live context snapshot. */
-import { fireEvent, screen as page, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen as page, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   clearCompanionFocus,
   openCompanion,
+  rememberCompanionProduct,
   resetCompanionStore,
+  setCompanionThread,
   useCompanionHost,
 } from '../src/companion/index.ts';
 import { ok } from '../src/testing/index.ts';
@@ -130,5 +132,139 @@ describe('Companion shell UI', () => {
       expect(page.queryByText(/Focused: Submit to MacUpdate/)).toBeNull();
     });
     clearCompanionFocus();
+  });
+
+  it('renders Markdown formatting cleanly in agent replies without raw syntax markers', async () => {
+    const threadId = '00000000-0000-4000-8000-000000000301';
+    openCompanion({ productId: null, threadId });
+    await main.renderScreen('Main', {
+      framed: true,
+      answers: {
+        ...mainAnswers,
+        'chat.thread_list': ok({ items: [], next_cursor: null }),
+        'chat.thread_get': ok({
+          id: threadId,
+          title: 'Markdown test',
+          agent: { id: null, type: 'orchestrator', name: 'Orchestrator' },
+          product: null,
+          anchor: null,
+          owner: null,
+          is_mine: true,
+          is_shared: false,
+          opened_by_agent: false,
+          answered_at: null,
+          last_message: null,
+          message_count: 1,
+          is_summarized: false,
+          created_at: '2026-12-31T10:00:00.000Z',
+          last_at: '2026-12-31T10:00:00.000Z',
+          archived_at: null,
+          may_write: true,
+          paused_by: null,
+          messages: [
+            {
+              id: '00000000-0000-4000-8000-000000000302',
+              author: 'agent',
+              by: null,
+              run_id: null,
+              body: '### Summary\n\n- **Key item:** check `codonic.dev/apps/sauber`\n- Second line',
+              refs: [],
+              created_at: '2026-12-31T10:00:00.000Z',
+            },
+          ],
+          runs: [],
+          cost_micros: 0,
+          loaded: { product: null, facts: 0, never_say: 0, reads: [] },
+          notes: [],
+        }),
+      },
+    });
+
+    const surface = await page.findByTestId('companion-surface');
+    expect(await page.findByText('Summary')).toBeTruthy();
+    expect(await page.findByText('Key item:')).toBeTruthy();
+    expect(await page.findByText('codonic.dev/apps/sauber')).toBeTruthy();
+    const content = surface.textContent ?? '';
+    expect(content).not.toContain('###');
+    expect(content).not.toContain('**');
+    expect(content).not.toContain('`');
+  });
+
+  it('keeps the active product conversation visible on org pages, updates In context, allows switching to Orchestrator, and clears stale focus on route change', async () => {
+    const productId = '00000000-0000-4000-8000-000000000401';
+    const threadId = '00000000-0000-4000-8000-000000000402';
+    rememberCompanionProduct({ id: productId, key: 'sauber', name: 'Sauber' });
+    setCompanionThread(`product:${productId}`, threadId);
+    openCompanion({
+      productId,
+      threadId,
+      anchor: {
+        kind: 'plan_item',
+        id: '00000000-0000-4000-8000-000000000403',
+        name: 'Verify technical baseline',
+      },
+    });
+
+    const drawn = await main.renderScreen('Main', {
+      framed: true,
+      address: '/p/sauber/setup/plan',
+      answers: {
+        ...mainAnswers,
+        'chat.thread_list': ok({ items: [], next_cursor: null }),
+        'chat.thread_get': ok({
+          id: threadId,
+          title: 'Sauber plan discussion',
+          agent: { id: null, type: 'supervisor', name: 'Sauber supervisor' },
+          product: { id: productId, key: 'sauber', name: 'Sauber' },
+          anchor: null,
+          owner: null,
+          is_mine: true,
+          is_shared: false,
+          opened_by_agent: false,
+          answered_at: null,
+          last_message: null,
+          message_count: 1,
+          is_summarized: false,
+          created_at: '2026-12-31T10:00:00.000Z',
+          last_at: '2026-12-31T10:00:00.000Z',
+          archived_at: null,
+          may_write: true,
+          paused_by: null,
+          messages: [
+            {
+              id: '00000000-0000-4000-8000-000000000404',
+              author: 'agent',
+              by: null,
+              run_id: null,
+              body: 'Here is why I proposed this item.',
+              refs: [],
+              created_at: '2026-12-31T10:00:00.000Z',
+            },
+          ],
+          runs: [],
+          cost_micros: 0,
+          loaded: { product: null, facts: 0, never_say: 0, reads: [] },
+          notes: [],
+        }),
+      },
+    });
+
+    expect(await page.findByText(/Focused: Verify technical baseline/)).toBeTruthy();
+    expect(await page.findByText('Here is why I proposed this item.')).toBeTruthy();
+
+    await act(async () => drawn.engine.go('/today'));
+    await drawn.settle();
+
+    expect(await page.findByText('Here is why I proposed this item.')).toBeTruthy();
+    expect((await page.findByTestId('companion-context')).textContent).toBe('In context: Today');
+    await waitFor(() => {
+      expect(page.queryByText(/Focused: Verify technical baseline/)).toBeNull();
+    });
+
+    fireEvent.click(await page.findByTestId('companion-switch-orchestrator'));
+    await waitFor(() => {
+      expect(page.queryByText('Here is why I proposed this item.')).toBeNull();
+      expect(page.getByText('Ask about anything on this screen.')).toBeTruthy();
+    });
   });
 });

@@ -24,7 +24,7 @@ export function StepLadder({
   notes?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, string>>> | undefined;
 }) {
   const { app } = useEngine();
-  const { colors } = useTheme();
+  const { colors, width } = useTheme();
   const { t } = useFrameWords();
   const now = screen.step ?? 0;
   const steps = app.screens
@@ -36,7 +36,12 @@ export function StepLadder({
       <View
         role="navigation"
         aria-label={t('shell.nav.steps')}
-        style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 24, paddingVertical: 8 }}
+        style={{
+          flexDirection: 'row',
+          gap: width === 'wide' ? 16 : 12,
+          paddingHorizontal: width === 'wide' ? 24 : 16,
+          paddingVertical: 8,
+        }}
       >
         {steps.map((one) => {
           const step = one.step ?? 0;

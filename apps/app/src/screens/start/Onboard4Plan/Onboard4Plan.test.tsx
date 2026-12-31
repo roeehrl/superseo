@@ -467,6 +467,7 @@ describe('Onboard4Plan', () => {
               'Suggest Sauber on AlternativeTo',
               'In the week of 7 January 2027 submit.',
             ),
+            baseItem(fixedId('plan_item', 'd5'), 'Keep accounts active', '8 January 2027 check standing.'),
           ],
         }),
       }),
@@ -477,14 +478,18 @@ describe('Onboard4Plan', () => {
     expect(rows).not.toContain('25 December');
     const idxDec = rows.indexOf('Connect analytics');
     const idxJan7 = rows.indexOf('Suggest Sauber on AlternativeTo');
+    const idxJan8 = rows.indexOf('Keep accounts active');
     const idxJan14 = rows.indexOf('Propose Sauber to the Open source macOS apps list');
     const idxJan28 = rows.indexOf('Introduce Sauber once on r/macapps');
     expect(idxDec).toBeGreaterThan(-1);
     expect(idxDec).toBeLessThan(idxJan7);
-    expect(idxJan7).toBeLessThan(idxJan14);
+    expect(idxJan7).toBeLessThan(idxJan8);
+    expect(idxJan8).toBeLessThan(idxJan14);
     expect(idxJan14).toBeLessThan(idxJan28);
     expect(rows.match(/Week of 7 January 2027/g)?.length).toBe(1);
     expect(rows.match(/From 28 January 2027/g)?.length).toBe(1);
+    expect(rows).toContain('Fri 8 Jan');
+    expect(rows).not.toMatch(/(?<!\d)8 January 2027/);
   });
 
   it('counts standing-eligible Step 5 items toward runs alone and shows human-friendly labels', async () => {

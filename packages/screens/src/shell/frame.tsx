@@ -8,16 +8,23 @@ import {
   OverlayInset,
   Row,
   Text,
+  ThemeProvider,
   useAnchorRegistry,
   useInsets,
   useTheme,
+  type Width,
 } from '@superseo/ui';
 import { Graticule } from '@superseo/ui/charts';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
-import { type HostInstance, Pressable, View } from 'react-native';
+import { type HostInstance, Pressable, useWindowDimensions, View } from 'react-native';
 import { AgentProvider, LinkedBar, ScrolledPage, useAgentPage } from '../agent/index.ts';
 import { CallProvider } from '../call/context.tsx';
-import { CompanionButton, CompanionProvider, CompanionSurface } from '../companion/index.ts';
+import {
+  CompanionButton,
+  CompanionProvider,
+  CompanionSurface,
+  useCompanionDockedOpen,
+} from '../companion/index.ts';
 import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { InsideMainContext } from '../define/page.tsx';
@@ -109,6 +116,13 @@ function AdminFrame(props: InsideProps) {
 function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { counts: MenuCounts }) {
   const { app } = useEngine();
   const { colors, width } = useTheme();
+  const { width: windowPoints } = useWindowDimensions();
+  const companionDocked = useCompanionDockedOpen();
+  const desktopPoints = width === 'wide' && windowPoints < 1200 ? 1440 : windowPoints;
+  const narrowSideMenu = width === 'medium' || (companionDocked && desktopPoints < 1440);
+  const mainAreaPoints = desktopPoints - (narrowSideMenu ? 64 : 220) - (companionDocked ? 380 : 0);
+  const mainColumnWidth: Width =
+    width === 'wide' && companionDocked && mainAreaPoints < 1200 ? 'medium' : width;
   const { raw, pattern, address } = usePlace();
   const { mode } = usePreferences();
   const { t } = useFrameWords();
@@ -169,42 +183,44 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
             products={list ?? []}
             product={key}
             counts={counts}
-            narrow={width === 'medium'}
+            narrow={narrowSideMenu}
           />
           <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-            <TopBar screen={screen} product={product} />
-            <Graticule inset={width === 'wide' ? 24 : 16} />
-            {app.server === 'main' ? (
-              <PauseLine product={product} />
-            ) : (
-              <>
-                <ViewAsLine />
-                <KillLine />
-              </>
-            )}
-            <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
-              <InsideMainContext value={true}>
-                <OfPage>
-                  {isStep && screen !== null ? (
-                    <View
-                      style={{
-                        borderBottomWidth: 1,
-                        borderColor: colors.line,
-                        backgroundColor: colors.chart,
-                      }}
-                    >
-                      <StepLadder screen={screen} product={product} notes={stepNotes} />
-                    </View>
-                  ) : null}
-                  <ScrolledPage page={path}>
-                    {over}
-                    <View style={{ flexGrow: 1, gap: 16, padding: width === 'wide' ? 24 : 16 }}>
-                      {children}
-                    </View>
-                  </ScrolledPage>
-                </OfPage>
-              </InsideMainContext>
-            </View>
+            <ThemeProvider width={mainColumnWidth}>
+              <TopBar screen={screen} product={product} />
+              <Graticule inset={mainColumnWidth === 'wide' ? 24 : 16} />
+              {app.server === 'main' ? (
+                <PauseLine product={product} />
+              ) : (
+                <>
+                  <ViewAsLine />
+                  <KillLine />
+                </>
+              )}
+              <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
+                <InsideMainContext value={true}>
+                  <OfPage>
+                    {isStep && screen !== null ? (
+                      <View
+                        style={{
+                          borderBottomWidth: 1,
+                          borderColor: colors.line,
+                          backgroundColor: colors.chart,
+                        }}
+                      >
+                        <StepLadder screen={screen} product={product} notes={stepNotes} />
+                      </View>
+                    ) : null}
+                    <ScrolledPage page={path}>
+                      {over}
+                      <View style={{ flexGrow: 1, gap: 16, padding: mainColumnWidth === 'wide' ? 24 : 16 }}>
+                        {children}
+                      </View>
+                    </ScrolledPage>
+                  </OfPage>
+                </InsideMainContext>
+              </View>
+            </ThemeProvider>
           </View>
           {companion}
         </View>

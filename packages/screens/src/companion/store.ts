@@ -15,11 +15,19 @@ export interface CompanionAnchor {
   readonly name: string | null;
 }
 
+export interface CompanionProductRef {
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+}
+
 export interface CompanionState {
   readonly open: CompanionOpen;
   readonly docked: boolean;
   readonly historyOpen: boolean;
   readonly scopeOverride: 'org' | null;
+  readonly lastActiveProductId: string | null;
+  readonly knownProducts: Readonly<Record<string, CompanionProductRef>>;
   readonly threadByScope: Readonly<Record<string, string>>;
   readonly draftByScope: Readonly<Record<string, string>>;
   readonly focusedAnchor: (CompanionAnchor & { readonly productId: string | null }) | null;
@@ -31,6 +39,8 @@ const initial: CompanionState = {
   docked: true,
   historyOpen: false,
   scopeOverride: null,
+  lastActiveProductId: null,
+  knownProducts: {},
   threadByScope: {},
   draftByScope: {},
   focusedAnchor: null,
@@ -78,6 +88,7 @@ export function openCompanion(options: OpenCompanionOptions = {}): void {
     historyOpen: false,
     unread: false,
     scopeOverride: options.productId === null ? 'org' : null,
+    lastActiveProductId: typeof options.productId === 'string' ? options.productId : now.lastActiveProductId,
     threadByScope: nextThreads,
     draftByScope: nextDrafts,
     focusedAnchor:
@@ -88,9 +99,43 @@ export function openCompanion(options: OpenCompanionOptions = {}): void {
             name: options.anchor.name ?? null,
             productId: options.productId ?? now.focusedAnchor?.productId ?? null,
           }
-        : options.fresh
-          ? null
-          : now.focusedAnchor,
+        : null,
+  });
+}
+
+export function rememberCompanionProduct(product: CompanionProductRef): void {
+  const now = companionStore.get();
+  const prev = now.knownProducts[product.id];
+  const nextLast = now.scopeOverride === 'org' ? now.lastActiveProductId : product.id;
+  if (
+    prev !== undefined &&
+    prev.key === product.key &&
+    prev.name === product.name &&
+    now.lastActiveProductId === nextLast
+  ) {
+    return;
+  }
+  companionStore.set({
+    ...now,
+    lastActiveProductId: nextLast,
+    knownProducts: {
+      ...now.knownProducts,
+      [product.id]: { id: product.id, key: product.key, name: product.name },
+    },
+  });
+}
+
+export function startNewCompanionChat(scopeKey: string, onOrgScreen: boolean): void {
+  const now = companionStore.get();
+  const targetScope = onOrgScreen ? 'org' : scopeKey;
+  const next = { ...now.threadByScope };
+  delete next[targetScope];
+  companionStore.set({
+    ...now,
+    threadByScope: next,
+    focusedAnchor: null,
+    historyOpen: false,
+    ...(onOrgScreen ? { scopeOverride: 'org' as const } : {}),
   });
 }
 

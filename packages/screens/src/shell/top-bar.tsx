@@ -64,9 +64,9 @@ export function TopBar({ screen, product }: TopBarProps) {
         <SearchButton isShort={width !== 'wide'} />
         <ShowPageCall screen={screen} />
         {app.server === 'main' ? (
-          <Row>
+          <View style={{ flexShrink: 0 }}>
             <ModeSwitch />
-          </Row>
+          </View>
         ) : null}
         <Working isShort={width !== 'wide'} />
         {app.server === 'main' ? <CompanionButton compact={width !== 'wide'} /> : null}

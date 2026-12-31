@@ -139,11 +139,15 @@ function extractPlanDate(
         : resolveYearForMonth(Number.parseInt(monthStr, 10), referenceIso);
     const iso = `${year}-${monthStr}-${String(dayInt).padStart(2, '0')}`;
     if (iso < referenceDay) return null;
+    const rawPrefix = engMatch[1]?.trim() ?? '';
+    const hasRangePrefix = rawPrefix !== '' && !/^on$/i.test(rawPrefix);
     return {
       iso,
       item: {
         key: `${item.id}-copy-date`,
-        when: normalizeDatePhrase(engMatch[1], engMatch[2], engMatch[3], year),
+        when: hasRangePrefix
+          ? normalizeDatePhrase(engMatch[1], engMatch[2], engMatch[3], year)
+          : formatDay(iso),
         title: item.title,
       },
     };
