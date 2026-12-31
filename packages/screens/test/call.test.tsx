@@ -126,7 +126,8 @@ describe('show the call', () => {
       },
     });
     /** These change nothing at the server: what they open or hide stands on this page alone. */
-    const viewOnly = /^(Close|person-menu|bell|search|show-call|organization|agent-list|agent-level)$/;
+    const viewOnly =
+      /^(Close|person-menu|bell|search|show-call|companion-launcher|organization|agent-list|agent-level)$/;
     const unnamed = 'This control names no operation.';
     const seen = new Map<string, string>();
     async function pressAll(among: HTMLElement) {
