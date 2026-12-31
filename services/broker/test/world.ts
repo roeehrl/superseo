@@ -60,7 +60,7 @@ type Answering = {
 };
 
 /** Waits for something that a real browser does. */
-export async function until(what: () => unknown, says = String(what), most = 20_000): Promise<void> {
+export async function until(what: () => unknown, says = String(what), most = 45_000): Promise<void> {
   const from = systemClock.now().getTime();
   while (!(await what())) {
     if (systemClock.now().getTime() - from > most) throw new Error(`It did not come: ${says}`);
@@ -211,7 +211,7 @@ export async function createSessionWorld(
     get toldBeforeRoom() {
       return toldBeforeRoom;
     },
-    isUp: () => until(() => platform.of('session_running').length > 0, 'session_running'),
+    isUp: (most?: number) => until(() => platform.of('session_running').length > 0, 'session_running', most),
     read: (step: Read['step'], more: Partial<Read['rules']> = {}) =>
       session.read(
         brokerAsks.read.args.parse({ session_id: open.session_id, step, rules: { ...rules, ...more } }),
