@@ -122,6 +122,13 @@ export const ownInputs: Readonly<Record<'main' | 'admin', Readonly<Record<string
     'org.export_start': { records: ['facts'], from: '2027-01-01' },
     'member.invite': { email: 'lin@example.com', role: 'member' },
     'fact.never_say_add': { kind: 'phrase', value: 'the best', reason: 'Nobody can show it' },
+    'source.metadata_set': {
+      task_id: id,
+      repository: 'codonic/pad',
+      homepage: 'https://pad.example.com',
+      description: 'Notes for the Mac',
+      topics: ['notes', 'macos'],
+    },
     'plan.item_accept': { item_id: id },
     'campaign.confirm': { campaign_id: id },
     'draft.get': { draft_version_id: id },
