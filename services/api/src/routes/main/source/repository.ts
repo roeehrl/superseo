@@ -243,18 +243,17 @@ export default mainPart(contracts, {
       const request = ctx.ids.next();
       const { task_id, ...fields } = input;
       ctx.record({ kind: 'task', id: task.id, name: task.title, product_id: task.product_id });
+      const repositoryUpdate = json({
+        request,
+        source_id: source.id,
+        connection_id,
+        fields: { ...fields, repository },
+        state: 'queued',
+        error: null,
+      });
       await ctx.trx
         .updateTable('tasks')
-        .set({
-          repository_update: json({
-            request,
-            source_id: source.id,
-            connection_id,
-            fields: { ...fields, repository },
-            state: 'queued',
-            error: null,
-          }),
-        })
+        .set({ repository_update: repositoryUpdate })
         .where('org_id', '=', ctx.orgId)
         .where('id', '=', task_id)
         .execute();

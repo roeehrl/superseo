@@ -209,7 +209,10 @@ describe('gui.link_set', () => {
     // Both observe the single winning link, and neither overwrote the other.
     expect(second?.link?.agent).toBe(first?.link?.agent);
     expect((await views().get(dana, tab.id))?.link?.agent).toBe(first?.link?.agent);
+    // Redis acknowledges publication before this tab necessarily receives it.
+    await until(() => tab.bar.length > 0);
     expect(tab.bar).toHaveLength(1);
+    expect(tab.bar[0]?.link?.name).toBe(first?.link?.name);
   });
 
   test('ends with the login, and the bar goes', async () => {
