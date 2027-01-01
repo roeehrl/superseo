@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadMainContracts, toolsFor } from '../src/tools.ts';
 import { scheduledTurn } from '../src/turns.ts';
 import { id, useTypes } from './typed.ts';
 
@@ -40,6 +41,43 @@ describe('the Orchestrator', () => {
     });
     await daily();
     expect(types.world.made('chat.thread_open')).toHaveLength(1);
+  });
+
+  it('brings the first blocked product to the person first even in reverse display order', async () => {
+    const later = id(),
+      soon = id();
+    types.answers({
+      'agent.list': {
+        items: [later, soon].map((product_id) => ({
+          product_id,
+          escalations: [{ id: id(), question: 'Reconnect my account?', subject: `connect.${product_id}` }],
+        })),
+      },
+      'queue.runway_get': {
+        products: [
+          { product_id: later, first_stop_at: '2027-01-12T02:00:00Z' },
+          { product_id: soon, first_stop_at: '2027-01-10T02:00:00Z' },
+        ],
+      },
+    });
+    const decision = {
+      output: { choice: 'ask', confidence: 0.97, reason: 'Only the owner can grant access' },
+    };
+    types.world.script('decide.judge', decision, decision);
+    await daily();
+    expect(types.inputs('chat.thread_open')).toMatchObject([
+      { anchor: { kind: 'product', id: soon } },
+      { anchor: { kind: 'product', id: later } },
+    ]);
+  });
+  it('explains how to resolve an escalation or join the owner thread on the real tool schemas', async () => {
+    const tools = toolsFor(['agent.directive_set', 'chat.thread_open'], await loadMainContracts());
+    expect(JSON.stringify(tools?.find((t) => t.name === 'agent__directive_set'))).toContain(
+      'open escalation',
+    );
+    expect(JSON.stringify(tools?.find((t) => t.name === 'chat__thread_open'))).toContain(
+      'joins the open thread',
+    );
   });
 
   it('looks at a lost connection only where more than one product rests on it', async () => {

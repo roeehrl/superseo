@@ -28,6 +28,8 @@ export interface SuiteOutcome {
   readonly bars: { readonly pass_bar: number; readonly max_drop: number } | null;
   readonly must_pass_failures: number;
   readonly must_pass_cases: readonly string[];
+  /** Case identifiers only. Never expose model output or tool arguments in build logs. */
+  readonly missed_cases?: readonly string[];
   /** The points of the gate that it fell short of, in words. */
   readonly fell_short: readonly string[];
   readonly cost_micros: number;
@@ -579,6 +581,7 @@ async function main(): Promise<void> {
           score: run.score as number | null,
           bars: run.bars as SuiteOutcome['bars'],
           must_pass_failures: Number(run.must_pass_failures),
+          missed_cases: results.filter((one) => !one.candidate.passed).map((one) => one.key),
           must_pass_cases: results
             .filter((one) => one.is_must_pass && !one.candidate.passed)
             .map((one) => one.key),

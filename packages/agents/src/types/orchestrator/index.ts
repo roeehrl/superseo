@@ -27,7 +27,18 @@ const whenAccountShared: Rule = async (event, _about, kit) => {
 /** What needs the person becomes one thread for each subject, and a new need joins it. The rest is this turn's to decide. */
 async function sortEscalations(_schedule: string, _about: RunAbout, kit: RunKit) {
   const agents = rowsOf((await read(kit, 'agent.list', {}))?.data);
-  for (const agent of agents) {
+  // The API returns supervisors in display order, which is not the order work stops.
+  const priority = new Map<string, number>();
+  if (agents.filter((agent) => rowsOf(agent, 'escalations').length > 0).length > 1) {
+    const runway = await read(kit, 'queue.runway_get', {});
+    for (const product of rowsOf(runway?.data, 'products')) {
+      const id = textOf(product, 'product_id');
+      const when = Date.parse(textOf(product, 'first_stop_at') ?? '');
+      if (id && Number.isFinite(when)) priority.set(id, when);
+    }
+  }
+  const due = (id: unknown) => priority.get(String(id)) ?? Number.MAX_SAFE_INTEGER;
+  for (const agent of agents.toSorted((a, b) => due(a.product_id) - due(b.product_id))) {
     for (const escalation of rowsOf(agent, 'escalations')) {
       const question = textOf(escalation, 'question');
       if (question === null) continue;

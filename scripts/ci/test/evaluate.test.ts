@@ -28,6 +28,12 @@ const side = (more?: Partial<SuiteOutcome>) => ({
 const tasks = ['drafter.write'];
 
 describe('the gate', () => {
+  test('reports missed cases on both sides without affecting the verdict', () => {
+    const mine = side({ score: 0.95, missed_cases: ['ambiguous-subject'] });
+    const current = side({ score: 1, missed_cases: [] });
+    expect(table(mine, current)).toContain('candidate: ambiguous-subject. Current: none.');
+    expect(judgeSides(tasks, mine, current)).toHaveLength(1);
+  });
   test('opens for a suite as good as the current version', () => {
     expect(judgeSides(tasks, side(), side())).toEqual([]);
     expect(judgeSides(tasks, side(), null)).toEqual([]);

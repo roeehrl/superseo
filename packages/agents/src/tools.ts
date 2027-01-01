@@ -23,6 +23,27 @@ const confirmField = {
   description: 'Without it the call only says what would happen. Set it to true to do it.',
 } as const;
 
+// Keep the distinction between answering a supervisor and asking the owner in the
+// actual model tools. TypeScript field comments do not appear in their JSON schema.
+const help: Partial<Record<MainOperationName, Record<string, string>>> = {
+  'agent.directive_set': {
+    answers:
+      'ID of the open escalation in agent.list that this directive resolves. Only resolve requests within your authority. A directive never grants approval or account access.',
+    replaces: 'ID of an existing hold or question being replaced, not the escalation being answered.',
+    share:
+      'The new absolute percentage for budget_share, not a delta. Check current allocations and free capacity before increasing another share.',
+    weight: 'For focus only, the percentage of this product’s work to devote to it.',
+    text: 'State the concrete focus, hold or question for this product.',
+  },
+  'chat.thread_open': {
+    subject:
+      'For platform agents, reuse the existing subject for the same need across products. A matching subject joins the open thread.',
+    anchor:
+      'The record the question concerns. For a product-level blocker, use the affected product as the anchor.',
+    body: 'For a platform agent, explain what only the person can do, why, and when work will stop. Never request credentials in chat.',
+  },
+};
+
 /** The tools of these operations. One whose contract is not built yet cannot be called, so it is left out. */
 export function toolsFor(operations: readonly MainOperationName[], contracts: Contracts): ToolDefinition[] {
   return operations.flatMap((name) => {
@@ -32,6 +53,11 @@ export function toolsFor(operations: readonly MainOperationName[], contracts: Co
     const { schema } = shapeOf(contract.input);
     const asks = effect === 'DANGER' && release !== 'person';
     const properties = { ...(schema.properties as JsonSchema), ...(asks ? { confirm: confirmField } : {}) };
+    for (const [key, description] of Object.entries(help[name] ?? {})) {
+      const field = (properties as JsonSchema)[key];
+      if (typeof field === 'object' && field !== null && !Array.isArray(field))
+        Object.assign(properties, { [key]: { ...field, description } });
+    }
     const waits =
       release === 'person' || release === 'by_state'
         ? ' It goes out only under a yes of a person: the answer says whether it was released or waits.'

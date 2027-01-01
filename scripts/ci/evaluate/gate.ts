@@ -63,6 +63,15 @@ export function table(mine: Side, current: Side | null): string {
       return `| ${task} | ${one.state} | ${percent(one.score)} | ${percent(before?.score ?? null)} | ${one.must_pass_failures} | ${dollars(cost)} |`;
     }),
     '',
+    ...Object.entries(mine.suites).flatMap(([name, one]) => {
+      const missed = (keys: readonly string[] | undefined) =>
+        keys?.map((key) => key.replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 128)).join(', ') || 'none';
+      const before = current?.suites[name];
+      if (!one.missed_cases?.length && !before?.missed_cases?.length) return [];
+      return [
+        `- ${name} missed cases — candidate: ${missed(one.missed_cases)}. Current: ${before?.missed_cases ? missed(before.missed_cases) : 'unavailable'}.`,
+      ];
+    }),
     `All of it cost ${dollars(mine.cost_micros + (current?.cost_micros ?? 0))}.`,
   ].join('\n');
 }
