@@ -243,3 +243,32 @@ describe('send.labels', () => {
     expect(after.map(({ error }) => error !== null)).toEqual([true, true]);
   });
 });
+
+test('a confirmed repository update reaches the connector once without completing the separate social preview', async () => {
+  const { product_id } = await productOf(world);
+  const task = await buildTask(world.app.build, {
+    org_id,
+    product_id,
+    kind: 'oss.repo_settings',
+    route: 'by_hand',
+    state: 'held',
+  });
+  const fields = { description: 'A test app', homepage: 'https://pad.dev', topics: ['swift'] };
+  const input = { ...fields, repository: github.pad, task_id: task.id };
+  const result = await world.app.as.admin.ok('source.metadata_set', input);
+  expect(result.state).toBe('queued');
+  const job = world.app.fakes.jobs.of('send.labels').at(-1);
+  const repo = { full_name: github.pad, archived: false, private: false };
+  world.github.put(
+    got(at, { ...repo, homepage: null, description: null, topics: ['macos'] }),
+    call('PATCH', at, { description: fields.description, homepage: fields.homepage }, repo),
+    call('PUT', `${at}/topics`, { names: ['macos', 'swift'] }, { names: ['macos', 'swift'] }),
+    got(at, { ...repo, ...fields, topics: ['macos', 'swift'] }),
+  );
+  for (const key of ['initial', 'repeated']) {
+    await world.worker.add('send.labels', job?.payload as never, { key });
+    expect(await work(world, 'send.labels')).toMatchObject([{ outcome: 'done' }]);
+    const row = await world.app.as.owner.ok('task.get', { task_id: task.id });
+    expect(row).toMatchObject({ state: 'held', proof: null, repository_settings: { state: 'done' } });
+  }
+});
