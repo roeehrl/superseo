@@ -412,6 +412,26 @@ test('flow 1: sign in, register a product, Learner reads it, answer questions, P
   await platform.advance(minutes(2), 30_000);
   await platform.settle();
   await expect(page.getByText(planTitle)).toBeVisible();
+
+  // At the narrow end of desktop, all five steps must fit beside the docked Companion.
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1218, height: 823 });
+  await page.getByTestId('companion-launcher').click();
+  const companion = page.getByTestId('companion-surface');
+  await expect(companion).toBeVisible();
+  const steps = page.getByRole('navigation', { name: 'Steps of setting a product up' });
+  const lastStep = steps.getByText('Connect what the plan needs');
+  await expect(lastStep).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const panel = await companion.boundingBox();
+      const label = await lastStep.boundingBox();
+      return panel && label && label.x + label.width <= panel.x;
+    })
+    .toBe(true);
+  await page.getByTestId('companion-minimize').click();
+  if (originalViewport) await page.setViewportSize(originalViewport);
+
   await page.getByRole('button', { name: new RegExp(`^Accept.*${planTitle}`) }).click();
   await expect.poll(async () => (await platform.app.find('products', productId))?.state).toBe('planned');
   await platform.settle();
