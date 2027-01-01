@@ -830,6 +830,21 @@ export default mainContracts('source', {
     }),
   }),
 
+  'source.metadata_set': operation({
+    input: z.strictObject({
+      task_id: idSchema,
+      repository: z.string().regex(/^[\w-]+\/[\w.-]+$/),
+      description: z.string().trim().min(1).max(350),
+      homepage: z.url({ protocol: /^https$/ }).max(2048),
+      topics: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,49}$/)).max(20),
+    }),
+    output: z.strictObject({
+      task_id: idSchema,
+      repository: z.string(),
+      state: askedStateSchema,
+      error: z.string().nullable(),
+    }),
+  }),
   'source.label_set': operation({
     input: z.strictObject({
       /** The task of the kind `oss.first_issues`, whose list the maintainer accepted. */

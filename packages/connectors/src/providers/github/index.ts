@@ -6,7 +6,9 @@
 import { defineConnector } from '../../core/adapter.ts';
 import { authorize, provider, readError } from './client.ts';
 import { capabilities, check, connect, githubApp, memberConnect, renew, revoke } from './connect.ts';
+import { listPull } from './list.ts';
 import { memberWrites } from './member.ts';
+import { metadata } from './metadata.ts';
 import { ownWrites } from './pull-requests.ts';
 import { repositoryReads } from './repository.ts';
 import { threadReads } from './threads.ts';
@@ -58,5 +60,5 @@ export default defineConnector({
   check,
   revoke,
   reads: { ...repositoryReads, ...threadReads, ...workflowReads },
-  writes: { ...ownWrites, ...memberWrites },
+  writes: { open_list_entry: listPull, ...ownWrites, ...memberWrites, set_repository_metadata: metadata },
 });

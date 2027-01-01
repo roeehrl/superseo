@@ -6,6 +6,7 @@ import type { EngineKey, QueueGroup, TaskKind, TaskRoute } from '@superseo/api-c
 import type { Wire } from '@superseo/api-contract/ops';
 import { type Actor, refuse } from '@superseo/api-contract/ops';
 import type { TaskGate, taskChangedSchema, taskSchema } from '@superseo/api-contract/ops/main/task';
+import { measurementSchema, repositorySettingsSchema } from '@superseo/api-contract/ops/main/task';
 import type { Tasks, Trx } from '@superseo/db';
 import { type Selectable, sql } from 'kysely';
 import type { z } from 'zod';
@@ -101,7 +102,11 @@ export const ownersOf = (rows: readonly TaskRow[]): ActorRef[] => rows.map((row)
 
 /** `named` comes from `actorsOf(ctx, ownersOf(rows))`. */
 export function showTask(row: TaskView, named: (ref: ActorRef) => Actor | null): ShownTask {
+  const measurement = measurementSchema.safeParse(row.folder_measurement);
+  const settings = repositorySettingsSchema.safeParse(row.repository_update);
   return {
+    ...(measurement.success ? { folder_measurement: measurement.data } : {}),
+    ...(settings.success && row.kind === 'oss.repo_settings' ? { repository_settings: settings.data } : {}),
     id: row.id,
     product_id: row.product_id,
     campaign_id: row.campaign_id,

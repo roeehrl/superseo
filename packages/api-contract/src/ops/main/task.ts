@@ -95,7 +95,21 @@ export const placeRefSchema = z.strictObject({
   community: z.string().nullable(),
 });
 
+export const repositorySettingsSchema = z.object({
+  state: z.enum(['suggested', 'queued', 'refused', 'done']),
+  fields: z.object({
+    repository: z.string(),
+    homepage: z.string(),
+    description: z.string(),
+    topics: z.array(z.string()),
+  }),
+  error: z.string().nullable(),
+});
+const folderTotals = z.strictObject({ files: z.int().positive(), bytes: z.int().nonnegative() });
+export const measurementSchema = folderTotals.extend({ at: timestampSchema });
 const taskFields = {
+  folder_measurement: measurementSchema.optional(),
+  repository_settings: repositorySettingsSchema.optional(),
   id: idSchema,
   product_id: idSchema,
   campaign_id: idSchema.nullable(),
@@ -351,6 +365,7 @@ export default mainContracts('task', {
 
   'task.update': operation({
     input: z.strictObject({
+      folder_totals: folderTotals.optional(),
       task_id: idSchema,
       due_date: dateSchema.optional(),
       /** Null: any time of the day. */

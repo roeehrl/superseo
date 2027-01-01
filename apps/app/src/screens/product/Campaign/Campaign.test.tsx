@@ -345,7 +345,7 @@ describe('Campaign', () => {
     await draw({ 'task.list': ok(sample('task.list', { items: [item], next_cursor: null })) });
     const row = page.getByTestId(`task-${taskOpenId}`).textContent;
     expect(row).toContain('Confirm eligibility first.');
-    expect(row).toContain('cannot open pull requests on other projects');
+    expect(row).toContain('a connected fork and approval');
     expect(row).not.toContain('It blocks nothing');
   });
 

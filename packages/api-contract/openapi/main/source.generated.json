@@ -4716,6 +4716,104 @@
         }
       }
     },
+    "/v1/source/metadata_set": {
+      "post": {
+        "operationId": "source.metadata_set",
+        "summary": "Applies the confirmed description, homepage and additional topics to a connected GitHub repository.",
+        "tags": ["source"],
+        "x-effect": "DANGER",
+        "x-release": "confirm",
+        "x-role": "admin",
+        "x-agents": "yes",
+        "parameters": [
+          {
+            "name": "x-superseo-characters",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1000, "maximum": 60000, "default": 20000 }
+          },
+          {
+            "name": "x-superseo-part",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "task_id": { "type": "string", "format": "uuid" },
+                      "repository": { "type": "string", "pattern": "^[\\w-]+\\/[\\w.-]+$" },
+                      "description": { "type": "string", "minLength": 1, "maxLength": 350 },
+                      "homepage": { "type": "string", "maxLength": 2048, "format": "uri" },
+                      "topics": {
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,49}$" }
+                      }
+                    },
+                    "required": ["task_id", "repository", "description", "homepage", "topics"],
+                    "additionalProperties": false
+                  },
+                  "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 200 },
+                  "confirm": { "type": "boolean" }
+                },
+                "required": ["input", "idempotency_key"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "The envelope of every answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": { "type": "string", "const": "ok" },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "task_id": { "type": "string", "format": "uuid" },
+                            "repository": { "type": "string" },
+                            "state": { "type": "string", "enum": ["queued", "done", "refused"] },
+                            "error": { "type": ["string", "null"] }
+                          },
+                          "required": ["task_id", "repository", "state", "error"],
+                          "additionalProperties": false
+                        },
+                        "outside": { "$ref": "#/components/schemas/Outside" },
+                        "placeholder": { "$ref": "#/components/schemas/Placeholder" },
+                        "part": { "$ref": "#/components/schemas/Part" },
+                        "event": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                        "replayed": { "$ref": "#/components/schemas/Replayed" },
+                        "show": { "$ref": "#/components/schemas/Show" }
+                      },
+                      "required": ["status", "data"],
+                      "additionalProperties": false
+                    },
+                    { "$ref": "#/components/schemas/AnswerPendingApproval" },
+                    { "$ref": "#/components/schemas/AnswerNeedsConfirm" },
+                    { "$ref": "#/components/schemas/AnswerRefused" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/source/label_set": {
       "post": {
         "operationId": "source.label_set",

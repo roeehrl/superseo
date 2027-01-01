@@ -118,6 +118,7 @@ export type FileToSave = { readonly name: string; readonly contentType: string }
 );
 
 export interface Files {
+  measureFolder?(): Promise<{ bytes: number; files: number } | null>;
   /** Null when the person chose nothing. */
   pick(contentTypes: readonly string[]): Promise<Picked | null>;
   /** Saves on a computer, and offers what a phone can do with it. */

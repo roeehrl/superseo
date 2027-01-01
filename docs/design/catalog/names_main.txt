@@ -82,6 +82,7 @@ source.pull_request_list
 source.pull_request_get
 source.indexnow_submit
 source.release_draft_save
+source.metadata_set
 source.label_set
 source.install_list
 source.install_save

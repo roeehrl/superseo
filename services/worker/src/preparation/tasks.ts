@@ -1,4 +1,5 @@
 import { seenRepository } from '@superseo/api/sources';
+import { json } from '@superseo/db';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import { asksOf } from '../github_jobs/reading.ts';
@@ -11,7 +12,6 @@ export interface Work {
   community: string | null;
   text_tier: string | null;
   note: string | null;
-
   draft: string | null;
   account_id: string | null;
 }
@@ -50,6 +50,8 @@ export function prepare(work: Work, p: Product, repo: Repository | null): string
     if (!repo) parts.push('No single connected public repository could be checked.');
     if (!p.canWrite) parts.push('Repository writes are disabled or unavailable.');
   }
+  if (work.kind === 'oss.list_submission' && work.text_tier === 'draft_ok' && !work.account_id)
+    parts.push('Connect a GitHub member account with an installed fork to submit an approved entry.');
   if (work.kind === 'oss.list_submission' || work.kind === 'answers.agent_directory_submission') {
     parts.push(repo?.summary ?? 'Public repository not verified.');
     if (work.network === 'mcp_registry' && repo)
@@ -128,6 +130,8 @@ export async function prepareProduct(ctx: JobContext, orgId: string, productId: 
         'v.community',
         't.updated_at',
         't.prepared_at',
+        't.repository_update',
+        't.folder_measurement',
         (eb) =>
           eb
             .selectFrom('drafts as d')
@@ -227,6 +231,9 @@ export async function prepareProduct(ctx: JobContext, orgId: string, productId: 
   for (const row of data.rows) {
     if (ctx.signal.aborted) throw ctx.signal.reason;
     let text = prepare(row, data.product, repo);
+    if (row.folder_measurement && row.kind === 'communities.venue_review')
+      text =
+        'Owner-supplied test folder totals are available. Check the measurement scope before using them.';
     if (!text) text = 'No automatic preparation is available for this task.';
     if (
       failed &&
@@ -249,10 +256,33 @@ export async function prepareProduct(ctx: JobContext, orgId: string, productId: 
       }
       text += ` ${details}`;
     }
+    let settings = {};
+    if (
+      row.kind === 'oss.repo_settings' &&
+      repo &&
+      !row.repository_update &&
+      data.product.line &&
+      data.product.site?.startsWith('https://')
+    ) {
+      const topics =
+        row.note
+          ?.match(/\bTopics:\s*([a-zA-Z0-9, -]+)/i)?.[1]
+          ?.split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => /^[a-z0-9][a-z0-9-]{0,49}$/.test(t))
+          .slice(0, 20) ?? [];
+      const fields = {
+        repository: repo.repo.repository,
+        homepage: data.product.site,
+        description: data.product.line.slice(0, 350),
+        topics,
+      };
+      settings = { repository_update: json({ state: 'suggested', fields, error: null }) };
+    }
     await ctx.inOrg(orgId, async ({ trx }) => {
       await trx
         .updateTable('tasks')
-        .set({ preparation: text.slice(0, 6000), prepared_at: ctx.now })
+        .set({ ...settings, preparation: text.slice(0, 6000), prepared_at: ctx.now })
         .where('org_id', '=', orgId)
         .where('product_id', '=', productId)
         .where('id', '=', row.id)

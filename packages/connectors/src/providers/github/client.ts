@@ -217,7 +217,7 @@ export const orNull = async <Result>(work: Promise<Result>): Promise<Result | nu
 interface Ask<How> {
   readonly url: string;
   readonly answer: How;
-  readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  readonly method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   readonly query?: Readonly<Record<string, string | number | undefined>>;
   readonly json?: unknown;
   /** Whom it is sent as. The installation when it is left out. */

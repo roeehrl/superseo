@@ -1026,6 +1026,28 @@ describe('task.gate_check', () => {
 });
 
 describe('task.update', () => {
+  test('records selected test folder totals without changing proof, owner notes or gates', async () => {
+    const { id: task_id } = await buildTask(app.build, {
+      org_id,
+      product_id: pad,
+      kind: 'communities.venue_review',
+      state: 'held',
+      note: 'Keep me',
+    });
+    const folder_totals = { bytes: 1234, files: 2 };
+    const changed = await app.as.member.ok('task.update', { task_id, folder_totals });
+    expect(changed).toMatchObject({
+      folder_measurement: { ...folder_totals, at: app.clock.now().toISOString() },
+      note: 'Keep me',
+      state: 'held',
+    });
+    const read = await app.as.member.ok('task.get', { task_id });
+    expect(read.proof).toBeNull();
+    const other = await buildTask(app.build, { org_id, product_id: pad });
+    expect((await app.as.member.refused('task.update', { task_id: other.id, folder_totals })).reason).toBe(
+      'invalid',
+    );
+  });
   test('moves the date with its reason, and has the dates of the platform counted again', async () => {
     const { id } = await buildTask(app.build, { org_id, product_id: pad });
     const before = app.fakes.jobs.of('runway.compute').length;

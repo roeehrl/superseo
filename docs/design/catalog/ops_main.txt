@@ -89,6 +89,7 @@ source.pull_request_list|R|n|y|Viewer|ProductSearch|Lists pull requests by state
 source.pull_request_get|R|n|y|Viewer|ProductSearch|Returns one pull request with its change set and its state on the repository.
 source.indexnow_submit|W|n|y|Member|ProductSearch|Tells the IndexNow engines that addresses changed.
 source.release_draft_save|W|n|y|Member|ProductOpenSource|Saves release notes as a draft release on the connected repository. Publishing it stays with the maintainer.
+source.metadata_set|D|c|y|Admin|Campaign|Applies the confirmed description, homepage and additional topics to a connected GitHub repository.
 source.label_set|D|c|y|Member|ProductOpenSource|Sets labels on issues of the connected repository, from a list the maintainer accepted.
 source.install_list|R|n|y|Viewer|ProductOpenSource|Lists the product's install paths with their state and last test.
 source.install_save|W|n|y|Member|ProductOpenSource|Adds or changes an install path.

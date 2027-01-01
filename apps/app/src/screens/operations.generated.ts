@@ -407,6 +407,7 @@ export const operations: Readonly<Record<string, OperationRule>> = {
   'source.install_save': ["WRITE","none","member"],
   'source.label_set': ["DANGER","confirm","member"],
   'source.list': ["READ","none","viewer"],
+  'source.metadata_set': ["DANGER","confirm","admin"],
   'source.page_get': ["READ","none","viewer"],
   'source.page_list': ["READ","none","viewer"],
   'source.page_set_list': ["READ","none","viewer"],

@@ -52,7 +52,7 @@ export const recorded = (name: string, ...exchanges: Exchange[]): Recording => (
 
 export const permissions = {
   actions: 'read',
-  administration: 'read',
+  administration: 'write',
   contents: 'write',
   discussions: 'write',
   issues: 'write',

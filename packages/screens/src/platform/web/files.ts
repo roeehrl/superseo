@@ -5,6 +5,21 @@ import type { Files } from '../types.ts';
 const keepFor = 60_000;
 
 export const files: Files = {
+  measureFolder: () =>
+    new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.webkitdirectory = true;
+      input.multiple = true;
+      input.addEventListener('cancel', () => resolve(null));
+      input.addEventListener('change', () => {
+        if (!input.files?.length) return resolve(null);
+        let bytes = 0;
+        for (const file of Array.from(input.files)) bytes += file.size;
+        resolve(Number.isSafeInteger(bytes) ? { bytes, files: input.files.length } : null);
+      });
+      input.click();
+    }),
   pick: (contentTypes) =>
     new Promise((resolve) => {
       const input = document.createElement('input');

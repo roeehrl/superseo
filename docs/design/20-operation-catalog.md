@@ -19,7 +19,7 @@ nobody answers, sign-in codes and notices are from
 [28-running-alone.md](28-running-alone.md) (D59 to D62), and that chapter is the home of
 their rules.
 
-There are 483 operations in the main registry and 157 in the admin registry.
+There are 484 operations in the main registry and 157 in the admin registry.
 
 ## 1. How to read a line  (Decided in outline, D32 to D34, D59)
 
@@ -261,6 +261,7 @@ A product's links and repositories, audits, pages and pull requests.
 | `source.pull_request_get` | `READ` | `none` | yes | Viewer | `ProductSearch` | Returns one pull request with its change set and its state on the repository. |
 | `source.indexnow_submit` | `WRITE` | `none` | yes | Member | `ProductSearch` | Tells the IndexNow engines that addresses changed. |
 | `source.release_draft_save` | `WRITE` | `none` | yes | Member | `ProductOpenSource` | Saves release notes as a draft release on the connected repository. Publishing it stays with the maintainer. |
+| `source.metadata_set` | `DANGER` | `confirm` | yes | Admin | `Campaign` | Applies the confirmed description, homepage and additional topics to a connected GitHub repository. |
 | `source.label_set` | `DANGER` | `confirm` | yes | Member | `ProductOpenSource` | Sets labels on issues of the connected repository, from a list the maintainer accepted. |
 | `source.install_list` | `READ` | `none` | yes | Viewer | `ProductOpenSource` | Lists the product's install paths with their state and last test. |
 | `source.install_save` | `WRITE` | `none` | yes | Member | `ProductOpenSource` | Adds or changes an install path. |
@@ -1441,15 +1442,15 @@ public directory (01 §6).
 |---|---|---|---|
 | `READ`, release `none` | 190 | 63 | 253 |
 | `WRITE`, release `none` | 215 | 48 | 263 |
-| `DANGER`, release `confirm` | 66 | 45 | 111 |
+| `DANGER`, release `confirm` | 67 | 45 | 112 |
 | `DANGER`, release `person` | 11 | 1 | 12 |
 | `DANGER`, release `confirm` or `person` by the state of the record | 1 | 0 | 1 |
-| **All lines** | 483 | 157 | 640 |
+| **All lines** | 484 | 157 | 641 |
 | Of these, `agents: never` | 31 | 16 | 47 |
-| Of these, open to an agent | 452 | 141 | 593 |
+| Of these, open to an agent | 453 | 141 | 594 |
 | Open to an agent login at Read only | 190 | 63 | 253 |
 | Added at Operate (main server only) | 204 | | 204 |
-| Added at Administer | 58 | 78 | 136 |
+| Added at Administer | 59 | 78 | 137 |
 | Groups | 46 | 27 | 73 |
 
 "Open to an agent" is every line that is not `never`. The three rows under it count those

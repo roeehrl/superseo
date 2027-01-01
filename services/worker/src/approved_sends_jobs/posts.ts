@@ -40,9 +40,15 @@ export async function readPost(ctx: WriteContext, row: ApprovalRow): Promise<Pos
           .where('id', '=', row.account_id)
           .executeTakeFirst();
   const isGithub = payload.venue.network === 'github';
+  const target =
+    payload.route === 'pull_request' &&
+    payload.fields?.list_action === 'insert_entry' &&
+    typeof payload.fields.fork === 'string'
+      ? payload.fields.fork
+      : payload.venue.community;
   const seen =
-    isGithub && account?.connection_id == null && payload.venue.community !== null
-      ? await seenRepository(trx, orgId, payload.venue.community)
+    isGithub && account?.connection_id == null && target !== null
+      ? await seenRepository(trx, orgId, target)
       : null;
   const written = await trx
     .selectFrom('draft_versions as v')
@@ -133,16 +139,46 @@ export const postCarrier: Carrier<Post, Placed> = {
   record: async (ctx, row, placed) => void (await recordPost(ctx, row, placed)),
 };
 
-/** A pull request to a list or a repository of others is the person's own (12 sections 5.4 and 9). */
-export const pullRequestCarrier: Carrier<null, never> = {
-  prepare: async () => null,
-  async send() {
-    throw cannot(
-      'github',
-      'A pull request to a list or a repository of others is opened by you, from your own account. Open it with the approved text and record its address',
-    );
+// Only an individually approved, structured insertion from a connected member fork.
+// A historic approval for free-form text never authorizes a repository change.
+export const pullRequestCarrier: Carrier<Post, Placed> = {
+  prepare: readPost,
+  async send({ ctx, row, write }, post) {
+    const { payload, membership_id } = post;
+    const fields = payload.fields;
+    const upstream = payload.venue.community;
+    if (
+      payload.venue.network !== 'github' ||
+      !upstream ||
+      !membership_id ||
+      row.decided_by === null ||
+      row.standing_approval_id !== null ||
+      !fields ||
+      fields.list_action !== 'insert_entry' ||
+      typeof fields.fork !== 'string' ||
+      !Array.isArray(fields.files) ||
+      !payload.text ||
+      payload.change_set ||
+      payload.images.length
+    )
+      throw cannot(
+        'github',
+        'A pull request to a list requires an individually approved file insertion and an installed member fork. Otherwise open it with the approved text and record its address',
+      );
+    const result = (await outgoing(ctx, row.org_id, post, write).write('open_list_entry', {
+      repository: fields.fork,
+      upstream,
+      base_sha: fields.base_sha,
+      branch: `superseo-list-${row.id}`,
+      title: payload.title,
+      body: payload.text,
+      files: fields.files,
+    })) as { number: number; url: string };
+    return { url: result.url, provider_ref: String(result.number) };
   },
-  record: async () => undefined,
+  record: async (ctx, row, placed) => {
+    await recordPost(ctx, row, placed);
+  },
 };
 
 /**

@@ -58,6 +58,7 @@ const connection = {
   external_name: 'codonic',
   scopes: given.scopes,
   granted_resources: [
+    { ref: 'mona/list-fork', name: 'mona/list-fork', kind: 'repository' },
     { ref: pad, name: pad, kind: 'repository' },
     { ref: 'codonic/site', name: 'codonic/site', kind: 'repository' },
   ],
@@ -281,6 +282,21 @@ const now = '2027-01-12T09:00:00Z';
 const post = { title: 'Pens for left hands', body: 'What do you need?' };
 const file = (path: string, answer: unknown, ref = '') => got(`${at}/contents/${path}${ref}`, answer);
 
+const listTarget = 'iCHAIT/awesome-macOS';
+const listFork = 'mona/list-fork';
+const listUrl = `${api}/repos/${listTarget}`;
+const forkUrl = `${api}/repos/${listFork}`;
+const listHead = 'a'.repeat(40);
+const fileId = 'b'.repeat(40);
+const listBranch = 'superseo-list-one';
+const listed = {
+  number: 17,
+  html_url: 'https://github.com/iCHAIT/awesome-macOS/pull/17',
+  title: 'Add Pad',
+  body: 'Add Pad.',
+  head: { ref: listBranch },
+};
+const listFind = `${listUrl}/pulls?state=all&head=mona%3A${listBranch}`;
 describeConnector(connector, {
   credential: { ...installed, ...member },
   app,
@@ -316,7 +332,7 @@ describeConnector(connector, {
       expires_at: null,
       ends_at: null,
       can_write: true,
-      resources: connection.granted_resources,
+      resources: connection.granted_resources.filter(({ ref }) => ref !== listFork),
       scopes: given.scopes,
     },
   },
@@ -1226,6 +1242,115 @@ describeConnector(connector, {
         'the draft has the text of before',
         token,
         got(releasesUrl, [{ ...draft, body: 'Pens.' }]),
+      ),
+    },
+    open_list_entry: {
+      args: {
+        repository: listFork,
+        upstream: listTarget,
+        base_sha: listHead,
+        branch: listBranch,
+        title: listed.title,
+        body: listed.body,
+        files: [{ path: 'README.md', before_sha: fileId, before_line: '- Zebra', insertion: '- Pad' }],
+      },
+      recording: recorded(
+        'append an approved list entry from a member fork',
+        got(forkUrl, { full_name: listFork, private: false, parent: { full_name: listTarget } }),
+        got(listUrl, { default_branch: 'main' }),
+        got(`${listUrl}/commits/main`, { sha: listHead, commit: { tree: { sha: listHead } } }),
+        got(`${listUrl}/git/trees/${listHead}`, {
+          truncated: false,
+          tree: [{ path: 'README.md', mode: '100644', sha: fileId }],
+        }),
+        got(`${listUrl}/git/blobs/${fileId}`, {
+          encoding: 'base64',
+          content: Buffer.from('- Zebra').toString('base64'),
+        }),
+        call(
+          'POST',
+          `${forkUrl}/git/trees`,
+          {
+            base_tree: listHead,
+            tree: [{ path: 'README.md', mode: '100644', type: 'blob', content: '- Pad\n- Zebra' }],
+          },
+          { sha: fileId },
+          201,
+        ),
+        call(
+          'POST',
+          `${forkUrl}/git/commits`,
+          { message: listed.title, tree: fileId, parents: [listHead] },
+          { sha: fileId },
+          201,
+        ),
+        call(
+          'POST',
+          `${forkUrl}/git/refs`,
+          { ref: `refs/heads/${listBranch}`, sha: fileId },
+          { ref: `refs/heads/${listBranch}` },
+          201,
+        ),
+        call(
+          'POST',
+          `${listUrl}/pulls`,
+          { head: `mona:${listBranch}`, base: 'main', title: listed.title, body: listed.body },
+          listed,
+          201,
+        ),
+      ),
+      answer: { number: 17, url: listed.html_url },
+      found: recorded('already opened', got(listFind, [listed])),
+      not_found: recorded('not yet opened', got(listFind, [])),
+    },
+    set_repository_metadata: {
+      args: { repository: pad, homepage: 'https://pad.dev', description: 'Notes', topics: ['swift'] },
+      recording: recorded(
+        'update only public metadata',
+        token,
+        got(at, {
+          full_name: pad,
+          archived: false,
+          private: false,
+          homepage: null,
+          description: null,
+          topics: ['macos'],
+        }),
+        call('PATCH', at, { description: 'Notes', homepage: 'https://pad.dev' }, { full_name: pad }),
+        call('PUT', `${at}/topics`, { names: ['macos', 'swift'] }, { names: ['macos', 'swift'] }),
+        got(at, {
+          full_name: pad,
+          archived: false,
+          private: false,
+          homepage: 'https://pad.dev',
+          description: 'Notes',
+          topics: ['macos', 'swift'],
+        }),
+      ),
+      answer: { repository: pad },
+      found: recorded(
+        'settings already applied',
+        token,
+        got(at, {
+          full_name: pad,
+          archived: false,
+          private: false,
+          homepage: 'https://pad.dev',
+          description: 'Notes',
+          topics: ['macos', 'swift'],
+        }),
+      ),
+      not_found: recorded(
+        'settings did not change',
+        token,
+        got(at, {
+          full_name: pad,
+          archived: false,
+          private: false,
+          homepage: null,
+          description: null,
+          topics: [],
+        }),
       ),
     },
     set_issue_labels: {
@@ -2758,4 +2883,47 @@ describe('content-creation rate limits', () => {
     expect(taken).toContain('github.content_minute');
     expect(taken).toContain('github.content_hour');
   });
+});
+
+test('metadata never writes through a read-only or unselected repository grant', async () => {
+  const args = { repository: pad, description: 'Notes', homepage: 'https://pad.dev', topics: ['notes'] };
+  const scopes = given.scopes.filter((s) => s !== 'administration:write');
+  await expect(
+    doing('set_repository_metadata', args, [], { connection: { ...connection, scopes } }),
+  ).rejects.toMatchObject({ kind: 'read_only' });
+  await expect(
+    doing('set_repository_metadata', { ...args, repository: 'unrelated/app' }, []),
+  ).rejects.toMatchObject({ kind: 'invalid' });
+});
+
+test('list insertions require approved paths and refuse a changed upstream commit', async () => {
+  const fields = {
+    repository: listFork,
+    upstream: listTarget,
+    base_sha: listHead,
+    branch: listBranch,
+    title: listed.title,
+    body: listed.body,
+  };
+  expect(
+    connector.writes.open_list_entry.args.safeParse({
+      ...fields,
+      files: [{ path: '.github/workflows/ci.yml', before_sha: fileId, before_line: 'a', insertion: 'b' }],
+    }).success,
+  ).toBe(false);
+  await expect(
+    doing(
+      'open_list_entry',
+      {
+        ...fields,
+        files: [{ path: 'README.md', before_sha: fileId, before_line: '- Zebra', insertion: '- Pad' }],
+      },
+      [
+        got(forkUrl, { full_name: listFork, private: false, parent: { full_name: listTarget } }),
+        got(listUrl, { default_branch: 'main' }),
+        got(`${listUrl}/commits/main`, { sha: fileId, commit: { tree: { sha: listHead } } }),
+      ],
+      { credential: member },
+    ),
+  ).rejects.toMatchObject({ kind: 'invalid' });
 });

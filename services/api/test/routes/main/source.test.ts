@@ -115,6 +115,25 @@ conforms('main', 'source', () => app, {
     await patch(app, 'drafts', draft_id, { route: 'api' });
     return { draft_id, tag: 'v0.9.0' };
   },
+  'source.metadata_set': async () => {
+    const { product_id, repository } = await buildRepository(app, {
+      connection: { scopes: ['administration:write'] },
+    });
+    const task = await buildTask(app.build, {
+      org_id,
+      product_id,
+      kind: 'oss.repo_settings',
+      state: 'held',
+      route: 'by_hand',
+    });
+    return {
+      task_id: task.id,
+      repository,
+      description: 'An app',
+      homepage: 'https://pad.dev',
+      topics: ['macos'],
+    };
+  },
   'source.label_set': async () => {
     const { product_id } = await buildRepository(app);
     const issues = [{ number: 12, add: ['good first issue'], remove: [] }];

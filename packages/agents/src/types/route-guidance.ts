@@ -8,6 +8,7 @@ const choices = manual.filter(({ routes }) => routes.length > 1);
 export const routeGuidance = {
   title: 'Supported task routes and preparation',
   text: [
+    'Use task.list preparation as dated evidence, never as approval. Only request a list PR for a verified draft_ok GitHub list, with a connected member fork. The draft fields must include list_action insert_entry, fork as owner/name, base_sha of the upstream commit, and files with path, before_sha, before_line and insertion. Do not create a duplicate draft. Request individual approval before release.',
     'Split automated preparation from the final action. For each venue choose a supported automated route when its rules, text tier, account permissions and the user allow it. Keep the normal release and approval checks. Never reclassify work to evade a restriction.',
     'Where by_hand is optional, prefer these alternatives when available: ' +
       choices

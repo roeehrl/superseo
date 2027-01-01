@@ -474,7 +474,7 @@ export const jobs = [
     retry: 'Setting a label twice changes nothing. What GitHub refuses for good stands with its issue',
     queue: null,
     events: ['task.done'],
-    operations: ['source.label_set'],
+    operations: ['source.label_set', 'source.metadata_set'],
     source: '12 §5.1',
   },
   {

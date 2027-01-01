@@ -390,3 +390,57 @@ describe('source.label_set', () => {
     expect(await set({ task_id, issues })).toMatchObject({ repository: second.repository });
   });
 });
+
+describe('source.metadata_set', () => {
+  const fields = {
+    description: 'Test the open source client',
+    homepage: 'https://pad.dev',
+    topics: ['macos', 'swift'],
+  };
+  test('requires administrator confirmation and keeps the separate preview hold', async () => {
+    const { repository, product_id } = await buildRepository(app, {
+      connection: { scopes: ['administration:write'] },
+    });
+    const task = await buildTask(app.build, {
+      org_id,
+      product_id,
+      kind: 'oss.repo_settings',
+      state: 'held',
+      route: 'by_hand',
+    });
+    const input = { ...fields, repository, task_id: task.id };
+    expect(await app.as.admin.call('source.metadata_set', input)).toMatchObject({ status: 'needs_confirm' });
+    expect(await app.as.admin.ok('source.metadata_set', input)).toMatchObject({
+      state: 'queued',
+      repository,
+    });
+    expect(await app.as.member.ok('task.get', { task_id: task.id })).toMatchObject({
+      state: 'held',
+      proof: null,
+      repository_settings: { state: 'queued', fields: { ...fields, repository } },
+    });
+    expect(app.fakes.jobs.of('send.labels').at(-1)?.payload).toMatchObject({
+      org_id,
+      task_id: task.id,
+      metadata_request: expect.any(String),
+    });
+    expect(await app.as.admin.refused('source.metadata_set', input)).toMatchObject({ reason: 'state' });
+  });
+  test('does not enqueue an update on a read-only installation', async () => {
+    const { repository, product_id } = await buildRepository(app, {
+      connection: { scopes: ['administration:read'] },
+    });
+    const task = await buildTask(app.build, {
+      org_id,
+      product_id,
+      kind: 'oss.repo_settings',
+      state: 'held',
+      route: 'by_hand',
+    });
+    const before = app.fakes.jobs.of('send.labels').length;
+    expect(
+      await app.as.admin.refused('source.metadata_set', { ...fields, repository, task_id: task.id }),
+    ).toMatchObject({ reason: 'state' });
+    expect(app.fakes.jobs.of('send.labels')).toHaveLength(before);
+  });
+});

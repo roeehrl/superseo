@@ -66,6 +66,28 @@ export function routeOf(of: {
   // "Let the platform post here as me" is on for this account. Chapter 28 section 3.
   const asThem = postsAs(place, of.account_id, of.answers ? 'reply' : 'post');
   const there = place === null ? null : of.answers ? place.reply_route : place.post_route;
+  if (of.kind === 'oss.list_submission' || of.kind === 'answers.agent_directory_submission') {
+    if (
+      place?.verify_state !== 'verified' ||
+      of.answers ||
+      !of.account_id ||
+      of.given === 'by_hand' ||
+      of.planned === 'by_hand' ||
+      tierOn(place, of.account_id, 'elsewhere') !== 'draft_ok'
+    )
+      return 'by_hand';
+    if (of.kind === 'answers.agent_directory_submission') {
+      return place.network === 'claude_connectors_directory' && there === 'browser' ? 'browser' : 'by_hand';
+    }
+    const list = place.community?.toLowerCase() ?? '';
+    return place.network === 'github' &&
+      there === 'pull_request' &&
+      ['jaywcjlove/awesome-mac', 'ichait/awesome-macos', 'serhii-londar/open-source-mac-os-apps'].includes(
+        list,
+      )
+      ? 'pull_request'
+      : 'by_hand';
+  }
   const candidates = [
     of.given,
     of.planned,
@@ -100,5 +122,6 @@ export function tierFor(of: {
   const strictest = (said as TextTier[]).toSorted(
     (a, b) => textTier(b).strictness - textTier(a).strictness,
   )[0];
+  if (of.kind === 'oss.list_submission' && there === null) return 'brief_only';
   return strictest ?? (text_tiers.length === 1 ? (text_tiers[0] ?? null) : null);
 }

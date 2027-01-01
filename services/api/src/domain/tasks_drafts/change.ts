@@ -32,6 +32,13 @@ export async function updateTask(ctx: WriteContext, task: TaskRow, input: Update
   const desk = await gateDeskOf(ctx);
   const set: Record<string, unknown> = {};
 
+  if (input.folder_totals) {
+    if (ctx.caller.kind !== 'person' || task.kind !== 'communities.venue_review')
+      throw refuse.invalid('folder_totals', 'Only a person can attach a measured folder total to a review.');
+    set.folder_measurement = json({ ...input.folder_totals, at: ctx.now.toISOString() });
+    set.preparation = null;
+    set.prepared_at = null;
+  }
   const time = input.due_time === undefined ? undefined : input.due_time;
   if (time !== undefined && time !== (task.due_time?.slice(0, 5) ?? null)) set.due_time = time;
   if (input.due_date !== undefined && input.due_date !== task.due_date) {

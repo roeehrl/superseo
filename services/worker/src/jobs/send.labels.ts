@@ -6,9 +6,11 @@ import { labelChangesOf, labelsToSet, recordLabels, taskIsOpen } from '@superseo
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import { defineJob } from '../define.ts';
+import { metadataWrite } from '../github_jobs/metadata.ts';
 import { type OrgCall, type OwnWrite, refuseWrite, writeOnce } from '../sending/index.ts';
 
 interface Payload {
+  readonly metadata_request?: string | undefined;
   readonly org_id: string;
   readonly task_id: string;
 }
@@ -69,9 +71,13 @@ function setting(
 
 export default defineJob<Payload>({
   kind: 'send.labels',
-  payload: z.object({ org_id: z.uuid(), task_id: z.uuid() }),
+  payload: z.object({ org_id: z.uuid(), task_id: z.uuid(), metadata_request: z.uuid().optional() }),
   async run(ctx, payload) {
     const { org_id, task_id } = payload;
+    if (payload.metadata_request) {
+      const outcome = await writeOnce(ctx, metadataWrite(org_id, task_id, payload.metadata_request));
+      return typeof outcome === 'string' ? undefined : outcome;
+    }
     const numbers = await ctx.inOrg(org_id, (call) => leftOf({ ...call, orgId: org_id }, task_id));
     for (const number of numbers) {
       const set = await writeOnce(ctx, setting(ctx, payload, number));
@@ -79,5 +85,12 @@ export default defineJob<Payload>({
     }
     return undefined;
   },
-  gaveUp: (ctx, payload, error) => refuseWrite(ctx, setting(ctx, payload, 0), error),
+  gaveUp: (ctx, payload, error) =>
+    refuseWrite(
+      ctx,
+      payload.metadata_request
+        ? metadataWrite(payload.org_id, payload.task_id, payload.metadata_request)
+        : setting(ctx, payload, 0),
+      error,
+    ),
 });

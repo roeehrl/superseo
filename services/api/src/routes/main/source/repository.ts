@@ -193,6 +193,80 @@ export default mainPart(contracts, {
     },
   },
 
+  'source.metadata_set': {
+    async acts_on(ctx, input) {
+      const task = await findTask(ctx, input.task_id);
+      return { product_id: task.product_id, record: { kind: 'task', id: task.id } };
+    },
+    async would(ctx, input) {
+      const task = await findTask(ctx, input.task_id);
+      if (task.kind !== 'oss.repo_settings')
+        throw refuse.invalid('task_id', 'Choose a repository settings task.');
+      return {
+        what: `Update the public GitHub repository ${input.repository} with description “${input.description}”, homepage ${input.homepage} and additional topics ${input.topics.join(', ')}. Other settings and existing topics stay unchanged.`,
+        cost_micros: 0,
+      };
+    },
+    async run(ctx, input) {
+      const task = await findTask(ctx, input.task_id, true);
+      if (
+        task.kind !== 'oss.repo_settings' ||
+        !['scheduled', 'preparing', 'held', 'needs_person'].includes(task.state)
+      )
+        throw refuse.invalid('task_id', 'Choose an open repository settings task.');
+      await workOn(ctx, task.product_id);
+      const { repository, connection_id, source } = await ownRepository(
+        ctx,
+        task.product_id,
+        input.repository,
+        'metadata.write',
+      );
+      const connection = await ctx.trx
+        .selectFrom('connections')
+        .select('scopes')
+        .where('org_id', '=', ctx.orgId)
+        .where('id', '=', connection_id)
+        .executeTakeFirstOrThrow();
+      if (!connection.scopes.includes('administration:write'))
+        throw refuse.state(
+          'read only',
+          'Grant administration write access for repository metadata at GitHub.',
+          'connection.reconnect',
+        );
+      if (
+        task.repository_update &&
+        typeof task.repository_update === 'object' &&
+        'state' in task.repository_update &&
+        task.repository_update.state === 'queued'
+      )
+        throw refuse.state('queued', 'GitHub is already being asked to update this repository.');
+      const request = ctx.ids.next();
+      const { task_id, ...fields } = input;
+      ctx.record({ kind: 'task', id: task.id, name: task.title, product_id: task.product_id });
+      await ctx.trx
+        .updateTable('tasks')
+        .set({
+          repository_update: json({
+            request,
+            source_id: source.id,
+            connection_id,
+            fields: { ...fields, repository },
+            state: 'queued',
+            error: null,
+          }),
+        })
+        .where('org_id', '=', ctx.orgId)
+        .where('id', '=', task_id)
+        .execute();
+      await ctx.enqueue({
+        kind: 'send.labels',
+        payload: { task_id, metadata_request: request },
+        key: `repository-metadata:${task_id}:${request}`,
+      });
+      ctx.audit({ details: { repository, request } });
+      return { task_id, repository, state: 'queued' as const, error: null };
+    },
+  },
   'source.label_set': {
     async acts_on(ctx, input) {
       const task = await findTask(ctx, input.task_id);

@@ -401,6 +401,7 @@ const always: Readonly<Record<string, readonly (readonly [string, Level])[]>> = 
   'public.read': [],
 };
 const whenUsed: typeof always = {
+  'metadata.write': [['administration', 'write']],
   'labels.write': [['issues', 'write']],
   'issues.post': [['issues', 'write']],
   'discussions.post': [['discussions', 'write']],

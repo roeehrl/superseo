@@ -247,7 +247,8 @@ describe('the Planner', () => {
     expect(prompt).toContain(`Id: ${deskPageId}`);
     expect(prompt).toContain('Key: desk.page');
     expect(prompt).toContain('communities.directory_submission=browser');
-    expect(prompt).toContain('oss.list_submission');
+    expect(prompt).toContain('oss.list_submission=pull_request');
+    expect(prompt).toContain('answers.agent_directory_submission=browser');
     expect(prompt).toContain('Do not group different venue requirements');
     expect(prompt).toContain('Version: 2');
     expect(prompt).toContain('Phase: before_launch');

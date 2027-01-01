@@ -301,3 +301,17 @@ describe('push', () => {
     expect(listeners.size).toBe(0);
   });
 });
+
+it('measures a selected folder locally, returning only file counts and byte totals', async () => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function click(this: HTMLInputElement) {
+    expect(this.webkitdirectory).toBe(true);
+    Object.defineProperty(this, 'files', {
+      value: [new File(['abc'], 'private.txt'), new File(['é'], 'private2.txt')],
+    });
+    this.dispatchEvent(new Event('change'));
+  });
+  expect(await files.measureFolder?.()).toEqual({ files: 2, bytes: 5 });
+  expect(send).not.toHaveBeenCalled();
+});

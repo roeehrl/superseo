@@ -31,7 +31,7 @@ export async function inspectRepository(host: Asks, repository: string) {
   const manifest = paths.has('server.json')
     ? await host.ask('repository_file', { repository, path: 'server.json' }, file)
     : null;
-  let registry = status(paths.has('server.json'));
+  let registry = paths.has('server.json') ? 'unable to read the manifest' : status(false);
   if (manifest?.text) {
     try {
       const valid = z

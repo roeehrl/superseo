@@ -980,6 +980,8 @@ export const screens = [
     operations: [
       'campaign.list',
       'campaign.get',
+      'source.metadata_set',
+      'task.update',
       'venue.get',
       'account.list',
       'standing.list',

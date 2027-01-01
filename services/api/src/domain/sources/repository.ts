@@ -18,7 +18,7 @@ export type DraftVersion = Selectable<DraftVersions>;
 export type At = { readonly trx: Trx; readonly orgId: string };
 export type JobAt = PortCall<Trx> & { readonly orgId: string };
 
-export type RepositoryWrite = 'pull_requests.write' | 'releases.write' | 'labels.write';
+export type RepositoryWrite = 'pull_requests.write' | 'releases.write' | 'labels.write' | 'metadata.write';
 
 export interface OwnRepository {
   readonly source: Source;

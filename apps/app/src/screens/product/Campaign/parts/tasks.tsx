@@ -1,14 +1,17 @@
 /** Tasks of one campaign with open / done / all filtering and route/autonomy summary. Chapter 18a §9.4. */
 import { routeWord, stateWord } from '@superseo/i18n';
-import { ListReading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { ActorName, RouteMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
-import { Card, Chip, Dot, Empty, Grow, Link, Row, Segments, Stack, Table, Text } from '@superseo/ui';
+import { Button, Card, Chip, Dot, Empty, Grow, Link, Row, Segments, Stack, Table, Text } from '@superseo/ui';
+import { useState } from 'react';
 import { type CampaignFull, type TaskItem, taskLooks } from './campaign.ts';
 
-const { useReadPages, useParams, useGo } = screenHooks('Campaign');
+import { mcpWorkflow } from './mcp-workflow.ts';
+
+const { useAct, useReadPages, useParams, useGo } = screenHooks('Campaign');
 
 type TaskFilter = 'open' | 'done' | 'all';
 
@@ -41,8 +44,93 @@ function manualReason(row: TaskItem) {
   }
 }
 
+function Measurement({ row }: { row: TaskItem }) {
+  const { platform } = useEngine();
+  const { t, format } = useWords();
+  const [totals, setTotals] = useState<{ bytes: number; files: number } | null>(null);
+  const save = useAct('task.update', { refresh: ['task.list'], onDone: () => setTotals(null) });
+  const label = t('campaign.task.save_totals');
+  const measure = platform.files.measureFolder;
+  const status = row.folder_measurement;
+  const counts = totals ?? status;
+  return (
+    <Stack gap={4}>
+      {counts ? (
+        <Text size="small">
+          {t('campaign.task.measured', {
+            bytes: format.number(counts.bytes),
+            files: format.number(counts.files),
+          })}
+        </Text>
+      ) : null}
+      {!totals && status ? <Text size="tiny">{format.dateTime(status.at)}</Text> : null}
+      {measure ? (
+        <>
+          <Text size="tiny">{t('campaign.task.local_only')}</Text>
+          <Button
+            kind="ghost"
+            label={t('campaign.task.measure')}
+            size="small"
+            onPress={() => void measure().then(setTotals)}
+            anchor={`measure-${row.id}`}
+          />
+          {totals ? (
+            <ActButton
+              act={save}
+              label={label}
+              size="small"
+              input={{ task_id: row.id, folder_totals: totals }}
+              elsewhere
+              anchor={`save-totals-${row.id}`}
+            />
+          ) : null}
+          <ActAnswer act={save} label={label} done={t('campaign.task.saved_totals')} />
+        </>
+      ) : null}
+    </Stack>
+  );
+}
+
+function RepositorySettings({ row }: { row: TaskItem }) {
+  const { t } = useWords();
+  const act = useAct('source.metadata_set', { refresh: ['task.list'] });
+  const update = row.repository_settings;
+  if (!update) return null;
+  const { fields, error, state } = update;
+  const label = t('campaign.task.apply_settings');
+  return (
+    <Stack gap={4}>
+      <Text size="small" selectable>
+        {[fields.repository, fields.description, fields.homepage, fields.topics.join(', ')].join('\n')}
+      </Text>
+      {error ? (
+        <Text tone="watch" size="small">
+          {error}
+        </Text>
+      ) : null}
+      {state === 'done' || state === 'queued' ? (
+        <Text size="small">
+          {t(state === 'done' ? 'campaign.task.settings_done' : 'campaign.task.settings_queued')}
+        </Text>
+      ) : (
+        <>
+          <ActAnswer act={act} label={label} done={t('campaign.task.settings_queued')} />
+          <ActButton
+            label={label}
+            act={act}
+            input={{ task_id: row.id, ...fields }}
+            anchor={`repo-settings-${row.id}`}
+            elsewhere
+            size="small"
+          />
+        </>
+      )}
+    </Stack>
+  );
+}
 export function TasksCard({ product, campaign }: { product: Product; campaign: CampaignFull }) {
   const { t, format, locale } = useWords();
+  const { platform } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const filter: TaskFilter = params.tasks ?? 'open';
@@ -172,6 +260,34 @@ export function TasksCard({ product, campaign }: { product: Product; campaign: C
                     cell: (row) => (
                       <Stack gap={2}>
                         <Text weight={600}>{row.title}</Text>
+                        {row.kind === 'communities.venue_review' &&
+                        row.venue?.network === 'own_site' &&
+                        openStates.has(row.state) ? (
+                          <Measurement row={row} />
+                        ) : null}
+                        {row.kind === 'answers.agent_directory_submission' &&
+                        row.venue?.network === 'mcp_registry' &&
+                        openStates.has(row.state) ? (
+                          <Stack gap={4}>
+                            <Text size="tiny">{t('campaign.task.workflow_help')}</Text>
+                            <Button
+                              kind="ghost"
+                              size="small"
+                              anchor={`publisher-${row.id}`}
+                              label={t('campaign.task.workflow')}
+                              onPress={() =>
+                                void platform.files.save({
+                                  name: 'publish-mcp.yml',
+                                  contentType: 'text/yaml',
+                                  text: mcpWorkflow,
+                                })
+                              }
+                            />
+                          </Stack>
+                        ) : null}
+                        {row.repository_settings && openStates.has(row.state) ? (
+                          <RepositorySettings row={row} />
+                        ) : null}
                         {row.preparation ? (
                           <Stack gap={2}>
                             <Text size="tiny" tone="dim">

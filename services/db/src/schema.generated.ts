@@ -3458,6 +3458,7 @@ export interface Tasks {
   due_date: string;
   due_time: string | null;
   engine: string;
+  folder_measurement: Json | null;
   gates: Generated<Json>;
   gates_checked_at: Timestamp | null;
   handoff_tries: Generated<number>;
@@ -3491,6 +3492,7 @@ export interface Tasks {
   record_kind: string | null;
   remind_at: Timestamp | null;
   reminded_at: Timestamp | null;
+  repository_update: Json | null;
   route: string | null;
   run_id: string | null;
   skip_reason: string | null;

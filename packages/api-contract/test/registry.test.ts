@@ -41,16 +41,16 @@ describe('the counts of chapter 20 section 8', () => {
   it('holds for the main registry', () => {
     expect(mainGroups).toHaveLength(46);
     expect(count(mainOperations, 'main')).toEqual({
-      all: 483,
+      all: 484,
       read: 190,
       write: 215,
-      confirm: 66,
+      confirm: 67,
       person: 11,
       byState: 1,
       never: 31,
       readOnly: 190,
       operate: 204,
-      administer: 58,
+      administer: 59,
     });
   });
 

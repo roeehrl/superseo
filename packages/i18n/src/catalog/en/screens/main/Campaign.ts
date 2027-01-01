@@ -202,12 +202,25 @@ export default screenWords('Campaign', {
   'task.by_itself': 'goes by itself',
   'task.approved': 'has its yes',
   'task.needs_yes': 'needs your yes',
+  'task.apply_settings': 'Apply GitHub settings',
+  'task.settings_done': 'GitHub confirmed the description, homepage and topics.',
+  'task.settings_queued': 'Queued for GitHub. Refresh to check the result.',
+  'task.measure': 'Measure a test folder',
+  'task.save_totals': 'Save totals',
+  'task.local_only':
+    'Choose an authorized test folder. Your browser sums file sizes locally. Only counts and bytes are saved when you confirm. This does not measure reclaimable space.',
+  'task.measured': '{files} files · {bytes} bytes',
+  'task.saved_totals': 'Saved the dated totals.',
+  'task.workflow': 'Download MCP publishing workflow',
+  'task.workflow_help':
+    'Review server.json and configure the mcp-registry environment in GitHub. Installing this workflow under .github/workflows publishes matching metadata on future public stable releases.',
   'task.prepared': 'Checked {at}',
   'task.by_hand': 'By hand',
-  'task.hand_repo': 'SuperSEO can suggest changes. A repository admin saves them on GitHub.',
+  'task.hand_repo': 'An admin confirms the public changes. GitHub needs administration write permission.',
   'task.hand_list':
-    'SuperSEO can check the list rules. You submit the entry because it cannot open pull requests on other projects.',
-  'task.hand_directory': 'SuperSEO can prepare the listing. You submit it with your publisher account.',
+    'SuperSEO checks the list. Submission needs a verified list that permits drafts, a connected fork and approval.',
+  'task.hand_directory':
+    'SuperSEO prepares the listing. Submission needs a supported portal and a publisher account.',
   'task.hand_comment': 'You write and post the comment. SuperSEO can find relevant conversations.',
   'task.hand_review': 'You provide the missing evidence or confirm the requirement.',
   'task.nothing': 'sends nothing out',

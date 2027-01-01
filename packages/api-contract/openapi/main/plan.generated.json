@@ -2309,6 +2309,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -3652,6 +3693,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -4995,6 +5077,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -6068,6 +6191,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -7142,6 +7306,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -8216,6 +8421,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
@@ -9290,6 +9536,47 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "folder_measurement": {
+                                    "type": "object",
+                                    "properties": {
+                                      "files": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "bytes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["files", "bytes", "at"],
+                                    "additionalProperties": false
+                                  },
+                                  "repository_settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "enum": ["suggested", "queued", "refused", "done"]
+                                      },
+                                      "fields": {
+                                        "type": "object",
+                                        "properties": {
+                                          "repository": { "type": "string" },
+                                          "homepage": { "type": "string" },
+                                          "description": { "type": "string" },
+                                          "topics": { "type": "array", "items": { "type": "string" } }
+                                        },
+                                        "required": ["repository", "homepage", "description", "topics"],
+                                        "additionalProperties": false
+                                      },
+                                      "error": { "type": ["string", "null"] }
+                                    },
+                                    "required": ["state", "fields", "error"],
+                                    "additionalProperties": false
+                                  },
                                   "id": { "type": "string", "format": "uuid" },
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "campaign_id": {
