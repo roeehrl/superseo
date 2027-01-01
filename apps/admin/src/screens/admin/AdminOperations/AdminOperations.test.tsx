@@ -469,6 +469,16 @@ describe('a job', () => {
     expect(page.queryByTestId('retry')).toBeNull();
   });
 
+  it('keeps the retry receipt when the worker removes the job before the refresh', async () => {
+    const drawn = await draw({ 'job.retry': ok({ ...failed, state: 'waiting' }) });
+    await press(drawn, 'open-41');
+    drawn.api.answer({ 'job.get': refused('not_found', 'There is no such job.') });
+    await press(drawn, 'retry');
+    await drawn.settle();
+    expect(page.getByTestId('retried').textContent).toContain('already left the queue');
+    expect(page.queryByTestId('retry')).toBeNull();
+  });
+
   it('says what helps instead where a second run would do nothing', async () => {
     const drawn = await draw({
       'job.get': ok(detailOf(failed, { cannot_retry: 'The owner asks for the export again.' })),

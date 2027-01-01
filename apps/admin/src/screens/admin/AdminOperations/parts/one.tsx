@@ -127,9 +127,20 @@ function Cancel({ job, onGone }: { job: JobDetail; onGone: (kind: string) => voi
   );
 }
 
-function Opened({ job, onGone }: { job: JobDetail; onGone: (kind: string) => void }) {
+function useRetry() {
+  return useAct('job.retry', { refresh: jobReadings });
+}
+
+function Opened({
+  job,
+  onGone,
+  retry,
+}: {
+  job: JobDetail;
+  onGone: (kind: string) => void;
+  retry: ReturnType<typeof useRetry>;
+}) {
   const { t } = useWords();
-  const retry = useAct('job.retry', { refresh: jobReadings });
   const failed = job.state === 'failed';
   const waits = job.state === 'waiting' || job.state === 'scheduled' || job.state === 'retrying';
   // The answer stays when the job is no longer one that can be tried again.
@@ -165,6 +176,8 @@ export function OneJob({
 }) {
   const { t } = useWords();
   const { words } = useEngine();
+  // The worker can finish before job.get refreshes. Keep the retry outcome on the keyed drawer.
+  const retry = useRetry();
   // The platform has no event for its jobs. An act of the page reads this again.
   const read = useRead('job.get', { ...aboutOrg(job.org_id), job_id: job.id }, { events: [] });
   const isGone = read.state === 'refused' && read.refusal.reason === 'not_found';
@@ -178,9 +191,13 @@ export function OneJob({
       anchor="one-job"
     >
       {isGone ? (
-        <Text>{t('adminOperations.one.gone')}</Text>
+        retry.now.state === 'ok' ? (
+          <Note state="fair" told anchor="retried" title={t('adminOperations.job.retried_gone')} />
+        ) : (
+          <Text>{t('adminOperations.one.gone')}</Text>
+        )
       ) : (
-        <Reading read={read}>{(detail) => <Opened job={detail} onGone={onGone} />}</Reading>
+        <Reading read={read}>{(detail) => <Opened retry={retry} job={detail} onGone={onGone} />}</Reading>
       )}
     </Drawer>
   );

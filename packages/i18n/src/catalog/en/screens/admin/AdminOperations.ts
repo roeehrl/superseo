@@ -121,6 +121,7 @@ export default screenWords('AdminOperations', {
   'job.looked_at': 'Looked at',
   'job.retry': 'Run now',
   'job.retry_one': 'Run now: {kind}, job {id}',
+  'job.retried_gone': 'The retry was queued. The job has already left the queue.',
   'job.retried': 'It is queued again. A send is checked again as it leaves.',
   'job.platform_only': 'Needs an admin: this job is the platform’s own',
 
