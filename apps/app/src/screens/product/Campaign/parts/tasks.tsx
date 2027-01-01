@@ -23,6 +23,24 @@ const leavesWords = {
   nothing: 'campaign.task.nothing',
 } as const satisfies Record<NonNullable<TaskItem['leaves']>['how'], string>;
 
+function manualReason(row: TaskItem) {
+  if (row.leaves?.how !== 'by_hand' || !openStates.has(row.state)) return null;
+  switch (row.kind) {
+    case 'oss.repo_settings':
+      return 'campaign.task.hand_repo';
+    case 'oss.list_submission':
+      return 'campaign.task.hand_list';
+    case 'answers.agent_directory_submission':
+      return 'campaign.task.hand_directory';
+    case 'communities.take_part':
+      return 'campaign.task.hand_comment';
+    case 'communities.venue_review':
+      return 'campaign.task.hand_review';
+    default:
+      return null;
+  }
+}
+
 export function TasksCard({ product, campaign }: { product: Product; campaign: CampaignFull }) {
   const { t, format, locale } = useWords();
   const [params, setParams] = useParams();
@@ -154,13 +172,13 @@ export function TasksCard({ product, campaign }: { product: Product; campaign: C
                     cell: (row) => (
                       <Stack gap={2}>
                         <Text weight={600}>{row.title}</Text>
-                        {row.gates_unmet > 0 ? (
-                          <Text size="tiny" tone="watch">
-                            {t('campaign.task.gates_unmet', { count: row.gates_unmet })}
-                          </Text>
-                        ) : row.held_reason !== null ? (
+                        {row.held_reason ? (
                           <Text size="tiny" tone="watch">
                             {row.held_reason}
+                          </Text>
+                        ) : row.gates_unmet > 0 ? (
+                          <Text size="tiny" tone="watch">
+                            {t('campaign.task.gates_unmet', { count: row.gates_unmet })}
                           </Text>
                         ) : null}
                       </Stack>
@@ -180,7 +198,7 @@ export function TasksCard({ product, campaign }: { product: Product; campaign: C
                         <Chip state={taskLooks[row.state]}>{stateWord(locale, 'tasks', row.state)}</Chip>
                         {row.leaves === null ? null : (
                           <Text size="tiny" tone="faint">
-                            {t(leavesWords[row.leaves.how])}
+                            {t(manualReason(row) ?? leavesWords[row.leaves.how])}
                           </Text>
                         )}
                       </Stack>

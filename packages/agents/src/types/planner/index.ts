@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { defineAgentType, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
 import { normalizePageKey } from '../auditor/checks.ts';
+import { routeGuidance } from '../route-guidance.ts';
 import {
   isRow,
   numberOf,
@@ -700,6 +701,7 @@ export default defineAgentType({
     });
     return {
       reference: [
+        routeGuidance,
         ...referenceOf('The product', product),
         {
           title: 'Weekly person-effort limit',

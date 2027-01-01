@@ -240,7 +240,7 @@ function Onboard4Plan() {
               {plan !== null ? (
                 <Text weight={600}>
                   {t('onboard4Plan.footer.totals', {
-                    accepted: acceptedCount,
+                    accepted: acceptedCount + plan.counts.by_state.running + plan.counts.by_state.done,
                     disputed: disputedCount,
                     open: openCount,
                   })}

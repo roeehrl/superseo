@@ -341,6 +341,26 @@ describe('Onboard4Plan', () => {
     expect(knowledgeLink?.getAttribute('href')).toContain('surface=oss');
   });
 
+  it('shows the automatic yes separately from blocked work even without decision history', async () => {
+    const running = {
+      ...planItem,
+      state: 'running' as const,
+      defaulted_at: at,
+      gate_state: 'blocked_on' as const,
+    };
+    const counts = { ...planData.counts, by_state: { ...planData.counts.by_state, proposed: 0, running: 1 } };
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'plan.get': ok({ ...planData, items: [running], counts }) }),
+    });
+    const row = page.getByTestId(`plan-item-${itemId}`).textContent;
+    expect(row).toContain('Accepted automatically');
+    expect(row).toContain('No one answered by the deadline');
+    expect(row).toContain('Waiting for a requirement');
+    expect(row).not.toContain('Running');
+    expect(page.getByText('1 accepted · 0 disputed · 0 open')).toBeTruthy();
+  });
+
   it('disputes an item, undoes a defaulted decision, saves weekly minutes, and handles products refusal', async () => {
     const defaultedItem: PlanItem = {
       ...planItem,
@@ -387,6 +407,7 @@ describe('Onboard4Plan', () => {
       reason: 'Wait for release',
     });
 
+    expect(page.getByText('Accepted automatically')).toBeTruthy();
     await drawn.press(`Undo ${planItem.title}`);
     await drawn.settle();
     expect(drawn.api.callsOf('decision.undo')[0]?.input).toEqual({ decision_id: 'dec-1' });

@@ -120,6 +120,25 @@ describe('notifier catalog (en and pseudo)', () => {
     first: sampleDate,
   };
 
+  test('distinguishes automatic acceptance from waiting for an answer', () => {
+    const key = 'notice.plan_item.proposed.if_nobody_acts';
+    expect(formatNotifierMessage('en', key, values, 'UTC')).toContain('accepted automatically');
+    expect(formatNotifierMessage('en', key, { ...values, decided: 'no' }, 'UTC')).toBe(
+      'It will wait for your decision.',
+    );
+  });
+
+  test('names the automatic plan decision without implying publication', () => {
+    const subject = 'notice.decision.defaulted.subject';
+    expect(formatNotifierMessage('en', subject, values, 'UTC')).toContain('Accepted automatically');
+    expect(formatNotifierMessage('en', 'notice.decision.defaulted.why', values, 'UTC')).toContain(
+      'Publishing requires separate approval',
+    );
+    expect(
+      formatNotifierMessage('en', subject, { ...values, record: 'product_profile' }, 'UTC'),
+    ).not.toContain('Accepted automatically');
+  });
+
   test('renders every notifier key in en and pseudo with zero untranslated text', () => {
     const pseudoCatalog = getNotifierCatalog('pseudo');
     for (const key of Object.keys(notifierEn) as (keyof typeof notifierEn)[]) {

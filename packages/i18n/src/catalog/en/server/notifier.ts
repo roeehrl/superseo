@@ -176,14 +176,16 @@ export const notifierEn = {
   'notice.plan_item.proposed.subject': 'Accept or change: “{name}” for {product}',
   'notice.plan_item.proposed.line': 'A plan item is proposed for {product}: “{name}”.',
   'notice.plan_item.proposed.why': 'The supervisor asks to add it to the plan.',
-  'notice.plan_item.proposed.if_nobody_acts': decided,
+  'notice.plan_item.proposed.if_nobody_acts':
+    '{decided, select, yes {The plan item will be accepted automatically on {ends_at, datetime}. Agents can prepare work. Publishing requires separate approval.} other {It will wait for your decision.}}',
   'notice.plan_item.proposed.action': 'Read why it is proposed, then accept it or dispute it.',
 
   'notice.campaign.proposed.subject': 'Confirm or change: the campaign “{name}” for {product}',
   'notice.campaign.proposed.line': 'A campaign is proposed for {product}: “{name}”.',
   'notice.campaign.proposed.why':
     'It comes with its audience and its places, and starts when it is confirmed.',
-  'notice.campaign.proposed.if_nobody_acts': decided,
+  'notice.campaign.proposed.if_nobody_acts':
+    '{decided, select, yes {The campaign will be confirmed automatically on {ends_at, datetime} and can start.} other {It will wait for your decision.}}',
   'notice.campaign.proposed.action': 'Read the brief and the audience, then confirm or discard it.',
 
   'notice.revision.proposed.subject': 'Accept or reject: a change to the campaign “{name}”',
@@ -207,10 +209,11 @@ export const notifierEn = {
   'notice.standing.released.if_nobody_acts': 'Nothing is needed.',
   'notice.standing.released.action': 'See the item.',
 
-  'notice.decision.defaulted.subject': 'Decided without you: “{name}”',
+  'notice.decision.defaulted.subject':
+    '{record, select, plan_item {Accepted automatically} campaign {Campaign confirmed automatically} other {Decided without you}}: “{name}”',
   'notice.decision.defaulted.line': `${kindOfRecord}{product, select, none {} other { for {product}}}: “{name}”`,
   'notice.decision.defaulted.why':
-    '{record, select, product_profile {Drafts are written without the claim, and the question stays open.} other {The platform took its own recommended option on {since, datetime}, since nobody had answered.}}',
+    '{record, select, plan_item {Nobody answered by the deadline. The plan item was accepted on {since, datetime}. Publishing requires separate approval.} product_profile {Drafts are written without the claim, and the question stays open.} other {The platform took its own recommended option on {since, datetime}, since nobody had answered.}}',
   'notice.decision.defaulted.if_nobody_acts': 'It stays as it was decided.',
   'notice.decision.defaulted.action': 'Undo is on its page for as long as it can be undone.',
 

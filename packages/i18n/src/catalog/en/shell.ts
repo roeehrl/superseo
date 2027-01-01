@@ -512,6 +512,9 @@ export const shell = {
   'records.via': '{name}, through {via}',
   'records.waits_for_you': 'Waits for you',
   'records.decided_if_nobody': '{would} on {at} if nobody answers',
+  'records.plan_accepted': 'Accepted automatically',
+  'records.plan_default_reason':
+    'No one answered by the deadline. Agents can prepare work. Publishing still requires separate approval.',
   'records.undo_name': 'Undo {name}',
   'records.standing_in': '{kind}, {product} in {place}',
   'records.standing_anywhere': '{kind}, {product}',

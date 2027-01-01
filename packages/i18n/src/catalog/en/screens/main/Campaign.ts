@@ -190,7 +190,7 @@ export default screenWords('Campaign', {
   'task.none_all': 'No task has been created for this campaign yet.',
   'task.summary_alone': 'Goes by itself: {value}',
   'task.summary_yes': 'Needs your yes: {value}',
-  'task.summary_hand': 'By hand, optional: {value}. It blocks nothing.',
+  'task.summary_hand': 'Needs a manual step: {value}',
   'task.col_task': 'Task',
   'task.col_state': 'State',
   'task.col_due': 'Due',
@@ -202,7 +202,13 @@ export default screenWords('Campaign', {
   'task.by_itself': 'goes by itself',
   'task.approved': 'has its yes',
   'task.needs_yes': 'needs your yes',
-  'task.by_hand': 'optional, by hand',
+  'task.by_hand': 'By hand',
+  'task.hand_repo': 'SuperSEO can suggest changes. A repository admin saves them on GitHub.',
+  'task.hand_list':
+    'SuperSEO can check the list rules. You submit the entry because it cannot open pull requests on other projects.',
+  'task.hand_directory': 'SuperSEO can prepare the listing. You submit it with your publisher account.',
+  'task.hand_comment': 'You write and post the comment. SuperSEO can find relevant conversations.',
+  'task.hand_review': 'You provide the missing evidence or confirm the requirement.',
   'task.nothing': 'sends nothing out',
   'task.gates_unmet': {
     one: '{count} gate unmet',

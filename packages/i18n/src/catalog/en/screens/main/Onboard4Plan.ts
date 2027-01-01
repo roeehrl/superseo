@@ -120,6 +120,8 @@ export default screenWords('Onboard4Plan', {
   'items.state.proposed': 'Open',
   'items.state.accepted': 'Accepted',
   'items.state.disputed': 'Disputed',
+  'items.wait_until': 'Waiting until {day}',
+  'items.wait_gate': 'Waiting for a requirement',
   'items.state.running': 'Running',
   'items.state.done': 'Done',
   'items.state.withdrawn': 'Withdrawn',
@@ -146,8 +148,8 @@ export default screenWords('Onboard4Plan', {
   'defaults.empty': 'Nothing waits for an automatic decision.',
   'defaults.summary':
     'Open items inside budget that need no new connection are accepted after {hours} hours. Otherwise they keep waiting for you.',
-  'defaults.counts': '{waiting} waiting · {defaulted} decided without you',
-  'defaults.waits_accepted': 'Accepted',
+  'defaults.counts': 'Across this product: {waiting} waiting · {defaulted} automatic decisions',
+  'defaults.waits_accepted': 'Automatically accepted',
 
   // Left out
   'left_out.title': 'Left out, and why',

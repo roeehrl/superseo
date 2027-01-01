@@ -398,7 +398,8 @@ const answers: Answers<'main'> = {
                 id: decided,
                 state: 'decided_by_default',
                 title: 'Write the comparison page',
-                default_action: 'accept',
+                record_kind: 'plan_item',
+                default_action: null,
                 defaulted_at: '2027-01-12T03:00:00.000Z',
                 can_undo: true,
               }),
@@ -965,7 +966,7 @@ describe('decided without a person', () => {
   it('is undone, and says what is decided next and when', async () => {
     const drawn = await draw({ 'decision.undo': ok(sample('decision.undo', { id: decided })) });
     const one = at(`decided-${decided}`);
-    expect(one.textContent).toContain('Nobody answered, so the platform accepted it.');
+    expect(one.textContent).toContain('Accepted automatically');
     expect(at(`waits-${waiting}`).textContent).toContain('Thu 14 Jan, 09:00');
     expect(at(`waits-${waiting}`).textContent).toContain(
       'If nobody answers by then, the platform applies it.',

@@ -28,6 +28,7 @@ export function Waits({ item, decisions }: { item: Item; decisions: readonly Dec
     const decision = decisions.find(({ record_id }) => record_id === item.id);
     return (
       <DecidedWithoutYou
+        planItem
         decision={{
           id: decision?.id ?? `plan_item:${item.id}`,
           at: item.defaulted_at,

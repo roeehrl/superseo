@@ -263,7 +263,13 @@ export function PlanItemsBySurface({
                                   : 'plain'
                             }
                           >
-                            {t(stateKey[item.state])}
+                            {item.state === 'running' &&
+                            item.gate_state === 'blocked_until' &&
+                            item.blocked_until !== null
+                              ? t('onboard4Plan.items.wait_until', { day: format.day(item.blocked_until) })
+                              : item.state === 'running' && item.gate_state === 'blocked_on'
+                                ? t('onboard4Plan.items.wait_gate')
+                                : t(stateKey[item.state])}
                           </Chip>
                         </Row>
                         {openFacts.map((fact) => {
@@ -298,12 +304,13 @@ export function PlanItemsBySurface({
                             )}
                           </Col>
                         ) : null}
-                        {item.defaulted_at !== null && decision !== undefined ? (
+                        {item.defaulted_at !== null ? (
                           <DecidedWithoutYou
+                            planItem
                             decision={{
-                              id: decision.id,
+                              id: decision?.id ?? `plan_item:${item.id}`,
                               at: item.defaulted_at,
-                              can_undo: decision.can_undo,
+                              can_undo: decision?.can_undo ?? item.can_undo,
                             }}
                             name={item.title}
                             undo={undo}

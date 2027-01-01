@@ -1,6 +1,7 @@
 /** The supervisor of one product. Chapter 22 section 3. */
 import { z } from 'zod';
 import { defineAgentType, type Reference, type RunKit, type TurnEvent } from '../../define.ts';
+import { routeGuidance } from '../route-guidance.ts';
 import { read, readWhole, referenceOf } from '../shared.ts';
 import { captureReference } from './captures.ts';
 import { daily, rules } from './rules.ts';
@@ -46,6 +47,7 @@ const line = ({ name, record, at, params }: TurnEvent): string =>
 async function standOf(productId: string | null, kit: RunKit): Promise<Reference[]> {
   const of = { product_id: productId };
   return [
+    routeGuidance,
     ...referenceOf('The product', await read(kit, 'product.get', of)),
     ...referenceOf('The plan', await read(kit, 'plan.get', of)),
     ...referenceOf('The campaigns', await readWhole(kit, 'campaign.list', of)),

@@ -329,6 +329,26 @@ const draw = (
 conformsToList('Campaign', { params: { product: 'mrfix', campaign: campaignId }, answers });
 
 describe('Campaign', () => {
+  it('explains the final manual step and shows the actual hold even with unmet gates', async () => {
+    const item = record(taskListedSchema, {
+      id: taskOpenId,
+      product_id: mrfix,
+      campaign_id: campaignId,
+      title: 'Submit the entry',
+      state: 'held',
+      route: 'by_hand',
+      kind: 'oss.list_submission',
+      gates_unmet: 1,
+      held_reason: 'Confirm eligibility first.',
+      leaves: { how: 'by_hand', standing_approval_id: null },
+    });
+    await draw({ 'task.list': ok(sample('task.list', { items: [item], next_cursor: null })) });
+    const row = page.getByTestId(`task-${taskOpenId}`).textContent;
+    expect(row).toContain('Confirm eligibility first.');
+    expect(row).toContain('cannot open pull requests on other projects');
+    expect(row).not.toContain('It blocks nothing');
+  });
+
   it('renders KPIs, venues, tasks, audience, revisions with rests_on, work, calendar and results', async () => {
     await draw();
     expect(page.getByRole('heading', { level: 1 }).textContent).toContain('1 placement is live.');

@@ -107,11 +107,16 @@ export function Decided({
                   last={index === items.length - 1}
                 >
                   <Stack gap={4}>
-                    {one.default_action === null || one.default_action === 'wait' ? null : (
-                      <Text size="small">{t(tooks[one.default_action])}</Text>
-                    )}
+                    {one.record_kind !== 'plan_item' ? (
+                      <Text size="small">
+                        {one.default_action === null || one.default_action === 'wait'
+                          ? one.says
+                          : t(tooks[one.default_action])}
+                      </Text>
+                    ) : null}
                     {one.defaulted_at === null ? null : (
                       <DecidedWithoutYou
+                        planItem={one.record_kind === 'plan_item'}
                         decision={{ id: one.id, at: one.defaulted_at, can_undo: one.can_undo }}
                       />
                     )}

@@ -136,6 +136,7 @@ export function DecisionWaits({ would, answer_by }: WaitingDecision) {
 }
 
 export interface DecidedWithoutYouProps {
+  readonly planItem?: boolean;
   readonly decision: { readonly id: string; readonly at: string; readonly can_undo: boolean };
   /** What was decided, where a list has more than one: its button is "Undo", and is called "Undo <name>". */
   readonly name?: string | undefined;
@@ -149,7 +150,13 @@ export interface DecidedWithoutYouProps {
 }
 
 /** What was decided by default, when, and Undo for as long as it can be undone. */
-export function DecidedWithoutYou({ decision, name, refresh = [], undo: given }: DecidedWithoutYouProps) {
+export function DecidedWithoutYou({
+  decision,
+  planItem,
+  name,
+  refresh = [],
+  undo: given,
+}: DecidedWithoutYouProps) {
   const { words } = useEngine();
   const { t, locale } = useFrameWords();
   const own = useActOperation('decision.undo', { refresh: ['decision.list', ...refresh] });
@@ -159,7 +166,9 @@ export function DecidedWithoutYou({ decision, name, refresh = [], undo: given }:
   return (
     <Col gap={4}>
       <Row wrap gap={8}>
-        <Chip anchor={`decision-${decision.id}`}>{designPhrases(locale).decidedWithoutYou}</Chip>
+        <Chip anchor={`decision-${decision.id}`}>
+          {planItem ? t('records.plan_accepted') : designPhrases(locale).decidedWithoutYou}
+        </Chip>
         <Text size="small" tone="dim">
           {words.format.dateTime(decision.at)}
         </Text>
@@ -175,6 +184,11 @@ export function DecidedWithoutYou({ decision, name, refresh = [], undo: given }:
           />
         ) : null}
       </Row>
+      {planItem && !isUndone ? (
+        <Text size="small" tone="dim">
+          {t('records.plan_default_reason')}
+        </Text>
+      ) : null}
       {isUndone && given === undefined ? <Text>{words('answer.undone')}</Text> : null}
     </Col>
   );

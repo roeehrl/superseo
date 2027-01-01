@@ -45,6 +45,7 @@ const runningItem = record(planItemSchema, {
   title: 'Refresh comparison guide',
   surface: 'answers',
   state: 'running',
+  defaulted_at: '2027-01-12T09:00:00.000Z',
   gate_state: 'blocked_until',
   blocked_until: '2027-01-20',
   gates: [
@@ -184,6 +185,7 @@ describe('ProductPlan', () => {
     await draw();
     expect(page.getByRole('heading', { level: 1 }).textContent).toContain('1 item is running');
     expect(page.getByTestId(`plan-item-${itemProposed}`).textContent).toContain('Publish QA checklist page');
+    expect(page.getByTestId(`plan-item-${itemRunning}`).textContent).toContain('Accepted automatically');
     expect(page.getByTestId(`gate-${itemRunning}`)).not.toBeNull();
     expect(page.getByTestId('record').textContent).toContain('Add a focused QA checklist page');
     expect(page.getByTestId('evidence-1').textContent).toContain('212 impressions in 28 days');

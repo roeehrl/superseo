@@ -246,6 +246,9 @@ describe('the Planner', () => {
     const prompt = types.shown('planner.plan');
     expect(prompt).toContain(`Id: ${deskPageId}`);
     expect(prompt).toContain('Key: desk.page');
+    expect(prompt).toContain('communities.directory_submission=browser');
+    expect(prompt).toContain('oss.list_submission');
+    expect(prompt).toContain('Do not group different venue requirements');
     expect(prompt).toContain('Version: 2');
     expect(prompt).toContain('Phase: before_launch');
     expect(prompt).toContain('Needs: direct_download');

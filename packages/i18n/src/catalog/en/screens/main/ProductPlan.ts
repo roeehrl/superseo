@@ -101,7 +101,7 @@ export default screenWords('ProductPlan', {
   by_hand_about: 'What is by hand is optional: one that nobody does ends as not posted, and blocks nothing.',
   takes:
     'The open items take of your time: {weekly} minutes a week and {once} minutes once, of which {by_hand} are by hand. They cost about {cost}.',
-  would: 'Accepted',
+  would: 'Automatically accepted',
   no_post: 'No post',
   nothing_for_you: 'nothing for you',
   minutes: { one: '{count} min for you', other: '{count} min for you' },
