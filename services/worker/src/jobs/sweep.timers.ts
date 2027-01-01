@@ -10,13 +10,14 @@ import { sweepOverdueMechanismChecks } from '../mechanism_checks.ts';
 import { never } from '../retry.ts';
 import { errorText } from '../runner.ts';
 import { readState, writeState } from '../schedule/state.ts';
+import { preparationTargets } from '../schedule/targets.ts';
 
 export default defineJob({
   kind: 'sweep.timers',
   payload: z.object({}),
   // The next minute is the next try.
   retry: never,
-  async run({ app, admin, clock, log, organizationIds, scheduler, shadows, sweep, now }) {
+  async run({ jobs, app, admin, clock, log, organizationIds, scheduler, shadows, sweep, now }) {
     const state = await readState(admin);
     const { runs, queued } = await scheduler.queueDue(state);
     // The schedule is kept at once: a sweep that fails must not queue the same runs twice.
@@ -28,6 +29,23 @@ export default defineJob({
       log.error({ timer, org_id, record_id, error: errorText(error) }, 'A stored time could not be acted on');
     }
     for (const orgId of await organizationIds()) {
+      if (now.getUTCMinutes() % 5 === 0) {
+        await app
+          .transaction({ kind: 'job', app: 'app', orgId }, async (trx) => {
+            for (const { id } of await preparationTargets(trx, { orgId, now })) {
+              await jobs.add(trx, {
+                kind: 'run.supervisor_turn',
+                payload: { org_id: orgId, product_id: id, prepare_only: true },
+                key: `prepare:${id}`,
+                queue: `supervisor:${id}`,
+                run_at: null,
+              });
+            }
+          })
+          .catch((error: unknown) =>
+            log.warn({ org_id: orgId, error: errorText(error) }, 'Could not queue task preparation'),
+          );
+      }
       await app
         .transaction({ kind: 'job', app: 'app', orgId }, (trx) =>
           sweepOverdueMechanismChecks(trx, orgId, now),

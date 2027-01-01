@@ -202,6 +202,7 @@ export default screenWords('Campaign', {
   'task.by_itself': 'goes by itself',
   'task.approved': 'has its yes',
   'task.needs_yes': 'needs your yes',
+  'task.prepared': 'Checked {at}',
   'task.by_hand': 'By hand',
   'task.hand_repo': 'SuperSEO can suggest changes. A repository admin saves them on GitHub.',
   'task.hand_list':

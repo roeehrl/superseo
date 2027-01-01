@@ -4528,6 +4528,15 @@
                                   "remind_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                   },
+                                  "preparation": {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": { "type": "string" },
+                                      "at": { "type": "string", "format": "date-time" }
+                                    },
+                                    "required": ["text", "at"],
+                                    "additionalProperties": false
+                                  },
                                   "held_reason": { "type": ["string", "null"] },
                                   "gates_unmet": {
                                     "type": "integer",
@@ -5026,6 +5035,15 @@
                                           { "type": "string", "format": "date-time" },
                                           { "type": "null" }
                                         ]
+                                      },
+                                      "preparation": {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": { "type": "string" },
+                                          "at": { "type": "string", "format": "date-time" }
+                                        },
+                                        "required": ["text", "at"],
+                                        "additionalProperties": false
                                       },
                                       "held_reason": { "type": ["string", "null"] },
                                       "gates_unmet": {

@@ -47,6 +47,17 @@ export const payers = list(
   ({ id }) => ({ id, payload: {} }),
 );
 
+export const preparationTargets = list(
+  ({ orgId, now }) => sql<{ id: string }>`select p.id from products p
+    where p.org_id = ${orgId} and not p.paused and ${activeProduct}
+    and not exists (select 1 from agents a where a.org_id=p.org_id and a.product_id=p.id and a.kind='supervisor' and a.paused and a.removed_at is null)
+    and exists (select 1 from tasks t where t.org_id = p.org_id and t.product_id = p.id
+      and t.state in ('held','scheduled','preparing','needs_person')
+      and (t.prepared_at is null or t.prepared_at < ${new Date(now.getTime() - 86400000)}))
+    order by p.id`,
+  ({ id }) => ({ id, payload: { product_id: id } }),
+);
+
 export const products = list(
   () => sql<{ id: string }>`select p.id from products p where ${activeProduct} order by p.id`,
   ({ id }) => ({ id, payload: { product_id: id } }),

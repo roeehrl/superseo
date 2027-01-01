@@ -172,6 +172,16 @@ export function TasksCard({ product, campaign }: { product: Product; campaign: C
                     cell: (row) => (
                       <Stack gap={2}>
                         <Text weight={600}>{row.title}</Text>
+                        {row.preparation ? (
+                          <Stack gap={2}>
+                            <Text size="tiny" tone="dim">
+                              {t('campaign.task.prepared', { at: format.dateTime(row.preparation.at) })}
+                            </Text>
+                            <Text size="small" selectable>
+                              {row.preparation.text}
+                            </Text>
+                          </Stack>
+                        ) : null}
                         {row.held_reason ? (
                           <Text size="tiny" tone="watch">
                             {row.held_reason}

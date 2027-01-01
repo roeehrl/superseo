@@ -136,6 +136,8 @@ const taskFields = {
   needs_person_at: timestampSchema.nullable(),
   /** Snoozed until then. */
   remind_at: timestampSchema.nullable(),
+  /** Read-only preparation. This does not authorize a release or prove completion. */
+  preparation: z.object({ text: z.string(), at: timestampSchema }).optional(),
   held_reason: z.string().nullable(),
   /** Gates that are not met. */
   gates_unmet: z.int(),

@@ -3481,6 +3481,8 @@ export interface Tasks {
   org_id: string;
   owner_id: string | null;
   plan_item_id: string | null;
+  preparation: string | null;
+  prepared_at: Timestamp | null;
   product_id: string;
   proof: Json | null;
   queue_group: string | null;

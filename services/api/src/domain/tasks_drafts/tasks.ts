@@ -138,6 +138,9 @@ export function showTask(row: TaskView, named: (ref: ActorRef) => Actor | null):
     owner_id: row.owner_id,
     needs_person_at: row.needs_person_at,
     remind_at: row.remind_at,
+    ...(row.preparation && row.prepared_at && movableStates.includes(row.state)
+      ? { preparation: { text: row.preparation, at: row.prepared_at } }
+      : {}),
     held_reason: row.held_reason,
     gates_unmet: unmetOf(storedGates(row.gates)).length,
     completed_at: row.completed_at,
